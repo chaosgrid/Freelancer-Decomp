@@ -24,11 +24,12 @@
 // FUN_00488e20; atexit LAB_004882f0 -> FUN_00579380).
 CWinfactory<CNNConfirm> g_NNConfirmFactory("NN_Confirm");
 
+// Constants local to this file.
 namespace
 {
     char const g_ConfirmFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp"; // 005d04a8
     char const g_NNLoadSaveCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_LoadSave.cpp"; // 005d1e40
-}
+} // namespace
 
 CNNConfirm::CNNConfirm()
     : m_Frame(nullptr)
@@ -190,6 +191,7 @@ bool CNNConfirm::OnEvent(unsigned msgID)
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // The tail FUN_004889e0 and FUN_00488a80 share.
@@ -206,7 +208,7 @@ namespace
         dialog->CaptureMouse(); // slot 32
         return created;
     }
-}
+} // namespace
 
 CWin3D* NNConfirmOpen(CWin3D* parent, wchar_t const* text, char const* style)
 {

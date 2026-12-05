@@ -24,6 +24,7 @@
 #include "Math/X87Trig.h" // X87CosF (retail FCOS in the ctor and OnEngage)
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
+// Helpers local to this file.
 namespace
 {
     // .data:DAT_063fc538, the 3DMathEngine pointer OnUpdate fetches lazily through FUN_06391cf0.
@@ -55,7 +56,7 @@ namespace
             return 1.0f;
         return value;
     }
-}
+} // namespace
 
 // ----------------------------------------------------------------------------
 // FUN_062ca350.

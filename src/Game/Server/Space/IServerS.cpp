@@ -35,6 +35,7 @@
 #include <cstring>
 #include <cstddef>
 
+// Types and helpers local to this file.
 namespace {
 
 // One entry of the block RequestGroupPositions sends (IClient slot 96), after a dword count of
@@ -622,38 +623,42 @@ void IServerImpl::FireWeapon(unsigned int playerID, const FireWeaponInfo& info) 
                                            &info.targetPos, (int)playerID);
 }
 
-// True when Text has the shape of the weapon-group block a stock client sends
-// (FWeaponGroups::SendToServer, freelancer.exe 004f5c20): zero or more lines
-// "wg = <int>, <hardpoint>\n", each at most 0x1ee characters before its '\n' (the client's own
-// 0x1f0-byte line buffer), then one empty line. A hardpoint name may hold any byte but the
-// control characters below 0x20 and 0x7f. Such a text puts only `wg` keys into the character
-// file.
-static bool Server_IsWeaponGroupText(const char* text)
+// Helpers local to this file.
+namespace
 {
-    const char* line = text;
-    for (;;) {
-        if (line[0] == '\n')
-            return line[1] == '\0';
-        if (strncmp(line, "wg = ", 5) != 0)
-            return false;
-        const char* cursor = line + 5;
-        if (*cursor == '-')
-            ++cursor;
-        const char* const digits = cursor;
-        while (*cursor >= '0' && *cursor <= '9')
-            ++cursor;
-        if (cursor == digits || cursor - digits > 10)
-            return false;
-        if (cursor[0] != ',' || cursor[1] != ' ')
-            return false;
-        cursor += 2;
-        while ((unsigned char)(*cursor) >= 0x20 && *cursor != 0x7f)
-            ++cursor;
-        if (*cursor != '\n' || cursor - line > 0x1ee)
-            return false;
-        line = cursor + 1;
+    // True when Text has the shape of the weapon-group block a stock client sends
+    // (FWeaponGroups::SendToServer, freelancer.exe 004f5c20): zero or more lines
+    // "wg = <int>, <hardpoint>\n", each at most 0x1ee characters before its '\n' (the client's own
+    // 0x1f0-byte line buffer), then one empty line. A hardpoint name may hold any byte but the
+    // control characters below 0x20 and 0x7f. Such a text puts only `wg` keys into the character
+    // file.
+    bool Server_IsWeaponGroupText(const char* text)
+    {
+        const char* line = text;
+        for (;;) {
+            if (line[0] == '\n')
+                return line[1] == '\0';
+            if (strncmp(line, "wg = ", 5) != 0)
+                return false;
+            const char* cursor = line + 5;
+            if (*cursor == '-')
+                ++cursor;
+            const char* const digits = cursor;
+            while (*cursor >= '0' && *cursor <= '9')
+                ++cursor;
+            if (cursor == digits || cursor - digits > 10)
+                return false;
+            if (cursor[0] != ',' || cursor[1] != ' ')
+                return false;
+            cursor += 2;
+            while ((unsigned char)(*cursor) >= 0x20 && *cursor != 0x7f)
+                ++cursor;
+            if (*cursor != '\n' || cursor - line > 0x1ee)
+                return false;
+            line = cursor + 1;
+        }
     }
-}
+} // namespace
 
 // SetWeaponGroup -- retail .text:06cf0e40.
 void IServerImpl::SetWeaponGroup(unsigned int sessionID, unsigned char* data, int size) {
@@ -782,6 +787,7 @@ void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* d
     g_ClientInterface->SendCommonRequestGroupPositions(sessionID, buf, bufSize);
 }
 
+// Helpers local to this file.
 namespace {
 // The widest text the save writer (Server_FormatMissionLogEntry, retail FUN_06d4cc20) makes of
 // an entry's header ("%u, %u": mad-lib id, node count) and of one node (", %u, %u, %u": value,
@@ -839,7 +845,7 @@ unsigned int Server_MissionLogEntrySize(const unsigned char* data, unsigned int 
     }
     return text < LOG_LINE_SIZE ? used : 0;
 }
-}
+} // namespace
 
 // SetMissionLog -- retail .text:06cf11c0: the player validation plus FUN_06d505a0 on the
 // std::list<FmtStr> at +0x390; no controller message, no check on data/data_len in retail.

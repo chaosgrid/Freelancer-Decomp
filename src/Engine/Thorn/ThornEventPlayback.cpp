@@ -30,6 +30,7 @@
 #include "ThornSceneInternal.h"
 #include "Port/BitCast.h"
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06f2ecc0: Z/Y/X differences; every input is read before the first store.
@@ -970,7 +971,7 @@ namespace
             return nullptr;
         return entity->GetSubtitleControl();
     }
-}
+} // namespace
 
 void CThornEntity::PackLightProps(ThornLightProps* out) const
 {

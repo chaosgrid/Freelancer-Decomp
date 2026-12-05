@@ -18,6 +18,7 @@
 
 namespace AlchemyImpl
 {
+    // Helpers local to this file.
     namespace
     {
 

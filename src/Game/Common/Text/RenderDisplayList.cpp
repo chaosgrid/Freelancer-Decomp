@@ -36,6 +36,7 @@
 // (dropped in single-line mode). Justify 1 centres, 2 right-aligns, anything else is left. Retail clones each
 // node into a temporary before the OutRdl insert (FUN_0632c490) and deletes it after; the port
 // keeps that.
+// Types and helpers local to this file.
 namespace
 {
     // One frame of retail's deque (8 bytes): the next list node and the list's sentinel.
@@ -53,7 +54,7 @@ namespace
         CRDLNode* content;
         unsigned char tag;
     };
-}
+} // namespace
 
 namespace CmnText
 {
@@ -507,6 +508,7 @@ int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, b
 // Retail .data:06401950 (static initializer 0x0632a1d0, atexit 0x0632a200).
 std::map<unsigned short, StyleCollection::Style> StyleCollection::s_Styles;
 
+// Helpers local to this file.
 namespace
 {
     // The erase-everything loop retail inlines into set_style(Rdl) and FUN_0632a2f0 (node holder
@@ -531,7 +533,7 @@ namespace
             cur = next;
         }
     }
-}
+} // namespace
 
 // FUN_0632a2f0, called by set_style(Id, Attrs); retail's name is not recoverable (nothing
 // about Style is exported). No null test of the first clone.

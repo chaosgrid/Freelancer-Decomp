@@ -55,6 +55,7 @@
 //                       FUN_0634db40 does NOT initialize)
 #include "../ivp_physics/ivp_mindist_settings.h"
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0658aa18[Index] -- retail's unclamped ramp index (<= 0x3f, see
@@ -71,7 +72,7 @@ namespace
     {
         return G_IVP_MindistSettings.ToleranceDecayCounter;
     }
-}
+} // namespace
 
 // FUN_0634f320, defined below next to IVP_Ledge_Mindist::UpdatePerTick.
 
@@ -267,6 +268,7 @@ void IVP_Ledge_Mindist::exact_mindist_went_invalid(IVP_Mindist_Manager* Manager)
 //      (ObjectA->flags & 7) == 0 (`TEST ...,0x7; JNZ` skips), likewise for B.
 // ===========================================================================
 
+// Helpers local to this file.
 namespace
 {
     // FUN_0634f320 builds the 0x34-byte IVP_Sweep_Estimator_Context
@@ -287,96 +289,96 @@ namespace
         }
     }
 
-}
 
-// ---------------------------------------------------------------------------
-// FUN_06350050
-// ---------------------------------------------------------------------------
-// Re-keys both sides' hull managers for the slack this pair may still consume
-// before its cached mindist stops being valid, and caches the resulting total
-// spread on the mindist.
-static void IVP_RefreshHullKeysAndSpread(IVP_Ledge_Mindist* M, float SlackA, float SlackB)
-{
-    M->StateFlags = (M->StateFlags & 0xffd7ffffu) | 0x140000u;
-
-    // Per side, with the time read through the side object's environment:
-    //   Elapsed = ((now.base - hull.LastEditTimeHi) + now.offset) - hull.LastEditTimeLo
-    //             (x87, `FST float` -> kept as a float for the spread below)
-    //   Key     = (Elapsed * OuterGradient + OuterValueAtLastEdit) + Slack (x87 -> float arg)
-    //   synapse.HullPoolSlot = hull pool Insert(&synapse, Key)  (06362f90, object +0x64)
-    //   Spread  = (OuterGradient - InnerGradient) * Elapsed
-    //           + (OuterValueAtLastEdit - InnerValueAtLastEdit)
-    // Side 0's spread is stored as a float (:063500e3, into the param_2 slot);
-    // side 1's stays on the x87 stack, gets side 0's added and lands in
-    // CombinedHullSpread (+0x5c, :06350129).
-    float SpreadA = 0.0f;
-    for (int32_t Side = 0; Side < 2; ++Side)
+    // ---------------------------------------------------------------------------
+    // FUN_06350050
+    // ---------------------------------------------------------------------------
+    // Re-keys both sides' hull managers for the slack this pair may still consume
+    // before its cached mindist stops being valid, and caches the resulting total
+    // spread on the mindist.
+    void IVP_RefreshHullKeysAndSpread(IVP_Ledge_Mindist* M, float SlackA, float SlackB)
     {
-        IVP_Synapse_Real* const Syn = &M->synapse[Side];
-        IVP_Real_Object* const Obj = Syn->l_obj;
-        IVP_Hull_Manager& Hull = Obj->hull_manager;
-        const IVP_Environment* const Env = Obj->environment;
+        M->StateFlags = (M->StateFlags & 0xffd7ffffu) | 0x140000u;
 
-        const float Elapsed = (float)(
-            (((double)(Env->current_time.time_base) - Hull.LastEditTimeHi)
-             + Env->current_time.time_offset) - Hull.LastEditTimeLo);
-        const float Key = (float)(
-            ((double)(Elapsed) * Hull.OuterGradient + Hull.OuterValueAtLastEdit)
-            + ((Side == 0) ? SlackA : SlackB));
+        // Per side, with the time read through the side object's environment:
+        //   Elapsed = ((now.base - hull.LastEditTimeHi) + now.offset) - hull.LastEditTimeLo
+        //             (x87, `FST float` -> kept as a float for the spread below)
+        //   Key     = (Elapsed * OuterGradient + OuterValueAtLastEdit) + Slack (x87 -> float arg)
+        //   synapse.HullPoolSlot = hull pool Insert(&synapse, Key)  (06362f90, object +0x64)
+        //   Spread  = (OuterGradient - InnerGradient) * Elapsed
+        //           + (OuterValueAtLastEdit - InnerValueAtLastEdit)
+        // Side 0's spread is stored as a float (:063500e3, into the param_2 slot);
+        // side 1's stays on the x87 stack, gets side 0's added and lands in
+        // CombinedHullSpread (+0x5c, :06350129).
+        float SpreadA = 0.0f;
+        for (int32_t Side = 0; Side < 2; ++Side)
+        {
+            IVP_Synapse_Real* const Syn = &M->synapse[Side];
+            IVP_Real_Object* const Obj = Syn->l_obj;
+            IVP_Hull_Manager& Hull = Obj->hull_manager;
+            const IVP_Environment* const Env = Obj->environment;
 
-        Syn->HullPoolSlot = Hull.PoolInsert(static_cast<IVP_Listener_Hull*>(Syn), Key);
+            const float Elapsed = (float)(
+                (((double)(Env->current_time.time_base) - Hull.LastEditTimeHi)
+                 + Env->current_time.time_offset) - Hull.LastEditTimeLo);
+            const float Key = (float)(
+                ((double)(Elapsed) * Hull.OuterGradient + Hull.OuterValueAtLastEdit)
+                + ((Side == 0) ? SlackA : SlackB));
 
-        const double Spread = ((double)(Hull.OuterGradient) - Hull.InnerGradient) * Elapsed
-                              + ((double)(Hull.OuterValueAtLastEdit) - Hull.InnerValueAtLastEdit);
-        if (Side == 0)
-            SpreadA = (float)(Spread);
-        else
-            M->CombinedHullSpread = (float)(Spread + SpreadA);
-    }
-}
+            Syn->HullPoolSlot = Hull.PoolInsert(static_cast<IVP_Listener_Hull*>(Syn), Key);
 
-// ---------------------------------------------------------------------------
-// FUN_06350140
-// ---------------------------------------------------------------------------
-// Splits one separation slack between the two sides' hull managers. __cdecl.
-static void IVP_DistributeHullSlack(IVP_Ledge_Mindist* M, float Slack)
-{
-    IVP_Real_Object* const ObjA = M->synapse[0].l_obj;
-    IVP_Real_Object* const ObjB = M->synapse[1].l_obj;
-
-    // Taken when the masked flags are ZERO (see (c) above).
-    if ((ObjA->flags & 7u) == 0)
-    {
-        IVP_RefreshHullKeysAndSpread(M, 0.0f, Slack);
-        return;
-    }
-    if ((ObjB->flags & 7u) == 0)
-    {
-        IVP_RefreshHullKeysAndSpread(M, Slack, 0.0f);
-        return;
+            const double Spread = ((double)(Hull.OuterGradient) - Hull.InnerGradient) * Elapsed
+                                  + ((double)(Hull.OuterValueAtLastEdit) - Hull.InnerValueAtLastEdit);
+            if (Side == 0)
+                SpreadA = (float)(Spread);
+            else
+                M->CombinedHullSpread = (float)(Spread + SpreadA);
+        }
     }
 
-    const IVP_Core* const CoreA = ObjA->core;
-    const IVP_Core* const CoreB = ObjB->core;
+    // ---------------------------------------------------------------------------
+    // FUN_06350140
+    // ---------------------------------------------------------------------------
+    // Splits one separation slack between the two sides' hull managers. __cdecl.
+    void IVP_DistributeHullSlack(IVP_Ledge_Mindist* M, float Slack)
+    {
+        IVP_Real_Object* const ObjA = M->synapse[0].l_obj;
+        IVP_Real_Object* const ObjB = M->synapse[1].l_obj;
 
-    // Both extents stay on the x87 stack. DAT_063a53d8 = 1e-10f, DAT_063a5464
-    // = 0.1f.
-    const double ExtentA = ((double)(CoreA->MaxSurfaceRotSpeed) + CoreA->CurrentSpeed) + 1.0e-10f;
-    const double ExtentB = ((double)(CoreB->MaxSurfaceRotSpeed) + CoreB->CurrentSpeed) + 1.0e-10f;
+        // Taken when the masked flags are ZERO (see (c) above).
+        if ((ObjA->flags & 7u) == 0)
+        {
+            IVP_RefreshHullKeysAndSpread(M, 0.0f, Slack);
+            return;
+        }
+        if ((ObjB->flags & 7u) == 0)
+        {
+            IVP_RefreshHullKeysAndSpread(M, Slack, 0.0f);
+            return;
+        }
 
-    // WeightA is spilled as float, WeightB stays extended.
-    const float WeightA = (float)(ExtentB * 0.1f + ExtentA);
-    const double WeightB = ExtentA * 0.1f + ExtentB;
+        const IVP_Core* const CoreA = ObjA->core;
+        const IVP_Core* const CoreB = ObjB->core;
 
-    // The stack keeps the extended quotient; a float copy is spilled.
-    const double ScaleExt = (double)(Slack) / (WeightB + WeightA);
-    const float Scale = (float)(ScaleExt);
+        // Both extents stay on the x87 stack. DAT_063a53d8 = 1e-10f, DAT_063a5464
+        // = 0.1f.
+        const double ExtentA = ((double)(CoreA->MaxSurfaceRotSpeed) + CoreA->CurrentSpeed) + 1.0e-10f;
+        const double ExtentB = ((double)(CoreB->MaxSurfaceRotSpeed) + CoreB->CurrentSpeed) + 1.0e-10f;
 
-    // B's slack uses the extended values, A's the float ones.
-    const float SlackB = (float)(ScaleExt * WeightB);
-    const float SlackA = (float)((double)(Scale) * WeightA);
-    IVP_RefreshHullKeysAndSpread(M, SlackA, SlackB);
-}
+        // WeightA is spilled as float, WeightB stays extended.
+        const float WeightA = (float)(ExtentB * 0.1f + ExtentA);
+        const double WeightB = ExtentA * 0.1f + ExtentB;
+
+        // The stack keeps the extended quotient; a float copy is spilled.
+        const double ScaleExt = (double)(Slack) / (WeightB + WeightA);
+        const float Scale = (float)(ScaleExt);
+
+        // B's slack uses the extended values, A's the float ones.
+        const float SlackB = (float)(ScaleExt * WeightB);
+        const float SlackA = (float)((double)(Scale) * WeightA);
+        IVP_RefreshHullKeysAndSpread(M, SlackA, SlackB);
+    }
+} // namespace
 
 // ---------------------------------------------------------------------------
 // FUN_0634f320 -- IVP_Ledge_Mindist::RescheduleCollisionEvent (port name)
@@ -755,6 +757,7 @@ void IVP_Synapse_Real::hull_manager_is_reset(float DeltaTime, float CenterDeltaT
     get_mindist()->hull_manager_is_reset(DeltaTime, CenterDeltaTime);
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_0628be60 (thiscall, RET 0xc): Out = A + B * Scale, one float
@@ -765,7 +768,7 @@ namespace
         Out.y = (float)((double)(Scale) * B.y + A.y);
         Out.z = (float)((double)(Scale) * B.z + A.z);
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------
 // IVP_Ledge_Mindist::hull_limit_exceeded_event -- FUN_0634fa40, RET 4, the
@@ -872,6 +875,7 @@ void IVP_Ledge_Mindist::hull_limit_exceeded_event(float HullIntrusionValue)
 // IVP_Ledge_Mindist::init_mindist -- FUN_0634def0, RET 0x10. FUN_0634e070 /
 // FUN_0634e090 are IVP_Synapse_Real::init_synapse_real / set_edge.
 // ---------------------------------------------------------------------------
+// Helpers local to this file.
 namespace
 {
     // CORE trap of the object-type switch (:0634df0f / :0634dfa2).
@@ -879,7 +883,7 @@ namespace
     {
         IVP_CoreTrap();
     }
-}
+} // namespace
 
 void IVP_Ledge_Mindist::init_mindist(IVP_Real_Object* Object0, IVP_Real_Object* Object1,
                                      IVP_Compact_Edge* Edge0, IVP_Compact_Edge* Edge1)

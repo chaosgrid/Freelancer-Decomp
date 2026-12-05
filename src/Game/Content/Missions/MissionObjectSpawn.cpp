@@ -26,6 +26,7 @@
 #include <utility>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     // The 9 dwords of a rotation copied as one block.
@@ -33,7 +34,7 @@ namespace
     {
         *dest = *source;
     }
-}
+} // namespace
 
 // FUN_06f15e20.
 void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)

@@ -14,6 +14,7 @@
 #include "ivp_crc32.h" // g_IVP_Crc32Table (GetHashIndex, FUN_06361530)
 #include "ivp_hash.h"  // FUN_063569e0, the three-way name compare
 
+// Helpers local to this file.
 namespace
 {
     // FUN_063569c0. Returns 0 for a null or empty string, else its length --
@@ -27,7 +28,7 @@ namespace
         }
         return (int)strlen(String);
     }
-}
+} // namespace
 
 // .data:063ee640.
 int GActiveValueChangeCounter = -1;

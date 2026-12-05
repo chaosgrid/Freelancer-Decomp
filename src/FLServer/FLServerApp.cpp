@@ -63,13 +63,17 @@ HANDLE g_ServerThread = NULL;    // .data:004278ac
 DWORD g_ServerThreadID = 0;      // .data:004278b0
 HANDLE g_GunThread = NULL;       // .data:004278bc
 
-// .data:004278c4 — the CGunWrapper status the gun thread last logged.
-static int g_LastGunStatus = 0;
-// .data:004278c8 — server frames run since startup (incremented by the server thread, no reader).
-static unsigned int g_ServerFrameCount = 0;
-// .data:00425548 — the server thread's frame period in seconds (1/30). Retail keeps it in
-// writable .data but nothing writes it.
-static float g_ServerFramePeriod = 0.0333333351f;
+// Variables local to this file.
+namespace
+{
+    // .data:004278c4 — the CGunWrapper status the gun thread last logged.
+    int g_LastGunStatus = 0;
+    // .data:004278c8 — server frames run since startup (incremented by the server thread, no reader).
+    unsigned int g_ServerFrameCount = 0;
+    // .data:00425548 — the server thread's frame period in seconds (1/30). Retail keeps it in
+    // writable .data but nothing writes it.
+    float g_ServerFramePeriod = 0.0333333351f;
+} // namespace
 
 // .data:004278a0 (vtable .rdata:0041d030, set by the static initializer .text:0040b340) — the
 // loading screen InitInstance registers with Common: both slots are empty, so Common's
@@ -80,7 +84,11 @@ public:
 	virtual void Refresh() override {}   // .text:0040b350
 	virtual void Start() override {}    // .text:0040b360 — ILoadingScreen +0x04, never called
 };
-static CServerLoadingScreen g_ServerLoadingScreen;
+// Variables local to this file.
+namespace
+{
+    CServerLoadingScreen g_ServerLoadingScreen;
+} // namespace
 
 // .text:0040afa0
 void LockApp()
@@ -207,228 +215,232 @@ CFLServerApp::~CFLServerApp()
 	}
 }
 
-// .text:0040b740 — installed as DALib's g_CriticalWarningFn by InitInstance. Shows the warning
-// with Yes/No; anything but Yes ends the process.
-static bool __cdecl CriticalWarning(unsigned int code, const char* text)
+// Helpers local to this file.
+namespace
 {
-	wchar_t title[0x100];
-	wchar_t message[0x1000];
-	if (LoadIDsString(NULL, IDS_FREELANCER_CRITICAL_WARNING, title, 0x100) == 0)
-	{
-		wcscpy(title, L"Freelancer Critical Warning");
-	}
-	if (LoadIDsString(NULL, code, message, 0x1000) == 0)
-	{
-		wcscpy(message, L"Freelancer has encountered an unknown issue.\n");
-	}
-	if (text != NULL)
-	{
-		wcscat(message, L"\n\n");
-		int length = (int)wcslen(message);
-		MultiByteToWideChar(CP_ACP, 0, text, -1, message + length, 0x1000 - length);
-	}
-	if (MessageBoxW(NULL, message, title, MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) != IDYES)
-	{
-		exit(1);
-	}
-	return true;
-}
+    // .text:0040b740 — installed as DALib's g_CriticalWarningFn by InitInstance. Shows the warning
+    // with Yes/No; anything but Yes ends the process.
+    bool __cdecl CriticalWarning(unsigned int code, const char* text)
+    {
+    	wchar_t title[0x100];
+    	wchar_t message[0x1000];
+    	if (LoadIDsString(NULL, IDS_FREELANCER_CRITICAL_WARNING, title, 0x100) == 0)
+    	{
+    		wcscpy(title, L"Freelancer Critical Warning");
+    	}
+    	if (LoadIDsString(NULL, code, message, 0x1000) == 0)
+    	{
+    		wcscpy(message, L"Freelancer has encountered an unknown issue.\n");
+    	}
+    	if (text != NULL)
+    	{
+    		wcscat(message, L"\n\n");
+    		int length = (int)wcslen(message);
+    		MultiByteToWideChar(CP_ACP, 0, text, -1, message + length, 0x1000 - length);
+    	}
+    	if (MessageBoxW(NULL, message, title, MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) != IDYES)
+    	{
+    		exit(1);
+    	}
+    	return true;
+    }
 
-// .text:0040be90 — runs IServerImpl::Startup; exit code 1 when it succeeded.
-static UINT __cdecl StartupThreadProc(LPVOID)
-{
-	HRESULT result = CoInitialize(NULL);
-	UINT started = g_Server.Startup(g_TheApp.m_ServerControl.m_StartupInfo) ? 1 : 0;
-	if (result == S_OK || result == S_FALSE)
-	{
-		CoUninitialize();
-	}
-	return started;
-}
+    // .text:0040be90 — runs IServerImpl::Startup; exit code 1 when it succeeded.
+    UINT __cdecl StartupThreadProc(LPVOID)
+    {
+    	HRESULT result = CoInitialize(NULL);
+    	UINT started = g_Server.Startup(g_TheApp.m_ServerControl.m_StartupInfo) ? 1 : 0;
+    	if (result == S_OK || result == S_FALSE)
+    	{
+    		CoUninitialize();
+    	}
+    	return started;
+    }
 
-// .text:0040b710 — runs IServerImpl::Shutdown.
-static UINT __cdecl ShutdownThreadProc(LPVOID)
-{
-	HRESULT result = CoInitialize(NULL);
-	g_Server.Shutdown();
-	if (result == S_OK || result == S_FALSE)
-	{
-		CoUninitialize();
-	}
-	return 1;
-}
+    // .text:0040b710 — runs IServerImpl::Shutdown.
+    UINT __cdecl ShutdownThreadProc(LPVOID)
+    {
+    	HRESULT result = CoInitialize(NULL);
+    	g_Server.Shutdown();
+    	if (result == S_OK || result == S_FALSE)
+    	{
+    		CoUninitialize();
+    	}
+    	return 1;
+    }
 
-// .text:0040afc0 — the list-server (gun) thread: once a second, under g_AppMutex, creates the
-// CGunWrapper when there is none, pumps it and logs its status changes. Retail returns with a
-// plain RET (cdecl) although CreateThread calls it stdcall; the port declares it WINAPI.
-static DWORD WINAPI GunThreadProc(LPVOID)
-{
-	HRESULT result = CoInitialize(NULL);
-	unsigned int connectTime = 0;
-	wchar_t versionText[0x400];
-	while (g_ServerRunning != 0)
-	{
-		WaitForSingleObject(g_AppMutex, INFINITE);
-		CGunWrapper* wrapper = g_App->m_GunWrapper;
-		if (wrapper == NULL)
-		{
-			_swprintf(versionText, L"%d", g_ServerVersion);
-			ServerControl& control = g_App->m_ServerControl;
-			wrapper = new CGunWrapper("..\\exe\\gundll.dll", control.m_AppGUID,
-				control.m_ListServerHost.c_str(), control.m_ListServerPort, versionText);
-			g_App->m_GunWrapper = wrapper;
-		}
-		if (g_App->m_GunWrapper != NULL)
-		{
-			g_App->m_GunWrapper->Update();
-			g_App->m_GunWrapper->DispatchQueue();
-			int status = (int)g_App->m_GunWrapper->GetStatus();
-			if (status != g_LastGunStatus)
-			{
-				g_LastGunStatus = status;
-				CString text;
-				switch (status)
-				{
-				case 1:
-					LoadStringChecked(text, 0xf008);
-					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
-					break;
-				case 4:
-					LoadStringChecked(text, 0xf009);
-					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
-					break;
-				case 3:
-					LoadStringChecked(text, 0xf00a);
-					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
-					if (wrapper != NULL)
-					{
-						delete wrapper;
-					}
-					g_App->m_GunWrapper = NULL;
-					break;
-				case 2:
-					connectTime = timeGetTime() / 1000;
-					LoadStringChecked(text, 0xf00b);
-					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
-					LoadStringChecked(text, 0xf00c);
-					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
-					if (g_App != NULL)
-					{
-						g_App->UpdateGunReport();
-					}
-					break;
-				}
-			}
-			// A connection is dropped and re-made after 13 hours (46800 s).
-			if (status == 2 && timeGetTime() / 1000 - connectTime > 46800)
-			{
-				if (wrapper != NULL)
-				{
-					delete wrapper;
-				}
-				g_App->m_GunWrapper = NULL;
-			}
-		}
-		ReleaseMutex(g_AppMutex);
-		Sleep(1000);
-	}
-	if (result == S_OK || result == S_FALSE)
-	{
-		CoUninitialize();
-	}
-	return 0;
-}
+    // .text:0040afc0 — the list-server (gun) thread: once a second, under g_AppMutex, creates the
+    // CGunWrapper when there is none, pumps it and logs its status changes. Retail returns with a
+    // plain RET (cdecl) although CreateThread calls it stdcall; the port declares it WINAPI.
+    DWORD WINAPI GunThreadProc(LPVOID)
+    {
+    	HRESULT result = CoInitialize(NULL);
+    	unsigned int connectTime = 0;
+    	wchar_t versionText[0x400];
+    	while (g_ServerRunning != 0)
+    	{
+    		WaitForSingleObject(g_AppMutex, INFINITE);
+    		CGunWrapper* wrapper = g_App->m_GunWrapper;
+    		if (wrapper == NULL)
+    		{
+    			_swprintf(versionText, L"%d", g_ServerVersion);
+    			ServerControl& control = g_App->m_ServerControl;
+    			wrapper = new CGunWrapper("..\\exe\\gundll.dll", control.m_AppGUID,
+    				control.m_ListServerHost.c_str(), control.m_ListServerPort, versionText);
+    			g_App->m_GunWrapper = wrapper;
+    		}
+    		if (g_App->m_GunWrapper != NULL)
+    		{
+    			g_App->m_GunWrapper->Update();
+    			g_App->m_GunWrapper->DispatchQueue();
+    			int status = (int)g_App->m_GunWrapper->GetStatus();
+    			if (status != g_LastGunStatus)
+    			{
+    				g_LastGunStatus = status;
+    				CString text;
+    				switch (status)
+    				{
+    				case 1:
+    					LoadStringChecked(text, 0xf008);
+    					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
+    					break;
+    				case 4:
+    					LoadStringChecked(text, 0xf009);
+    					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
+    					break;
+    				case 3:
+    					LoadStringChecked(text, 0xf00a);
+    					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
+    					if (wrapper != NULL)
+    					{
+    						delete wrapper;
+    					}
+    					g_App->m_GunWrapper = NULL;
+    					break;
+    				case 2:
+    					connectTime = timeGetTime() / 1000;
+    					LoadStringChecked(text, 0xf00b);
+    					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
+    					LoadStringChecked(text, 0xf00c);
+    					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
+    					if (g_App != NULL)
+    					{
+    						g_App->UpdateGunReport();
+    					}
+    					break;
+    				}
+    			}
+    			// A connection is dropped and re-made after 13 hours (46800 s).
+    			if (status == 2 && timeGetTime() / 1000 - connectTime > 46800)
+    			{
+    				if (wrapper != NULL)
+    				{
+    					delete wrapper;
+    				}
+    				g_App->m_GunWrapper = NULL;
+    			}
+    		}
+    		ReleaseMutex(g_AppMutex);
+    		Sleep(1000);
+    	}
+    	if (result == S_OK || result == S_FALSE)
+    	{
+    		CoUninitialize();
+    	}
+    	return 0;
+    }
 
-// The FPU setup of InitInstance and the server thread (inlined in both in retail):
-// "unmask FPU exceptions" clears the zero-divide / overflow / invalid masks of the current
-// control word, otherwise every exception is masked with 53-bit precision.
-static void SetupServerFpu(bool unmaskExceptions)
-{
-	if (unmaskExceptions)
-	{
-		_clearfp();
-		_control87(_controlfp(0, 0) & ~(_EM_ZERODIVIDE | _EM_OVERFLOW | _EM_INVALID), 0x8001f);
-	}
-	else
-	{
-		_control87(0x9001f, 0xfffff);
-	}
-}
+    // The FPU setup of InitInstance and the server thread (inlined in both in retail):
+    // "unmask FPU exceptions" clears the zero-divide / overflow / invalid masks of the current
+    // control word, otherwise every exception is masked with 53-bit precision.
+    void SetupServerFpu(bool unmaskExceptions)
+    {
+    	if (unmaskExceptions)
+    	{
+    		_clearfp();
+    		_control87(_controlfp(0, 0) & ~(_EM_ZERODIVIDE | _EM_OVERFLOW | _EM_INVALID), 0x8001f);
+    	}
+    	else
+    	{
+    		_control87(0x9001f, 0xfffff);
+    	}
+    }
 
-// .text:0040cb40 — the server thread: loads motd.dat, then runs IServerImpl::Update /
-// ElapseTime at 30 Hz under g_ServerMutex, handing the run permission back and forth with the
-// local client, and records the frame time and ServerStats in the document.
-static DWORD WINAPI ServerThreadProc(LPVOID)
-{
-	HRESULT result = CoInitialize(NULL);
+    // .text:0040cb40 — the server thread: loads motd.dat, then runs IServerImpl::Update /
+    // ElapseTime at 30 Hz under g_ServerMutex, handing the run permission back and forth with the
+    // local client, and records the frame time and ServerStats in the document.
+    DWORD WINAPI ServerThreadProc(LPVOID)
+    {
+    	HRESULT result = CoInitialize(NULL);
 
-	char motdPath[0x400] = "";
-	g_Players.MakeLocalUserPath(motdPath, "motd.dat");
-	FILE* motdFile = fopen(motdPath, "rb");
-	if (motdFile != NULL)
-	{
-		wchar_t motdText[0x1400] = L"";
-		fread(motdText, 0x2800, 1, motdFile);
-		motdText[0x13ff] = L'\0';
-		fclose(motdFile);
-		size_t length = wcslen(motdText);
-		g_Motd.assign(motdText, length);
-		// Retail pushes &g_Motd, which ApplyServerNews ignores.
-		ApplyServerNews();
-	}
+    	char motdPath[0x400] = "";
+    	g_Players.MakeLocalUserPath(motdPath, "motd.dat");
+    	FILE* motdFile = fopen(motdPath, "rb");
+    	if (motdFile != NULL)
+    	{
+    		wchar_t motdText[0x1400] = L"";
+    		fread(motdText, 0x2800, 1, motdFile);
+    		motdText[0x13ff] = L'\0';
+    		fclose(motdFile);
+    		size_t length = wcslen(motdText);
+    		g_Motd.assign(motdText, length);
+    		// Retail pushes &g_Motd, which ApplyServerNews ignores.
+    		ApplyServerNews();
+    	}
 
-	CFLServerDoc* document = NULL;
-	if (g_App != NULL)
-	{
-		SetupServerFpu(g_App->m_ServerControl.m_UnmaskFpuExceptions);
-		int savedLevel = g_App->m_ServerControl.m_LogLevel;
-		g_App->m_ServerControl.SetLogLevel(4);
-		CString text;
-		LoadStringChecked(text, 0xf011);
-		ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
-		g_App->m_ServerControl.SetLogLevel(savedLevel);
-		document = static_cast<CFLServerDoc*>(g_App->m_MainDocument);
-	}
+    	CFLServerDoc* document = NULL;
+    	if (g_App != NULL)
+    	{
+    		SetupServerFpu(g_App->m_ServerControl.m_UnmaskFpuExceptions);
+    		int savedLevel = g_App->m_ServerControl.m_LogLevel;
+    		g_App->m_ServerControl.SetLogLevel(4);
+    		CString text;
+    		LoadStringChecked(text, 0xf011);
+    		ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
+    		g_App->m_ServerControl.SetLogLevel(savedLevel);
+    		document = static_cast<CFLServerDoc*>(g_App->m_MainDocument);
+    	}
 
-	long long lastTicks = Timing::ReadTicks();
-	srand(timeGetTime());
-	while (g_ServerRunning != 0)
-	{
-		long long ticks = Timing::ReadTicks();
-		long long deltaTicks = ticks - lastTicks;
-		double elapsed = Timing::Seconds(deltaTicks);
-		// x87 compare: equal or unordered skips the sleep.
-		if ((double)g_ServerFramePeriod > elapsed)
-		{
-			SleepEx((DWORD)(long)(((double)g_ServerFramePeriod - elapsed) * 1000.0), FALSE);
-		}
-		DWORD frameStart = timeGetTime();
-		WaitForServerRunPermission();
-		lastTicks = ticks;
-		Timing::Read();
-		LockServer();
-		g_Server.Update();
-		Timing::UpdateGlobalTime(elapsed);
-		g_Server.ElapseTime((float)elapsed);
-		ReleaseMutex(g_ServerMutex);
-		Timing::Read();
-		++g_ServerFrameCount;
-		GiveClientRunPermission();
-		DWORD frameEnd = timeGetTime();
-		if (document == NULL)
-			continue;
+    	long long lastTicks = Timing::ReadTicks();
+    	srand(timeGetTime());
+    	while (g_ServerRunning != 0)
+    	{
+    		long long ticks = Timing::ReadTicks();
+    		long long deltaTicks = ticks - lastTicks;
+    		double elapsed = Timing::Seconds(deltaTicks);
+    		// x87 compare: equal or unordered skips the sleep.
+    		if ((double)g_ServerFramePeriod > elapsed)
+    		{
+    			SleepEx((DWORD)(long)(((double)g_ServerFramePeriod - elapsed) * 1000.0), FALSE);
+    		}
+    		DWORD frameStart = timeGetTime();
+    		WaitForServerRunPermission();
+    		lastTicks = ticks;
+    		Timing::Read();
+    		LockServer();
+    		g_Server.Update();
+    		Timing::UpdateGlobalTime(elapsed);
+    		g_Server.ElapseTime((float)elapsed);
+    		ReleaseMutex(g_ServerMutex);
+    		Timing::Read();
+    		++g_ServerFrameCount;
+    		GiveClientRunPermission();
+    		DWORD frameEnd = timeGetTime();
+    		if (document == NULL)
+    			continue;
 
-		document->SetLoad((int)(frameEnd - frameStart));
-		ServerStats stats;
-		g_Server.GetServerStats(stats);
-		document->SetStats(&stats);
-	}
-	if (result == S_OK || result == S_FALSE)
-	{
-		CoUninitialize();
-	}
-	return 0;
-}
+    		document->SetLoad((int)(frameEnd - frameStart));
+    		ServerStats stats;
+    		g_Server.GetServerStats(stats);
+    		document->SetStats(&stats);
+    	}
+    	if (result == S_OK || result == S_FALSE)
+    	{
+    		CoUninitialize();
+    	}
+    	return 0;
+    }
+} // namespace
 
 
 // .text:0040b840

@@ -32,6 +32,7 @@
 using CmnGoods::PATH_CHARS;
 using CmnGoods::MallocCopy;
 
+// Helpers local to this file.
 namespace
 {
     const char g_RoomDataSource[] = "E:\\FL\\Scratch\\Source\\Common\\RoomData.cpp";
@@ -118,8 +119,9 @@ namespace
             // diagnostic).
         } while (reader.ReadValue());
     }
-}
+} // namespace
 
+// Helpers local to this file.
 namespace
 {
     // The record allocators FUN_062783e0 (+0x134), FUN_06278640 (+0x144), FUN_062788b0
@@ -160,7 +162,7 @@ namespace
         camera.m_NearPlane = 0.25f;
         camera.m_FarPlane = 1000000.0f;
     }
-}
+} // namespace
 
 // 06274150. +0x08 is not written (see the header).
 RoomData::RoomData()
@@ -187,6 +189,7 @@ RoomData::~RoomData()
     PurgeRoomRecords(m_Cameras);
 }
 
+// Helpers local to this file.
 namespace
 {
     // 1/255 as the double at .rdata 0639a1b8.
@@ -215,7 +218,7 @@ namespace
         out.y = (float)(turned.y * invLength);
         out.z = (float)(turned.z * invLength);
     }
-}
+} // namespace
 
 // 06274b40. Files every entity of the set script by type; add_set_script_Prop / _Camera /
 // _Setpoint / _light are inlined in retail. Then one CharPlaceInfo per setpoint whose name

@@ -22,6 +22,7 @@
 #include <math.h>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     // The shift on the Win3D camera now, and the camera state it replaced.
@@ -141,7 +142,7 @@ namespace
         NNMontageFlushButtons();
         ButtonMontageEnsure();
     }
-}
+} // namespace
 
 float WidescreenHUDShiftPixelsFor(CWin3D const* object)
 {

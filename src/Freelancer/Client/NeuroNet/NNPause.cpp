@@ -37,11 +37,12 @@
 // FUN_004a7720; atexit LAB_004a6af0 -> FUN_00579380).
 CWinfactory<CNNPause> g_NNPauseFactory("NN_Pause");
 
+// Constants local to this file.
 namespace
 {
     char const g_PauseBlackPlaneMesh[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db"; // 005d21b0
     char const g_PauseFrameMesh[] = "Interface\\NeuroNet\\Options\\escapewindow2.cmp";  // 005d4720
-}
+} // namespace
 
 CNNPause::CNNPause()
     : m_CursorDrawFlag(0)

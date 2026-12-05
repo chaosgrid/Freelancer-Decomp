@@ -38,6 +38,7 @@
 
 // TU38 mission object base (see MissionObject.h).
 
+// Helpers local to this file.
 namespace
 {
     // LAB_06f0e240.
@@ -48,7 +49,7 @@ namespace
         label = "Player";
         return label;
     }
-}
+} // namespace
 
 // LAB_06f0e220: DAT_06fd06c4.
 extern unsigned int const ID_LOCAL_OBJECTIVE = CreateID("LOCAL_OBJECTIVE");
@@ -129,6 +130,7 @@ int CMissionObject::GetTargetSystemID() { return 0; }
 int CMissionObject::GetJumpPreference() { return 0; }
 int CMissionObject::Slot10() { return 0; }
 
+// Helpers local to this file.
 namespace
 {
     // The position triple of a NavMarker (+8..+0x13 of FmtStr::NavMarker).
@@ -156,7 +158,7 @@ namespace
         double const delta = (double)point - (double)marker;
         return delta * delta <= 1.0;
     }
-}
+} // namespace
 
 // LAB_06f1b9f0. Ins is read after the erase. GotoSystemId is the far side of Target's
 // connection (FUN_06f2a240) when Target is set and that succeeds. A kind 0 leg's first
@@ -354,8 +356,12 @@ void CMissionObject::SetPlayer(unsigned int inPlayerID)
     m_PlayerState = FindContentPlayerState(inPlayerID);
 }
 
-// DAT_06fce594 (.data, initial 1): the objective resend timer runs (msg 2 clears, 0x36 sets).
-static bool g_ObjectiveTimerRunning = true;
+// Variables local to this file.
+namespace
+{
+    // DAT_06fce594 (.data, initial 1): the objective resend timer runs (msg 2 clears, 0x36 sets).
+    bool g_ObjectiveTimerRunning = true;
+} // namespace
 
 // FUN_06f1b4f0. Messages 2 / 0x36 for this mission's player stop / restart the timer. Every
 // 180 s (DAT_06fb8df8; unordered skips) the objectives are force-resent; SendObjectives

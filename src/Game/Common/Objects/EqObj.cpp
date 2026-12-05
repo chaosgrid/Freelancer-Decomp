@@ -30,6 +30,7 @@
 #include <new>      // placement new (get_equip_desc_list)
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     const char g_CEqObjSource[] = "E:\\FL\\Scratch\\Source\\Common\\CEqObj.cpp";
@@ -40,7 +41,7 @@ namespace
                                       EQUIP_TYPE_SHIELD_GEN | EQUIP_TYPE_THRUSTER | EQUIP_TYPE_CARGO_POD |
                                       EQUIP_TYPE_CLOAK;
     static_assert(ATTACHED_NO_SHIELD_MASK == 0x1ee0, "the 0x1ee0 traverser mask");
-}
+} // namespace
 
 CEqObj::CEqObj(Class objectClass)
 

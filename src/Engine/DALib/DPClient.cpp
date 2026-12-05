@@ -25,6 +25,7 @@ unsigned long CDPClient::s_PingLastTime = 0;
 unsigned long CDPClient::s_RoundTripTime = 0;
 unsigned long CDPClient::s_SourcePort = 0;
 unsigned long CDPClient::s_LinkQuality = 0xFF; // .data:065ca020 initialised to 0xFF
+// Types and helpers local to this file.
 namespace
 {
     // Retail message m_Type values used internally by CDPMessage (arbitrary, DALib-internal).
@@ -39,7 +40,7 @@ namespace
     // Retail DAT_065ca1c8 -- the live CDPClient (set by the ctor, read by GetSendQueueSize).
     // A module global, not a class member: retail exports no such name.
     CDPClient* g_ActiveClient = nullptr;
-}
+} // namespace
 
 // Retail DALib.dll.c CDPClient::CDPClient(void) @ 0x2090.
 CDPClient::CDPClient()

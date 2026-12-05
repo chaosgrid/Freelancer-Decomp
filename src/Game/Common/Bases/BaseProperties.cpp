@@ -21,6 +21,7 @@
 
 using CmnGoods::AssignCostume;
 
+// Helpers local to this file.
 namespace
 {
     // The per-member reset retail inlines into every clear(): FmtStr::destroy, then all six
@@ -30,7 +31,7 @@ namespace
         text.Destroy();
         memset(&text, 0, sizeof(text));
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------
 // MissionVendorProperties

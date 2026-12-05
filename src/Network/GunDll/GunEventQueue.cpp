@@ -11,6 +11,7 @@
 #include <cstring>
 #include <new>
 
+// Helpers local to this file.
 namespace
 {
     // .data 0x1005151c: {A12E0C77-D9BB-46C1-9A94-6D78811632FF}, the queue's interface id.
@@ -42,7 +43,7 @@ namespace
     {
         InterlockedExchange(lock, 0);
     }
-}
+} // namespace
 
 // 0x1002ef30. When Init fails the queue is released through its vtable.
 HRESULT __stdcall CGunQueue::Create(CGunQueue** queue, CGunAllocator* allocator)

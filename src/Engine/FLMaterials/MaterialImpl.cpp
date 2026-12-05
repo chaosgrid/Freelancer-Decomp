@@ -14,7 +14,7 @@
 #include <cstring>
 #include <new>
 
-// Helpers local to this file.
+// Types and helpers local to this file.
 namespace
 {
     const char* const g_ImplFile = "E:\\FL\\Scratch\\libs\\include\\IMaterialImpl.h";

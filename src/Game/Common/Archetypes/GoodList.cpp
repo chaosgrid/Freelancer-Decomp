@@ -28,13 +28,14 @@
 
 using CmnGoods::PATH_CHARS;
 
+// Helpers local to this file.
 namespace
 {
     const char g_GoodListSource[] = "E:\\FL\\Scratch\\Source\\Common\\GoodList.cpp";
 
     // Set by read_Good_block when it stops at a nickname already in the list; read by load.
     bool g_GoodBlockDuplicate = false;
-}
+} // namespace
 
 // ---------------------------------------------------------------------------
 // GoodDesc / GoodDescList. GoodDescList is
@@ -194,7 +195,11 @@ void TradeResponseInfo::Unmarshal(MarshalBuffer* buf)
 // GoodInfo / GoodList
 // ---------------------------------------------------------------------------
 
-static GoodInfoList g_GoodInfoList;
+// Variables local to this file.
+namespace
+{
+    GoodInfoList g_GoodInfoList;
+} // namespace
 
 CGoodInfo::CGoodInfo()
     : CCommReferrable()

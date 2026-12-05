@@ -27,6 +27,7 @@
 
 #include <windows.h>
 
+// Types and helpers local to this file.
 namespace
 {
     // .rdata 0x005cb0d0.
@@ -298,7 +299,7 @@ namespace
     // DAT_00668774. Its static initializer LAB_0043d120 only stamps the vptr; the rest is .bss
     // zero until slot 8 runs.
     CMissionBriefing g_MissionBriefing;
-}
+} // namespace
 
 IEnvironment* GetMissionBriefingState()
 {

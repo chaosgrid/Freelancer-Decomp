@@ -138,6 +138,11 @@ Outside the convention:
   globals with constructors are initialised. A new file is added at the place that keeps this
   order; the list is never sorted. Moving a global with a constructor to another file is a code
   change and is checked as one.
+- The functions, constants, variables and types that only one source file uses are in an unnamed
+  namespace in that file, not `static`. The comment line directly above `namespace` says what the
+  block holds: `// Constants local to this file.`, `// Variables local to this file.`,
+  `// Types and helpers local to this file.` (at least one type) or
+  `// Helpers local to this file.` (anything else). The block closes with `} // namespace`.
 - Third-party source in the tree (the physics library, Lua, zlib, qhull) keeps its file names.
 
 ## Comments

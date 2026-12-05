@@ -15,6 +15,7 @@
 #include "ivp_surface_builder_polygon_convex.h"
 #include "../ivp_utility/ivp_hash.h"
 
+// Helpers local to this file.
 namespace
 {
     // FUN_0635aa50 (thiscall): the IVP_Compact_Ledge constructor, four zero
@@ -29,7 +30,7 @@ namespace
     }
 
     static_assert(sizeof(IVP_Tri_Edge*) == 4, "edge_hash keys are 4-byte edge pointers");
-}
+} // namespace
 
 // FUN_0637a2e0: both vectors empty, then the whole object zeroed.
 IVP_Compact_Ledge_Generator::IVP_Compact_Ledge_Generator()

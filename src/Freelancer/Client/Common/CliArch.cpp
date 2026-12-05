@@ -36,28 +36,30 @@
 // camera_angular_slerp_multiplier, which retail tests FIRST, lands in m_CamAngularSlerp (+0x70),
 // and the three turn angles are clamped before the degrees-to-radians conversion, not after.
 // Clamped to [0, 90] DEGREES and then converted to radians.
+// Helpers local to this file.
 namespace
 {
     // .rdata 0x005c7474, 0x005c77f0, 0x005c77f4.
     const float MIN_TURN_ANGLE_DEGREES = 0.0f;
     const float MAX_TURN_ANGLE_DEGREES = 90.0f;
     const float DEGREES_TO_RADIANS = 0.01745329238474369f;
-}
 
-static float ShipCameraClampTurnAngle(float degrees)
-{
-    // Only a strictly negative value clamps to 0 and only a greater one to 90; retail keeps a
-    // NaN through both tests, so a NaN turn angle in the ini stays NaN all the way into the
-    // camera.
-    if (degrees < MIN_TURN_ANGLE_DEGREES)
-        return MIN_TURN_ANGLE_DEGREES * DEGREES_TO_RADIANS;
-    if (degrees > MAX_TURN_ANGLE_DEGREES)
-        return MAX_TURN_ANGLE_DEGREES * DEGREES_TO_RADIANS;
-    return degrees * DEGREES_TO_RADIANS;
-}
+    float ShipCameraClampTurnAngle(float degrees)
+    {
+        // Only a strictly negative value clamps to 0 and only a greater one to 90; retail keeps a
+        // NaN through both tests, so a NaN turn angle in the ini stays NaN all the way into the
+        // camera.
+        if (degrees < MIN_TURN_ANGLE_DEGREES)
+            return MIN_TURN_ANGLE_DEGREES * DEGREES_TO_RADIANS;
+        if (degrees > MAX_TURN_ANGLE_DEGREES)
+            return MAX_TURN_ANGLE_DEGREES * DEGREES_TO_RADIANS;
+        return degrees * DEGREES_TO_RADIANS;
+    }
+} // namespace
 
 namespace Archetype
 {
+    // Types and helpers local to this file.
     namespace
     {
         // CliVc6Vector is declared in CliVc6Vector.h, CliMaterialPathPair in MaterialLib.h.
@@ -133,7 +135,7 @@ namespace Archetype
         // The lookup FUN_0040f080 (::FindEffectArch) and EffectArch AddRef/Release
         // FUN_0040e960 / FUN_0040e990 (::EffectArch::AddRef / ::EffectArch::Release) live with the
         // registry in VisEffectArch.cpp.
-    }
+    } // namespace
 
     // FUN_00555810 — random pick from live EffectArch* vector.
     EffectArch* CliDistanceRecord::Activate()
@@ -230,6 +232,7 @@ namespace Archetype
         m_EnvmapMaterial.Clear();
     }
 
+    // Helpers local to this file.
     namespace
     {
         // FUN_004de730 — free VC6 vector buffer at header (cookie + begin/end/cap): delete begin, zero ptrs.
@@ -243,7 +246,7 @@ namespace Archetype
             vec->end = nullptr;
             vec->capacity = nullptr;
         }
-    }
+    } // namespace
 
     void CCliObjArchetype::FreeVectorBuffers()
     {
@@ -289,6 +292,7 @@ namespace Archetype
         m_EffectIDCap = nullptr;
     }
 
+    // Helpers local to this file.
     namespace
     {
         // VC6 vector<POD>::operator= (FUN_005595c0 for pointers, the +0x04 block of FUN_0040e0a0
@@ -379,7 +383,7 @@ namespace Archetype
             dst->m_LiveEnd = live + liveCount;
             dst->m_LiveCap = live + liveCount;
         }
-    }
+    } // namespace
 
     // FUN_0040e0a0 -- distance record operator=: threshold; the id vector (skipped only on
     // self-assignment); then the live vector through FUN_005595c0. Cookies are not copied.
@@ -392,6 +396,7 @@ namespace Archetype
         AssignVc6Vector(RecordLive(this), RecordLive(mutableSrc));
     }
 
+    // Helpers local to this file.
     namespace
     {
         // FUN_0040d4b0 -- vector<distance record>::operator=. Self test only. Source count
@@ -514,6 +519,7 @@ namespace Archetype
             vec->end += 1;
         }
 
+    // Helpers local to this file.
     namespace
     {
         // FUN_0040daa0 insert-at-end for one empty DistanceRecord, returns pointer to it.
@@ -588,7 +594,7 @@ namespace Archetype
             *record->m_EffectIDEnd = effectID;
             record->m_EffectIDEnd += 1;
         }
-    }
+    } // namespace
 
     CCliObjArchetype::~CCliObjArchetype()
     {
@@ -954,6 +960,7 @@ namespace Archetype
         return this;
     }
 
+    // Helpers local to this file.
     namespace
     {
         // The body shared by FUN_00407450 (CliRoot, the +0x40 list) and FUN_00409f10
@@ -984,7 +991,7 @@ namespace Archetype
 
             return (records->end - 1)->Activate();
         }
-    }
+    } // namespace
 
     EffectArch* CCliObjArchetype::PickDistanceRecord(float distance)
     {
@@ -1312,6 +1319,7 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
+    // Helpers local to this file.
     namespace
     {
         void AdoptCompanion(ICliObj** out, CCliObjArchetype* obj)
@@ -1353,7 +1361,7 @@ namespace Archetype
             AdoptCompanion(out, obj);
             return obj;
         }
-    }
+    } // namespace
 
     // Factory types 0x20 / 0x21 (vptr 005c79a8).
     CCliProjArchetype::CCliProjArchetype()
@@ -2478,6 +2486,7 @@ namespace Archetype
         m_CruiseDisruptEffect.Clear();
     }
 
+    // Helpers local to this file.
     namespace
     {
         // The three "*_range" keys: when the first is greater (signed), log_link with the
@@ -2492,7 +2501,7 @@ namespace Archetype
                 range[1] = range[0];
             }
         }
-    }
+    } // namespace
 
     // LAB_00408ff0.
     bool CCliEngineArchetype::ReadUnknown(INIReader* reader)
@@ -3202,6 +3211,7 @@ namespace Archetype
         }
     }
 
+    // Helpers local to this file.
     namespace
     {
         // The per-instance body FUN_00425480 inlines twice (the instance, then each related
@@ -3223,7 +3233,7 @@ namespace Archetype
                 }
             }
         }
-    }
+    } // namespace
 
     void HookUpInstanceTreeMaterials(long engineIndex)
     {

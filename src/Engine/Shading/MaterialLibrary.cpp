@@ -722,74 +722,78 @@ struct GlobalMaterialRecordBuffer
     void Resize(unsigned long size);
 };
 
-static GlobalMaterialRecordBuffer g_GlobalMaterialRecords = {};
-static unsigned char g_GlobalMaterialRecordsInitialized = 0;
-
-static void DestroyGlobalMaterialRecords()
+// Helpers local to this file.
+namespace
 {
-    // FUN_06ecf780: release storage and clear it; the lazy guard stays set.
-    delete[] g_GlobalMaterialRecords.m_Data;
-    g_GlobalMaterialRecords.m_Data = nullptr;
-    g_GlobalMaterialRecords.m_SizeBytes = 0;
-    g_GlobalMaterialRecords.m_CapacityBytes = 0;
-}
+    GlobalMaterialRecordBuffer g_GlobalMaterialRecords = {};
+    unsigned char g_GlobalMaterialRecordsInitialized = 0;
 
-static GlobalMaterialRecordBuffer& GlobalMaterialRecords()
-{
-    // FUN_06ecf670: set the guard BEFORE allocation, also on failure/reentry.
-    // Register teardown only after the five records have been published.
-    if ((g_GlobalMaterialRecordsInitialized & 1) == 0)
+    void DestroyGlobalMaterialRecords()
     {
-        g_GlobalMaterialRecordsInitialized |= 1;
+        // FUN_06ecf780: release storage and clear it; the lazy guard stays set.
+        delete[] g_GlobalMaterialRecords.m_Data;
         g_GlobalMaterialRecords.m_Data = nullptr;
         g_GlobalMaterialRecords.m_SizeBytes = 0;
         g_GlobalMaterialRecords.m_CapacityBytes = 0;
-        GlobalMaterialRecord empty;
-        empty.active = 0;
-        empty.value = (unsigned long)-1;
-        unsigned char* data = new unsigned char[5 * sizeof(GlobalMaterialRecord)];
-        for (unsigned long index = 0; index < 5; ++index)
+    }
+
+    GlobalMaterialRecordBuffer& GlobalMaterialRecords()
+    {
+        // FUN_06ecf670: set the guard BEFORE allocation, also on failure/reentry.
+        // Register teardown only after the five records have been published.
+        if ((g_GlobalMaterialRecordsInitialized & 1) == 0)
         {
-            unsigned char* destination = (unsigned char*)((uintptr_t)data + index * 8UL);
-            if (destination != nullptr)
-                std::memcpy(destination, &empty, sizeof(empty));
+            g_GlobalMaterialRecordsInitialized |= 1;
+            g_GlobalMaterialRecords.m_Data = nullptr;
+            g_GlobalMaterialRecords.m_SizeBytes = 0;
+            g_GlobalMaterialRecords.m_CapacityBytes = 0;
+            GlobalMaterialRecord empty;
+            empty.active = 0;
+            empty.value = (unsigned long)-1;
+            unsigned char* data = new unsigned char[5 * sizeof(GlobalMaterialRecord)];
+            for (unsigned long index = 0; index < 5; ++index)
+            {
+                unsigned char* destination = (unsigned char*)((uintptr_t)data + index * 8UL);
+                if (destination != nullptr)
+                    std::memcpy(destination, &empty, sizeof(empty));
+            }
+            delete[] g_GlobalMaterialRecords.m_Data;
+            g_GlobalMaterialRecords.m_CapacityBytes = 5 * 8;
+            g_GlobalMaterialRecords.m_SizeBytes = 5 * 8;
+            g_GlobalMaterialRecords.m_Data = data;
+            std::atexit(DestroyGlobalMaterialRecords);
         }
-        delete[] g_GlobalMaterialRecords.m_Data;
-        g_GlobalMaterialRecords.m_CapacityBytes = 5 * 8;
-        g_GlobalMaterialRecords.m_SizeBytes = 5 * 8;
-        g_GlobalMaterialRecords.m_Data = data;
-        std::atexit(DestroyGlobalMaterialRecords);
+        return g_GlobalMaterialRecords;
     }
-    return g_GlobalMaterialRecords;
-}
 
-static unsigned char* GlobalRecordAddress(unsigned char* data, unsigned long offset)
-{
-    return (unsigned char*)((uintptr_t)data + offset);
-}
-
-static void CopyGlobalRecordBytes(unsigned char* destination, const unsigned char* source,
-                                 unsigned long sizeBytes)
-{
-    // Whole 8-byte records, padding included.
-    for (unsigned long offset = 0; offset != sizeBytes; offset += 8)
+    unsigned char* GlobalRecordAddress(unsigned char* data, unsigned long offset)
     {
-        unsigned char* target = GlobalRecordAddress(destination, offset);
-        if (target != nullptr)
-            std::memcpy(target, (const unsigned char*)((uintptr_t)source + offset), sizeof(GlobalMaterialRecord));
+        return (unsigned char*)((uintptr_t)data + offset);
     }
-}
 
-static void FillGlobalRecords(unsigned char* destination, unsigned long count,
-                              const GlobalMaterialRecord& value)
-{
-    for (unsigned long index = 0; index < count; ++index)
+    void CopyGlobalRecordBytes(unsigned char* destination, const unsigned char* source,
+                              unsigned long sizeBytes)
     {
-        unsigned char* target = GlobalRecordAddress(destination, index * 8UL);
-        if (target != nullptr)
-            std::memcpy(target, &value, sizeof(value));
+        // Whole 8-byte records, padding included.
+        for (unsigned long offset = 0; offset != sizeBytes; offset += 8)
+        {
+            unsigned char* target = GlobalRecordAddress(destination, offset);
+            if (target != nullptr)
+                std::memcpy(target, (const unsigned char*)((uintptr_t)source + offset), sizeof(GlobalMaterialRecord));
+        }
     }
-}
+
+    void FillGlobalRecords(unsigned char* destination, unsigned long count,
+                           const GlobalMaterialRecord& value)
+    {
+        for (unsigned long index = 0; index < count; ++index)
+        {
+            unsigned char* target = GlobalRecordAddress(destination, index * 8UL);
+            if (target != nullptr)
+                std::memcpy(target, &value, sizeof(value));
+        }
+    }
+} // namespace
 
 void GlobalMaterialRecordBuffer::Reserve(unsigned long capacity)
 {

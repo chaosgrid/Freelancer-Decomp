@@ -50,6 +50,7 @@
 #include <windows.h>
 #include <wrl/client.h>
 
+// Types and helpers local to this file.
 namespace
 {
     // s_E:\FL\Scratch\Source\Client\cmn\SoundArch.cpp (the FDUMP file of every SoundArch.cpp
@@ -2418,7 +2419,7 @@ namespace
         }
         self->Stop();
     }
-}
+} // namespace
 
 ISoundSource* CreateClientThrusterSound(CClientEquippedObj* ship)
 {
@@ -2927,6 +2928,7 @@ unsigned char SetClientBackgroundAmbient(unsigned nicknameID, unsigned flags, fl
     return WriteBackgroundSource(&g_BackgroundAmbient, nicknameID, flags, fade, 4);
 }
 
+// Helpers local to this file.
 namespace
 {
     // The shared body of FUN_00428c50 / FUN_00428d00 (they differ only in the global they
@@ -2954,7 +2956,7 @@ namespace
         source->m_FadeTargetDB = target;
         source->m_FadeTime = (float)fabs((target - current) / rate);
     }
-}
+} // namespace
 
 void FadeClientBackgroundMusic(int unused, float targetDB, float rate)
 {
@@ -3229,17 +3231,21 @@ void DestroyClientSoundWav(int smArchID)
     DALib::g_Sound->DestroyArchetype(smArchID);
 }
 
-// LAB_00428e00 / e30 / e60 / e90 / ec0 — the audio_music / audio_ambient / audio_sfx /
-// audio_interface / audio_voice option callbacks: a 0..1 slider becomes 10*log2(x), floored
-// at -96 dB (the threshold 0.0012886 is exactly 2^-9.6).
-static float LinearToOptionDB(float linear)
+// Helpers local to this file.
+namespace
 {
-    // Unordered takes -96 too.
-    if (!(linear > 0.0012886f)) // DAT_005ca168
-        return -96.f;           // DAT_005ca16c
-    // DAT_005ca160 = 10 / ln 2.
-    return (float)(log((double)linear) * 14.426950454711914);
-}
+    // LAB_00428e00 / e30 / e60 / e90 / ec0 — the audio_music / audio_ambient / audio_sfx /
+    // audio_interface / audio_voice option callbacks: a 0..1 slider becomes 10*log2(x), floored
+    // at -96 dB (the threshold 0.0012886 is exactly 2^-9.6).
+    float LinearToOptionDB(float linear)
+    {
+        // Unordered takes -96 too.
+        if (!(linear > 0.0012886f)) // DAT_005ca168
+            return -96.f;           // DAT_005ca16c
+        // DAT_005ca160 = 10 / ln 2.
+        return (float)(log((double)linear) * 14.426950454711914);
+    }
+} // namespace
 
 void SetClientAudioMusicVolume(float linear)
 {

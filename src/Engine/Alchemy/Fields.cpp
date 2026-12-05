@@ -16,6 +16,7 @@
 
 namespace AlchemyImpl
 {
+    // Types and helpers local to this file.
     namespace
     {
         // Field descriptor ramp defaults, from the descriptor builders and named by each

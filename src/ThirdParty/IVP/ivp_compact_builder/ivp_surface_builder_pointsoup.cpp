@@ -40,6 +40,7 @@ extern "C" {
 // the whole report when qh ferr is NULL; src/ThirdParty/qhull/vendor does the same.
 // ============================================================================
 
+// Types and helpers local to this file.
 namespace
 {
     const float kDegenerateTriangle = IVP_BuilderBitsToFloat(0x358637bdu); // DAT_063a5610, 1e-6f
@@ -80,7 +81,7 @@ namespace
     {
         return !(A < B) && !(A > B);
     }
-}
+} // namespace
 
 IVP_Compact_Ledge* GPointsoupTriangleTemplate = nullptr;
 
@@ -710,6 +711,7 @@ void IVP_SurfaceBuilder_Pointsoup::Cleanup()
     GPointsoupTriangleTemplate = nullptr;
 }
 
+// Helpers local to this file.
 namespace
 {
     // Start point of edge slot K (0..2) of a triangle (dword at tri + 4 + 4K).
@@ -718,7 +720,7 @@ namespace
         const uint8_t* Points = reinterpret_cast<const uint8_t*>(Ledge) + Ledge->CPointOffset;
         return Points + ((Triangle->CEdge[K].Data & 0xffffu) << 4);
     }
-}
+} // namespace
 
 // FUN_0636ca00.
 FLedgeConvexHullBuilder::FLedgeConvexHullBuilder()

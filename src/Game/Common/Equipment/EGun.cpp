@@ -41,6 +41,7 @@
 
 using namespace CmnCequip;
 
+// Helpers local to this file.
 namespace
 {
     const char g_CEGunSource[] = "E:\\FL\\Scratch\\Source\\Common\\CEGun.cpp";
@@ -139,7 +140,7 @@ namespace
                                   (double)(local.x) * local.x);
         outPitch = X87AtanF((double)(local.y) / horiz);
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------
 // CEGun::JointChannel (vftable .rdata:0639d200)
@@ -543,24 +544,28 @@ bool CEGun::Update(float dt, unsigned flags)
     return true;
 }
 
-// The joint walk inlined in CEGun::Connect and CEGun::LocateJoints. The root's relative block is
-// dereferenced with no null test; a revolute root is the yaw joint, and the last revolute child
-// is the pitch joint.
-static void BindTurretJoints(CEGun& gun, long root)
+// Helpers local to this file.
+namespace
 {
-    const InstanceIndex rootInst = root;
-    if (InstanceRelative(root)->type == JOINT_TYPE_REV)
-        gun.m_Yaw.Bind(&gun, root);
-
-    long child = DALib::g_Engine->GetRelatedInstance(rootInst, 1, INVALID_INSTANCE_INDEX);
-    while (child != INVALID_ENGINE_INSTANCE)
+    // The joint walk inlined in CEGun::Connect and CEGun::LocateJoints. The root's relative block is
+    // dereferenced with no null test; a revolute root is the yaw joint, and the last revolute child
+    // is the pitch joint.
+    void BindTurretJoints(CEGun& gun, long root)
     {
-        EngineJointBlock const* const childRel = InstanceRelative(child);
-        if (childRel != nullptr && childRel->type == JOINT_TYPE_REV)
-            gun.m_Pitch.Bind(&gun, child);
-        child = DALib::g_Engine->GetRelatedInstance(rootInst, 1, child);
+        const InstanceIndex rootInst = root;
+        if (InstanceRelative(root)->type == JOINT_TYPE_REV)
+            gun.m_Yaw.Bind(&gun, root);
+
+        long child = DALib::g_Engine->GetRelatedInstance(rootInst, 1, INVALID_INSTANCE_INDEX);
+        while (child != INVALID_ENGINE_INSTANCE)
+        {
+            EngineJointBlock const* const childRel = InstanceRelative(child);
+            if (childRel != nullptr && childRel->type == JOINT_TYPE_REV)
+                gun.m_Pitch.Bind(&gun, child);
+            child = DALib::g_Engine->GetRelatedInstance(rootInst, 1, child);
+        }
     }
-}
+} // namespace
 
 bool CEGun::Connect(char const* hpName)
 {
@@ -787,6 +792,7 @@ bool CEGun::CanSeeTargetObject(float angle) const
     return CanSeeTargetPoint(lead, angle);
 }
 
+// Helpers local to this file.
 namespace
 {
     // One joint's leg of CEGun::CanPointAt (inlined twice). The window [-Angle, Angle] is widened
@@ -814,7 +820,7 @@ namespace
             return false;
         return true;
     }
-}
+} // namespace
 
 bool CEGun::CanPointAt(Vector const& point, float angle) const
 {

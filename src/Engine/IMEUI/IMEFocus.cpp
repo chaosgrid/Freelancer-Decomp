@@ -14,7 +14,11 @@
 #include <cstring>
 #include <cwchar>
 
-static IMEFocus* g_IMEFocusSingleton = NULL;
+// Variables local to this file.
+namespace
+{
+    IMEFocus* g_IMEFocusSingleton = NULL;
+} // namespace
 // Separate symbol-font table 06717140: height/draw/position are retail no-ops.
 class CSymbolFont : public CImeUiFont_Base
 {
@@ -37,11 +41,15 @@ public:
     wchar_t m_Symbol[5];
     unsigned m_Color;
 };
-static CSymbolFont g_SymbolFont; // DAT_06719390
-static ImeuiAppearance g_DefaultAppearance;
-static bool g_DefaultAppearanceReady = false;
-static wchar_t g_ResourceStrings[4][1024];
-static int g_ResourceStringIndex = -1;
+// Variables local to this file.
+namespace
+{
+    CSymbolFont g_SymbolFont; // DAT_06719390
+    ImeuiAppearance g_DefaultAppearance;
+    bool g_DefaultAppearanceReady = false;
+    wchar_t g_ResourceStrings[4][1024];
+    int g_ResourceStringIndex = -1;
+} // namespace
 
 // Constructor unwind 06716cc0 destroys the completed list subobject via 06711a00.
 struct IMEListConstructionGuard
@@ -69,127 +77,131 @@ struct IMEListConstructionGuard
     bool complete;
 };
 
-// FUN_067121e0: invalid hex characters repeat the preceding digit.
-static unsigned ParseAppearanceNumber(const wchar_t* text)
+// Helpers local to this file.
+namespace
 {
-    unsigned value = 0;
-    if (text == nullptr)
-        return value;
-    if (text[0] == L'0' && (text[1] == L'x' || text[1] == L'X'))
+    // FUN_067121e0: invalid hex characters repeat the preceding digit.
+    unsigned ParseAppearanceNumber(const wchar_t* text)
     {
-        text += 2;
-        unsigned digit = 0;
-        while (*text != 0)
+        unsigned value = 0;
+        if (text == nullptr)
+            return value;
+        if (text[0] == L'0' && (text[1] == L'x' || text[1] == L'X'))
         {
-            wchar_t const character = *text++;
-            if (character >= L'0' && character <= L'9')
-                digit = character - L'0';
-            else if (character >= L'A' && character <= L'F')
-                digit = character - L'A' + 10;
-            else if (character >= L'a' && character <= L'f')
-                digit = character - L'a' + 10;
-            value = (value << 4) + digit;
+            text += 2;
+            unsigned digit = 0;
+            while (*text != 0)
+            {
+                wchar_t const character = *text++;
+                if (character >= L'0' && character <= L'9')
+                    digit = character - L'0';
+                else if (character >= L'A' && character <= L'F')
+                    digit = character - L'A' + 10;
+                else if (character >= L'a' && character <= L'f')
+                    digit = character - L'a' + 10;
+                value = (value << 4) + digit;
+            }
         }
+        else
+        {
+            while (*text >= L'0' && *text <= L'9')
+                value = value * 10 + (unsigned)(*text++ - L'0');
+        }
+        return value;
     }
-    else
+
+    const wchar_t* LoadAppearanceString(HMODULE module, unsigned id)
     {
-        while (*text >= L'0' && *text <= L'9')
-            value = value * 10 + (unsigned)(*text++ - L'0');
+        if (module == nullptr)
+            return nullptr;
+        if (++g_ResourceStringIndex == 4)
+            g_ResourceStringIndex = 0;
+        wchar_t* text = g_ResourceStrings[g_ResourceStringIndex];
+        if (LoadStringW(module, id, text, 2048) == 0)
+            wsprintfW(text, L"%d Not defined", id);
+        return text;
     }
-    return value;
-}
 
-static const wchar_t* LoadAppearanceString(HMODULE module, unsigned id)
-{
-    if (module == nullptr)
-        return nullptr;
-    if (++g_ResourceStringIndex == 4)
-        g_ResourceStringIndex = 0;
-    wchar_t* text = g_ResourceStrings[g_ResourceStringIndex];
-    if (LoadStringW(module, id, text, 2048) == 0)
-        wsprintfW(text, L"%d Not defined", id);
-    return text;
-}
-
-static void StaticDrawRect(int x1, int y1, int x2, int y2, DWORD color)
-{
-    if (g_IMEFocusSingleton)
-        g_IMEFocusSingleton->DrawRect(x1, y1, x2, y2, color);
-}
-
-// Bridges ImeUiCore's fan callback to retail DrawTextW's arity. Count == 1
-// skips the underline loop in the client's LAB_00563cf0.
-static void StaticDrawFan(void* layout, unsigned count)
-{
-    if (g_IMEFocusSingleton != nullptr)
-        g_IMEFocusSingleton->DrawTextW(g_SymbolFont.m_Symbol, g_SymbolFont.m_Color, layout, count);
-}
-
-static void StaticSendChar(unsigned character)
-{
-    if (g_IMEFocusSingleton != nullptr)
-        g_IMEFocusSingleton->OnChar(character & 0xffff);
-}
-
-static void StaticSendKey(unsigned key)
-{
-    if (g_IMEFocusSingleton != nullptr)
-        g_IMEFocusSingleton->OnKeyDown(key);
-}
-
-// FUN_06712310/06712380: suppress and restore the operating-system language bar.
-// GUIDs are the raw bytes at retail 06717494 and 06717804.
-static const CLSID LANG_BAR_CLASS = {0xebb08c45,0x6c4a,0x4fdc,{0xae,0x53,0x4e,0xb8,0xc4,0xc7,0xdb,0x8e}};
-static DWORD g_LangBarStatus = 0;
-
-static void HideLanguageBar()
-{
-    ITfLangBarMgr* manager = nullptr;
-    HRESULT const result = CoCreateInstance(LANG_BAR_CLASS, nullptr, CLSCTX_INPROC_SERVER,
-        __uuidof(ITfLangBarMgr), reinterpret_cast<void**>(&manager));
-    if (FAILED(result) || manager == nullptr)
-        return;
-
-    DWORD status;
-    if (SUCCEEDED(manager->GetShowFloatingStatus(&status)))
-        g_LangBarStatus = status;
-    if ((g_LangBarStatus & TF_SFT_DESKBAND) == 0)
-        manager->ShowFloating(TF_SFT_HIDDEN);
-    manager->Release();
-}
-
-static void RestoreLanguageBar()
-{
-    ITfLangBarMgr* manager = nullptr;
-    HRESULT const result = CoCreateInstance(LANG_BAR_CLASS, nullptr, CLSCTX_INPROC_SERVER,
-        __uuidof(ITfLangBarMgr), reinterpret_cast<void**>(&manager));
-    if (SUCCEEDED(result) && manager != nullptr)
+    void StaticDrawRect(int x1, int y1, int x2, int y2, DWORD color)
     {
-        if (g_LangBarStatus != 0)
-            manager->ShowFloating(g_LangBarStatus);
+        if (g_IMEFocusSingleton)
+            g_IMEFocusSingleton->DrawRect(x1, y1, x2, y2, color);
+    }
+
+    // Bridges ImeUiCore's fan callback to retail DrawTextW's arity. Count == 1
+    // skips the underline loop in the client's LAB_00563cf0.
+    void StaticDrawFan(void* layout, unsigned count)
+    {
+        if (g_IMEFocusSingleton != nullptr)
+            g_IMEFocusSingleton->DrawTextW(g_SymbolFont.m_Symbol, g_SymbolFont.m_Color, layout, count);
+    }
+
+    void StaticSendChar(unsigned character)
+    {
+        if (g_IMEFocusSingleton != nullptr)
+            g_IMEFocusSingleton->OnChar(character & 0xffff);
+    }
+
+    void StaticSendKey(unsigned key)
+    {
+        if (g_IMEFocusSingleton != nullptr)
+            g_IMEFocusSingleton->OnKeyDown(key);
+    }
+
+    // FUN_06712310/06712380: suppress and restore the operating-system language bar.
+    // GUIDs are the raw bytes at retail 06717494 and 06717804.
+    const CLSID LANG_BAR_CLASS = {0xebb08c45,0x6c4a,0x4fdc,{0xae,0x53,0x4e,0xb8,0xc4,0xc7,0xdb,0x8e}};
+    DWORD g_LangBarStatus = 0;
+
+    void HideLanguageBar()
+    {
+        ITfLangBarMgr* manager = nullptr;
+        HRESULT const result = CoCreateInstance(LANG_BAR_CLASS, nullptr, CLSCTX_INPROC_SERVER,
+            __uuidof(ITfLangBarMgr), reinterpret_cast<void**>(&manager));
+        if (FAILED(result) || manager == nullptr)
+            return;
+
+        DWORD status;
+        if (SUCCEEDED(manager->GetShowFloatingStatus(&status)))
+            g_LangBarStatus = status;
+        if ((g_LangBarStatus & TF_SFT_DESKBAND) == 0)
+            manager->ShowFloating(TF_SFT_HIDDEN);
         manager->Release();
     }
-}
 
-static bool CheckAnyIME()
-{
-    UINT count = GetKeyboardLayoutList(0, NULL);
-    if (count == 0)
-        return false;
-    HKL* layouts = new HKL[count];
-    count = GetKeyboardLayoutList(count, layouts);
-    bool hasIME = false;
-    for (UINT index = 0; index < count; ++index)
+    void RestoreLanguageBar()
     {
-        if (ImmIsIME(layouts[index]))
+        ITfLangBarMgr* manager = nullptr;
+        HRESULT const result = CoCreateInstance(LANG_BAR_CLASS, nullptr, CLSCTX_INPROC_SERVER,
+            __uuidof(ITfLangBarMgr), reinterpret_cast<void**>(&manager));
+        if (SUCCEEDED(result) && manager != nullptr)
         {
-            hasIME = true;
-            break;
+            if (g_LangBarStatus != 0)
+                manager->ShowFloating(g_LangBarStatus);
+            manager->Release();
         }
     }
-    delete[] layouts;
-    return hasIME;
-}
+
+    bool CheckAnyIME()
+    {
+        UINT count = GetKeyboardLayoutList(0, NULL);
+        if (count == 0)
+            return false;
+        HKL* layouts = new HKL[count];
+        count = GetKeyboardLayoutList(count, layouts);
+        bool hasIME = false;
+        for (UINT index = 0; index < count; ++index)
+        {
+            if (ImmIsIME(layouts[index]))
+            {
+                hasIME = true;
+                break;
+            }
+        }
+        delete[] layouts;
+        return hasIME;
+    }
+} // namespace
 
 IMEFocus::IMEFocus(HWND window)
 {

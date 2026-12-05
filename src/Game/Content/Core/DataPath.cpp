@@ -23,9 +23,10 @@ bool __cdecl OpenContentDataINI(char const* relativePath, INIReader* reader)
     return reader->Open(fullPath, false);
 }
 
+// Helpers local to this file.
 namespace
 {
-}
+} // namespace
 
 // FUN_06f243d0 (06f243d0-06f24601), cdecl. x87 arithmetic is kept in double (the process's
 // 53-bit precision control); every retail float store is a float store here.

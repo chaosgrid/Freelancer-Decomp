@@ -19,8 +19,12 @@
 #include <map>
 #include <new>
 
-static long ParseHardpointJointType(const char* name);
-static Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out);
+// Helpers local to this file.
+namespace
+{
+    long ParseHardpointJointType(const char* name);
+    Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out);
+} // namespace
 
 // FUN_06625c70 (ctor): the map is set up empty, +0x20 / +0x24 / +0x08 / +0x0C zeroed and the
 // cache byte cleared. Called on calloc'd memory through placement new.
@@ -33,10 +37,14 @@ void CHardpointObject::Construct()
     m_CacheValid = 0;
 }
 
-// .data:0662aac0 (from the PE bytes): the __FILE__ of every FDUMP site in HardPoint.cpp
-// (06625d4d..06626dd8).
-static const char* const g_FdumpFileHardPoint =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Hardpoint\\HardPoint.cpp";
+// Constants local to this file.
+namespace
+{
+    // .data:0662aac0 (from the PE bytes): the __FILE__ of every FDUMP site in HardPoint.cpp
+    // (06625d4d..06626dd8).
+    const char* const g_FdumpFileHardPoint =
+        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Hardpoint\\HardPoint.cpp";
+} // namespace
 
 // FUN_06625d00 (dtor, thiscall). Reports each archetype still in the map, in ascending key order.
 void CHardpointObject::Destroy()
@@ -69,27 +77,31 @@ int DACOM_API CHardpointObject::Initialize()
     return GR_OK;
 }
 
-// The fixed-size field read LAB_06625e60 inlines four times. Dest is written only on a full read.
-static void ReadHardpointField(IFileSystem* fs, const char* name, void* dest, unsigned long size)
+// Helpers local to this file.
+namespace
 {
-    FileSystemDesc desc;
-    desc.Init(name, g_NameFileSystem);
-    const int fileHandle = fs->OpenByDesc(&desc); // +0x7C
-    if (fileHandle == -1)
-        return;
-    unsigned char temp[0xC];
-    unsigned long bytesRead = 0;
-    if (fs->Read((unsigned long)fileHandle, temp, size, &bytesRead, 0) != 0 && // +0x14
-        bytesRead == size)
-        std::memcpy(dest, temp, size);
-    fs->CloseFile((unsigned long)fileHandle); // +0x10
-}
+    // The fixed-size field read LAB_06625e60 inlines four times. Dest is written only on a full read.
+    void ReadHardpointField(IFileSystem* fs, const char* name, void* dest, unsigned long size)
+    {
+        FileSystemDesc desc;
+        desc.Init(name, g_NameFileSystem);
+        const int fileHandle = fs->OpenByDesc(&desc); // +0x7C
+        if (fileHandle == -1)
+            return;
+        unsigned char temp[0xC];
+        unsigned long bytesRead = 0;
+        if (fs->Read((unsigned long)fileHandle, temp, size, &bytesRead, 0) != 0 && // +0x14
+            bytesRead == size)
+            std::memcpy(dest, temp, size);
+        fs->CloseFile((unsigned long)fileHandle); // +0x10
+    }
 
-// The map key: retail stores the archetype handle as a signed int (FUN_06612e70).
-static long HardpointKeyOf(ArchetypeHandle* handle)
-{
-    return (long)((intptr_t)handle);
-}
+    // The map key: retail stores the archetype handle as a signed int (FUN_06612e70).
+    long HardpointKeyOf(ArchetypeHandle* handle)
+    {
+        return (long)((intptr_t)handle);
+    }
+} // namespace
 
 // LAB_06625e60 (IEC+0x10, this = obj+4). No argument checks.
 int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem)
@@ -184,13 +196,17 @@ unsigned long DACOM_API CHardpointInner::AddRef()
     return m_RefCount;
 }
 
-// _strdup + _strlwr, the pair every hardpoint-record builder calls through the MSVCRT imports.
-static char* DuplicateLoweredName(char const* name)
+// Helpers local to this file.
+namespace
 {
-    char* copy = _strdup(name);
-    _strlwr(copy);
-    return copy;
-}
+    // _strdup + _strlwr, the pair every hardpoint-record builder calls through the MSVCRT imports.
+    char* DuplicateLoweredName(char const* name)
+    {
+        char* copy = _strdup(name);
+        _strlwr(copy);
+        return copy;
+    }
+} // namespace
 
 // FUN_06626310 (create_archetype, 0662604b) / FUN_066265e0 behind DAT_0662ace4 (add_hardpoint).
 HardpointRecord::HardpointRecord(unsigned long inCRC, char const* inName)
@@ -458,42 +474,46 @@ int DACOM_API CHardpointObject::Notify(void* arg)
     return GR_GENERIC;
 }
 
-// FUN_06626d00 (thiscall, ECX unused). Case-sensitive compares, in this order. No null check.
-static long ParseHardpointJointType(const char* name)
+// Helpers local to this file.
+namespace
 {
-    if (std::strcmp(name, g_NameFixed) == 0)
-        return 0;
-    if (std::strcmp(name, g_NameRevolute) == 0)
-        return 2;
-    if (std::strcmp(name, g_NamePrismatic) == 0)
-        return 1;
-    FdumpAt(FDUMP_WARNING, g_FdumpFileHardPoint, 0x25F,
-            "HardPoint: unknown joint type, returning JT_FIXED");
-    return 0;
-}
-
-// FUN_06627b30: the same open as ReadHardpointField, a 0x24-byte read.
-static Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out)
-{
-    FileSystemDesc desc;
-    desc.Init(name, g_NameFileSystem);
-    const int fileHandle = fs->OpenByDesc(&desc); // +0x7C
-    bool read = false;
-    if (fileHandle != -1)
+    // FUN_06626d00 (thiscall, ECX unused). Case-sensitive compares, in this order. No null check.
+    long ParseHardpointJointType(const char* name)
     {
-        float temp[9];
-        unsigned long bytesRead = 0;
-        if (fs->Read((unsigned long)fileHandle, temp, sizeof(temp), &bytesRead, 0) !=
-                0 &&
-            bytesRead == sizeof(temp))
-        {
-            read = true;
-            std::memcpy(out, temp, sizeof(temp));
-        }
-        fs->CloseFile((unsigned long)fileHandle); // +0x10
+        if (std::strcmp(name, g_NameFixed) == 0)
+            return 0;
+        if (std::strcmp(name, g_NameRevolute) == 0)
+            return 2;
+        if (std::strcmp(name, g_NamePrismatic) == 0)
+            return 1;
+        FdumpAt(FDUMP_WARNING, g_FdumpFileHardPoint, 0x25F,
+                "HardPoint: unknown joint type, returning JT_FIXED");
+        return 0;
     }
-    return read ? GR_OK : GR_E_FAIL;
-}
+
+    // FUN_06627b30: the same open as ReadHardpointField, a 0x24-byte read.
+    Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out)
+    {
+        FileSystemDesc desc;
+        desc.Init(name, g_NameFileSystem);
+        const int fileHandle = fs->OpenByDesc(&desc); // +0x7C
+        bool read = false;
+        if (fileHandle != -1)
+        {
+            float temp[9];
+            unsigned long bytesRead = 0;
+            if (fs->Read((unsigned long)fileHandle, temp, sizeof(temp), &bytesRead, 0) !=
+                    0 &&
+                bytesRead == sizeof(temp))
+            {
+                read = true;
+                std::memcpy(out, temp, sizeof(temp));
+            }
+            fs->CloseFile((unsigned long)fileHandle); // +0x10
+        }
+        return read ? GR_OK : GR_E_FAIL;
+    }
+} // namespace
 
 // FUN_06627c40. No checks of Desc / Out.
 Genresult DACOM_API CHardpointFactory::CreateInstance(Aggdesc* desc, void** out)
@@ -540,14 +560,18 @@ Genresult DACOM_API CHardpointFactory::CreateInstance(Aggdesc* desc, void** out)
     return (Genresult)hookResult;
 }
 
-// Inner QI table @ 06629844 (PE bytes): {IHardpoint, 0}, {IEngineComponent, 4},
-// {IAggregateComponent, 4}, then a null iid. IAggregateComponent answers with the IEC facet.
-static const InterfaceEntry g_HardpointInnerIids[] = {
-    {Iids::g_Hardpoint, 0},
-    {Iids::g_EngineComponent, 0x04},
-    {Iids::g_AggregateComponent, 0x04},
-    {nullptr, 0},
-};
+// Constants local to this file.
+namespace
+{
+    // Inner QI table @ 06629844 (PE bytes): {IHardpoint, 0}, {IEngineComponent, 4},
+    // {IAggregateComponent, 4}, then a null iid. IAggregateComponent answers with the IEC facet.
+    const InterfaceEntry g_HardpointInnerIids[] = {
+        {Iids::g_Hardpoint, 0},
+        {Iids::g_EngineComponent, 0x04},
+        {Iids::g_AggregateComponent, 0x04},
+        {nullptr, 0},
+    };
+} // namespace
 
 // LAB_06627e30 (inner QI, RET 0xC) over 06629844, the table walk inlined.
 Genresult DACOM_API CHardpointInner::QueryInterface(const char* iid, void** out)

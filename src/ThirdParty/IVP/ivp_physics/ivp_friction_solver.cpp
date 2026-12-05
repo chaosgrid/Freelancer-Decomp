@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <cstring>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0658ab8c: incremented once per friction pass; never read.
@@ -98,7 +99,7 @@ namespace
                                   (double)(Normal.x) * (double)(LinArm.x);
         return CrossPart + NormalPart;
     }
-}
+} // namespace
 
 // ============================================================================
 // IVP_Friction_Solver

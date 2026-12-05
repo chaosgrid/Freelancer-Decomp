@@ -16,6 +16,7 @@
 // .data 0x006155f0.
 char g_UIPageDefaultStyle[] = "<default>";
 
+// Helpers local to this file.
 namespace
 {
     // An exact match: the literal's NUL is part of the compare, as retail.
@@ -30,7 +31,7 @@ namespace
     {
         return (int)value;
     }
-}
+} // namespace
 
 UIPageDesc::UIPageDesc()
 {

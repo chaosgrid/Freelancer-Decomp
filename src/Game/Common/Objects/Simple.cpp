@@ -20,12 +20,13 @@
 
 using CmnCobject::CopyMatrix9;
 
+// Constants local to this file.
 namespace
 {
     const char g_CSimpleSource[] = "E:\\FL\\Scratch\\Source\\Common\\CSimple.cpp";
     const float HIT_PTS_USE_MAX = -1.0f;
     const float HIT_PTS_NEGATIVE_FALLBACK = 0.5f;
-}
+} // namespace
 
 CEquipmentObj::CEquipmentObj(Class objectClass)
     : CObject(objectClass)

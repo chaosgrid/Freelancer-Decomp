@@ -16,6 +16,7 @@
 // Built inline by the controller ctor (0x00549371), slots LAB_00549470 (0x58), LAB_00549450
 // (0x60) and LAB_00549620 (0x6c).
 
+// Helpers local to this file.
 namespace
 {
     // The four literals the controller writes after the base ctor.
@@ -92,7 +93,7 @@ namespace
 
     // Vtable PTR_LAB_005e061c: the GameCamera table with the three death slots swapped in.
     // Slot 0x54 stays GameCamera's own name (LAB_0051b3b0).
-}
+} // namespace
 
 void DeathCameraConstruct(CDeathCamera* cam)
 {

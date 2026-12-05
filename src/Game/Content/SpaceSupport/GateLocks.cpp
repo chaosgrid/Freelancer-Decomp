@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <vector>
 
+// Types and helpers local to this file.
 namespace
 {
     struct GateLock
@@ -26,7 +27,7 @@ namespace
 
     // Retail DAT_06fd1ca8-06fd1cb4: an ordered vector of {gate, players} (0x14 stride).
     std::vector<GateLock> g_ContentGateLocks;
-}
+} // namespace
 
 // FUN_06f6d400 (06f6d400-06f6d5ca).
 void RegisterContentGateLock(unsigned int playerID, unsigned int gateID)
@@ -79,10 +80,11 @@ bool IsContentGateLocked(unsigned int const* playerID, unsigned int const* gateI
 }
 
 // DAT_06fd1cbc: gates locked for NPC traffic, unique ids in insertion order.
+// Variables local to this file.
 namespace
 {
     std::vector<unsigned int> g_ContentNpcGateLocks;
-}
+} // namespace
 
 // FUN_06f6d1c0 (06f6d1c0-06f6d212).
 void RegisterContentNpcGateLock(unsigned int const* gateID)
@@ -111,6 +113,7 @@ void RemoveContentNpcGateLock(unsigned int const* gateID)
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     void EraseFirstID(std::vector<unsigned int>* ids, unsigned int value)
@@ -134,7 +137,7 @@ namespace
             EraseFirstID(&lock->playerIDs, 0);
         return lock->playerIDs.empty();
     }
-}
+} // namespace
 
 // FUN_06f6d5d0 (06f6d5d0-06f6d813).
 void UnregisterContentGateLock(unsigned int const* playerID, unsigned int const* gateID)

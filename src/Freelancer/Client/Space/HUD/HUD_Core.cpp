@@ -66,11 +66,12 @@
 // Shield sampler
 // ---------------------------------------------------------------------------------------------
 
+// Constants local to this file.
 namespace
 {
     // DAT_00674950 (static initializer LAB_004d4b30); FUN_004d4b50 is its only reader.
     unsigned const SHIELDLESS_SHIP_ID = CreateID("Ku07_02");
-}
+} // namespace
 
 void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool* outAnyActive)
 {
@@ -134,6 +135,7 @@ CHUDTarget* g_HUDTargetPanel = nullptr;
 // HUD_Core
 // ---------------------------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
     // FUN_004d5410 constants (.rdata).
@@ -149,7 +151,7 @@ namespace
     // list" key DAT_0061648c, so the flush takes the container of the current material key, the
     // one the chips were just queued on.
     unsigned long g_HUDCoreListKey = 0xffffffff;
-}
+} // namespace
 
 CHUD_Core::CHUD_Core(INIReader& /*Reader*/)
     : m_HealthBar(nullptr)
@@ -528,8 +530,9 @@ void CHUD_Core::Draw()
 // Factories
 // ---------------------------------------------------------------------------------------------
 
+// Variables local to this file.
 namespace
 {
     // DAT_00674954; Create FUN_004d5af0.
     CHudfactory<CHUD_Core> g_HUDCoreFactory("Core");
-}
+} // namespace

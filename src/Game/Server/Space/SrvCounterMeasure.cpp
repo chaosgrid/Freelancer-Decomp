@@ -16,9 +16,13 @@
 
 #include <cstdlib>   // rand
 
-// CounterMeasure vtable .rdata:06d64fcc.
-// DAT_06d8d588 -- the file-static hit buffer DivertMissiles hands to FindSphereCollisions.
-static CObject* g_CounterMeasureHits[0x1e];
+// Variables local to this file.
+namespace
+{
+    // CounterMeasure vtable .rdata:06d64fcc.
+    // DAT_06d8d588 -- the file-static hit buffer DivertMissiles hands to FindSphereCollisions.
+    CObject* g_CounterMeasureHits[0x1e];
+} // namespace
 
 // FUN_06ce6170. No field of its own is written.
 CSrvCounterMeasure::CSrvCounterMeasure()

@@ -14,10 +14,11 @@
 #include "Common/MiscUtil.h"
 #include "Common/Graphics/VisEffectArch.h"
 
+// Constants local to this file.
 namespace
 {
     char const* const g_LightsCameraFile = "E:\\FL\\Scratch\\Source\\Client\\supt\\LightsCamera.cpp";
-}
+} // namespace
 
 // FUN_00557360.
 bool FLightsCameraParticles::Create(VisEffectArch* inVis)

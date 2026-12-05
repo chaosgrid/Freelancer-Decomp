@@ -21,6 +21,7 @@
 // Aligned-block allocator pair (FUN_06343fc0 / FUN_06343ff0).
 #include "../ivp_utility/ivp_malloc.h"
 
+// Types and helpers local to this file.
 namespace
 {
     // Raw IEEE-754 bits as a float (retail constants are kept bit-exact).
@@ -87,7 +88,7 @@ namespace
     };
 
     constexpr FLedgeSoupCrc32Table GLedgeSoupCrc32Table;
-}
+} // namespace
 
 // Retail FUN_0636cfa0 -- see ivp_point_hash.h.
 unsigned IVP_PointHashIndex(const void* Point)
@@ -105,6 +106,7 @@ int IVP_PointHashCompare(const void* A, const void* B)
     return std::memcmp(A, B, 12) == 0 ? 1 : 0;
 }
 
+// Types and helpers local to this file.
 namespace
 {
     // The point hash of IVP_SurfaceBuilder_Ledge_Soup, vtable .rdata:063a58f8
@@ -131,7 +133,7 @@ namespace
         {
         }
     };
-}
+} // namespace
 
 // FUN_06369e70: the whole 0x94-byte object zeroed, then the bbox corners set
 // to the +-1e6f sentinels.

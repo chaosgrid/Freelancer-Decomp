@@ -51,6 +51,7 @@
 #include <cstring>
 #include <new>
 
+// Helpers local to this file.
 namespace
 {
     char const g_ObjectDeformableCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\ObjectDeformable.cpp";
@@ -99,7 +100,7 @@ namespace
         }
         return nullptr;
     }
-}
+} // namespace
 
 // FUN_00443b60 (thiscall) -- build the deformable from the four bodyparts (0 body, 1 head,
 // 2 left hand, 3 right hand) and read back its LOD switch table.

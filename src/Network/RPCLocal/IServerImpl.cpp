@@ -29,209 +29,213 @@
 // Server.dll directly, as in retail (ElapseTime 0x06d8f370 is a tail jump into the real
 // IServer).
 
-// ============================================================================
-// Global state
-// ============================================================================
-static HMODULE g_ServerDll = nullptr;
-static IServer* g_ServerInterface = nullptr;
-static void* g_ChatServerInterface = nullptr;
-// .data:0x06dbbd58 -- IServerImpl's own copy of the CDAConnection pointer, written only by
-// Connect and cleared only by Shutdown; read by Update and PushToServer. See
-// Transport.h for the other two copies.
-static RPCConnection* g_ServerConnection = nullptr;
+// Helpers local to this file.
+namespace
+{
+    // ============================================================================
+    // Global state
+    // ============================================================================
+    HMODULE g_ServerDll = nullptr;
+    IServer* g_ServerInterface = nullptr;
+    void* g_ChatServerInterface = nullptr;
+    // .data:0x06dbbd58 -- IServerImpl's own copy of the CDAConnection pointer, written only by
+    // Connect and cleared only by Shutdown; read by Update and PushToServer. See
+    // Transport.h for the other two copies.
+    RPCConnection* g_ServerConnection = nullptr;
 
-// DAT_06dbbccc: our own HMODULE, captured in DllMain(DLL_PROCESS_ATTACH).
-// IServerImpl::Startup (0x06d8f1e0) needs it for GetModuleFileNameA.
-static HMODULE g_SelfModule = nullptr;
+    // DAT_06dbbccc: our own HMODULE, captured in DllMain(DLL_PROCESS_ATTACH).
+    // IServerImpl::Startup (0x06d8f1e0) needs it for GetModuleFileNameA.
+    HMODULE g_SelfModule = nullptr;
 
-// CDAPacket queueing lives in Transport.cpp: retail's CDAConnection queues packet
-// pointers (std::deque<CDAPacket*>) and never copies packet bytes.
+    // CDAPacket queueing lives in Transport.cpp: retail's CDAConnection queues packet
+    // pointers (std::deque<CDAPacket*>) and never copies packet bytes.
 
-// ============================================================================
-// The IServer-direction marshallers.
-//
-// Channel 3 is client -> server only, so its codec table (g_ClientPacketCodecs) is used as-is.
-// Channel 1 is bidirectional and its codecs come from the IClient senders; the types whose
-// IServerImpl senders write a different payload get a marshaller here. The rest share the
-// codec (e.g. ACTIVATEEQUIP 0x06d8e6c0 vs 0x06d8bbb0, GOTRADELANE 0x06d8e710 vs 0x06d8bcb0,
-// SETTARGET 0x06d8ea30 vs 0x06d8bd50).
-// ============================================================================
+    // ============================================================================
+    // The IServer-direction marshallers.
+    //
+    // Channel 3 is client -> server only, so its codec table (g_ClientPacketCodecs) is used as-is.
+    // Channel 1 is bidirectional and its codecs come from the IClient senders; the types whose
+    // IServerImpl senders write a different payload get a marshaller here. The rest share the
+    // codec (e.g. ACTIVATEEQUIP 0x06d8e6c0 vs 0x06d8bbb0, GOTRADELANE 0x06d8e710 vs 0x06d8bcb0,
+    // SETTARGET 0x06d8ea30 vs 0x06d8bd50).
+    // ============================================================================
 
-// Packet-owned blocks come from RPCCopyBlock (Payloads.h). Where retail tests the source
-// or the length first (CHATMSG), the caller carries that test.
+    // Packet-owned blocks come from RPCCopyBlock (Payloads.h). Where retail tests the source
+    // or the length first (CHATMSG), the caller carries that test.
 
-// The argument arrays carry raw dwords, as retail's stack frame does, so a float argument
-// travels as its bit pattern (BitCast).
+    // The argument arrays carry raw dwords, as retail's stack frame does, so a float argument
+    // travels as its bit pattern (BitCast).
 
-// ---------------------------------------------------------------------------
-// ch1 0x01 FLPACKET_COMMON_UPDATEOBJECT -- sender IServerImpl::SPObjUpdate 0x06d8dc30.
-//
-// The IClient sender reads a 0x2c-byte struct with two floats at +0x20 / +0x24; this one
-// reads SSPObjUpdateInfo (0x30 bytes) with a double at +0x20 that it narrows to float:
-//   SSPObjUpdateInfo +0x2c (byte)    -> payload+0x00
-//   +0x00                            -> payload+0x04
-//   +0x14..+0x1c (FUN_06d8f510)      -> payload+0x08
-//   +0x04..+0x10 (FUN_06d8f4f0)      -> payload+0x14
-//   +0x20 double, FLD/FSTP to float  -> payload+0x24
-//   +0x28 dword                      -> payload+0x28
-// ---------------------------------------------------------------------------
-static bool MarshalServerBoundObjUpdate(CCommonUpdateObjectPacket& packet,
-                                   const unsigned int* args, unsigned int argCount) {
-    // The argument is dereferenced untested.
-    const SPObjUpdateInfo* info = reinterpret_cast<const SPObjUpdateInfo*>(args[1]);
-    PayloadCommonUpdateObject wire;
-    wire.state = info->state;
-    wire.Pad_0x01[0] = 0;
-    wire.Pad_0x01[1] = 0;
-    wire.Pad_0x01[2] = 0;
-    wire.objectID = info->objectID;
-    wire.position = info->position;
-    wire.orientation = info->orientation;
-    wire.timestamp = (float)info->timestamp;
-    wire.throttle = 0.0f;
-    RPCPayloadWrite(packet.m_Wire, wire);
-    // payload+0x28 is a plain dword copy in retail; the wire field is typed float only
-    // because the other direction's receiver reads it with FLD.
-    const unsigned int throttleBits = info->throttleBits;
-    std::memcpy(&packet.m_Wire.throttle, &throttleBits, sizeof(throttleBits));
-    return true;
-}
-
-// ---------------------------------------------------------------------------
-// ch1 0x05 FLPACKET_COMMON_CHATMSG -- sender IServerImpl::SubmitChat 0x06d8ecd0.
-//
-// Called on the IChatServer sub-object (IServerImpl+0x04), so retail reaches the packet factory
-// and PushToServer through an adjusted this.
-//
-//   argument 2, the length (a byte count)      -> payload+0x08
-//   argument 3, the body, copied into a block  -> payload+0x0c
-//     (both zero when either pointer or length is zero)
-//   argument 4, the target id                  -> payload+0x00
-// payload+0x04 is never written. Arguments 1 (sender id) and 5 are not serialized; the
-// receiver rebuilds them from the session id and -1.
-// args: { sender, length, body, target, system }.
-// ---------------------------------------------------------------------------
-static bool MarshalServerBoundChatMsg(CCommonChatMsgPacket& packet, const unsigned int* args,
-                                 unsigned int argCount) {
-    PayloadCommonChatMsg wire;
-    wire.targetID = args[3];
-    wire.senderID = 0;
-    wire.size = 0;
-    wire.buffer = nullptr;
-    if (args[2] != 0 && args[1] != 0) {
-        wire.size = args[1];
-        wire.buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[2]), args[1]);
-    }
-    return RPCPayloadWrite(packet.m_Wire, wire);
-}
-
-// ---------------------------------------------------------------------------
-// The buffer family in the IServer direction differs from the IClient direction (which
-// stores the caller's raw pair, docs/re/packet_format_quirks.md): the IServerImpl senders 0x06d8e000
-// (0x13), 0x06d8e080 (0x16), 0x06d8e100 (0x18), 0x06d8e1c0 (0x17), 0x06d8e240 (0x19),
-// 0x06d8e2c0 (0x1c) and 0x06d8e340 (0x1a) copy the bytes into a packet-owned block
-// (payload+0x00), store the length (+0x04) and set the owns flag (+0x08 = 1); retail
-// allocates only when the slot is still empty. SET_WEAPON_GROUP (0x06d8dfb0) stores the raw
-// pair without the flag, so the shared MarshalSetWeaponGroup is correct for it.
-// ---------------------------------------------------------------------------
-static bool MarshalServerBoundBufferCopy(CDAPacket* packet, const unsigned int* args,
-                                    unsigned int argCount) {
-    PayloadCommonBuffer wire;
-    wire.buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[1]), args[2]);
-    wire.size = args[2];
-    wire.ownsBuffer = 1;
-    wire.Pad_0x09[0] = 0;
-    wire.Pad_0x09[1] = 0;
-    wire.Pad_0x09[2] = 0;
-    return RPCPayloadWrite(packet, 0, wire);
-}
-
-// IServerImpl::StopTradelane 06d8e770 writes ship, entrance and exit; IClient's mirror
-// 06d8bd10 only writes the ship id.
-static bool MarshalServerBoundStopTradelane(CCommonStopTradeLanePacket& packet,
+    // ---------------------------------------------------------------------------
+    // ch1 0x01 FLPACKET_COMMON_UPDATEOBJECT -- sender IServerImpl::SPObjUpdate 0x06d8dc30.
+    //
+    // The IClient sender reads a 0x2c-byte struct with two floats at +0x20 / +0x24; this one
+    // reads SSPObjUpdateInfo (0x30 bytes) with a double at +0x20 that it narrows to float:
+    //   SSPObjUpdateInfo +0x2c (byte)    -> payload+0x00
+    //   +0x00                            -> payload+0x04
+    //   +0x14..+0x1c (FUN_06d8f510)      -> payload+0x08
+    //   +0x04..+0x10 (FUN_06d8f4f0)      -> payload+0x14
+    //   +0x20 double, FLD/FSTP to float  -> payload+0x24
+    //   +0x28 dword                      -> payload+0x28
+    // ---------------------------------------------------------------------------
+    bool MarshalServerBoundObjUpdate(CCommonUpdateObjectPacket& packet,
                                        const unsigned int* args, unsigned int argCount) {
-    PayloadCommonStopTradelane wire;
-    wire.shipID = args[1];
-    wire.tradelaneRing1 = args[2];
-    wire.tradelaneRing2 = args[3];
-    return RPCPayloadWrite(packet.m_Wire, wire);
-}
+        // The argument is dereferenced untested.
+        const SPObjUpdateInfo* info = reinterpret_cast<const SPObjUpdateInfo*>(args[1]);
+        PayloadCommonUpdateObject wire;
+        wire.state = info->state;
+        wire.Pad_0x01[0] = 0;
+        wire.Pad_0x01[1] = 0;
+        wire.Pad_0x01[2] = 0;
+        wire.objectID = info->objectID;
+        wire.position = info->position;
+        wire.orientation = info->orientation;
+        wire.timestamp = (float)info->timestamp;
+        wire.throttle = 0.0f;
+        RPCPayloadWrite(packet.m_Wire, wire);
+        // payload+0x28 is a plain dword copy in retail; the wire field is typed float only
+        // because the other direction's receiver reads it with FLD.
+        const unsigned int throttleBits = info->throttleBits;
+        std::memcpy(&packet.m_Wire.throttle, &throttleBits, sizeof(throttleBits));
+        return true;
+    }
 
-// ---------------------------------------------------------------------------
-// ch1 0x1b FLPACKET_COMMON_POP_UP_DIALOG -- sender IServerImpl::PopUpDialog 0x06d8e180.
-//
-// Unlike its IClient counterpart, it stores only its second argument at payload+0x10
-// (?PopUpDialog@IServerImpl@@UAEXII@Z); the FmtStr blocks belong to the other direction,
-// so payload+0x00..+0x0f stay zero.
-// ---------------------------------------------------------------------------
-static bool MarshalServerBoundPopUpDialog(CCommonPopUpDialogPacket& packet,
-                                     const unsigned int* args, unsigned int argCount) {
-    packet.m_Wire.buttons = args[1];
-    return true;
-}
-
-// ============================================================================
-// IServerImpl -- the retail 92-slot IServer, IServerImpl's own PushToServer (slot 92),
-// plus IChatServer.
-//
-// Every serializing slot allocates a CDAPacket through the packet factory at IServerImpl+0x08
-// (FUN_06d96300, untested; a refused allocation is dropped silently), writes the payload
-// from packet+0x20 and pushes it through PushToServer (vtable +0x170), e.g.
-// IServerImpl::BaseEnter (0x06d8d480).
-//
-// Nothing is sent back: every serializing export returns void; only the non-RPC exports
-// Startup, Update, SwapConnections, GetServerID and GetServerSig return a value.
-//
-// The session id is never on the wire, with one retail exception: StopTradeRequest
-// (0x06d8e620) puts its single argument at payload+0x08, the target-id slot of its
-// siblings (reproduced by the receiver, PayloadChannel3.cpp sub-type 0x80).
-// ============================================================================
-// -----------------------------------------------------------------------
-// Allocate, marshal, push. marshalOverride is the IServer-direction marshaller where one
-// is needed; nullptr takes the codec table's (all of channel 3, most of channel 1). Every
-// (channel, opcode) an IServerImpl slot allocates has a marshal, so the codec lookups are
-// not null-tested. The marshal-refused branch is the RPCMarshalFn contract (unreachable
-// given the Payloads.h static_asserts).
-// -----------------------------------------------------------------------
-static void RPCSendToServer(IServerImpl* self, unsigned int channel, unsigned int opcode,
-                            const unsigned int* args, unsigned int argCount, RPCMarshalFn marshalOverride) {
-    RPCMarshalFn marshal = marshalOverride;
-    if (marshal == nullptr) {
-        if (channel == PACKET_CHANNEL_CLIENT) {
-            marshal = RPCFindServerBoundCodec(PACKET_CHANNEL_CLIENT, opcode)->marshal;
-        } else {
-            marshal = RPCFindPayloadCodec(channel, opcode)->marshal;
+    // ---------------------------------------------------------------------------
+    // ch1 0x05 FLPACKET_COMMON_CHATMSG -- sender IServerImpl::SubmitChat 0x06d8ecd0.
+    //
+    // Called on the IChatServer sub-object (IServerImpl+0x04), so retail reaches the packet factory
+    // and PushToServer through an adjusted this.
+    //
+    //   argument 2, the length (a byte count)      -> payload+0x08
+    //   argument 3, the body, copied into a block  -> payload+0x0c
+    //     (both zero when either pointer or length is zero)
+    //   argument 4, the target id                  -> payload+0x00
+    // payload+0x04 is never written. Arguments 1 (sender id) and 5 are not serialized; the
+    // receiver rebuilds them from the session id and -1.
+    // args: { sender, length, body, target, system }.
+    // ---------------------------------------------------------------------------
+    bool MarshalServerBoundChatMsg(CCommonChatMsgPacket& packet, const unsigned int* args,
+                                     unsigned int argCount) {
+        PayloadCommonChatMsg wire;
+        wire.targetID = args[3];
+        wire.senderID = 0;
+        wire.size = 0;
+        wire.buffer = nullptr;
+        if (args[2] != 0 && args[1] != 0) {
+            wire.size = args[1];
+            wire.buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[2]), args[1]);
         }
+        return RPCPayloadWrite(packet.m_Wire, wire);
     }
 
-    // this->m_PacketFactory, untested.
-    CDAPacket* packet = nullptr;
-    if (self->m_PacketFactory->Allocate(channel, opcode, &packet) != 0) {
-        return;
+    // ---------------------------------------------------------------------------
+    // The buffer family in the IServer direction differs from the IClient direction (which
+    // stores the caller's raw pair, docs/re/packet_format_quirks.md): the IServerImpl senders 0x06d8e000
+    // (0x13), 0x06d8e080 (0x16), 0x06d8e100 (0x18), 0x06d8e1c0 (0x17), 0x06d8e240 (0x19),
+    // 0x06d8e2c0 (0x1c) and 0x06d8e340 (0x1a) copy the bytes into a packet-owned block
+    // (payload+0x00), store the length (+0x04) and set the owns flag (+0x08 = 1); retail
+    // allocates only when the slot is still empty. SET_WEAPON_GROUP (0x06d8dfb0) stores the raw
+    // pair without the flag, so the shared MarshalSetWeaponGroup is correct for it.
+    // ---------------------------------------------------------------------------
+    bool MarshalServerBoundBufferCopy(CDAPacket* packet, const unsigned int* args,
+                                        unsigned int argCount) {
+        PayloadCommonBuffer wire;
+        wire.buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[1]), args[2]);
+        wire.size = args[2];
+        wire.ownsBuffer = 1;
+        wire.Pad_0x09[0] = 0;
+        wire.Pad_0x09[1] = 0;
+        wire.Pad_0x09[2] = 0;
+        return RPCPayloadWrite(packet, 0, wire);
     }
 
-    if (!marshal(packet, args, argCount)) {
-        packet->Release();
-        return;
+    // IServerImpl::StopTradelane 06d8e770 writes ship, entrance and exit; IClient's mirror
+    // 06d8bd10 only writes the ship id.
+    bool MarshalServerBoundStopTradelane(CCommonStopTradeLanePacket& packet,
+                                           const unsigned int* args, unsigned int argCount) {
+        PayloadCommonStopTradelane wire;
+        wire.shipID = args[1];
+        wire.tradelaneRing1 = args[2];
+        wire.tradelaneRing2 = args[3];
+        return RPCPayloadWrite(packet.m_Wire, wire);
     }
 
-    // Always through the vtable (+0x170).
-    self->PushToServer(packet);
-}
+    // ---------------------------------------------------------------------------
+    // ch1 0x1b FLPACKET_COMMON_POP_UP_DIALOG -- sender IServerImpl::PopUpDialog 0x06d8e180.
+    //
+    // Unlike its IClient counterpart, it stores only its second argument at payload+0x10
+    // (?PopUpDialog@IServerImpl@@UAEXII@Z); the FmtStr blocks belong to the other direction,
+    // so payload+0x00..+0x0f stay zero.
+    // ---------------------------------------------------------------------------
+    bool MarshalServerBoundPopUpDialog(CCommonPopUpDialogPacket& packet,
+                                         const unsigned int* args, unsigned int argCount) {
+        packet.m_Wire.buttons = args[1];
+        return true;
+    }
 
-// The common case: the codec table knows this type.
-static void RPCSendToServer(IServerImpl* self, unsigned int channel, unsigned int opcode,
-                            const unsigned int* args, unsigned int argCount) {
-    RPCSendToServer(self, channel, opcode, args, argCount, nullptr);
-}
+    // ============================================================================
+    // IServerImpl -- the retail 92-slot IServer, IServerImpl's own PushToServer (slot 92),
+    // plus IChatServer.
+    //
+    // Every serializing slot allocates a CDAPacket through the packet factory at IServerImpl+0x08
+    // (FUN_06d96300, untested; a refused allocation is dropped silently), writes the payload
+    // from packet+0x20 and pushes it through PushToServer (vtable +0x170), e.g.
+    // IServerImpl::BaseEnter (0x06d8d480).
+    //
+    // Nothing is sent back: every serializing export returns void; only the non-RPC exports
+    // Startup, Update, SwapConnections, GetServerID and GetServerSig return a value.
+    //
+    // The session id is never on the wire, with one retail exception: StopTradeRequest
+    // (0x06d8e620) puts its single argument at payload+0x08, the target-id slot of its
+    // siblings (reproduced by the receiver, PayloadChannel3.cpp sub-type 0x80).
+    // ============================================================================
+    // -----------------------------------------------------------------------
+    // Allocate, marshal, push. marshalOverride is the IServer-direction marshaller where one
+    // is needed; nullptr takes the codec table's (all of channel 3, most of channel 1). Every
+    // (channel, opcode) an IServerImpl slot allocates has a marshal, so the codec lookups are
+    // not null-tested. The marshal-refused branch is the RPCMarshalFn contract (unreachable
+    // given the Payloads.h static_asserts).
+    // -----------------------------------------------------------------------
+    void RPCSendToServer(IServerImpl* self, unsigned int channel, unsigned int opcode,
+                         const unsigned int* args, unsigned int argCount, RPCMarshalFn marshalOverride) {
+        RPCMarshalFn marshal = marshalOverride;
+        if (marshal == nullptr) {
+            if (channel == PACKET_CHANNEL_CLIENT) {
+                marshal = RPCFindServerBoundCodec(PACKET_CHANNEL_CLIENT, opcode)->marshal;
+            } else {
+                marshal = RPCFindPayloadCodec(channel, opcode)->marshal;
+            }
+        }
 
-// FLPACKET_COMMON_PLAYER_TRADE: eight messages under one opcode, told apart by the bitmask
-// at payload+0x00. MarshalPlayerTrade takes { subType, a1, a2 }; on this side a1 is often
-// zero, because the IServerImpl senders write fewer fields than their IClient twins.
-static void RPCSendTradeToServer(IServerImpl* self, unsigned int subType, unsigned int a1, unsigned int a2) {
-    const unsigned int args[3] = { subType, a1, a2 };
-    RPCSendToServer(self, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), args, 3, nullptr);
-}
+        // this->m_PacketFactory, untested.
+        CDAPacket* packet = nullptr;
+        if (self->m_PacketFactory->Allocate(channel, opcode, &packet) != 0) {
+            return;
+        }
+
+        if (!marshal(packet, args, argCount)) {
+            packet->Release();
+            return;
+        }
+
+        // Always through the vtable (+0x170).
+        self->PushToServer(packet);
+    }
+
+    // The common case: the codec table knows this type.
+    void RPCSendToServer(IServerImpl* self, unsigned int channel, unsigned int opcode,
+                         const unsigned int* args, unsigned int argCount) {
+        RPCSendToServer(self, channel, opcode, args, argCount, nullptr);
+    }
+
+    // FLPACKET_COMMON_PLAYER_TRADE: eight messages under one opcode, told apart by the bitmask
+    // at payload+0x00. MarshalPlayerTrade takes { subType, a1, a2 }; on this side a1 is often
+    // zero, because the IServerImpl senders write fewer fields than their IClient twins.
+    void RPCSendTradeToServer(IServerImpl* self, unsigned int subType, unsigned int a1, unsigned int a2) {
+        const unsigned int args[3] = { subType, a1, a2 };
+        RPCSendToServer(self, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), args, 3, nullptr);
+    }
+} // namespace
 
 // === Slots 0-8: combat and ship control (channel 1) ===
 void IServerImpl::FireWeapon(unsigned int playerID, const FireWeaponInfo& info) {

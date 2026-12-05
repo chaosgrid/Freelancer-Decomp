@@ -13,12 +13,13 @@
 #include <map>
 #include <new>
 
+// Variables local to this file.
 namespace {
 // Raw lazy cache: Shutdown does not clear it or add another owning reference.
 CPacketFactory* g_RemotePacketFactory = nullptr;
 // A distinct private global in each Remote DLL, as in both retail images.
 std::map<unsigned int, RPCWireStats> g_RemoteWireStats;
-}
+} // namespace
 
 CRPCRefObject::~CRPCRefObject() {}
 

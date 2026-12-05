@@ -51,6 +51,7 @@
 #include <string.h>
 #include <windows.h>
 
+// Helpers local to this file.
 namespace
 {
     // The previous state's slot 13 as every case of FUN_005b2a30 sends it.
@@ -177,7 +178,7 @@ namespace
         // screen already up.
         return InitSpaceStateTail();
     }
-}
+} // namespace
 
 // DAT_0067ea78 -- the character state 7 selects. Static init LAB_005b0810 zeroes its first byte
 // (the CHARACTER_ID ctor); FUN_005b2c70 (QueueLoadGameCharacter) copies a character in.

@@ -22,6 +22,7 @@ using pub::AI::CContentCallback;
 
 // FUN_062ecaf0 is FormationLeaderState::GetCurrentLeader: the follow / formation leader
 // watched at SystemManager+0x1364, or 0.
+// Helpers local to this file.
 namespace
 {
 // DAT_0639f7a4: 00 40 1c 46 == 10000.0f. The string that follows
@@ -50,7 +51,7 @@ float FleeHostileRatioThreshold(int level)
     default: return 0.5f;
     }
 }
-}
+} // namespace
 
 // FUN_062c7020: FUN_062d2020(TypeId), DirectiveGotoOp ctor on +0x4c, DirectiveDockOp ctor on
 // +0xbc, +0x2c/+0x38/+0x34 = 0, +0x30 = 4. Retail leaves +0x3c..+0x48 unwritten (slots

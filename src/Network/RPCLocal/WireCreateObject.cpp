@@ -22,75 +22,79 @@
 #include <string>
 #include "ContainersInternal.h"
 
-// ===========================================================================
-// The hardpoint-name dictionary -- FUN_06da2820 (build), FUN_06da2980 (name -> code),
-// FUN_06da2a80 (code -> name).
-//
-// Only the CREATESHIP/CREATESOLAR equipment codec uses it, as a name compressor: a known
-// hardpoint ships as one byte instead of a length byte plus the string.
-//
-// The dictionary is a fixed, null-terminated array of char* in rpclocal's .data
-// (06dbb770..06dbb814, terminator 06dbb818); it is not read from a file and cannot grow.
-// FUN_06da2820 runs once from the packet factory's construction (06d95f07), filling the
-// std::map at .data:06dbbf64 and the count at .data:06dbbf78. Codes start at 1:
-// FUN_06da2a80 indexes DAT_06dbb76c[code], so code 0 means "not in the dictionary".
-//
-// The gap is retail's, not a transcription slip: there is no HpRunningLight08 or 09.
-// ===========================================================================
-static const char* const g_RPCHardpointNames[] = {
-    nullptr,               // code 0 -- DAT_06dbb76c itself, never a valid hardpoint
-    "HpCM01",              // 06dbb770
-    "HpCargo01",
-    "HpCargo02",
-    "HpContrail01",
-    "HpContrail02",
-    "HpDockLight01",
-    "HpDockLight02",
-    "HpDockLight03",
-    "HpHeadlight",
-    "HpMine01",
-    "HpRunningLight01",
-    "HpRunningLight02",
-    "HpRunningLight03",
-    "HpRunningLight04",
-    "HpRunningLight05",
-    "HpRunningLight06",
-    "HpRunningLight07",
-    "HpRunningLight10",    // no 08 / 09 in retail
-    "HpRunningLight11",
-    "HpRunningLight12",
-    "HpRunningLight13",
-    "HpShield01",
-    "HpThruster01",
-    "HpTurret01",
-    "HpTurret02",
-    "HpTurret03",
-    "HpTurret04",
-    "HpTurret05",
-    "HpTurret06",
-    "HpTurret07",
-    "HpTurret08",
-    "HpTurret09",
-    "HpTurret_U1_01",
-    "HpTurret_U1_02",
-    "HpTurret_U1_03",
-    "HpTurret_U1_04",
-    "HpTurret_U1_05",
-    "HpTurret_U3_01",
-    "HpWeapon01",
-    "HpWeapon02",
-    "HpWeapon03",
-    "HpWeapon04",          // 06dbb814
-    nullptr                // 06dbb818, the terminator
-};
+// Helpers local to this file.
+namespace
+{
+    // ===========================================================================
+    // The hardpoint-name dictionary -- FUN_06da2820 (build), FUN_06da2980 (name -> code),
+    // FUN_06da2a80 (code -> name).
+    //
+    // Only the CREATESHIP/CREATESOLAR equipment codec uses it, as a name compressor: a known
+    // hardpoint ships as one byte instead of a length byte plus the string.
+    //
+    // The dictionary is a fixed, null-terminated array of char* in rpclocal's .data
+    // (06dbb770..06dbb814, terminator 06dbb818); it is not read from a file and cannot grow.
+    // FUN_06da2820 runs once from the packet factory's construction (06d95f07), filling the
+    // std::map at .data:06dbbf64 and the count at .data:06dbbf78. Codes start at 1:
+    // FUN_06da2a80 indexes DAT_06dbb76c[code], so code 0 means "not in the dictionary".
+    //
+    // The gap is retail's, not a transcription slip: there is no HpRunningLight08 or 09.
+    // ===========================================================================
+    const char* const g_RPCHardpointNames[] = {
+        nullptr,               // code 0 -- DAT_06dbb76c itself, never a valid hardpoint
+        "HpCM01",              // 06dbb770
+        "HpCargo01",
+        "HpCargo02",
+        "HpContrail01",
+        "HpContrail02",
+        "HpDockLight01",
+        "HpDockLight02",
+        "HpDockLight03",
+        "HpHeadlight",
+        "HpMine01",
+        "HpRunningLight01",
+        "HpRunningLight02",
+        "HpRunningLight03",
+        "HpRunningLight04",
+        "HpRunningLight05",
+        "HpRunningLight06",
+        "HpRunningLight07",
+        "HpRunningLight10",    // no 08 / 09 in retail
+        "HpRunningLight11",
+        "HpRunningLight12",
+        "HpRunningLight13",
+        "HpShield01",
+        "HpThruster01",
+        "HpTurret01",
+        "HpTurret02",
+        "HpTurret03",
+        "HpTurret04",
+        "HpTurret05",
+        "HpTurret06",
+        "HpTurret07",
+        "HpTurret08",
+        "HpTurret09",
+        "HpTurret_U1_01",
+        "HpTurret_U1_02",
+        "HpTurret_U1_03",
+        "HpTurret_U1_04",
+        "HpTurret_U1_05",
+        "HpTurret_U3_01",
+        "HpWeapon01",
+        "HpWeapon02",
+        "HpWeapon03",
+        "HpWeapon04",          // 06dbb814
+        nullptr                // 06dbb818, the terminator
+    };
 
-// .data:06dbbf64, a CRT-initialised global as in retail. Its builder runs from the
-// packet factory's constructor (FUN_06d95e50 / RPCGetPacketFactory, reached only from
-// IServerImpl::Startup, IClient slot 10 or DumpPacketStats), long after static initialisation.
-static std::map<std::string, int> g_RPCHardpointMap;
+    // .data:06dbbf64, a CRT-initialised global as in retail. Its builder runs from the
+    // packet factory's constructor (FUN_06d95e50 / RPCGetPacketFactory, reached only from
+    // IServerImpl::Startup, IClient slot 10 or DumpPacketStats), long after static initialisation.
+    std::map<std::string, int> g_RPCHardpointMap;
 
-// .data:06dbbf78, the count FUN_06da2820 leaves: 42.
-static unsigned int g_RPCHardpointCount = 0;
+    // .data:06dbbf78, the count FUN_06da2820 leaves: 42.
+    unsigned int g_RPCHardpointCount = 0;
+} // namespace
 
 // FUN_06da2820. Codes start at 1.
 void RPCBuildHardpointDictionary() {
@@ -140,175 +144,179 @@ const char* RPCHardpointCodeToName(unsigned int code) {
 // RETURN: 0, or the direction's sticky error (0x16 encode, 0x17 decode).
 // ===========================================================================
 
-// 06da3ba0 -- one equipment record.
-static void RPCEncodeCreateObjectEquip(RPCMarshalStream& stream,
-                                       const RPCEquipWireRecord* record) {
-    unsigned char flags = 0;
-    if (record->equipped != 0) {
-        flags |= EQUIP_RECORD_EQUIPPED;
-    }
-    if (record->mission != 0) {
-        flags |= EQUIP_RECORD_MISSION;
-    }
-    // A SIGNED compare on the int count.
-    if (record->count > 255) {
-        flags |= EQUIP_RECORD_WIDE_COUNT;
-    }
-    // UNSIGNED, on the ushort id.
-    if (record->id > 255) {
-        flags |= EQUIP_RECORD_WIDE_ID;
-    }
-    // No hardpoint at all, a dictionary hit, or a literal string.
-    unsigned char hardpointCode = 0;
-    if (record->hardpoint == nullptr) {
-        flags |= EQUIP_RECORD_NO_HARDPOINT;
-    } else {
-        hardpointCode =
-            (unsigned char)(RPCHardpointNameToCode(record->hardpoint) & 0xff);
-        if (hardpointCode == 0) {
-            flags |= EQUIP_RECORD_HARDPOINT_TEXT;
+// Helpers local to this file.
+namespace
+{
+    // 06da3ba0 -- one equipment record.
+    void RPCEncodeCreateObjectEquip(RPCMarshalStream& stream,
+                                    const RPCEquipWireRecord* record) {
+        unsigned char flags = 0;
+        if (record->equipped != 0) {
+            flags |= EQUIP_RECORD_EQUIPPED;
         }
-    }
-    if (record->count == 1) {
-        flags |= EQUIP_RECORD_UNIT_COUNT;
-    }
-    // float vs double 1.0 (.rdata:06db3c58): the bit is set only on equality, so an
-    // undamaged item ships no health byte.
-    if ((double)record->health == 1.0) {
-        flags |= EQUIP_RECORD_FULL_HEALTH;
-    }
-
-    stream.PutByte(flags);
-    if ((flags & EQUIP_RECORD_UNIT_COUNT) == 0) {
-        if ((flags & EQUIP_RECORD_WIDE_COUNT) != 0) {
-            stream.PutDword((unsigned int)record->count);
+        if (record->mission != 0) {
+            flags |= EQUIP_RECORD_MISSION;
+        }
+        // A SIGNED compare on the int count.
+        if (record->count > 255) {
+            flags |= EQUIP_RECORD_WIDE_COUNT;
+        }
+        // UNSIGNED, on the ushort id.
+        if (record->id > 255) {
+            flags |= EQUIP_RECORD_WIDE_ID;
+        }
+        // No hardpoint at all, a dictionary hit, or a literal string.
+        unsigned char hardpointCode = 0;
+        if (record->hardpoint == nullptr) {
+            flags |= EQUIP_RECORD_NO_HARDPOINT;
         } else {
-            stream.PutByte((unsigned char)(
-                (unsigned int)record->count & 0xff));
+            hardpointCode =
+                (unsigned char)(RPCHardpointNameToCode(record->hardpoint) & 0xff);
+            if (hardpointCode == 0) {
+                flags |= EQUIP_RECORD_HARDPOINT_TEXT;
+            }
+        }
+        if (record->count == 1) {
+            flags |= EQUIP_RECORD_UNIT_COUNT;
+        }
+        // float vs double 1.0 (.rdata:06db3c58): the bit is set only on equality, so an
+        // undamaged item ships no health byte.
+        if ((double)record->health == 1.0) {
+            flags |= EQUIP_RECORD_FULL_HEALTH;
+        }
+
+        stream.PutByte(flags);
+        if ((flags & EQUIP_RECORD_UNIT_COUNT) == 0) {
+            if ((flags & EQUIP_RECORD_WIDE_COUNT) != 0) {
+                stream.PutDword((unsigned int)record->count);
+            } else {
+                stream.PutByte((unsigned char)(
+                    (unsigned int)record->count & 0xff));
+            }
+        }
+        if ((flags & EQUIP_RECORD_FULL_HEALTH) == 0) {
+            // health * 255.0 (DAT_06db60f0), ftol, one byte.
+            stream.PutQuantized(record->health, RPCMarshalStream::PERCENT_SCALE);
+        }
+        stream.PutWord(Archetype::LargeIDToSmallID(record->archID));
+        if ((flags & EQUIP_RECORD_WIDE_ID) != 0) {
+            stream.PutWord(record->id);
+        } else {
+            stream.PutByte((unsigned char)(record->id & 0xff));
+        }
+        if ((flags & EQUIP_RECORD_NO_HARDPOINT) != 0) {
+            return;
+        }
+        if ((flags & EQUIP_RECORD_HARDPOINT_TEXT) != 0) {
+            // Retail sends the LOW BYTE of hardpointSize as the length but the whole WORD's worth
+            // of bytes, so a name of 256 bytes or more would ship a truncated length with a
+            // full-length body. Retail's own names top out at fifteen characters; reproduced.
+            stream.PutByte((unsigned char)(record->hardpointSize & 0xff));
+            stream.PutBytes(record->hardpoint, record->hardpointSize);
+        } else {
+            stream.PutByte(hardpointCode);
         }
     }
-    if ((flags & EQUIP_RECORD_FULL_HEALTH) == 0) {
-        // health * 255.0 (DAT_06db60f0), ftol, one byte.
-        stream.PutQuantized(record->health, RPCMarshalStream::PERCENT_SCALE);
-    }
-    stream.PutWord(Archetype::LargeIDToSmallID(record->archID));
-    if ((flags & EQUIP_RECORD_WIDE_ID) != 0) {
-        stream.PutWord(record->id);
-    } else {
-        stream.PutByte((unsigned char)(record->id & 0xff));
-    }
-    if ((flags & EQUIP_RECORD_NO_HARDPOINT) != 0) {
-        return;
-    }
-    if ((flags & EQUIP_RECORD_HARDPOINT_TEXT) != 0) {
-        // Retail sends the LOW BYTE of hardpointSize as the length but the whole WORD's worth
-        // of bytes, so a name of 256 bytes or more would ship a truncated length with a
-        // full-length body. Retail's own names top out at fifteen characters; reproduced.
-        stream.PutByte((unsigned char)(record->hardpointSize & 0xff));
-        stream.PutBytes(record->hardpoint, record->hardpointSize);
-    } else {
-        stream.PutByte(hardpointCode);
-    }
-}
 
-// 06da4421 -- the same record, read back.
-static bool RPCDecodeCreateObjectEquip(RPCMarshalStream& stream,
-                                       RPCEquipWireRecord* record) {
-    unsigned char flags = 0;
-    if (!stream.GetByte(flags)) {
-        return false;
-    }
-    // Both bits land as a plain 0/1, not as the mask.
-    record->mission = (unsigned char)((flags >> 1) & 0x01);
-    record->equipped = (unsigned char)(flags & 0x01);
-
-    unsigned int scratch = 0;
-    if ((flags & EQUIP_RECORD_UNIT_COUNT) != 0) {
-        record->count = 1;
-    } else if ((flags & EQUIP_RECORD_WIDE_COUNT) != 0) {
-        if (!stream.GetDword(scratch)) {
+    // 06da4421 -- the same record, read back.
+    bool RPCDecodeCreateObjectEquip(RPCMarshalStream& stream,
+                                    RPCEquipWireRecord* record) {
+        unsigned char flags = 0;
+        if (!stream.GetByte(flags)) {
             return false;
         }
-        record->count = (int)scratch;
-    } else {
-        unsigned char narrow = 0;
-        if (!stream.GetByte(narrow)) {
+        // Both bits land as a plain 0/1, not as the mask.
+        record->mission = (unsigned char)((flags >> 1) & 0x01);
+        record->equipped = (unsigned char)(flags & 0x01);
+
+        unsigned int scratch = 0;
+        if ((flags & EQUIP_RECORD_UNIT_COUNT) != 0) {
+            record->count = 1;
+        } else if ((flags & EQUIP_RECORD_WIDE_COUNT) != 0) {
+            if (!stream.GetDword(scratch)) {
+                return false;
+            }
+            record->count = (int)scratch;
+        } else {
+            unsigned char narrow = 0;
+            if (!stream.GetByte(narrow)) {
+                return false;
+            }
+            record->count = (int)narrow;                        // zero-extended
+        }
+
+        if ((flags & EQUIP_RECORD_FULL_HEALTH) != 0) {
+            // Exactly 1.0f, the constant the encoder compared against.
+            record->health = 1.0f;
+        } else if (!stream.GetQuantizedUnsigned(record->health,
+                                                RPCMarshalStream::PERCENT_INV_SCALE)) {
             return false;
         }
-        record->count = (int)narrow;                        // zero-extended
-    }
 
-    if ((flags & EQUIP_RECORD_FULL_HEALTH) != 0) {
-        // Exactly 1.0f, the constant the encoder compared against.
-        record->health = 1.0f;
-    } else if (!stream.GetQuantizedUnsigned(record->health,
-                                            RPCMarshalStream::PERCENT_INV_SCALE)) {
-        return false;
-    }
-
-    unsigned short smallValue = 0;
-    if (!stream.GetWord(smallValue)) {
-        return false;
-    }
-    record->archID = Archetype::SmallIDToLargeID(smallValue);
-
-    if ((flags & EQUIP_RECORD_WIDE_ID) != 0) {
-        if (!stream.GetWord(record->id)) {
+        unsigned short smallValue = 0;
+        if (!stream.GetWord(smallValue)) {
             return false;
         }
-    } else {
-        unsigned char narrow = 0;
-        if (!stream.GetByte(narrow)) {
-            return false;
-        }
-        record->id = (unsigned short)narrow;                // zero-extended
-    }
+        record->archID = Archetype::SmallIDToLargeID(smallValue);
 
-    if ((flags & EQUIP_RECORD_NO_HARDPOINT) != 0) {
-        // Both fields cleared again, though the record had already been zeroed.
-        record->hardpointSize = 0;
-        record->hardpoint = nullptr;
-        return true;
-    }
-    unsigned char raw = 0;
-    if ((flags & EQUIP_RECORD_HARDPOINT_TEXT) != 0) {
+        if ((flags & EQUIP_RECORD_WIDE_ID) != 0) {
+            if (!stream.GetWord(record->id)) {
+                return false;
+            }
+        } else {
+            unsigned char narrow = 0;
+            if (!stream.GetByte(narrow)) {
+                return false;
+            }
+            record->id = (unsigned short)narrow;                // zero-extended
+        }
+
+        if ((flags & EQUIP_RECORD_NO_HARDPOINT) != 0) {
+            // Both fields cleared again, though the record had already been zeroed.
+            record->hardpointSize = 0;
+            record->hardpoint = nullptr;
+            return true;
+        }
+        unsigned char raw = 0;
+        if ((flags & EQUIP_RECORD_HARDPOINT_TEXT) != 0) {
+            if (!stream.GetByte(raw)) {
+                return false;
+            }
+            record->hardpointSize = (unsigned short)raw;
+            if (record->hardpointSize == 0) {
+                return true;
+            }
+            // Untested allocation, stored at once, bound checked after.
+            record->hardpoint = static_cast<char*>(
+                ::operator new(record->hardpointSize, std::nothrow));
+            return stream.GetBytes(record->hardpoint, record->hardpointSize);
+        }
         if (!stream.GetByte(raw)) {
             return false;
         }
-        record->hardpointSize = (unsigned short)raw;
-        if (record->hardpointSize == 0) {
+        // An out-of-range code simply leaves the record hardpointless, which is how retail
+        // survives a dictionary mismatch between the two ends of the wire.
+        const char* name = RPCHardpointCodeToName((unsigned int)raw);
+        if (name == nullptr) {
             return true;
         }
-        // Untested allocation, stored at once, bound checked after.
+        // strlen+1, stored WITH the terminator; the copy includes the terminator too.
+        unsigned int length = 0;
+        while (name[length] != '\0') {
+            ++length;
+        }
+        ++length;
+        record->hardpointSize = (unsigned short)(length & 0xffff);
+        // Untested allocation of the stored WORD.
         record->hardpoint = static_cast<char*>(
-            ::operator new(record->hardpointSize, std::nothrow));
-        return stream.GetBytes(record->hardpoint, record->hardpointSize);
-    }
-    if (!stream.GetByte(raw)) {
-        return false;
-    }
-    // An out-of-range code simply leaves the record hardpointless, which is how retail
-    // survives a dictionary mismatch between the two ends of the wire.
-    const char* name = RPCHardpointCodeToName((unsigned int)raw);
-    if (name == nullptr) {
+            ::operator new((unsigned int)record->hardpointSize, std::nothrow));
+        unsigned int index = 0;
+        do {
+            record->hardpoint[index] = name[index];
+        } while (name[index++] != '\0');
         return true;
     }
-    // strlen+1, stored WITH the terminator; the copy includes the terminator too.
-    unsigned int length = 0;
-    while (name[length] != '\0') {
-        ++length;
-    }
-    ++length;
-    record->hardpointSize = (unsigned short)(length & 0xffff);
-    // Untested allocation of the stored WORD.
-    record->hardpoint = static_cast<char*>(
-        ::operator new((unsigned int)record->hardpointSize, std::nothrow));
-    unsigned int index = 0;
-    do {
-        record->hardpoint[index] = name[index];
-    } while (name[index++] != '\0');
-    return true;
-}
+} // namespace
 
 // The decoder's collision-group node splice (06da4764) is RPCCollisionGroupListPushBack above.
 

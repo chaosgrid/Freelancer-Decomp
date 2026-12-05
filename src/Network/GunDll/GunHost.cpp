@@ -21,6 +21,7 @@
 
 #include <new>
 
+// Types and helpers local to this file.
 namespace
 {
     // The argument of the two matching visitors 0x1001c000 / 0x1001c0c0: the table to look in,
@@ -161,7 +162,7 @@ namespace
             pass->callback(nullptr, item, pass->context);
         return true;
     }
-}
+} // namespace
 
 // 0x1001b800
 HRESULT GunHostData::Allocate(unsigned long delCapacity)

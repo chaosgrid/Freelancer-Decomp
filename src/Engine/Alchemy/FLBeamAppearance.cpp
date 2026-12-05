@@ -109,6 +109,7 @@ namespace AlchemyImpl
     }
     #pragma float_control(pop)
 
+    // Helpers local to this file.
     namespace
     {
         // The peeled pass loads Z/Y/X before any FUN_06206ad0 products; the loop rounds
@@ -201,7 +202,7 @@ namespace AlchemyImpl
         }
         #pragma float_control(pop)
         #pragma optimize("", on)
-    }
+    } // namespace
 
     // FUN_062050c0 (outer +0x8C through FUN_0620e1b0): the billboard bounds walk (see
     // CFXBasicAppearance::GetBoundingSphere) over node+0xe4 with the beam radius, the peeled tail pass at the
@@ -398,6 +399,7 @@ namespace AlchemyImpl
     // writer, so both rails are always built. The UVs are Texture_.Frame[1..4], read
     // without the 0x1000 / 0x2000 flips. Retail leaves three ring indices and prevPos
     // uninitialised; the port zeroes them.
+    // Helpers local to this file.
     namespace
     {
         // Beam's vector helpers keep Z/Y/X calculations before X/Y/Z float stores.
@@ -508,7 +510,7 @@ namespace AlchemyImpl
         }
         #pragma float_control(pop)
         #pragma optimize("", on)
-    }
+    } // namespace
 
     #pragma float_control(except, on, push)
     void CFLBeamAppearance::FillRibbon()

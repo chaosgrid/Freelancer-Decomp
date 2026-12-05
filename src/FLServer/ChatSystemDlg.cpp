@@ -15,6 +15,7 @@
 
 #include <map>
 
+// Helpers local to this file.
 namespace
 {
 	// .data:00429e34 — the open system chat windows by system id. Retail's tree compares the
@@ -35,7 +36,7 @@ namespace
 	const int INPUT_LIMIT_CHARS = 0x200;
 	const int INPUT_TEXT_BYTES = 0x800;
 	const int TITLE_CHARS = 0x400;
-}
+} // namespace
 
 // .text:004161d0
 CChatSystemDlg::CChatSystemDlg(CWnd* parent)

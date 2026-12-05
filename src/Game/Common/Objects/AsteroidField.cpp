@@ -25,6 +25,7 @@
 namespace CmnAsteroid
 {
 
+// Variables local to this file.
 namespace
 {
     // .data 063eb7fc / 063eb7fd: byte flags initialised to 1 and never written in the module;
@@ -32,7 +33,7 @@ namespace
     // (g_AsteroidObserverScan) is in AsteroidSystem.cpp.
     bool g_AsteroidGridSearch = true;
     bool g_AsteroidAheadSearch = true;
-}
+} // namespace
 
 // ============================================================================
 // CAsteroidField implementation
@@ -383,6 +384,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
     } while (reader.ReadHeader());
 }
 
+// Helpers local to this file.
 namespace
 {
     // The nudge-then-ftol idiom (see NudgeTruncate in AsteroidSystem.cpp). Takes double
@@ -392,7 +394,7 @@ namespace
         double const nudged = (v > 0.0) ? v + (double)0.1f : v - (double)0.1f;
         return (int)(long long)nudged;
     }
-}
+} // namespace
 
 unsigned long AsteroidField::CreateCubeID(Vector const& pos)
 {

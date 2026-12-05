@@ -45,6 +45,7 @@ unsigned char g_NNKeepPanelOpen = 0; // DAT_0066d359
 // FUN_0045dd50; atexit LAB_0045b6f0 -> FUN_00579380).
 CWinfactory<CNNMainButton> g_NNMainButtonFactory("NN_MainButton");
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0066d3ec -- MakeScaledBackground's lazily acquired 3DMathEngine (FUN_005b73e0).
@@ -142,7 +143,7 @@ namespace
         out->y = y;
         out->z = z;
     }
-}
+} // namespace
 
 CNNMainButton::CNNMainButton()
 {

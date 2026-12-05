@@ -73,29 +73,33 @@ void IVP_Simulation_Unit::free_controller_bucket(IVP_Controller* Controller)
     --ControllerBuckets.n_elems;
 }
 
-// ============================================================================
-// FUN_06349430: intrusive doubly-linked-list unlink. HeadSlot is whichever
-// of the manager's two list heads (+0x14 / +0x1a4) owns Node.
-// ============================================================================
-static void IVP_Simulation_Unit_List_Unlink(IVP_Simulation_Unit* Node, IVP_Simulation_Unit** HeadSlot)
+// Helpers local to this file.
+namespace
 {
-    IVP_Simulation_Unit* Prev = Node->Prev;
-    IVP_Simulation_Unit* Next = Node->Next;
+    // ============================================================================
+    // FUN_06349430: intrusive doubly-linked-list unlink. HeadSlot is whichever
+    // of the manager's two list heads (+0x14 / +0x1a4) owns Node.
+    // ============================================================================
+    void IVP_Simulation_Unit_List_Unlink(IVP_Simulation_Unit* Node, IVP_Simulation_Unit** HeadSlot)
+    {
+        IVP_Simulation_Unit* Prev = Node->Prev;
+        IVP_Simulation_Unit* Next = Node->Next;
 
-    if (Prev != nullptr)
-    {
-        Prev->Next = Next;
-    }
-    else
-    {
-        *HeadSlot = Next;
-    }
+        if (Prev != nullptr)
+        {
+            Prev->Next = Next;
+        }
+        else
+        {
+            *HeadSlot = Next;
+        }
 
-    if (Next != nullptr)
-    {
-        Next->Prev = Prev;
+        if (Next != nullptr)
+        {
+            Next->Prev = Prev;
+        }
     }
-}
+} // namespace
 
 // ============================================================================
 // FUN_06349380: IVP_Sim_Units_Manager's constructor, stores in retail's order.
@@ -126,21 +130,25 @@ void IVP_Sim_Units_Manager::rem_sim_unit_from_manager(IVP_Simulation_Unit* Unit)
     IVP_Simulation_Unit_List_Unlink(Unit, HeadSlot);
 }
 
-// ============================================================================
-// FUN_063493e0: push-front, the inverse of FUN_06349430.
-// ============================================================================
-static void IVP_Simulation_Unit_List_Push_Front(IVP_Simulation_Unit* Node, IVP_Simulation_Unit** HeadSlot)
+// Helpers local to this file.
+namespace
 {
-    IVP_Simulation_Unit* OldHead = *HeadSlot;
-
-    Node->Next = OldHead;
-    if (OldHead != nullptr)
+    // ============================================================================
+    // FUN_063493e0: push-front, the inverse of FUN_06349430.
+    // ============================================================================
+    void IVP_Simulation_Unit_List_Push_Front(IVP_Simulation_Unit* Node, IVP_Simulation_Unit** HeadSlot)
     {
-        OldHead->Prev = Node;
+        IVP_Simulation_Unit* OldHead = *HeadSlot;
+
+        Node->Next = OldHead;
+        if (OldHead != nullptr)
+        {
+            OldHead->Prev = Node;
+        }
+        Node->Prev = nullptr;
+        *HeadSlot = Node;
     }
-    Node->Prev = nullptr;
-    *HeadSlot = Node;
-}
+} // namespace
 
 // ============================================================================
 // FUN_06349400: add_sim_unit_to_manager, same head selection. Callers
@@ -568,48 +576,52 @@ void IVP_Simulation_Unit::rebalance_and_clear_topology_flag()
     State &= 0xFFFFFCFFu; // clears bits 0x300
 }
 
-// FUN_063496a0, the library's simulate_single_sim_unit_psi. x87 terms are
-// double and rounded at the float stores.
-//   - The arena busy word (sim_unit_mem +0x10) is incremented; the
-//     current time and the controller bucket count are read once up front.
-//   - Cores: retail runs n-1 .. 1 in the loop and then index 0
-//     unconditionally, so an empty unit reads elems[0], as retail does.
-//   - Verdict = OR of the float bits of (1 - |speed|^2); a negative result
-//     (some core faster than 1) takes the first arm.
-//   - Every controller bucket, last first: slot 4 do_simulation_controller.
-//   - Every core appended to OutputCoreList, last first.
-//   - Cooldown expired -> 063495e0. Every object of every core, last first:
-//     recalc_invalid_mindists (06345460). State & 0x300 -> 063495c0.
-//   - The busy word is decremented and the arena rewound (06344070).
-// The per-core body runs twice in retail (loop and index 0); returns the float
-// bits of 1 - |speed|^2.
-static uint32_t IVP_Simulation_Unit_Psi_Core_Step(IVP_Core* Core, float TimeBase, float TimeOffset)
+// Helpers local to this file.
+namespace
 {
-    const float Alpha = (float)((((double)(TimeBase)
-        - Core->TimeOfLastPsi.time_base) + TimeOffset)
-        - Core->TimeOfLastPsi.time_offset);
+    // FUN_063496a0, the library's simulate_single_sim_unit_psi. x87 terms are
+    // double and rounded at the float stores.
+    //   - The arena busy word (sim_unit_mem +0x10) is incremented; the
+    //     current time and the controller bucket count are read once up front.
+    //   - Cores: retail runs n-1 .. 1 in the loop and then index 0
+    //     unconditionally, so an empty unit reads elems[0], as retail does.
+    //   - Verdict = OR of the float bits of (1 - |speed|^2); a negative result
+    //     (some core faster than 1) takes the first arm.
+    //   - Every controller bucket, last first: slot 4 do_simulation_controller.
+    //   - Every core appended to OutputCoreList, last first.
+    //   - Cooldown expired -> 063495e0. Every object of every core, last first:
+    //     recalc_invalid_mindists (06345460). State & 0x300 -> 063495c0.
+    //   - The busy word is decremented and the arena rewound (06344070).
+    // The per-core body runs twice in retail (loop and index 0); returns the float
+    // bits of 1 - |speed|^2.
+    uint32_t IVP_Simulation_Unit_Psi_Core_Step(IVP_Core* Core, float TimeBase, float TimeOffset)
+    {
+        const float Alpha = (float)((((double)(TimeBase)
+            - Core->TimeOfLastPsi.time_base) + TimeOffset)
+            - Core->TimeOfLastPsi.time_offset);
 
-    Core->QWorldFCoreNext.set_matrix(&Core->MWorldFCore); // FUN_06350bc0 (+0xe4 -> +0xf4)
+        Core->QWorldFCoreNext.set_matrix(&Core->MWorldFCore); // FUN_06350bc0 (+0xe4 -> +0xf4)
 
-    // FUN_0628be60: one rounding per component.
-    Core->MWorldFCore.vv.set(
-        (float)((double)(Alpha) * Core->DeltaWorldFCore.x + Core->PosWorldFCore.x),
-        (float)((double)(Alpha) * Core->DeltaWorldFCore.y + Core->PosWorldFCore.y),
-        (float)((double)(Alpha) * Core->DeltaWorldFCore.z + Core->PosWorldFCore.z));
+        // FUN_0628be60: one rounding per component.
+        Core->MWorldFCore.vv.set(
+            (float)((double)(Alpha) * Core->DeltaWorldFCore.x + Core->PosWorldFCore.x),
+            (float)((double)(Alpha) * Core->DeltaWorldFCore.y + Core->PosWorldFCore.y),
+            (float)((double)(Alpha) * Core->DeltaWorldFCore.z + Core->PosWorldFCore.z));
 
-    Core->commit_speed_changes(); // FUN_06346dd0
-    Core->MovementState &= 0xFFFF00FFu; // +0x60
-    Core->PendingImpactCount = 0;       // +0x64 (word)
+        Core->commit_speed_changes(); // FUN_06346dd0
+        Core->MovementState &= 0xFFFF00FFu; // +0x60
+        Core->PendingImpactCount = 0;       // +0x64 (word)
 
-    // 1.0f is DAT_063a53d0.
-    const double SpeedMagSq = ((double)(Core->Speed.x) * Core->Speed.x
-        + (double)(Core->Speed.y) * Core->Speed.y)
-        + (double)(Core->Speed.z) * Core->Speed.z;
-    const float SignTerm = (float)(1.0 - SpeedMagSq);
-    uint32_t SignBits;
-    std::memcpy(&SignBits, &SignTerm, sizeof(SignBits));
-    return SignBits;
-}
+        // 1.0f is DAT_063a53d0.
+        const double SpeedMagSq = ((double)(Core->Speed.x) * Core->Speed.x
+            + (double)(Core->Speed.y) * Core->Speed.y)
+            + (double)(Core->Speed.z) * Core->Speed.z;
+        const float SignTerm = (float)(1.0 - SpeedMagSq);
+        uint32_t SignBits;
+        std::memcpy(&SignBits, &SignTerm, sizeof(SignBits));
+        return SignBits;
+    }
+} // namespace
 
 void IVP_Simulation_Unit::simulate_single_sim_unit_psi(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* OutputCoreList)
 {

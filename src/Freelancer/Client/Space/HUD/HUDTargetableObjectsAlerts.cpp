@@ -36,7 +36,7 @@
 #include <tuple>
 #include <utility>
 
-// Helpers local to this file.
+// Constants local to this file.
 namespace
 {
     // DAT_00674b50 / DAT_00674b4c -- the static initialisers LAB_004e8020 / LAB_004e8040.

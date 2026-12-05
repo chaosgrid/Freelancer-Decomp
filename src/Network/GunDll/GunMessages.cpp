@@ -16,6 +16,7 @@
 #include <string.h>
 #include <wchar.h>
 
+// Helpers local to this file.
 namespace
 {
     // .bss 0x10055058 / 0x1005505c / 0x10055060: the spin lock, its owner and the 0xffff-character
@@ -35,7 +36,7 @@ namespace
         const GunMessageClass* const gunMessageClass = GunFindMessageClass(type);
         return gunMessageClass != nullptr ? gunMessageClass->element : "";
     }
-}
+} // namespace
 
 // 0x1001c480
 void GunInitSerialLock()
@@ -44,6 +45,7 @@ void GunInitSerialLock()
     g_SerialOwner = 0;
 }
 
+// Types and helpers local to this file.
 namespace
 {
     // 0x1001c470: the static initialiser that runs GunInitSerialLock when the library loads.
@@ -54,7 +56,7 @@ namespace
             GunInitSerialLock();
         }
     } g_SerialLockInit;
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------------
 // Base classes

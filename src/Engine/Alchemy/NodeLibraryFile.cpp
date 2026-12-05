@@ -545,6 +545,7 @@ namespace AlchemyImpl
         return result;
     }
 
+    // Types and helpers local to this file.
     namespace
     {
         // The context FUN_062281c0 hands LAB_06228350 ([ESP+0x24] = {0, &chunk, set}).

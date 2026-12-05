@@ -358,54 +358,58 @@ void CTextNode::GetElementPos(int index, CTextRenderContext& ctx, int& outPos) c
     }
 }
 
-// FUN_06328f20 (cdecl), shared by TextNode::SplitAtSize and TextPtrNode::SplitAtSize. Unless
-// SplitFlags bit 0 is set, the fit count is moved back to just after the last whitespace (the
-// left part keeps it); a run without whitespace fails the split rather than cutting the word.
-// The only known caller (LayoutRichText, 0x06326cad) passes 0; other flag bits are not read.
-static bool SplitTextAtSize(const wchar_t* text, int textLen,
-                            const CTextRenderContext& ctx, int maxWidth,
-                            unsigned int splitFlags,
-                            CRDLNode*& outLeft, CRDLNode*& outRight)
+// Helpers local to this file.
+namespace
 {
-    int fitCount = 0;
-    VisualSize fitSize;
-    ctx.GetTextFit(text, maxWidth, fitCount, nullptr, fitSize, textLen);
-
-    if (fitCount >= textLen)
+    // FUN_06328f20 (cdecl), shared by TextNode::SplitAtSize and TextPtrNode::SplitAtSize. Unless
+    // SplitFlags bit 0 is set, the fit count is moved back to just after the last whitespace (the
+    // left part keeps it); a run without whitespace fails the split rather than cutting the word.
+    // The only known caller (LayoutRichText, 0x06326cad) passes 0; other flag bits are not read.
+    bool SplitTextAtSize(const wchar_t* text, int textLen,
+                         const CTextRenderContext& ctx, int maxWidth,
+                         unsigned int splitFlags,
+                         CRDLNode*& outLeft, CRDLNode*& outRight)
     {
-        outRight = nullptr;
-        outLeft = nullptr;
-        return false;
-    }
+        int fitCount = 0;
+        VisualSize fitSize;
+        ctx.GetTextFit(text, maxWidth, fitCount, nullptr, fitSize, textLen);
 
-    if ((splitFlags & 1) == 0)
-    {
-        int splitPos = fitCount;
-        while (splitPos > 0)
+        if (fitCount >= textLen)
         {
-            if (iswspace((wint_t)text[splitPos - 1]) != 0)
-            {
-                break;
-            }
-            --splitPos;
+            outRight = nullptr;
+            outLeft = nullptr;
+            return false;
         }
-        fitCount = splitPos;
-    }
 
-    if (fitCount == 0)
-    {
-        outRight = nullptr;
-        outLeft = nullptr;
-        return false;
-    }
+        if ((splitFlags & 1) == 0)
+        {
+            int splitPos = fitCount;
+            while (splitPos > 0)
+            {
+                if (iswspace((wint_t)text[splitPos - 1]) != 0)
+                {
+                    break;
+                }
+                --splitPos;
+            }
+            fitCount = splitPos;
+        }
 
-    // Each allocation may come back null; the split still reports success.
-    CTextNode* const leftNode = new (std::nothrow) CTextNode(text, fitCount);
-    CTextNode* const rightNode = new (std::nothrow) CTextNode(text + fitCount, textLen - fitCount);
-    outLeft = leftNode;
-    outRight = rightNode;
-    return true;
-}
+        if (fitCount == 0)
+        {
+            outRight = nullptr;
+            outLeft = nullptr;
+            return false;
+        }
+
+        // Each allocation may come back null; the split still reports success.
+        CTextNode* const leftNode = new (std::nothrow) CTextNode(text, fitCount);
+        CTextNode* const rightNode = new (std::nothrow) CTextNode(text + fitCount, textLen - fitCount);
+        outLeft = leftNode;
+        outRight = rightNode;
+        return true;
+    }
+} // namespace
 
 bool CTextNode::SplitAtSize(const CTextRenderContext& ctx, int maxSize, unsigned int splitFlags,
                             CRDLNode*& outLeft, CRDLNode*& outRight) const

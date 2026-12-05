@@ -24,6 +24,7 @@
 // LAB_06efc9b0 constructs the map, FUN_06efc9e0 (atexit) destroys it.
 std::map<unsigned int, Formation> g_Formations;
 
+// Helpers local to this file.
 namespace
 {
 
@@ -31,7 +32,7 @@ namespace
     {
         return ContentMathEngine();
     }
-}
+} // namespace
 
 // FUN_06efc7a0.
 void SetMatrixIdentity(Matrix* mat)

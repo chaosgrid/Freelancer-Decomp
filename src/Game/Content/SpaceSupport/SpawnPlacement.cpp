@@ -41,6 +41,7 @@
 
 // The formation is built by TU29 FUN_06ef4eb0 (EncounterParameters::SpawnFormation).
 
+// Helpers local to this file.
 namespace
 {
     // .rdata 06fbbb80: the ship reputation passed to the dock target picks (none).
@@ -1256,7 +1257,7 @@ namespace
         AddLeaderDirective(&leader, directive);
         return true;
     }
-}
+} // namespace
 
 // FUN_06f65f10 (cdecl).
 bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* system,
@@ -1326,6 +1327,7 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
     return plan->kind != SPAWN_PLAN_NONE;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The dock target picks of FUN_06f63cc0: the leader's classes, no ship reputation, the
@@ -1354,7 +1356,7 @@ namespace
                 ++it;
         }
     }
-}
+} // namespace
 
 // FUN_06f63cc0 (cdecl).
 void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,

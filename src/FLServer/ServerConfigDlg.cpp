@@ -17,6 +17,7 @@
 #include "Port/MsvcrtCompat.h"      // MsvcrtAtoi
 #include "Server/PlayerDB.h"    // Players
 
+// Types and helpers local to this file.
 namespace
 {
 	// ServerResources.dll string table.
@@ -46,7 +47,7 @@ namespace
 	};
 
 	const char* const g_ConfigFileName = "FLServer.cfg";
-}
+} // namespace
 
 CServerConfigDlg::CServerConfigDlg(CWnd* parent)
 	: CDialog(IDD, parent)

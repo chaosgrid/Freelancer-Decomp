@@ -18,6 +18,7 @@
 
 #pragma comment(lib, "msacm32.lib")
 
+// Types and helpers local to this file.
 namespace
 {
     // FDUMP sites inside the statically linked WavLib report wavlib.cpp (06eeadd4).
@@ -174,7 +175,7 @@ namespace
         acmStreamClose(acm, 0);
         return ok;
     }
-}
+} // namespace
 
 // FUN_06ee8960: map the file through the caller's IFileSystem (+0x3C/+0x40/+0x28),
 // walk RIFF/WAVE, and hand fmt/data to the sink while the mapping is open. PCM goes to the

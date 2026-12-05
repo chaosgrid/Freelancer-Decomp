@@ -21,13 +21,17 @@
 #include <new>
 #include <vector>
 
-static void ExpandTristrip(const unsigned short* strip, int stripCount, unsigned short* out,
-                           int* outCount);
+// Helpers local to this file.
+namespace
+{
+    void ExpandTristrip(const unsigned short* strip, int stripCount, unsigned short* out,
+                        int* outCount);
 
-static void RebaseFaceIndices(FaceGroup* group);
-static void HoldFileSystem(IFileSystem** slot, IFileSystem* fs);
-static void ReleaseFaceGroupMaterialSlot(IMaterial** materialSlot);
-static void DropFileSystem(IFileSystem** slot);
+    void RebaseFaceIndices(FaceGroup* group);
+    void HoldFileSystem(IFileSystem** slot, IFileSystem* fs);
+    void ReleaseFaceGroupMaterialSlot(IMaterial** materialSlot);
+    void DropFileSystem(IFileSystem** slot);
+} // namespace
 
 // The 0x14-byte mapped node, two of which FUN_065f7760 keeps on its stack (Material_name,
 // Tristrip_indices): an open handle, its size, a file mapping and a view of it, and the
@@ -50,24 +54,28 @@ struct MappedFileNode
     int Map(const char* nodeName, unsigned long findHandle);
 };
 
-// The open-and-map sequence FUN_065f7760 inlines twice.
-static void OpenMappedFileNode(MappedFileNode* node, const char* nodeName)
+// Helpers local to this file.
+namespace
 {
-    FileSystemDesc desc;
-    desc.Init(nodeName, g_FileSystemName);
-    node->m_Handle = node->m_Fs->OpenByDesc(&desc);
-    if (node->m_Handle == -1)
-        return;
-    node->m_Size = node->m_Fs->GetSize((unsigned long)node->m_Handle, 0);
-    node->m_Mapping = node->m_Fs->CreateMapping((unsigned long)node->m_Handle, 0, 2, 0, 0, 0);
-    if (node->m_Mapping == -1)
-        return;
-    node->m_View = (void*)((uintptr_t)((unsigned int)(
-        node->m_Fs->MapFileView((unsigned long)node->m_Mapping, 4, 0, 0, 0))));
-}
+    // The open-and-map sequence FUN_065f7760 inlines twice.
+    void OpenMappedFileNode(MappedFileNode* node, const char* nodeName)
+    {
+        FileSystemDesc desc;
+        desc.Init(nodeName, g_FileSystemName);
+        node->m_Handle = node->m_Fs->OpenByDesc(&desc);
+        if (node->m_Handle == -1)
+            return;
+        node->m_Size = node->m_Fs->GetSize((unsigned long)node->m_Handle, 0);
+        node->m_Mapping = node->m_Fs->CreateMapping((unsigned long)node->m_Handle, 0, 2, 0, 0, 0);
+        if (node->m_Mapping == -1)
+            return;
+        node->m_View = (void*)((uintptr_t)((unsigned int)(
+            node->m_Fs->MapFileView((unsigned long)node->m_Mapping, 4, 0, 0, 0))));
+    }
 
-static const char* const g_FdumpFileDeformablePartArchetype =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformablePartArchetype.cpp";
+    const char* const g_FdumpFileDeformablePartArchetype =
+        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformablePartArchetype.cpp";
+} // namespace
 
 // Return to the parent UTF node after loading a child.
 const char* const g_ParentNode = "..";
@@ -254,63 +262,67 @@ void MappedFileNode::Close()
     DropFileSystem(&m_Fs);
 }
 
-// FUN_065f7d70: tristrip -> triangle list. Count - 2 is tested unsigned, so only 0 skips and a
-// Count below 2 wraps, as in retail; no pointer tests.
-static void ExpandTristrip(const unsigned short* strip, int stripCount, unsigned short* out,
-                           int* outCount)
+// Helpers local to this file.
+namespace
 {
-    *outCount = 0;
-    const unsigned int limit = (unsigned int)(stripCount - 2);
-    if (limit == 0)
-        return;
-    unsigned int walk = 0;
-    const unsigned short* cursor = strip + 2;
-    do
+    // FUN_065f7d70: tristrip -> triangle list. Count - 2 is tested unsigned, so only 0 skips and a
+    // Count below 2 wraps, as in retail; no pointer tests.
+    void ExpandTristrip(const unsigned short* strip, int stripCount, unsigned short* out,
+                        int* outCount)
     {
-        const unsigned short a = cursor[-2];
-        const unsigned short b = cursor[-1];
-        const unsigned short c = cursor[0];
-        if (a != b && b != c && c != a)
+        *outCount = 0;
+        const unsigned int limit = (unsigned int)(stripCount - 2);
+        if (limit == 0)
+            return;
+        unsigned int walk = 0;
+        const unsigned short* cursor = strip + 2;
+        do
         {
-            out[*outCount] = a;
-            if ((walk & 1) == 0)
+            const unsigned short a = cursor[-2];
+            const unsigned short b = cursor[-1];
+            const unsigned short c = cursor[0];
+            if (a != b && b != c && c != a)
             {
-                out[*outCount + 1] = b;
-                out[*outCount + 2] = c;
+                out[*outCount] = a;
+                if ((walk & 1) == 0)
+                {
+                    out[*outCount + 1] = b;
+                    out[*outCount + 2] = c;
+                }
+                else
+                {
+                    out[*outCount + 1] = c;
+                    out[*outCount + 2] = b;
+                }
+                *outCount += 3;
             }
-            else
-            {
-                out[*outCount + 1] = c;
-                out[*outCount + 2] = b;
-            }
-            *outCount += 3;
-        }
-        walk += 1;
-        cursor += 1;
-    } while (walk < (unsigned int)(stripCount - 2));
-}
-
-// FUN_065f7e00: index min/max, then rebase to the min.
-static void RebaseFaceIndices(FaceGroup* group)
-{
-    unsigned short* indices = group->m_Indices;
-    const unsigned long count = group->m_IndexCount;
-    const unsigned short last = indices[count - 1];
-    const unsigned short first = indices[0];
-    group->m_IndexMin = (first < last) ? first : last;
-    group->m_IndexMax = (first >= last) ? first : last;
-    for (unsigned long index = 0; index < count; ++index)
-    {
-        const unsigned long value = indices[index];
-        if (value < group->m_IndexMin)
-            group->m_IndexMin = value;
-        else if (value > group->m_IndexMax)
-            group->m_IndexMax = value;
+            walk += 1;
+            cursor += 1;
+        } while (walk < (unsigned int)(stripCount - 2));
     }
-    const unsigned short base = (unsigned short)group->m_IndexMin;
-    for (unsigned long index = 0; index < count; ++index)
-        indices[index] = (unsigned short)(indices[index] - base);
-}
+
+    // FUN_065f7e00: index min/max, then rebase to the min.
+    void RebaseFaceIndices(FaceGroup* group)
+    {
+        unsigned short* indices = group->m_Indices;
+        const unsigned long count = group->m_IndexCount;
+        const unsigned short last = indices[count - 1];
+        const unsigned short first = indices[0];
+        group->m_IndexMin = (first < last) ? first : last;
+        group->m_IndexMax = (first >= last) ? first : last;
+        for (unsigned long index = 0; index < count; ++index)
+        {
+            const unsigned long value = indices[index];
+            if (value < group->m_IndexMin)
+                group->m_IndexMin = value;
+            else if (value > group->m_IndexMax)
+                group->m_IndexMax = value;
+        }
+        const unsigned short base = (unsigned short)group->m_IndexMin;
+        for (unsigned long index = 0; index < count; ++index)
+            indices[index] = (unsigned short)(indices[index] - base);
+    }
+} // namespace
 
 // FUN_065f7e80 (thiscall on the mesh: Fs).
 bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
@@ -615,7 +627,11 @@ void CMeshArchetype::BuildBoneVertexLists(FLODHolder* holder, IFileSystem* fs)
     }
 }
 
-static const unsigned long PARSE_TAG_UTF = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;
+// Constants local to this file.
+namespace
+{
+    const unsigned long PARSE_TAG_UTF = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;
+} // namespace
 
 // FUN_065f89e0 (thiscall on the mesh: Holder, Fs).
 bool CMeshArchetype::LoadTables(FLODHolder* holder, IFileSystem* fs)
@@ -914,33 +930,37 @@ void CMeshArchetype::FillStreamDesc(RpVertexSrcDesc* out)
     out->tex[0].count = m_UVCount;
 }
 
-// FUN_065f9150.
-static void HoldFileSystem(IFileSystem** slot, IFileSystem* fs)
+// Helpers local to this file.
+namespace
 {
-    *slot = fs;
-    if (fs != nullptr)
-        fs->AddRef();
-}
-
-// FUN_065f9170. Retail does not test the slot pointer itself for null.
-static void ReleaseFaceGroupMaterialSlot(IMaterial** materialSlot)
-{
-    if (*materialSlot == nullptr)
-        return;
-    IMaterial* material = *materialSlot;
-    material->Release();
-    *materialSlot = nullptr;
-}
-
-// FUN_065f9170.
-static void DropFileSystem(IFileSystem** slot)
-{
-    if (*slot != nullptr)
+    // FUN_065f9150.
+    void HoldFileSystem(IFileSystem** slot, IFileSystem* fs)
     {
-        (*slot)->Release();
-        *slot = nullptr;
+        *slot = fs;
+        if (fs != nullptr)
+            fs->AddRef();
     }
-}
+
+    // FUN_065f9170. Retail does not test the slot pointer itself for null.
+    void ReleaseFaceGroupMaterialSlot(IMaterial** materialSlot)
+    {
+        if (*materialSlot == nullptr)
+            return;
+        IMaterial* material = *materialSlot;
+        material->Release();
+        *materialSlot = nullptr;
+    }
+
+    // FUN_065f9170.
+    void DropFileSystem(IFileSystem** slot)
+    {
+        if (*slot != nullptr)
+        {
+            (*slot)->Release();
+            *slot = nullptr;
+        }
+    }
+} // namespace
 
 // FUN_065f9430. Retail does not test the list pointer for null.
 void BoneVertexList::Destroy()

@@ -77,24 +77,32 @@ public:
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
 };
 
-// PE file 0xD118 / 0xD020 — TAB-separated, 0-based i, next/nextvar, string|number only.
-static char g_GetProfileLine[] =
-    "function __get_profile_line (i)\tlocal n, v = nextvar(nil)\twhile n do\t\tlocal t = type(v);\t\t"
-    "if (t == \"string\" or t == \"number\") then\t\t\tif i == 0 then\t\t\t\treturn n, v;\t\t\telse\t\t\t\t"
-    "i = i - 1;\t\t\tend\t\tend\t\tn, v = nextvar(n);\tend\treturn nil;end";
+// Variables local to this file.
+namespace
+{
+    // PE file 0xD118 / 0xD020 — TAB-separated, 0-based i, next/nextvar, string|number only.
+    char g_GetProfileLine[] =
+        "function __get_profile_line (i)\tlocal n, v = nextvar(nil)\twhile n do\t\tlocal t = type(v);\t\t"
+        "if (t == \"string\" or t == \"number\") then\t\t\tif i == 0 then\t\t\t\treturn n, v;\t\t\telse\t\t\t\t"
+        "i = i - 1;\t\t\tend\t\tend\t\tn, v = nextvar(n);\tend\treturn nil;end";
 
-static char g_GetTableLine[] =
-    "function __get_table_line (table, i)\tlocal n, v = next(table, nil)\twhile n do\t\tlocal t = type(v);\t\t"
-    "if (t == \"string\" or t == \"number\") then\t\t\tif i == 0 then\t\t\t\treturn n, v;\t\t\telse\t\t\t\t"
-    "i = i - 1;\t\t\tend\t\tend\t\tn, v = next(table, n);\tend\treturn nil;end";
+    char g_GetTableLine[] =
+        "function __get_table_line (table, i)\tlocal n, v = next(table, nil)\twhile n do\t\tlocal t = type(v);\t\t"
+        "if (t == \"string\" or t == \"number\") then\t\t\tif i == 0 then\t\t\t\treturn n, v;\t\t\telse\t\t\t\t"
+        "i = i - 1;\t\t\tend\t\tend\t\tn, v = next(table, n);\tend\treturn nil;end";
+} // namespace
 
 static_assert(sizeof(g_GetTableLine) == 0xF8, "PE __get_table_line 0xF7 + NUL");
 static_assert(sizeof(g_GetProfileLine) == 0xEB, "PE __get_profile_line 0xEA + NUL");
 
-static const char g_FdumpPath[] =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\LuaProfile\\LuaProfile.cpp";
-static const char g_FdumpFmt[] = "%s(%d) : ERROR:General:%s";
-static const int FDUMP_LINE = 0x167;
+// Constants local to this file.
+namespace
+{
+    const char g_FdumpPath[] =
+        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\LuaProfile\\LuaProfile.cpp";
+    const char g_FdumpFmt[] = "%s(%d) : ERROR:General:%s";
+    const int FDUMP_LINE = 0x167;
+} // namespace
 
 // LAB_06801120: FDUMP is called through the import with no null test.
 extern "C" static void LuaErrorMessage(void)
@@ -106,25 +114,29 @@ extern "C" static void LuaErrorMessage(void)
     g_Fdump(FDUMP_ERROR, g_FdumpFmt, g_FdumpPath, FDUMP_LINE, message);
 }
 
-// Inlined strcmp (06801970, 06801a45): no null tests.
-static bool ExactMatch(const char* left, const char* right)
+// Helpers local to this file.
+namespace
 {
-    unsigned int index = 0;
-    for (;;)
+    // Inlined strcmp (06801970, 06801a45): no null tests.
+    bool ExactMatch(const char* left, const char* right)
     {
-        if (left[index] != right[index])
-            return false;
-        if (left[index] == '\0')
-            return true;
-        ++index;
+        unsigned int index = 0;
+        for (;;)
+        {
+            if (left[index] != right[index])
+                return false;
+            if (left[index] == '\0')
+                return true;
+            ++index;
+        }
     }
-}
 
-// Inlined strlen: every retail site has a non-null string here.
-static int StringLength(const char* text)
-{
-    return (int)(strlen(text));
-}
+    // Inlined strlen: every retail site has a non-null string here.
+    int StringLength(const char* text)
+    {
+        return (int)(strlen(text));
+    }
+} // namespace
 
 enum LuaValueTag : unsigned int
 {
@@ -133,66 +145,70 @@ enum LuaValueTag : unsigned int
     LUA_STRING_VALUE = 9
 };
 
-static void PushInvokeArg(FLuaTaggedValue* rec)
+// Helpers local to this file.
+namespace
 {
-    unsigned int tag = rec->tag;
-    if (tag == LUA_STRING_VALUE)
+    void PushInvokeArg(FLuaTaggedValue* rec)
     {
-        lua_pushstring(rec->payload.string);
-        return;
-    }
-
-    double number = 0.0;
-    if (((tag & 0x4000) == 0) && ((tag & 0x1000) != 0))
-    {
-        if ((tag & 0xfff) == 4)
-            number = (double)(rec->payload.longLong);
-        else if ((char)(tag >> 8) < 0)
-            number = (double)(rec->payload.intValue);
-        else
-            number = (double)(rec->payload.uInt);
-    }
-    else if (tag == LUA_FLOAT_VALUE)
-        number = (double)(rec->payload.floatValue);
-    else if (tag == LUA_DOUBLE_VALUE)
-        number = rec->payload.number;
-    lua_pushnumber(number);
-}
-
-// LAB_068013b0 tail. The value string is fetched only where retail
-// fetches it: after the key copy, and never when the key alone fills the buffer.
-static int FormatKeyValue(char* buffer, unsigned int bufferSize, const char* key, lua_Object valueObj)
-{
-    if (buffer == nullptr || bufferSize == 0)
-    {
-        int length = StringLength(key);
-        char* value = lua_getstring(valueObj);
-        if (value != nullptr)
-            length += StringLength(value);
-        return length + 1;
-    }
-
-    unsigned int keyLen = (unsigned int)(strlen(key));
-    if (keyLen >= bufferSize)
-    {
-        strncpy(buffer, key, bufferSize);
-    }
-    else
-    {
-        strncpy(buffer, key, keyLen);
-        unsigned int used = keyLen;
-        if (keyLen + 1 < bufferSize)
+        unsigned int tag = rec->tag;
+        if (tag == LUA_STRING_VALUE)
         {
-            buffer[keyLen] = '=';
-            used = keyLen + 1;
+            lua_pushstring(rec->payload.string);
+            return;
         }
-        char* value = lua_getstring(valueObj);
-        if (value != nullptr)
-            strncpy(buffer + used, value, bufferSize - used);
+
+        double number = 0.0;
+        if (((tag & 0x4000) == 0) && ((tag & 0x1000) != 0))
+        {
+            if ((tag & 0xfff) == 4)
+                number = (double)(rec->payload.longLong);
+            else if ((char)(tag >> 8) < 0)
+                number = (double)(rec->payload.intValue);
+            else
+                number = (double)(rec->payload.uInt);
+        }
+        else if (tag == LUA_FLOAT_VALUE)
+            number = (double)(rec->payload.floatValue);
+        else if (tag == LUA_DOUBLE_VALUE)
+            number = rec->payload.number;
+        lua_pushnumber(number);
     }
-    buffer[bufferSize - 1] = '\0';
-    return StringLength(buffer);
-}
+
+    // LAB_068013b0 tail. The value string is fetched only where retail
+    // fetches it: after the key copy, and never when the key alone fills the buffer.
+    int FormatKeyValue(char* buffer, unsigned int bufferSize, const char* key, lua_Object valueObj)
+    {
+        if (buffer == nullptr || bufferSize == 0)
+        {
+            int length = StringLength(key);
+            char* value = lua_getstring(valueObj);
+            if (value != nullptr)
+                length += StringLength(value);
+            return length + 1;
+        }
+
+        unsigned int keyLen = (unsigned int)(strlen(key));
+        if (keyLen >= bufferSize)
+        {
+            strncpy(buffer, key, bufferSize);
+        }
+        else
+        {
+            strncpy(buffer, key, keyLen);
+            unsigned int used = keyLen;
+            if (keyLen + 1 < bufferSize)
+            {
+                buffer[keyLen] = '=';
+                used = keyLen + 1;
+            }
+            char* value = lua_getstring(valueObj);
+            if (value != nullptr)
+                strncpy(buffer + used, value, bufferSize - used);
+        }
+        buffer[bufferSize - 1] = '\0';
+        return StringLength(buffer);
+    }
+} // namespace
 
 Genresult CFLuaObject::NonDelegatingQueryInterface(const char* iid, void** out)
 {

@@ -31,6 +31,7 @@ IChatServer* g_ChatServer = nullptr;       // DAT_0067ecd4
 // local_server in FUN_005a82d0.
 char g_LocalServerDll[32] = "Server.dll";
 
+// Types and helpers local to this file.
 namespace
 {
     HMODULE g_ServerModule = nullptr;       // DAT_0067ed54
@@ -45,7 +46,7 @@ namespace
     {
         return MenuNavGetIntroModeRequest() != 0;
     }
-}
+} // namespace
 
 // FUN_005b6f40 (cdecl). Neither GetProcAddress result is tested.
 IServer* LoadServerModule(char const* dllName)

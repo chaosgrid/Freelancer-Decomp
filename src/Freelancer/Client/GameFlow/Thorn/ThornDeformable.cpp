@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <cstring>
 
+// Helpers local to this file.
 namespace
 {
     char const* const g_ScriptDeformableFile =
@@ -33,7 +34,7 @@ namespace
     {
         return *DALib::g_Engine->GetInstanceOrientation(instance);
     }
-}
+} // namespace
 
 // LAB_00451f50.
 CThornDeformable::MotionSlot::MotionSlot() : handle(-1), scriptID(0), eventID(-1), active(0)

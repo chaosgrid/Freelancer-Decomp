@@ -68,6 +68,7 @@
 #include <string.h>
 #include <vector>
 
+// Helpers local to this file.
 namespace
 {
     // .rdata 0x005dec60 -- IClientS.cpp's path string.
@@ -132,7 +133,7 @@ namespace
             out.AddEquipmentItem(*it, false);
         }
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------------
 // Shared stubs
@@ -325,6 +326,7 @@ void IClientImpl::SendCommonJettisonCargo(unsigned int /*ClientId*/, const Jetti
 // FUN_004252d0, FUN_00425480, slot 92, SetWatchListed, ObjDB registration and collisions on.
 // Finally (multiplayer, with a player ship) a solar that appears over the player's ship lifts
 // the ship clear of it.
+// Helpers local to this file.
 namespace
 {
     // The multiplayer arm of CREATESOLAR. The parms' destructor at the end is retail's inlined
@@ -397,7 +399,7 @@ namespace
         solar->Init(parms); // the Common export, not virtual
         return true;
     }
-}
+} // namespace
 
 void IClientImpl::SendServerCreateSolar(unsigned int /*ClientId*/, const CSolarCreateInfo& info)
 {
@@ -492,6 +494,7 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*ClientId*/, const CSolarC
 // FUN_0053b220 -- ch2 CREATESHIP. As CREATESOLAR with a Ship gameobj; a single-player hit with
 // bMarkedBy first joins the watch list. Then, outside single player, the reputation name
 // block.
+// Helpers local to this file.
 namespace
 {
     // The multiplayer arm of CREATESHIP.
@@ -572,7 +575,7 @@ namespace
                         info->m_AngularVelocity);
         return true;
     }
-}
+} // namespace
 
 void IClientImpl::SendServerCreateShip(unsigned int /*ClientId*/, const CShipCreateInfo& info)
 {
@@ -635,6 +638,7 @@ void IClientImpl::SendServerCreateShip(unsigned int /*ClientId*/, const CShipCre
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // DAT_005dd55c -- 1e10, the "far away" scale the dropper tails aim with.
@@ -746,7 +750,7 @@ namespace
         target.z = farZ + info->position.z;
         launcher->FireDirect(&target);
     }
-}
+} // namespace
 
 // FUN_0053b910 -- ch2 CREATELOOT: one Loot gameobj per item (ServerLootDesc stride 0x48);
 // then, for a kind-1 request, the owner's gameobj plays the cargo-jettisoned sound.

@@ -21,6 +21,7 @@
 // LAB_06f70fd0: StateMachineMessage::GenerateUniqueMessageType inlined.
 unsigned int const RM_MSG_TRIGGER_FIRED = CStateMachineMessage::GenerateUniqueMessageType();
 
+// Helpers local to this file.
 namespace
 {
     // The inline squared distance of both proximity triggers, summed in retail's order on the
@@ -34,7 +35,7 @@ namespace
         double const dz = (double)position.z - (double)center.z;
         return dz * dz + dx * dx + dy * dy;
     }
-}
+} // namespace
 
 // =======================================================================================
 // CRmTriggerFiredMessage

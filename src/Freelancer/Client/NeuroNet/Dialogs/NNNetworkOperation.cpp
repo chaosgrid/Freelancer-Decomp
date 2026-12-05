@@ -20,10 +20,11 @@
 // Create FUN_00474670; atexit LAB_00472140 -> FUN_00579380).
 CWinfactory<CNNNetworkOperation> g_NNNetworkOperationFactory("NN_NetworkOperation");
 
+// Constants local to this file.
 namespace
 {
     char const g_ExitFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp"; // 005d04a8
-}
+} // namespace
 
 CNNNetworkOperation::CNNNetworkOperation()
     : m_ResultFn(nullptr)

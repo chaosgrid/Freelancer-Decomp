@@ -27,6 +27,7 @@ CSpaceCamera g_Win3DSceneCamera;
 // DAT_0067dd10
 CI3DMathEngine* g_Win3DObjectMath = nullptr;
 
+// Types and helpers local to this file.
 namespace
 {
     constexpr float ONE = 1.0f;
@@ -97,7 +98,7 @@ namespace
             return false;
         return true;
     }
-}
+} // namespace
 
 void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, unsigned char depthTested,
                                                   float scale, unsigned long flags)

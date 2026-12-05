@@ -18,6 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     char const* const g_GraphLibraryCpp = "E:\\FL\\Scratch\\Source\\Client\\cmn\\GraphLibrary.cpp";
@@ -72,7 +73,7 @@ namespace
         outLo = lo;
         outHi = hi;
     }
-}
+} // namespace
 
 // FUN_00419460.
 double GraphRange::Wrap(float t) const

@@ -21,9 +21,13 @@
 #include <new>
 #include <vector>
 
-static CI3DMathEngine* g_MathEngine = nullptr; // DAT_066033a8 FUN_06600de0
-static const int PART_DESC_STRIDE = 0x18;
-static const int MAX_LOD_COUNT = 8;
+// Helpers local to this file.
+namespace
+{
+    CI3DMathEngine* g_MathEngine = nullptr; // DAT_066033a8 FUN_06600de0
+    const int PART_DESC_STRIDE = 0x18;
+    const int MAX_LOD_COUNT = 8;
+} // namespace
 
 // Enumerate FileSystem children using the published ReadFile contract.
 int FsFindFirst(IFileSystem* fs, const char* pattern, WIN32_FIND_DATAA* findData)
@@ -97,10 +101,14 @@ struct SavedRenderState
     SavedRenderState& operator=(const SavedRenderState&) = delete;
 };
 
-// DAT_06602a60: 1 in .data and never written (four reads, all in LAB_065fdd10). It gates the
-// bone palette and feeds D3DRS_SOFTWAREVERTEXPROCESSING / D3DRS_INDEXEDVERTEXBLENDENABLE and,
-// as 3 or 0, D3DRS_VERTEXBLEND.
-static unsigned long g_VmeshPaletteSkinning = 1;
+// Variables local to this file.
+namespace
+{
+    // DAT_06602a60: 1 in .data and never written (four reads, all in LAB_065fdd10). It gates the
+    // bone palette and feeds D3DRS_SOFTWAREVERTEXPROCESSING / D3DRS_INDEXEDVERTEXBLENDENABLE and,
+    // as 3 or 0, D3DRS_VERTEXBLEND.
+    unsigned long g_VmeshPaletteSkinning = 1;
+} // namespace
 
 // LAB_065fdd10, the VMesh wrapper's slot 5 (Camera, Part).
 unsigned char CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)

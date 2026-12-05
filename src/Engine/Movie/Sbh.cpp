@@ -10,70 +10,74 @@ unsigned int g_MovieSbhThreshold = 0;
 
 MovieSbhGroup* g_MovieSbhGroups = nullptr;
 int g_MovieSbhCount = 0;
-static int g_MovieSbhCapacity = 0;
-static MovieSbhGroup* g_MovieSbhRover = nullptr;
-static MovieSbhGroup* g_MovieSbhDecommit = nullptr;
-static int g_MovieSbhDecommitRegion = 0;
-
-static MovieSbhGroup* MovieSbhGrow();
-static int MovieSbhCommit(MovieSbhGroup* group);
-
-static uint32_t MovieSbhMask(int index)
+// Helpers local to this file.
+namespace
 {
-    return 0x80000000 >> (index & 0x1F);
-}
+    int g_MovieSbhCapacity = 0;
+    MovieSbhGroup* g_MovieSbhRover = nullptr;
+    MovieSbhGroup* g_MovieSbhDecommit = nullptr;
+    int g_MovieSbhDecommitRegion = 0;
 
-static void MovieSbhClearBit(MovieSbhGroup* group, uint8_t* header, int region, int bit)
-{
-    uint32_t clear = ~MovieSbhMask(bit);
-    uint8_t* countByte = header + 4 + bit;
-    if (bit < 0x20)
-    {
-        uint32_t* map = (uint32_t*)(header + 0x44 + region * 4);
-        *map = *map & clear;
-        *countByte = (uint8_t)(*countByte - 1);
-        if (*countByte == 0)
-        {
-            group->bitmapLo = group->bitmapLo & clear;
-        }
-    }
-    else
-    {
-        uint32_t* map = (uint32_t*)(header + 0xC4 + region * 4);
-        *map = *map & clear;
-        *countByte = (uint8_t)(*countByte - 1);
-        if (*countByte == 0)
-        {
-            group->bitmapHi = group->bitmapHi & clear;
-        }
-    }
-}
+    MovieSbhGroup* MovieSbhGrow();
+    int MovieSbhCommit(MovieSbhGroup* group);
 
-static void MovieSbhSetBit(MovieSbhGroup* group, uint8_t* header, int region, int bit)
-{
-    uint32_t set = MovieSbhMask(bit);
-    uint8_t* countByte = header + 4 + bit;
-    uint8_t previous = *countByte;
-    *countByte = (uint8_t)(previous + 1);
-    if (bit < 0x20)
+    uint32_t MovieSbhMask(int index)
     {
-        if (previous == 0)
-        {
-            group->bitmapLo = group->bitmapLo | set;
-        }
-        uint32_t* map = (uint32_t*)(header + 0x44 + region * 4);
-        *map = *map | set;
+        return 0x80000000 >> (index & 0x1F);
     }
-    else
+
+    void MovieSbhClearBit(MovieSbhGroup* group, uint8_t* header, int region, int bit)
     {
-        if (previous == 0)
+        uint32_t clear = ~MovieSbhMask(bit);
+        uint8_t* countByte = header + 4 + bit;
+        if (bit < 0x20)
         {
-            group->bitmapHi = group->bitmapHi | set;
+            uint32_t* map = (uint32_t*)(header + 0x44 + region * 4);
+            *map = *map & clear;
+            *countByte = (uint8_t)(*countByte - 1);
+            if (*countByte == 0)
+            {
+                group->bitmapLo = group->bitmapLo & clear;
+            }
         }
-        uint32_t* map = (uint32_t*)(header + 0xC4 + region * 4);
-        *map = *map | set;
+        else
+        {
+            uint32_t* map = (uint32_t*)(header + 0xC4 + region * 4);
+            *map = *map & clear;
+            *countByte = (uint8_t)(*countByte - 1);
+            if (*countByte == 0)
+            {
+                group->bitmapHi = group->bitmapHi & clear;
+            }
+        }
     }
-}
+
+    void MovieSbhSetBit(MovieSbhGroup* group, uint8_t* header, int region, int bit)
+    {
+        uint32_t set = MovieSbhMask(bit);
+        uint8_t* countByte = header + 4 + bit;
+        uint8_t previous = *countByte;
+        *countByte = (uint8_t)(previous + 1);
+        if (bit < 0x20)
+        {
+            if (previous == 0)
+            {
+                group->bitmapLo = group->bitmapLo | set;
+            }
+            uint32_t* map = (uint32_t*)(header + 0x44 + region * 4);
+            *map = *map | set;
+        }
+        else
+        {
+            if (previous == 0)
+            {
+                group->bitmapHi = group->bitmapHi | set;
+            }
+            uint32_t* map = (uint32_t*)(header + 0xC4 + region * 4);
+            *map = *map | set;
+        }
+    }
+} // namespace
 
 // FUN_06ad4091. Allocate the group table (0x140 bytes) and set the threshold.
 int MovieSbhInit(unsigned int threshold)
@@ -91,102 +95,106 @@ int MovieSbhInit(unsigned int threshold)
     return 1;
 }
 
-// FUN_06ad4736. Grow the group vector and reserve a 1MB region.
-static MovieSbhGroup* MovieSbhGrow()
+// Helpers local to this file.
+namespace
 {
-    if (g_MovieSbhCount == g_MovieSbhCapacity)
+    // FUN_06ad4736. Grow the group vector and reserve a 1MB region.
+    MovieSbhGroup* MovieSbhGrow()
     {
-        uint32_t bytes = (uint32_t)((g_MovieSbhCapacity * 5 + 0x50) * 4);
-        void* grown = HeapReAlloc(g_MovieCrtHeap, 0, g_MovieSbhGroups, bytes);
-        if (grown == nullptr)
+        if (g_MovieSbhCount == g_MovieSbhCapacity)
+        {
+            uint32_t bytes = (uint32_t)((g_MovieSbhCapacity * 5 + 0x50) * 4);
+            void* grown = HeapReAlloc(g_MovieCrtHeap, 0, g_MovieSbhGroups, bytes);
+            if (grown == nullptr)
+            {
+                return nullptr;
+            }
+            g_MovieSbhCapacity = g_MovieSbhCapacity + 0x10;
+            g_MovieSbhGroups = (MovieSbhGroup*)grown;
+        }
+        MovieSbhGroup* group = g_MovieSbhGroups + g_MovieSbhCount;
+        group->header = (uint8_t*)HeapAlloc(g_MovieCrtHeap, 8, 0x41C4);
+        if (group->header == nullptr)
         {
             return nullptr;
         }
-        g_MovieSbhCapacity = g_MovieSbhCapacity + 0x10;
-        g_MovieSbhGroups = (MovieSbhGroup*)grown;
+        group->region = (uint8_t*)VirtualAlloc(nullptr, 0x100000, 0x2000, 4);
+        if (group->region == nullptr)
+        {
+            HeapFree(g_MovieCrtHeap, 0, group->header);
+            return nullptr;
+        }
+        group->commitMap = 0xFFFFFFFF;
+        group->bitmapLo = 0;
+        group->bitmapHi = 0;
+        g_MovieSbhCount = g_MovieSbhCount + 1;
+        *(int32_t*)group->header = -1;
+        return group;
     }
-    MovieSbhGroup* group = g_MovieSbhGroups + g_MovieSbhCount;
-    group->header = (uint8_t*)HeapAlloc(g_MovieCrtHeap, 8, 0x41C4);
-    if (group->header == nullptr)
-    {
-        return nullptr;
-    }
-    group->region = (uint8_t*)VirtualAlloc(nullptr, 0x100000, 0x2000, 4);
-    if (group->region == nullptr)
-    {
-        HeapFree(g_MovieCrtHeap, 0, group->header);
-        return nullptr;
-    }
-    group->commitMap = 0xFFFFFFFF;
-    group->bitmapLo = 0;
-    group->bitmapHi = 0;
-    g_MovieSbhCount = g_MovieSbhCount + 1;
-    *(int32_t*)group->header = -1;
-    return group;
-}
 
-// FUN_06ad47e7. Commit one 32KB page inside the reserved region.
-static int MovieSbhCommit(MovieSbhGroup* group)
-{
-    uint8_t* header = group->header;
-    int region = 0;
-    int map = (int)group->commitMap;
-    for (; map >= 0; map = map << 1)
+    // FUN_06ad47e7. Commit one 32KB page inside the reserved region.
+    int MovieSbhCommit(MovieSbhGroup* group)
     {
-        region = region + 1;
-    }
-    uint8_t* desc = header + region * 0x204 + 0x144;
-    uint8_t* list = desc;
-    int left = 0x3F;
-    do
-    {
-        *(int32_t*)(list + 8) = (int32_t)list;
-        *(int32_t*)(list + 4) = (int32_t)list;
-        list = list + 8;
-        left = left - 1;
-    } while (left != 0);
-
-    uint8_t* page = group->region + region * 0x8000;
-    if (VirtualAlloc(page, 0x8000, 0x1000, 4) == nullptr)
-    {
-        return -1;
-    }
-    uint8_t* cursor = page + 0x10;
-    uint8_t* limit = page + 0x7000;
-    uint8_t* next = cursor;
-    if (page <= limit)
-    {
+        uint8_t* header = group->header;
+        int region = 0;
+        int map = (int)group->commitMap;
+        for (; map >= 0; map = map << 1)
+        {
+            region = region + 1;
+        }
+        uint8_t* desc = header + region * 0x204 + 0x144;
+        uint8_t* list = desc;
+        int left = 0x3F;
         do
         {
-            *(int32_t*)(cursor - 8) |= -1;
-            *(int32_t*)(cursor + 0xFEC) |= -1;
-            *(int32_t*)(cursor - 4) = 0xFF0;
-            *(int32_t*)cursor = (int32_t)(cursor + 0xFFC);
-            *(int32_t*)(cursor + 4) = (int32_t)(cursor - 0x1004);
-            *(int32_t*)(cursor + 0xFE8) = 0xFF0;
-            next = cursor + 0xFF0;
-            cursor = cursor + 0x1000;
-            if (next > limit)
+            *(int32_t*)(list + 8) = (int32_t)list;
+            *(int32_t*)(list + 4) = (int32_t)list;
+            list = list + 8;
+            left = left - 1;
+        } while (left != 0);
+
+        uint8_t* page = group->region + region * 0x8000;
+        if (VirtualAlloc(page, 0x8000, 0x1000, 4) == nullptr)
+        {
+            return -1;
+        }
+        uint8_t* cursor = page + 0x10;
+        uint8_t* limit = page + 0x7000;
+        uint8_t* next = cursor;
+        if (page <= limit)
+        {
+            do
             {
-                break;
-            }
-        } while (next <= limit);
+                *(int32_t*)(cursor - 8) |= -1;
+                *(int32_t*)(cursor + 0xFEC) |= -1;
+                *(int32_t*)(cursor - 4) = 0xFF0;
+                *(int32_t*)cursor = (int32_t)(cursor + 0xFFC);
+                *(int32_t*)(cursor + 4) = (int32_t)(cursor - 0x1004);
+                *(int32_t*)(cursor + 0xFE8) = 0xFF0;
+                next = cursor + 0xFF0;
+                cursor = cursor + 0x1000;
+                if (next > limit)
+                {
+                    break;
+                }
+            } while (next <= limit);
+        }
+        *(int32_t*)(desc + 0x1FC) = (int32_t)(page + 0x0C);
+        *(int32_t*)(page + 0x14) = (int32_t)(desc + 0x1F8);
+        *(int32_t*)(desc + 0x200) = (int32_t)(page + 0x700C);
+        *(int32_t*)(page + 0x7010) = (int32_t)(desc + 0x1F8);
+        *(uint32_t*)(header + 0x44 + region * 4) = 0;
+        *(uint32_t*)(header + 0xC4 + region * 4) = 1;
+        uint8_t count = *(header + 0x43);
+        *(header + 0x43) = (uint8_t)(count + 1);
+        if (count == 0)
+        {
+            group->bitmapHi = group->bitmapHi | 1;
+        }
+        group->commitMap = group->commitMap & ~MovieSbhMask(region);
+        return region;
     }
-    *(int32_t*)(desc + 0x1FC) = (int32_t)(page + 0x0C);
-    *(int32_t*)(page + 0x14) = (int32_t)(desc + 0x1F8);
-    *(int32_t*)(desc + 0x200) = (int32_t)(page + 0x700C);
-    *(int32_t*)(page + 0x7010) = (int32_t)(desc + 0x1F8);
-    *(uint32_t*)(header + 0x44 + region * 4) = 0;
-    *(uint32_t*)(header + 0xC4 + region * 4) = 1;
-    uint8_t count = *(header + 0x43);
-    *(header + 0x43) = (uint8_t)(count + 1);
-    if (count == 0)
-    {
-        group->bitmapHi = group->bitmapHi | 1;
-    }
-    group->commitMap = group->commitMap & ~MovieSbhMask(region);
-    return region;
-}
+} // namespace
 
 // FUN_06ad442d. V6 small-block allocate.
 void* MovieSbhAlloc(unsigned int size)

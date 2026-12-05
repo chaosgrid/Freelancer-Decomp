@@ -117,23 +117,27 @@ CSolar* CSrvEqObj::AsSolar() const
     return static_cast<CSolar*>(raw);
 }
 
-// The ServerEquip listening to Equip (inlined walk of ServerEquips in retail).
-// End of list -> nullptr and the "not found" flag; retail tells the two apart
-// only by the jump taken.
-static bool EqObj_FindServerEquip(std::list<CServerEquip*>& serverEquips, CEquip const* equip,
-                                  CServerEquip*& out)
+// Helpers local to this file.
+namespace
 {
-    for (std::list<CServerEquip*>::iterator it = serverEquips.begin(); it != serverEquips.end(); ++it)
+    // The ServerEquip listening to Equip (inlined walk of ServerEquips in retail).
+    // End of list -> nullptr and the "not found" flag; retail tells the two apart
+    // only by the jump taken.
+    bool EqObj_FindServerEquip(std::list<CServerEquip*>& serverEquips, CEquip const* equip,
+                               CServerEquip*& out)
     {
-        if ((*it)->m_Equip == equip)
+        for (std::list<CServerEquip*>::iterator it = serverEquips.begin(); it != serverEquips.end(); ++it)
         {
-            out = *it;
-            return true;
+            if ((*it)->m_Equip == equip)
+            {
+                out = *it;
+                return true;
+            }
         }
+        out = nullptr;
+        return false;
     }
-    out = nullptr;
-    return false;
-}
+} // namespace
 
 // IObjAffect slot 13 (+0x34) -- FUN_06ce68a0.
 // Every requested equip is looked up and handed to its ServerEquip, which retail
@@ -239,17 +243,21 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
     return result;
 }
 
-// IObjRW::cobject() under the (m_ObjectClass & 0x803) == 0x803 test -- the loot
-// narrowing both tractor slots inline. Null when it is not loot.
-static CLoot* EqObj_LootOf(IObjRW* obj)
+// Helpers local to this file.
+namespace
 {
-    CObject const* const raw = obj->Cobject();
-    if (raw == nullptr)
-        return nullptr;
-    if (!IsObjectClass(raw, CObject::CLASS_LOOT))
-        return nullptr;
-    return const_cast<CLoot*>(static_cast<CLoot const*>(raw));
-}
+    // IObjRW::cobject() under the (m_ObjectClass & 0x803) == 0x803 test -- the loot
+    // narrowing both tractor slots inline. Null when it is not loot.
+    CLoot* EqObj_LootOf(IObjRW* obj)
+    {
+        CObject const* const raw = obj->Cobject();
+        if (raw == nullptr)
+            return nullptr;
+        if (!IsObjectClass(raw, CObject::CLASS_LOOT))
+            return nullptr;
+        return const_cast<CLoot*>(static_cast<CLoot const*>(raw));
+    }
+} // namespace
 
 // IObjAffect slot 16 (+0x40) -- FUN_06ce6ba0.
 int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient)

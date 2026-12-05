@@ -354,16 +354,20 @@ unsigned int CServerLoadHintPacket::Decode(const unsigned char* buffer,
 
 // --- 0x4e SETDIRECTIVE ---
 
-// The field-wise copy of PayloadServerSetDirective that retail repeats in four places: its
-// operator= (RC 06b43710 / RS 06bdc400), the sender 06b35f40, and the decoders 06b434d0 /
-// 06bdc1c0. Every field from +0x00 to +0x90 by integer moves; the padding bytes +0x09..+0x0b
-// and +0x91..+0x93 are never written.
-static void RPCServerCopyDirectiveFields(void* destination, const void* source) {
-    unsigned char* dst = static_cast<unsigned char*>(destination);
-    const unsigned char* src = static_cast<const unsigned char*>(source);
-    std::memcpy(dst, src, 0x09);
-    std::memcpy(dst + 0x0c, src + 0x0c, 0x85);
-}
+// Helpers local to this file.
+namespace
+{
+    // The field-wise copy of PayloadServerSetDirective that retail repeats in four places: its
+    // operator= (RC 06b43710 / RS 06bdc400), the sender 06b35f40, and the decoders 06b434d0 /
+    // 06bdc1c0. Every field from +0x00 to +0x90 by integer moves; the padding bytes +0x09..+0x0b
+    // and +0x91..+0x93 are never written.
+    void RPCServerCopyDirectiveFields(void* destination, const void* source) {
+        unsigned char* dst = static_cast<unsigned char*>(destination);
+        const unsigned char* src = static_cast<const unsigned char*>(source);
+        std::memcpy(dst, src, 0x09);
+        std::memcpy(dst + 0x0c, src + 0x0c, 0x85);
+    }
+} // namespace
 
 // RC 06b4aca0 / RS 06be57c0: +0x00 and the padding stay as operator new left them.
 CServerSetDirectivePacket::CServerSetDirectivePacket() : CDAPacket(FLPACKET_SERVER_SETDIRECTIVE) {
@@ -529,24 +533,28 @@ unsigned int CServerSetCollisionGroupsPacket::Decode(const unsigned char* buffer
 
 // --- 0x4f SENDCOMM ---
 
-// The one-byte quantizer of +0x70: float * float 0.1f (RC 06b6e944 / RS 06c0e278) * double
-// 255.0 (RC 06b6e390 / RS 06c0e270), truncating _ftol, low byte. Its inverse: the byte
-// zero-extended * double 2/51 (RC 06b6e948 / RS 06c0e280, 3fa41414'14141414).
-static const float RPC_SERVER_SEND_COMM_TENTH = 0.1f;
-static const double RPC_SERVER_SEND_COMM_SCALE_255 = 255.0;
-static const double RPC_SERVER_SEND_COMM_EXPAND = 2.0 / 51.0;
+// Helpers local to this file.
+namespace
+{
+    // The one-byte quantizer of +0x70: float * float 0.1f (RC 06b6e944 / RS 06c0e278) * double
+    // 255.0 (RC 06b6e390 / RS 06c0e270), truncating _ftol, low byte. Its inverse: the byte
+    // zero-extended * double 2/51 (RC 06b6e948 / RS 06c0e280, 3fa41414'14141414).
+    const float RPC_SERVER_SEND_COMM_TENTH = 0.1f;
+    const double RPC_SERVER_SEND_COMM_SCALE_255 = 255.0;
+    const double RPC_SERVER_SEND_COMM_EXPAND = 2.0 / 51.0;
 
-// Both products stay in the x87 register (at a 24-bit precision control the first is rounded
-// by the FMUL itself, as in retail).
-static unsigned char RPCServerSendCommQuantize(const float* value) {
-    return (unsigned char)(__int64)(
-        (double)(*value) * RPC_SERVER_SEND_COMM_TENTH * RPC_SERVER_SEND_COMM_SCALE_255);
-}
+    // Both products stay in the x87 register (at a 24-bit precision control the first is rounded
+    // by the FMUL itself, as in retail).
+    unsigned char RPCServerSendCommQuantize(const float* value) {
+        return (unsigned char)(__int64)(
+            (double)(*value) * RPC_SERVER_SEND_COMM_TENTH * RPC_SERVER_SEND_COMM_SCALE_255);
+    }
 
-static void RPCServerSendCommExpand(unsigned char encoded, float* value) {
-    const int widened = (int)encoded;
-    *value = static_cast<float>(widened * RPC_SERVER_SEND_COMM_EXPAND);
-}
+    void RPCServerSendCommExpand(unsigned char encoded, float* value) {
+        const int widened = (int)encoded;
+        *value = static_cast<float>(widened * RPC_SERVER_SEND_COMM_EXPAND);
+    }
+} // namespace
 
 // RC 06b4cd10 / RS 06be7910.
 CServerSendCommPacket::CServerSendCommPacket()

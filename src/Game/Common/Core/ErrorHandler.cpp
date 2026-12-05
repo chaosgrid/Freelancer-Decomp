@@ -22,6 +22,7 @@
 #include <string.h>
 #include <windows.h>
 
+// Types and helpers local to this file.
 namespace
 {
     // The log-channel node, sizeof 0xA0 (operator new(0xa0) in new_log and activate).
@@ -135,7 +136,7 @@ namespace
 
     int(__cdecl* g_ErrorAssertHandler)(char const*, char const*, bool) =
         &AssertHandlerDefault;  // PTR_LAB_063ed214
-}
+} // namespace
 
 namespace ErrorHandler
 {
@@ -284,6 +285,7 @@ namespace ErrorHandler
         g_ErrorLogListTail = nullptr;
     }
 
+    // Helpers local to this file.
     namespace
     {
         // LAB_0630abd0, installed as FDUMP by activate. Retail returns 0 in EAX; the port's
@@ -344,7 +346,7 @@ namespace ErrorHandler
                 fflush(e->m_File.m_Handle);
             }
         }
-    }
+    } // namespace
 
     void __cdecl Activate(char const* iniPath,
                            int (__cdecl* assertHandler)(char const*, char const*, bool))

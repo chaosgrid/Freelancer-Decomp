@@ -37,6 +37,7 @@ CWinfactory<CWireButtonControl> g_WireButtonControlFactory("WireButtonControl");
 CWinfactory<CRichTextWireButtonControl> g_RichTextWireButtonControlFactory(
     "RichTextWireButtonControl");
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0067de48 -- acquired on first use, shared by SetOrientation and MouseEvent.
@@ -110,7 +111,7 @@ namespace
         self->m_SoundName.assign(newSoundName);
         self->m_SoundSlot = FindUISoundSlot(self->m_SoundName.c_str());
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // WireStaticControl

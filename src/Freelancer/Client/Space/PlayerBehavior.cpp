@@ -22,6 +22,7 @@
 #include "Letterbox.h"
 #include "Interface/Win3D.h" // Win3DGetHover (FUN_0059daa0)
 
+// Helpers local to this file.
 namespace
 {
     // .data:00673564. Retail keeps the clamped throttle here rather than on any object, and
@@ -93,7 +94,7 @@ namespace
         CEquip* const eq = const_cast<CEquip*>(ship->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE));
         return CEEngine::Cast(eq);
     }
-}
+} // namespace
 
 IObjRW* GetPlayerObjRW()
 {
@@ -389,11 +390,12 @@ bool IsMouseFlightHoldThresholdReached()
     return g_MouseFlightHoldTimer >= MOUSE_FLIGHT_HOLD_THRESHOLD;
 }
 
+// Variables local to this file.
 namespace
 {
     float g_TargetWindowNotification = 0.0f; // .data:00673568
     float g_StatusWindowNotification = 0.0f; // .data:0067356c
-}
+} // namespace
 
 void SetTargetWindowNotification(float value)
 {

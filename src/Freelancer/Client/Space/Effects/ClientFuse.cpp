@@ -25,6 +25,7 @@
 #include <cstdlib>
 #include <cstring>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00675430 -- this file's 3DMathEngine, acquired on first use.
@@ -66,7 +67,7 @@ namespace
                                               (double)cosValue * (double)b);
         }
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------
 // ClientFuse

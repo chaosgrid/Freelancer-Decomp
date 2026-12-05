@@ -28,6 +28,7 @@
 std::map<unsigned int, std::vector<std::string>> g_GcsExclusions;
 std::vector<std::string> g_GenericScripts[0x108];
 
+// Types and helpers local to this file.
 namespace
 {
     struct GenericScriptSegment
@@ -84,7 +85,7 @@ namespace
             return 0;
         return (unsigned int)(RandomIndex((int)count));
     }
-}
+} // namespace
 
 // FUN_06f01d70 (06f01d70-06f0208f).
 void __cdecl LoadGenericScripts(char const* path)
@@ -222,6 +223,7 @@ void CharacterBehaviorDescription::AppendText(char const* text, unsigned int val
 // The bar behavior builder (06f00870-06f01a30).
 // ---------------------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
     // DAT_06fd0c34 (TU47; set only by static init LAB_06f4b030): (DAT_06fbb230 1.3689 -
@@ -689,7 +691,7 @@ namespace
         }
         return CreateBarBehavior(character, &behavior);
     }
-}
+} // namespace
 
 // FUN_06f00b60 (06f00b60-06f00b80).
 void __cdecl StartBarCharacterScript(BarCharacterList::iterator character)

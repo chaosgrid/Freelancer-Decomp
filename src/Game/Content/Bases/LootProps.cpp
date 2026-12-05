@@ -10,6 +10,7 @@
 
 #include <vector>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_06fd05ec (static init 06f04c20, atexit 06f04c50).
@@ -32,7 +33,7 @@ namespace
         }
         return nullptr;
     }
-}
+} // namespace
 
 // FUN_06f04cb0 (06f04cb0-06f04ff8).
 void __cdecl LoadLootProps(INIReader* reader)

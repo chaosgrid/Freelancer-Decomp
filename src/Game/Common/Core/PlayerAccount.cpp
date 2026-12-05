@@ -20,6 +20,7 @@
 #include <cwchar>
 #include <string>
 
+// Helpers local to this file.
 namespace
 {
     const char g_AccountKeyPath[] = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";
@@ -89,7 +90,7 @@ namespace
         out.assign(wide, wcslen(wide));
         free(wide);
     }
-}
+} // namespace
 
 // ===========================================================================
 // CPlayerAccount

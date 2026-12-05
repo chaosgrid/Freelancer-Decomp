@@ -7,7 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 
-// Helpers local to this file.
+// Types and helpers local to this file.
 namespace
 {
     // CMemFileSystem::m_MemFlags: who owns the view and how it may grow.

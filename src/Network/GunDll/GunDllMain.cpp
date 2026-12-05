@@ -36,30 +36,34 @@ STDAPI DllRegisterServer()
     return E_FAIL;
 }
 
-// 0x10001450: under HKEY_CLASSES_ROOT\CLSID (opened with RegCreateKeyExA, KEY_WRITE), deletes
-// ClassText\InprocServer32 (its result is not tested) and then ClassText. S_OK when the second
-// deletion succeeds, otherwise E_FAIL.
-static HRESULT __stdcall GunUnregisterInprocServer(const char* classText)
+// Helpers local to this file.
+namespace
 {
-    HKEY key = nullptr;
-    DWORD disposition = 0;
-    HRESULT result = E_FAIL;
-    if (RegCreateKeyExA(HKEY_CLASSES_ROOT, "CLSID", 0, nullptr, 0, KEY_WRITE, nullptr, &key, &disposition) ==
-        ERROR_SUCCESS)
+    // 0x10001450: under HKEY_CLASSES_ROOT\CLSID (opened with RegCreateKeyExA, KEY_WRITE), deletes
+    // ClassText\InprocServer32 (its result is not tested) and then ClassText. S_OK when the second
+    // deletion succeeds, otherwise E_FAIL.
+    HRESULT __stdcall GunUnregisterInprocServer(const char* classText)
     {
-        if (key == nullptr)
-            return E_FAIL;
-        char subKey[80];
-        strcpy(subKey, classText);
-        strcat(subKey, "\\InprocServer32");
-        RegDeleteKeyA(key, subKey);
-        if (RegDeleteKeyA(key, classText) == ERROR_SUCCESS)
-            result = S_OK;
+        HKEY key = nullptr;
+        DWORD disposition = 0;
+        HRESULT result = E_FAIL;
+        if (RegCreateKeyExA(HKEY_CLASSES_ROOT, "CLSID", 0, nullptr, 0, KEY_WRITE, nullptr, &key, &disposition) ==
+            ERROR_SUCCESS)
+        {
+            if (key == nullptr)
+                return E_FAIL;
+            char subKey[80];
+            strcpy(subKey, classText);
+            strcat(subKey, "\\InprocServer32");
+            RegDeleteKeyA(key, subKey);
+            if (RegDeleteKeyA(key, classText) == ERROR_SUCCESS)
+                result = S_OK;
+        }
+        if (key != nullptr)
+            RegCloseKey(key);
+        return result;
     }
-    if (key != nullptr)
-        RegCloseKey(key);
-    return result;
-}
+} // namespace
 
 // 0x10001030 (export 2): every class of the table in turn; E_OUTOFMEMORY when the class id's
 // text cannot be made (whatever the reason, 0x10001057), the first failure of the removal

@@ -24,12 +24,13 @@
 #include <string.h>
 #include <wchar.h>
 
+// Constants local to this file.
 namespace
 {
     // DAT_00611c84 -- the filter title per mode (FUN_004a0220).
     unsigned const g_NavMapFilterTitleIDs[8] = {0x53a, 0x53b, 0x53c, 0x53d,
                                                0x550, 0x551, 0x1,   0x3c8};
-}
+} // namespace
 
 // ----------------------------------------------------------------------------------------
 // Jump links (universe view)

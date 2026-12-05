@@ -353,13 +353,17 @@ bool CSrvMineDropper::FireUnchecked(Vector const& target)
     return true;
 }
 
-// Fills the per-shot part of a launch record from one ProjLaunchInfo.
-static void SrvLauncherCopyLaunchInfo(ServerLaunchRecord& record, ProjLaunchInfo const& info)
+// Helpers local to this file.
+namespace
 {
-    record.position = info.pos;
-    record.orientation = info.orient;
-    record.velocity = info.velocity;
-}
+    // Fills the per-shot part of a launch record from one ProjLaunchInfo.
+    void SrvLauncherCopyLaunchInfo(ServerLaunchRecord& record, ProjLaunchInfo const& info)
+    {
+        record.position = info.pos;
+        record.orientation = info.orient;
+        record.velocity = info.velocity;
+    }
+} // namespace
 
 // FUN_06ced9d0.
 void CSrvMineDropper::Launch(Vector const& target)

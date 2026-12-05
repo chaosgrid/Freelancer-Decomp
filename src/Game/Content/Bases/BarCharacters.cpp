@@ -26,6 +26,7 @@
 
 int g_BarCharacterCount = 0;     // DAT_06fceec4
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_06fce2f8 (.data, 1): the next bar scene id, post-incremented by
@@ -98,7 +99,7 @@ namespace
         pub::Reputation::GetReputation(reputation, group, feeling);
         return base - feeling;
     }
-}
+} // namespace
 
 void BarOffer::ReleaseObject()
 {

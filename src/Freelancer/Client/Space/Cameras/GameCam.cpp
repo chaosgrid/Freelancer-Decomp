@@ -52,6 +52,7 @@
 
 const float GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG = 35.0f;   // the literal 0x420c0000
 
+// Helpers local to this file.
 namespace
 {
     // .rdata 0x005dbfe8, the source path FUN_0051b4b0 / FUN_0051b500 hand FUN_00422610.
@@ -83,7 +84,7 @@ namespace
     // update.
     float g_CameraShakeAmount = 0.0f;
     float g_CameraShakeDecay = 0.001f;
-}
+} // namespace
 
 void CGameCamera::Construct()
 {
@@ -430,6 +431,7 @@ bool CHUDCamera::OnEvent(unsigned msgID)
     return true;
 }
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00675298 -- FUN_0051cc00's clock: frame time summed, one second taken off per scan.
@@ -606,7 +608,7 @@ namespace
             SetPlayerVisitFlagsRetail(affiliation, (unsigned char)(flags | 0x41u), true);
         }
     }
-}
+} // namespace
 
 void CHUDCamera::Update(float deltaSeconds)
 {

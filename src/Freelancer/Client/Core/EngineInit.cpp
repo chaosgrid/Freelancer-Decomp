@@ -65,6 +65,7 @@
 // DAT_0067ecb4 (.bss 0; declared in Globals.h).
 CWin3D* g_WinDebugRoot = nullptr;
 
+// Types and helpers local to this file.
 namespace
 {
     const char g_MainCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\main.cpp";
@@ -160,8 +161,9 @@ namespace
         MediaPlayer::Shutdown();
         return true;
     }
-}
+} // namespace
 
+// Helpers local to this file.
 namespace
 {
     // The inlined "append a wide string" block FUN_005b0220 repeats after every string it
@@ -288,16 +290,16 @@ namespace
         }
         return 0;
     }
-}
 
-// The ToolTip and Rollover objects the client pre-init creates. Both use the nickname as the class
-// name; retail ignores the return values. WINFACTORY<ToolTip> is in NNToolTipControl.cpp,
-// WINFACTORY<Rollover> in NNRolloverControl.cpp.
-static void MenuUIInitToolTipAndRollover()
-{
-    WinFactoryCreate("ToolTip", "ToolTip", nullptr, nullptr);
-    WinFactoryCreate("Rollover", "Rollover", nullptr, nullptr);
-}
+    // The ToolTip and Rollover objects the client pre-init creates. Both use the nickname as the class
+    // name; retail ignores the return values. WINFACTORY<ToolTip> is in NNToolTipControl.cpp,
+    // WINFACTORY<Rollover> in NNRolloverControl.cpp.
+    void MenuUIInitToolTipAndRollover()
+    {
+        WinFactoryCreate("ToolTip", "ToolTip", nullptr, nullptr);
+        WinFactoryCreate("Rollover", "Rollover", nullptr, nullptr);
+    }
+} // namespace
 
 // FUN_005b1300 -- Client/main.cpp InitializeEngine, cdecl(ClientCommandLine*).
 bool InitializeEngine(const ClientCommandLine* commandLine)

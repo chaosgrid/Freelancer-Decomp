@@ -42,6 +42,7 @@ using CmnUniverse::g_SystemObjectPoolOwner;
 using CmnUniverse::LoadSystemObjectPool;
 using CmnUniverse::CSystem;
 
+// Helpers local to this file.
 namespace
 {
     const char g_SystemsSource[] = "E:\\FL\\Scratch\\Source\\Common\\Systems.cpp";
@@ -65,7 +66,7 @@ namespace
     // before any GetFirst dereferences it; a value-initialised iterator is the same null node.
     std::map<unsigned, CSystem>::iterator g_SystemWalk;
     std::map<unsigned, CBase>::iterator g_BaseWalk;
-}
+} // namespace
 
 namespace CmnUniverse
 {
@@ -77,6 +78,7 @@ namespace CmnUniverse
     CSystem const* g_SystemObjectPoolOwner = nullptr;
 }
 
+// Types and helpers local to this file.
 namespace
 {
     // Stack slots of FUN_06337250 that outlive one INI section, because retail never
@@ -618,7 +620,7 @@ namespace
         }
     }
 
-}
+} // namespace
 
 namespace CmnUniverse
 {
@@ -650,6 +652,7 @@ namespace CmnUniverse
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06337250: one [Object] section of a system file during the universe load. Only the
@@ -972,7 +975,7 @@ namespace
 
         return (unsigned)g_Systems.size();
     }
-}
+} // namespace
 
 namespace Archetype
 {

@@ -14,6 +14,7 @@
 #include <new>
 #include <utility>
 
+// Types and helpers local to this file.
 namespace
 {
     class CStoryLauncher : public IDLL
@@ -68,7 +69,7 @@ namespace
         GetModuleFileNameA(g_ContentModule, modulePath, 0x104);
         pub::Controller::Create(modulePath, "Story", &storyParms, pub::Controller::NORMAL);
     }
-}
+} // namespace
 
 IDLL* CreateStoryLauncher(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
 {

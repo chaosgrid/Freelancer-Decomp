@@ -18,6 +18,7 @@
 #include "../ivp_physics/ivp_real_object.h"
 #include "../ivp_physics/ivp_surface_manager.h"
 
+// Helpers local to this file.
 namespace
 {
     // FUN_0628bed0 (thiscall Out; A, B): Out = A x B with retail's term order
@@ -51,7 +52,7 @@ namespace
         std::memcpy(&Bits, &Value, sizeof(Bits));
         return Bits;
     }
-}
+} // namespace
 
 // ============================================================================
 // IVP_Ray_Solver

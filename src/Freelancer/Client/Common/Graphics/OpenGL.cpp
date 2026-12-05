@@ -27,6 +27,7 @@
 #include <math.h>
 #include <string.h>
 
+// Types and helpers local to this file.
 namespace
 {
     constexpr D3DRENDERSTATETYPE RS_Z_ENABLE = D3DRS_ZENABLE;
@@ -233,7 +234,7 @@ namespace
             g_TransformMathEngine = Acquire3DMathEngine();
         return g_TransformMathEngine;
     }
-}
+} // namespace
 
 Transform g_Win3DModelview = {Matrix(1.0f, 0.0f, 0.0f,
                                      0.0f, 1.0f, 0.0f,
@@ -711,11 +712,12 @@ void Win3DSetOrtho2D()
 
 // -------------------------------------------------------------------- FUN_00422690
 
+// Variables local to this file.
 namespace
 {
     // DAT_00664988 -- FUN_00422690's own lazily acquired 3DMathEngine (FUN_005b73e0).
     CI3DMathEngine* g_Win3DModelviewMath = nullptr;
-}
+} // namespace
 
 void Win3DBindModelview(ICamera* objectOrNull, Transform const* xform)
 {
@@ -1012,11 +1014,12 @@ void Win3DEnd()
     pipe->SetTextureStageTexture(0, nullptr);
 }
 
+// Constants local to this file.
 namespace
 {
     // Retail's two 256-entry stack tables, indexed 1..Cols.
     const int MAX_SPHERE_COLS = 256;
-}
+} // namespace
 
 void Win3DBuildSpherePoints(float* outPoints, float radius, int cols, int rows)
 {
@@ -1136,6 +1139,7 @@ void Win3DVec3Sub(Vector* out, Vector const* a, Vector const* b)
     out->z = a->z - b->z;
 }
 
+// Helpers local to this file.
 namespace
 {
     // DAT_005c9804 (1.25f) and DAT_005c9800 (1.2f): how far past the segment's half-length the
@@ -1207,7 +1211,7 @@ namespace
         Win3DVertex3f(corner.x, corner.y, corner.z);
         Win3DEnd();
     }
-}
+} // namespace
 
 void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
 {

@@ -30,6 +30,7 @@
 #include <string.h>
 #include <wctype.h>
 
+// Helpers local to this file.
 namespace
 {
     // .rdata 0x005e46a8.
@@ -73,7 +74,7 @@ namespace
         }
         return result;
     }
-}
+} // namespace
 
 // FUN_00579390 (thiscall on BaseRichTextWin +0x3d4). The dtor and EnsureSurface inline the same
 // body.
@@ -1065,12 +1066,13 @@ void CRichTextWin::SetLayoutFlag(bool flag)
 // RichTextEditWin
 // ---------------------------------------------------------------------------------------------
 
+// Constants local to this file.
 namespace
 {
     // DAT_0067c40c -- the default text attributes (static initializer LAB_0057b8b0: byte 0 = 0,
     // bytes 1..3 = 0xff).
     TextRenderAttributes const RICH_EDIT_DEFAULT_ATTR = {0xffffff00};
-}
+} // namespace
 
 CRichTextEditWin::CRichTextEditWin()
     // FUN_0057b8d0.

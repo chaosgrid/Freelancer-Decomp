@@ -27,13 +27,14 @@
 // FUN_004a69d0; atexit LAB_004a6110 -> FUN_00579380).
 CWinfactory<CNNOfferDialog> g_NNOfferDialogFactory("NN_OfferDialog");
 
+// Constants local to this file.
 namespace
 {
     char const g_OfferDialogBackgroundMesh[] =
         "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";            // 0x005ce994
     char const g_OfferDialogCloseMesh[] = "Interface\\TextOffer\\x.3db";   // 0x005d4584
     char const g_OfferDialogSelectSound[] = "ui_select_item";              // 0x005ced30
-}
+} // namespace
 
 CNNOfferDialog::CNNOfferDialog()
     : m_Callback(nullptr)

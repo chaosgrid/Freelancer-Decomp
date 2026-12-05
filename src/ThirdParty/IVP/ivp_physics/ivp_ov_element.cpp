@@ -32,6 +32,7 @@
 //   FUN_0635c2c0 .. 0635d3a8             the OV tree
 //   FUN_06369200                         IVP_OV_HashNodeKey
 
+// Helpers local to this file.
 namespace
 {
     // The spread every hash site in this cluster shares, (h >> 8) * 0x3ff + h
@@ -64,12 +65,13 @@ namespace
         else
             B->IndexInElement1 = IndexA;
     }
-}
+} // namespace
 
 // The node hash (IVP_OV_Tree_Hash, an IVP_VHash) is driven through AddElem /
 // RemoveElem / FindElem (FUN_063523d0 / FUN_06352480 / FUN_06352580,
 // ivp_utility/ivp_vhash.cpp); the hash tag is IVP_OV_HashNodeKey.
 
+// Helpers local to this file.
 namespace
 {
     // FUN_0635c570: the unbiased IEEE-754 exponent of a float passed as its raw
@@ -133,7 +135,7 @@ namespace
             return ParentCoord * 2 + 1;
         return ParentCoord * 2;
     }
-}
+} // namespace
 
 // ----------------------------------------------------------------------------
 // FUN_0634f140

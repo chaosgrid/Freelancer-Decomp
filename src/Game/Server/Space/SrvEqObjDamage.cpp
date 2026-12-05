@@ -343,25 +343,29 @@ void CSrvEqObj::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& dama
     ExplosionHitPower(blast, damage);                            // vt +0x208
 }
 
-// The distance bands the four explosion passes share (each inlines it):
-// R^2 = (float)(Radius * Radius), Inner = R^2 * 1/9 (DAT_06d655d0), Middle =
-// R^2 * 4/9 (DAT_06d655d4). D (squared centre distance less the target's
-// squared radius) is floored at 0, then D < Inner -> 3, D < Middle -> 2,
-// D < R^2 -> 1, else 0 (out of reach). Retail keeps D on the x87 stack and
-// never stores it, so it is a double here; each damage amount is likewise
-// rounded to float once.
-static int EqObj_ExplosionBand(double distance, float radiusSq, float middle, float inner)
+// Helpers local to this file.
+namespace
 {
-    if (!(distance > 0.0))
-        distance = 0.0;
-    if (distance < inner)
-        return 3;
-    if (distance < middle)
-        return 2;
-    if (distance < radiusSq)
-        return 1;
-    return 0;
-}
+    // The distance bands the four explosion passes share (each inlines it):
+    // R^2 = (float)(Radius * Radius), Inner = R^2 * 1/9 (DAT_06d655d0), Middle =
+    // R^2 * 4/9 (DAT_06d655d4). D (squared centre distance less the target's
+    // squared radius) is floored at 0, then D < Inner -> 3, D < Middle -> 2,
+    // D < R^2 -> 1, else 0 (out of reach). Retail keeps D on the x87 stack and
+    // never stores it, so it is a double here; each damage amount is likewise
+    // rounded to float once.
+    int EqObj_ExplosionBand(double distance, float radiusSq, float middle, float inner)
+    {
+        if (!(distance > 0.0))
+            distance = 0.0;
+        if (distance < inner)
+            return 3;
+        if (distance < middle)
+            return 2;
+        if (distance < radiusSq)
+            return 1;
+        return 0;
+    }
+} // namespace
 
 // +0x1fc -- .text:06ce9550.
 void CSrvEqObj::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out)
@@ -1260,31 +1264,35 @@ void CSrvEqObj::SweepFuses(std::vector<Archetype::GroupFuse> const& list, FReadH
     }
 }
 
-// The behavior-manager half of the four apply_*_entry slots: the controller
-// event 0xd record, re-ordered, as behavior event 0. EquipType and
-// CollisionGroupType are passed in because each site writes one of them from
-// the event and zeroes the other with an immediate.
-static void EqObj_NotifyBehaviorOfDamage(IBehaviorManager* behavior, ObjectDamagedMessage const& ev,
-                                         EquipType equipType,
-                                         Archetype::CollisionGroup::GroupType collisionGroupType)
+// Helpers local to this file.
+namespace
 {
-    if (behavior == nullptr)
-        return;
-    BehaviorDamageEvent record;
-    record.systemID = ev.systemID;
-    record.inflictorID = ev.inflictorID;
-    record.objID = ev.objID;
-    record.equipType = equipType;
-    record.collisionGroupType = collisionGroupType;
-    record.cause = (int)ev.cause;
-    record.damage = ev.damage;
-    record.relativeDamage = ev.relativeDamage;
-    record.relativeHealth = ev.relativeHealth;
-    BehaviorManagerEvent event;
-    event.type = BehaviorManagerEvent::EVENT_DAMAGE_TAKEN;
-    event.data = &record;
-    behavior->OnEvent(&event);
-}
+    // The behavior-manager half of the four apply_*_entry slots: the controller
+    // event 0xd record, re-ordered, as behavior event 0. EquipType and
+    // CollisionGroupType are passed in because each site writes one of them from
+    // the event and zeroes the other with an immediate.
+    void EqObj_NotifyBehaviorOfDamage(IBehaviorManager* behavior, ObjectDamagedMessage const& ev,
+                                      EquipType equipType,
+                                      Archetype::CollisionGroup::GroupType collisionGroupType)
+    {
+        if (behavior == nullptr)
+            return;
+        BehaviorDamageEvent record;
+        record.systemID = ev.systemID;
+        record.inflictorID = ev.inflictorID;
+        record.objID = ev.objID;
+        record.equipType = equipType;
+        record.collisionGroupType = collisionGroupType;
+        record.cause = (int)ev.cause;
+        record.damage = ev.damage;
+        record.relativeDamage = ev.relativeDamage;
+        record.relativeHealth = ev.relativeHealth;
+        BehaviorManagerEvent event;
+        event.type = BehaviorManagerEvent::EVENT_DAMAGE_TAKEN;
+        event.data = &record;
+        behavior->OnEvent(&event);
+    }
+} // namespace
 
 // +0x234 -- .text:06ceb550.
 void CSrvEqObj::ApplyRootEntry(DamageList const& damage, DamageEntry const& entry)

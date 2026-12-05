@@ -48,6 +48,7 @@ CWinfactory<CNNToggleButtonControl> g_ToggleButtonControlFactory("ToggleButtonCo
 // FUN_0055d550.
 CWinfactory<CNNRichTextButtonControl> g_RichTextButtonControlFactory("RichTextButtonControl");
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00679aec -- the 3DMathEngine this class acquires on first use (FUN_005b73e0), shared
@@ -221,7 +222,7 @@ namespace
         out[2] = b;
         out[3] = a;
     }
-}
+} // namespace
 
 void ButtonKeyCommandLookup(char const* keyName, int* outCommandID, int* outToolTipIDs)
 {
@@ -929,6 +930,7 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
 // ToggleButtonControl (NNButtonControl.h)
 // ---------------------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
     // DAT_005e1738 -- the double 0x400921fb51000000 (pi rounded to float): the Draw glow pass
@@ -980,7 +982,7 @@ namespace
         info.m_Live = 1;
         NNToolTipFeedHover(&info);
     }
-}
+} // namespace
 
 CNNToggleButtonControl::CNNToggleButtonControl()
     : m_ToggleState(0)

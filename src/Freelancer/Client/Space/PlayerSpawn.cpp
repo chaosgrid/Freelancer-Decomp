@@ -42,6 +42,7 @@
 #include <string.h>
 #include <windows.h>
 
+// Helpers local to this file.
 namespace
 {
     // Retail globals touched by FUN_0054b520 / FUN_0054ab40.
@@ -68,7 +69,7 @@ namespace
     static unsigned g_MissionOfferAnswered = 0;              // DAT_00673348
     static unsigned g_MissionOfferAcceptorID = 0;            // DAT_0067334c
     static GFScriptSequence* g_MissionOfferSequence = nullptr; // DAT_00673350
-}
+} // namespace
 
 int GetPlayerWaypointCountRetail()
 {
@@ -212,6 +213,7 @@ unsigned GetPlayerCharacterID()
     return g_PlayerCharacterID;
 }
 
+// Variables local to this file.
 namespace
 {
     // DAT_00678b94 / DAT_00678b95 -- the server's answer to IServer::RequestCreateShip and "an
@@ -219,7 +221,7 @@ namespace
     // and waits on +0x95 through FUN_005a89b0.
     unsigned char g_PlayerCreateShipResult = 0;      // DAT_00678b94
     unsigned char g_PlayerCreateShipAnswered = 0;   // DAT_00678b95
-}
+} // namespace
 
 void SetPlayerCreateShipResponse(unsigned char result, unsigned characterID)
 {

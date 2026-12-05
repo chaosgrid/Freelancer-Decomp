@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_005d3d38 / DAT_005ca23c.
@@ -41,7 +42,7 @@ namespace
         object->prevRing.length = 0;
         object->prevRing.data[0] = '\0';
     }
-}
+} // namespace
 
 bool CNNNavMap::IsSkippedSystem(Universe::ISystem const* system) const
 {

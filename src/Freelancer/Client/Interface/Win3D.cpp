@@ -38,6 +38,7 @@
 // Manager state (Win3D.cpp .data / .bss)
 // ---------------------------------------------------------------------------------------
 
+// Types and helpers local to this file.
 namespace
 {
     // FUN_0059e810's list: a count and a doubly linked chain of 0xc-byte nodes
@@ -281,7 +282,7 @@ namespace
     }
 
     char const* const g_Win3DSourceFile = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Win3D.cpp";
-}
+} // namespace
 
 int g_Win3DLiveCount = 0;
 
@@ -1282,6 +1283,7 @@ void CWin3D::ShutdownManager()
 // Input router DAT_0067dbf0
 // ---------------------------------------------------------------------------------------
 
+// Types and helpers local to this file.
 namespace
 {
     // FUN_0041a390 (thiscall on the vector): scale by 1 / |v|. There is no zero test: a zero
@@ -1455,4 +1457,4 @@ namespace
 
     // DAT_0067dbf0 (static init LAB_0059d060).
     CWin3DInputHandler g_Win3DInputHandler;
-}
+} // namespace

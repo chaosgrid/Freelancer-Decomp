@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     const unsigned char g_KeyName[] = "CD-KEY";      // with its NUL: 7 bytes
@@ -24,7 +25,7 @@ namespace
         _snprintf_s(text, _TRUNCATE, "%s failed (0x%08lx)", step, GetLastError());
         return text;
     }
-}
+} // namespace
 
 KeyExchange::~KeyExchange()
 {

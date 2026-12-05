@@ -286,71 +286,75 @@ public:
     }
 };
 
-// DAT_06c37ccc: a byte the sphere draw reads to skip the atmosphere pass. Nothing in
-// rendcomp.dll writes it (one XREF, the read) and it is not exported, so it stays 0.
-static unsigned char g_SphereNoAtmosphere = 0;
-
-static void SphereFaceRotation(Transform& out, int face, float halfPi)
+// Helpers local to this file.
+namespace
 {
-    double cosValue = 1.0;
-    double sinValue = 0.0;
-    bool aboutX = false;
-    switch (face)
+    // DAT_06c37ccc: a byte the sphere draw reads to skip the atmosphere pass. Nothing in
+    // rendcomp.dll writes it (one XREF, the read) and it is not exported, so it stays 0.
+    unsigned char g_SphereNoAtmosphere = 0;
+
+    void SphereFaceRotation(Transform& out, int face, float halfPi)
     {
-    case 1:
-        cosValue = std::cos((double)halfPi);
-        sinValue = std::sin((double)halfPi);
-        break;
-    case 2:
-        cosValue = std::cos(3.141592653589793);
-        sinValue = std::sin((double)((float)3.141592653589793));
-        break;
-    case 3:
-        cosValue = std::cos((double)-halfPi);
-        sinValue = std::sin((double)-halfPi);
-        break;
-    case 4:
-        cosValue = std::cos((double)-halfPi);
-        sinValue = std::sin((double)-halfPi);
-        aboutX = true;
-        break;
-    case 5:
-        cosValue = std::cos((double)halfPi);
-        sinValue = std::sin((double)halfPi);
-        aboutX = true;
-        break;
-    default:
-        TransformSetIdentity(out);
-        return;
-    }
-    const float c = (float)cosValue;
-    const float s = (float)sinValue;
-    if (!aboutX)
-    {
-        // [c 0 s; 0 1 0; -s 0 c], translation untouched (it stays 0).
-        out.rotation.e[0][0] = c;
+        double cosValue = 1.0;
+        double sinValue = 0.0;
+        bool aboutX = false;
+        switch (face)
+        {
+        case 1:
+            cosValue = std::cos((double)halfPi);
+            sinValue = std::sin((double)halfPi);
+            break;
+        case 2:
+            cosValue = std::cos(3.141592653589793);
+            sinValue = std::sin((double)((float)3.141592653589793));
+            break;
+        case 3:
+            cosValue = std::cos((double)-halfPi);
+            sinValue = std::sin((double)-halfPi);
+            break;
+        case 4:
+            cosValue = std::cos((double)-halfPi);
+            sinValue = std::sin((double)-halfPi);
+            aboutX = true;
+            break;
+        case 5:
+            cosValue = std::cos((double)halfPi);
+            sinValue = std::sin((double)halfPi);
+            aboutX = true;
+            break;
+        default:
+            TransformSetIdentity(out);
+            return;
+        }
+        const float c = (float)cosValue;
+        const float s = (float)sinValue;
+        if (!aboutX)
+        {
+            // [c 0 s; 0 1 0; -s 0 c], translation untouched (it stays 0).
+            out.rotation.e[0][0] = c;
+            out.rotation.e[0][1] = 0.0f;
+            out.rotation.e[0][2] = s;
+            out.rotation.e[1][0] = 0.0f;
+            out.rotation.e[1][1] = 1.0f;
+            out.rotation.e[1][2] = 0.0f;
+            out.rotation.e[2][0] = -s;
+            out.rotation.e[2][1] = 0.0f;
+            out.rotation.e[2][2] = c;
+            return;
+        }
+        // [1 0 0; 0 c -s; 0 s c], translation zeroed.
+        out.translation = {0.0f, 0.0f, 0.0f};
+        out.rotation.e[0][0] = 1.0f;
         out.rotation.e[0][1] = 0.0f;
-        out.rotation.e[0][2] = s;
+        out.rotation.e[0][2] = 0.0f;
         out.rotation.e[1][0] = 0.0f;
-        out.rotation.e[1][1] = 1.0f;
-        out.rotation.e[1][2] = 0.0f;
-        out.rotation.e[2][0] = -s;
-        out.rotation.e[2][1] = 0.0f;
+        out.rotation.e[1][1] = c;
+        out.rotation.e[1][2] = -s;
+        out.rotation.e[2][0] = 0.0f;
+        out.rotation.e[2][1] = s;
         out.rotation.e[2][2] = c;
-        return;
     }
-    // [1 0 0; 0 c -s; 0 s c], translation zeroed.
-    out.translation = {0.0f, 0.0f, 0.0f};
-    out.rotation.e[0][0] = 1.0f;
-    out.rotation.e[0][1] = 0.0f;
-    out.rotation.e[0][2] = 0.0f;
-    out.rotation.e[1][0] = 0.0f;
-    out.rotation.e[1][1] = c;
-    out.rotation.e[1][2] = -s;
-    out.rotation.e[2][0] = 0.0f;
-    out.rotation.e[2][1] = s;
-    out.rotation.e[2][2] = c;
-}
+} // namespace
 
 // A material slot; the first slot also owns the shared sphere geometry.
 struct SphereMaterialSlot

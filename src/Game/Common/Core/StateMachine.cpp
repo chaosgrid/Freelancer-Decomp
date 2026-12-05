@@ -283,9 +283,13 @@ void CStateMachine::SetState(int newState)
     }
 }
 
-// .rdata:063a4978 -- the -1 "any state" value process() offers slot 2 when the current state
-// did not take the event.
-static const int STATE_MACHINE_ANY_STATE = -1;
+// Constants local to this file.
+namespace
+{
+    // .rdata:063a4978 -- the -1 "any state" value process() offers slot 2 when the current state
+    // did not take the event.
+    const int STATE_MACHINE_ANY_STATE = -1;
+} // namespace
 
 void CStateMachine::Process(const CSMEventData* event)
 {

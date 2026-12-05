@@ -46,6 +46,7 @@
 // TU31 -- random encounter parameters and the factories of their two halves
 // =======================================================================================
 
+// Helpers local to this file.
 namespace
 {
 
@@ -59,7 +60,7 @@ namespace
     {
         return RandEncPickWeighted(elements, weight);
     }
-}
+} // namespace
 
 // FUN_06efb550. +0x0c, +0x10 and +0x88 are left unset in retail (the port starts them at
 // 0 / null).
@@ -326,6 +327,7 @@ bool __cdecl CreateRandEncPopulator(char const* name, CRandEncPopulator** out)
 // TU59 / TU60 -- the SP_Attack and TL_Attack parameter objects and populators
 // =======================================================================================
 
+// Helpers local to this file.
 namespace
 {
     // The "formation" lines of both dumps: Header with (nickname, +0x08, min, max), then
@@ -516,7 +518,7 @@ namespace
             params->m_NumFormsMax = (int)params->m_Formations.size();
         std::fprintf(file, "num_forms = %d, %d\n", params->m_NumFormsMin, params->m_NumFormsMax);
     }
-}
+} // namespace
 
 // LAB_06f5e540.
 int CRandEncTLParams::GetType()

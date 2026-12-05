@@ -25,6 +25,7 @@
 #include <io.h>
 #include <windows.h>
 
+// Helpers local to this file.
 namespace
 {
     // FDUMP call sites in FUN_00430b00 (s_E:\FL\Scratch\Source\Client\cmn\Voice.cpp @ 005cacac).
@@ -43,7 +44,7 @@ namespace
             return;
         component->Release();
     }
-}
+} // namespace
 
 CVoiceMsg::CVoiceMsg()
     : m_SmArchID(-1), m_Owner(nullptr), m_Priority(0), m_Attenuation(0), m_RefCount(0)

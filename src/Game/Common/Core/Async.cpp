@@ -12,10 +12,11 @@
 #include <cstdlib>
 #include <windows.h>
 
+// Variables local to this file.
 namespace
 {
     int g_AsyncRefcount = 0;
-}
+} // namespace
 
 namespace Async
 {

@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstddef>
 
+// Helpers local to this file.
 namespace
 {
     // CLoot* -> its CSimple::m_SelfWatchable (+0x9c); null stays null, as retail tests it.
@@ -22,7 +23,7 @@ namespace
             return nullptr;
         return reinterpret_cast<CWatchable const*>((reinterpret_cast<unsigned char const*>(target) + offsetof(CSimple, m_SelfWatchable)));
     }
-}
+} // namespace
 
 TractorArm::TractorArm(CETractor* ownerTractor)
     : m_Owner(ownerTractor)

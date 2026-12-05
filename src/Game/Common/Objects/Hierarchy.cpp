@@ -94,6 +94,7 @@ bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos
 
 // HardpointPositionA is defined after JointEnumCallback, whose list it walks.
 
+// Helpers local to this file.
 namespace
 {
     // Engine slot 54 (+0xd8) with flag 1: the next child of Instance after Previous (-1 = the
@@ -102,7 +103,7 @@ namespace
     {
         return DALib::g_Engine->GetRelatedInstance(instance, 1, previous);
     }
-}
+} // namespace
 
 void __cdecl CompoundInstanceAnalyze(long instance, void (__cdecl* callback)(long, void*), void* context)
 {
@@ -117,12 +118,16 @@ void __cdecl CompoundInstanceAnalyze(long instance, void (__cdecl* callback)(lon
     } while (child != -1);
 }
 
-// FUN_06303550
-static void __cdecl CompoundInstanceCountAnalyzeCallback(long /*Instance*/, void* context)
+// Helpers local to this file.
+namespace
 {
-    int* const count = static_cast<int*>(context);
-    ++*count;
-}
+    // FUN_06303550
+    void __cdecl CompoundInstanceCountAnalyzeCallback(long /*Instance*/, void* context)
+    {
+        int* const count = static_cast<int*>(context);
+        ++*count;
+    }
+} // namespace
 
 int __cdecl CompoundInstanceCount(long instance)
 {
@@ -138,6 +143,7 @@ int __cdecl CompoundInstanceCount(long instance)
     return count;
 }
 
+// Types and helpers local to this file.
 namespace
 {
     // FUN_063036d0. Engine slot 26 (+0x68) fills an 8-byte record whose first word is the
@@ -190,7 +196,7 @@ namespace
         **cursor = instance;
         *cursor += 1;
     }
-}
+} // namespace
 
 void __cdecl CompoundInstanceList(long instance, int* outCount, long** outArray)
 {
@@ -354,6 +360,7 @@ COMMON_API void __cdecl HardpointToObject(long inst, HardpointInfo& info)
     info.orient = local.rotation;
 }
 
+// Helpers local to this file.
 namespace
 {
     // Retail passes FUN_06303550 (which touches only its second argument) to
@@ -363,7 +370,7 @@ namespace
         int* const count = static_cast<int*>(context);
         ++*count;
     }
-}
+} // namespace
 
 COMMON_API int __cdecl NumHardpoints(long inst, bool flag)
 {
@@ -395,6 +402,7 @@ COMMON_API int __cdecl NumHardpoints(long inst, bool flag)
 
 struct JointInfo;
 
+// Types and helpers local to this file.
 namespace
 {
     // JointEnumCallback (FUN_0630e7f0) is push_back on a VC6 std::list of {Param1, Param2,
@@ -498,6 +506,7 @@ bool __cdecl HardpointPositionA(long instance, char const* hpName, Vector* outPo
     return true;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The engine handle sentinel the whole hardpoint block compares against.
@@ -555,7 +564,7 @@ namespace
     {
         Acquire3DMathEngine()->MulTransform(out, parent, local);
     }
-}
+} // namespace
 
 bool __cdecl FindHardpoint(long handle, char const* name, long& outHandle)
 {

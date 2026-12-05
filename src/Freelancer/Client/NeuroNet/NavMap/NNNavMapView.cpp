@@ -17,6 +17,7 @@
 
 #include <string.h>
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_005c7f68 -- 1/255 as the float 0x3b808081.
@@ -85,7 +86,7 @@ namespace
     {
         return (float)((double)base + offset);
     }
-}
+} // namespace
 
 // ----------------------------------------------------------------------------------------
 // The map meshes and the grid

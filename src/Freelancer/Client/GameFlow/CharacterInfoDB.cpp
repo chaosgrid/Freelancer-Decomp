@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <string.h>
 
+// Types and helpers local to this file.
 namespace
 {
     char const g_CharacterInfoCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\CharacterInfo.cpp"; // 0x005caddc
@@ -46,7 +47,7 @@ namespace
 
     // DAT_00668660.
     CharacterInfoDB g_CharacterInfoDB;
-}
+} // namespace
 
 CharacterInfoDB::CharacterInfoDB()
     : m_AnimScript(NoAnimScript())

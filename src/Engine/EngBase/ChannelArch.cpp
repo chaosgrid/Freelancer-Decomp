@@ -17,8 +17,12 @@
 #include <map>
 #include <new>
 
-// DAT_0662b10c: live g_ChannelArchetype count (INC in FUN_0661d730, DEC in FUN_0661d750).
-static unsigned long g_ChannelArchetypeLive = 0;
+// Variables local to this file.
+namespace
+{
+    // DAT_0662b10c: live g_ChannelArchetype count (INC in FUN_0661d730, DEC in FUN_0661d750).
+    unsigned long g_ChannelArchetypeLive = 0;
+} // namespace
 
 // FUN_0661d730: zero +0x10 / +0x14 / +0x18, vtable PTR_LAB_0662952c. No null check.
 void CChannelArchetypeObject::InnerCtor()
@@ -29,9 +33,13 @@ void CChannelArchetypeObject::InnerCtor()
     g_ChannelArchetypeLive += 1;
 }
 
-// Shared compressed-frame scratch; freed with the last channel archetype.
-static unsigned char* g_ChannelFramePool = nullptr;
-static unsigned long g_ChannelFramePoolSize = 0;
+// Variables local to this file.
+namespace
+{
+    // Shared compressed-frame scratch; freed with the last channel archetype.
+    unsigned char* g_ChannelFramePool = nullptr;
+    unsigned long g_ChannelFramePoolSize = 0;
+} // namespace
 
 // FUN_0661d750. The last live archetype also frees the shared frame pool.
 void CChannelArchetypeObject::Teardown()
@@ -109,31 +117,35 @@ unsigned long CChannelArchetypeObject::FrameIndexAt(float time) const
     return mid;
 }
 
-static unsigned long ChannelStrideFromHeader(unsigned long flags, float sampleRate)
+// Helpers local to this file.
+namespace
 {
-    unsigned long stride = 0;
-    if ((flags & CHANNEL_FLAG_SCALAR) != 0)
-        stride = 4;
-    if ((flags & CHANNEL_FLAG_POSITION) != 0)
-        stride += 0xC;
-    if ((flags & CHANNEL_FLAG_QUAT) != 0)
-        stride += 0x10;
-    if ((flags & CHANNEL_FLAG_SCALAR_ONLY) != 0)
-        stride = 4;
-    if ((flags & CHANNEL_FLAG_ZERO_POS) != 0)
-        stride += 0;
-    if ((flags & CHANNEL_FLAG_IDENT_QUAT) != 0)
-        stride += 0;
-    if ((flags & CHANNEL_FLAG_COMP_QUAT3) != 0)
-        stride += 6;
-    if ((flags & CHANNEL_FLAG_COMP_AXIS) != 0)
-        stride += 6;
-    if ((flags & CHANNEL_FLAG_COMP_QUAT4) != 0)
-        stride += 8;
-    if (sampleRate < 0.0f)
-        stride += 4;
-    return stride;
-}
+    unsigned long ChannelStrideFromHeader(unsigned long flags, float sampleRate)
+    {
+        unsigned long stride = 0;
+        if ((flags & CHANNEL_FLAG_SCALAR) != 0)
+            stride = 4;
+        if ((flags & CHANNEL_FLAG_POSITION) != 0)
+            stride += 0xC;
+        if ((flags & CHANNEL_FLAG_QUAT) != 0)
+            stride += 0x10;
+        if ((flags & CHANNEL_FLAG_SCALAR_ONLY) != 0)
+            stride = 4;
+        if ((flags & CHANNEL_FLAG_ZERO_POS) != 0)
+            stride += 0;
+        if ((flags & CHANNEL_FLAG_IDENT_QUAT) != 0)
+            stride += 0;
+        if ((flags & CHANNEL_FLAG_COMP_QUAT3) != 0)
+            stride += 6;
+        if ((flags & CHANNEL_FLAG_COMP_AXIS) != 0)
+            stride += 6;
+        if ((flags & CHANNEL_FLAG_COMP_QUAT4) != 0)
+            stride += 8;
+        if (sampleRate < 0.0f)
+            stride += 4;
+        return stride;
+    }
+} // namespace
 
 // LAB_0661d8d0, IChannelArchetype slot 3 (Load). This is not tested.
 Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
@@ -207,31 +219,35 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
     return GR_OK;
 }
 
-// One output dword of FUN_0661db70.
-static void ChannelPutDword(unsigned char*& dst, const void* value)
+// Helpers local to this file.
+namespace
 {
-    std::memcpy(dst, value, 4);
-    dst += 4;
-}
+    // One output dword of FUN_0661db70.
+    void ChannelPutDword(unsigned char*& dst, const void* value)
+    {
+        std::memcpy(dst, value, 4);
+        dst += 4;
+    }
 
-// .data:0662a3c0 (from the PE bytes): the __FILE__ every FDUMP of FUN_0661db70
-// (CChannelArchetypeObject::DecompressFrames) pushes.
-static const char* const g_FdumpFileChannelArch =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Channel\\channel_arch.cpp";
+    // .data:0662a3c0 (from the PE bytes): the __FILE__ every FDUMP of FUN_0661db70
+    // (CChannelArchetypeObject::DecompressFrames) pushes.
+    const char* const g_FdumpFileChannelArch =
+        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Channel\\channel_arch.cpp";
 
-static void ChannelPutFloat(unsigned char*& dst, float value)
-{
-    ChannelPutDword(dst, &value);
-}
+    void ChannelPutFloat(unsigned char*& dst, float value)
+    {
+        ChannelPutDword(dst, &value);
+    }
 
-// A packed quaternion component times DAT_0662955c (1/32767). A 16-bit integer times a float is
-// exact in a double, so this is the value the FPU holds.
-static double ChannelUnpackShort(const unsigned char* src)
-{
-    short packed = 0;
-    std::memcpy(&packed, src, sizeof(packed));
-    return (double)packed * (double)SHORT_TO_UNIT;
-}
+    // A packed quaternion component times DAT_0662955c (1/32767). A 16-bit integer times a float is
+    // exact in a double, so this is the value the FPU holds.
+    double ChannelUnpackShort(const unsigned char* src)
+    {
+        short packed = 0;
+        std::memcpy(&packed, src, sizeof(packed));
+        return (double)packed * (double)SHORT_TO_UNIT;
+    }
+} // namespace
 
 // FUN_0661db70 (called only from g_ChannelArchetype::Load).
 void CChannelArchetypeObject::DecompressFrames()
@@ -488,9 +504,13 @@ unsigned long CChannelArchetypeObject::RelocatedKey(unsigned long index) const
            reloc;
 }
 
-// .rdata:06629560 / 06629564 (PE bytes 95 BF D6 B3 / 95 BF D6 33): -1e-7f and +1e-7f.
-static const float CHANNEL_TIME_EPS_NEG = -1.0000000116860974e-07f;
-static const float CHANNEL_TIME_EPS_POS = 1.0000000116860974e-07f;
+// Constants local to this file.
+namespace
+{
+    // .rdata:06629560 / 06629564 (PE bytes 95 BF D6 B3 / 95 BF D6 33): -1e-7f and +1e-7f.
+    const float CHANNEL_TIME_EPS_NEG = -1.0000000116860974e-07f;
+    const float CHANNEL_TIME_EPS_POS = 1.0000000116860974e-07f;
+} // namespace
 
 // LAB_0661e400, IChannelArchetype slot 9.
 Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float time1, float* outKeys,

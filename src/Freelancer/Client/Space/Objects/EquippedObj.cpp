@@ -40,12 +40,13 @@
 #include <string>
 #include <windows.h>
 
+// Constants local to this file.
 namespace
 {
     // .rdata:005de4c4 -- FUN_00533d10's FDUMP file argument.
     char const g_EquippedObjSourceFile[] =
         "E:\\FL\\Scratch\\Source\\Client\\Space\\EquippedObj.cpp";
-}
+} // namespace
 
 // ===========================================================================
 // EquippedObj
@@ -314,6 +315,7 @@ unsigned* CClientEquippedObj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, un
     return CClientGameobj::PickLOD(outLOD, camera, cachedLOD);
 }
 
+// Helpers local to this file.
 namespace
 {
     // The CEqObj fetch inlined twice in FUN_00533780.
@@ -324,7 +326,7 @@ namespace
             return nullptr;
         return static_cast<CEqObj*>(obj);
     }
-}
+} // namespace
 
 // FUN_00533780 -- CClientEquippedObj::SubmitDraw (vtable +0x188).
 unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
@@ -646,7 +648,7 @@ void CClientEquippedObj::InvokeServerSetTarget(SetTargetInfo const& info)
     GetLocalServerInterface()->SetTarget(GetPlayerConnectionID(), info);
 }
 
-// Helpers local to this file.
+// Variables local to this file.
 namespace
 {
     // DAT_00675540 -- FireWeapons' 3DMathEngine, acquired on first use.
@@ -954,6 +956,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
     return 0;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The tractor slots' target narrowing: the cobject, kept only when its class carries all of
@@ -973,7 +976,7 @@ namespace
         return sourceClient == -1 ||
                (unsigned)sourceClient == GetPlayerConnectionID();
     }
-}
+} // namespace
 
 int CClientEquippedObj::TractorAll(unsigned short const* equipID,
                                 std::vector<IObjRW*> const& targets, int sourceClient)

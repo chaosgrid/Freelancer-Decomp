@@ -27,6 +27,7 @@
 #include "Common/ColorRGB.h"
 #include "Port/OptionalFixes.h" // FL_FIX_GATE_TUNNEL_BLUE
 
+// Helpers local to this file.
 namespace
 {
     // .rdata 0x005da560.
@@ -111,7 +112,7 @@ namespace
         v->y = (float)(invLength * v->y);
         v->z = (float)(invLength * v->z);
     }
-}
+} // namespace
 
 GateTunnelList g_GateTunnels;
 

@@ -49,6 +49,7 @@
 #include <string.h>
 #include <wchar.h>
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_00674b1c -- the 3DMathEngine HUD_Target_Base.cpp acquires lazily (FUN_005b73e0) in
@@ -145,7 +146,7 @@ namespace
     {
         return (int)((double)byte * (double)VIEW_WIRE_DIM);
     }
-}
+} // namespace
 
 // =============================================================================================
 // HUDInstanceBounds
@@ -554,6 +555,7 @@ CShip* HUDShipOfObjRw(IObjRW* objRw)
     return static_cast<CShip*>(object);
 }
 
+// Helpers local to this file.
 namespace
 {
     // The inlined `IObjRW + 0xc (CBase) -> +4 (Object)` chain of FUN_0045a4e0, null anywhere
@@ -577,7 +579,7 @@ namespace
     {
         return static_cast<CShip const*>(ship)->GetGroupID();
     }
-}
+} // namespace
 
 bool HUDIsUnvisitedSolar(CSimple const* object)
 {
@@ -637,6 +639,7 @@ unsigned HUDObjectTypeIDs(CSimple const* object)
 
 CI3DMathEngine* g_HUDObjectsMath = nullptr;
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00674b80 / DAT_00674b84 (.data, zero at load; only FUN_004e8100 touches them): the
@@ -732,7 +735,7 @@ namespace
         HUDCaptionAppendLootCount(object);
         return HUDCaptionFinish(out);
     }
-}
+} // namespace
 
 unsigned GetObjectIDsName(CObject const* object)
 {
@@ -1456,6 +1459,7 @@ void CHUDTargetBase::HideGroupAndEquipParts()
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // DAT_006127b4 -- the view camera's half fov x (0x420c0000, read-only in the PE).
@@ -1477,7 +1481,7 @@ namespace
         memcpy(&colour, g_HUDChromeColorRGBA, sizeof(g_HUDChromeColorRGBA)); // DAT_00679bb4
         return colour;
     }
-}
+} // namespace
 
 void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
 {

@@ -64,6 +64,7 @@
 
 unsigned char g_HUDContactListRefreshRequested = 0;
 
+// Helpers local to this file.
 namespace
 {
     // DAT_006748fc -- set while building the list once an entry for the player's target
@@ -372,7 +373,7 @@ namespace
             text->m_FontString = label;
         }
     }
-}
+} // namespace
 
 // -------------------------------------------------------------------------------------------
 // HUDContactEntry
@@ -2345,8 +2346,9 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
     return true;
 }
 
+// Variables local to this file.
 namespace
 {
     // DAT_00674910; see the header for the factory's retail functions.
     CHudfactory<CHUD_ContactList> g_HUDContactListFactory("ContactList");
-}
+} // namespace

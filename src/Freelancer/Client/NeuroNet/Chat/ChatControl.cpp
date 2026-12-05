@@ -28,6 +28,7 @@
 // Retail DAT_0066d450 -- WINFACTORY<ChatControl> (initializer LAB_00464d90).
 CWinfactory<CChatControl> g_ChatControlFactory("ChatControl");
 
+// Types and helpers local to this file.
 namespace
 {
     // The CRT initializers LAB_0045fc50..LAB_0045fd50, in table order. Only DAT_0066d4d8 and
@@ -191,7 +192,7 @@ namespace
             tableRow->payload = local;
         }
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------------
 

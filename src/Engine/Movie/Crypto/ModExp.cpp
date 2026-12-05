@@ -213,16 +213,20 @@ struct WindowPair
     int second;
 };
 
-// Slot records are 0x204 bytes. Data sits at +0x140, the use-count at +0x200 inside the record.
-static unsigned int* WindowSlot(unsigned char* frame, int index)
+// Helpers local to this file.
+namespace
 {
-    return (unsigned int*)(frame + 0x140 + (index * 0x204));
-}
+    // Slot records are 0x204 bytes. Data sits at +0x140, the use-count at +0x200 inside the record.
+    unsigned int* WindowSlot(unsigned char* frame, int index)
+    {
+        return (unsigned int*)(frame + 0x140 + (index * 0x204));
+    }
 
-static unsigned int* WindowFlag(unsigned char* frame, int index)
-{
-    return (unsigned int*)(frame + 0x340 + (index * 0x204));
-}
+    unsigned int* WindowFlag(unsigned char* frame, int index)
+    {
+        return (unsigned int*)(frame + 0x340 + (index * 0x204));
+    }
+} // namespace
 
 // 0x06ac5610. Signed sliding-window exponentiation. RET 0x1C, seven arguments.
 // Window is accepted only for 3..7. The 0x11578 frame is the chkstk block.

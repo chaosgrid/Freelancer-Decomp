@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <vector>
 
+// Helpers local to this file.
 namespace
 {
     // (z*z + y*y) + x*x of A - B, the order of most TU37 distance checks.
@@ -74,7 +75,7 @@ namespace
         list->m_Items.push_back(guide->m_Directive);
         guide->m_Directive->AddRef();
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // CFLineGuide (06fb827c)

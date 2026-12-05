@@ -60,6 +60,7 @@
 #pragma init_seg(lib)
 #pragma warning(pop)
 
+// Types and helpers local to this file.
 namespace
 {
     char const g_GameflowCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\Gameflow.cpp";
@@ -609,7 +610,7 @@ namespace
     };
 
     EngineInstanceCache g_EngineInstanceCache; // DAT_00667e50
-}
+} // namespace
 
 void ResetEngineInstanceCache()
 {

@@ -50,6 +50,7 @@
 #include <string.h>
 #include <windows.h>
 
+// Types and helpers local to this file.
 namespace
 {
     // this+0x58 (DAT_00668760) -- raised by the base enter FUN_005588a0; while it is set
@@ -197,7 +198,7 @@ namespace
         SnapClientAudioFade(-96.f);
         SetClientAudioFade(0.f, fadeSeconds);
     }
-}
+} // namespace
 
 void SetClientLocationNoServerNotify(bool disabled)
 {
@@ -314,6 +315,7 @@ BaseData* LookupClientLocationBase(unsigned baseID)
 // LocationController: base entry (FUN_0043b290 / FUN_004397a0 / FUN_00439590 / FUN_0043b3e0).
 // ----------------------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
     char const* const g_LocationControllerCpp =
@@ -552,7 +554,7 @@ namespace
         delete found->runtime;
         found->runtime = nullptr;
     }
-}
+} // namespace
 
 // ----------------------------------------------------------------------------------------
 // LocationController: small field accessors (FUN_0043a460/a510/a5a0/a630/a860/a8d0/aaf0/ab60).
@@ -665,6 +667,7 @@ void* GetClientLocationRoomState(unsigned locationID)
     return static_cast<void*>(entry->state);
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_0043ab60's shape with the typed state. Retail reads the state through the null entry
@@ -674,7 +677,7 @@ namespace
         FLocationRoomEntry* const entry = FindLocationRoomEntry(locationID);
         return (entry != nullptr) ? entry->state : nullptr;
     }
-}
+} // namespace
 
 void UpsertClientLocationRoomCharacter(CharacterProperties const& character)
 {
@@ -811,6 +814,7 @@ ICamera* GetClientRoomCamera()
     return GetRoomRuntimeCamera(entry->runtime);
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_00439220 (also inlined in FUN_0043b3e0 and FUN_0043b970). NN_Inventory handles
@@ -894,7 +898,7 @@ namespace
             return 0;
         return entry->base->m_BaseID;
     }
-}
+} // namespace
 
 void ResetClientLocationController()
 {

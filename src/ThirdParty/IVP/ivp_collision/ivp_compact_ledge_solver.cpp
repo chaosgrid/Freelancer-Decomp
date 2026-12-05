@@ -16,6 +16,7 @@
 #include "../ivp_utility/ivp_u_bigvector.h" // IVP_SurfaceManager_OutList::grow (FUN_0635d3e0)
 #include "../ivp_utility/ivp_core_trap.h"   // IVP_CoreTrap: retail's `MOV dword ptr [0],0`
 
+// Helpers local to this file.
 namespace
 {
     uint32_t IVP_SolverFloatBits(float Value)
@@ -29,7 +30,7 @@ namespace
     // :0635b6ea). The K samples use the first 11, the L samples the first 9.
     const float GKKSampleParams[13] = { -1.0f, 0.5f, 2.0f, 0.0f, 1.0f, -0.001f, 0.001f, 0.999f, 1.001f,
                                         -1.0e-6f, 1.0e-6f, 0.999999f, 1.000001f };
-}
+} // namespace
 
 // FUN_0635b150, cdecl. b = P1 - p is spilled as floats; e and a stay double.
 void IVP_Compact_Ledge_Solver::calc_unscaled_s_val_K_space(const IVP_Compact_Ledge* Ledge,

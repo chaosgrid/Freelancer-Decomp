@@ -42,6 +42,7 @@ int __cdecl ClosestCubeCoord(int coord, int cubeSize, int halfSize)
     return (coord / cubeSize) * cubeSize - halfSize;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The per-axis "nudge then ftol" idiom of compute_cube_id, compute_asteroid_id and
@@ -53,7 +54,7 @@ namespace
         double const nudged = (v > 0.0f) ? (double)v + (double)0.1f : (double)v - (double)0.1f;
         return (int)(long long)nudged;
     }
-}
+} // namespace
 
 unsigned long __cdecl ComputeCubeID(Vector const& pos)
 {
@@ -79,6 +80,7 @@ unsigned long __cdecl ComputeCubeID(Vector const& pos)
     return (gridZ << 10) | gridY | (gridX << 0x15);
 }
 
+// Helpers local to this file.
 namespace
 {
     // Inlined CRT-rand()-style LCG. Retail reseeds its own holdrand (DAT_063fc290) from Seed on
@@ -98,7 +100,7 @@ namespace
     // DAT_063fc294 (header node DAT_063fc298): the system registry, built by the dynamic
     // initialiser LAB_062a3a90 (map ctor FUN_06311d40, atexit dtor LAB_062a3ac0).
     std::map<unsigned, AsteroidSystem> g_AsteroidSystems;
-}
+} // namespace
 
 bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* inOutOrient, AxisRotations const& rot, float freq)
 {

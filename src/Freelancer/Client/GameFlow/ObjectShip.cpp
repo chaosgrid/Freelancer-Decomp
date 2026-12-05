@@ -37,6 +37,7 @@
 #include <stdio.h>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00668a9c -- the ObjectShip singleton. Written by RebuildModel, cleared by the destructor.
@@ -103,7 +104,7 @@ namespace
             return;
         Archetype::CliObjRecomputeLODPickExplicit(companion, handle, nullptr, false);
     }
-}
+} // namespace
 
 // FUN_00447be0.
 void ShipTransposeRotate(Vector& out, Matrix const& m, Vector const& v)

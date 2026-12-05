@@ -578,61 +578,65 @@ CCharacterObject* GFMirrorDatabase::Find(char const* objName) const
     return nullptr;
 }
 
-static bool IsScriptPathSeparator(char value)
+// Helpers local to this file.
+namespace
 {
-    return value == '\\' || value == '/';
-}
-
-// True when Path names a file outside the data folder as ReadFile resolves it. ThornScriptLoad
-// hands the name to the data file system (DALib::g_Data), whose root is the data folder; retail
-// ReadFile joins the two (06b74514..06b7462c, the same code as 06b75420): a name with a leading
-// '\' or '/' or a ':' as its second character is used as it is; otherwise the root comes first,
-// one leading ".\" is dropped, and every leading ".." (two dots, with or without a separator
-// after them) removes the root's last folder; the rest is appended and Windows resolves its "."
-// and ".." components when the file is opened.
-static bool ScriptPathLeavesDataFolder(char const* path)
-{
-    // A root, drive, UNC path, or a ':' anywhere (drive or stream).
-    if (IsScriptPathSeparator(path[0]) || strchr(path, ':') != nullptr)
-        return true;
-
-    // ReadFile's leading "..".
-    char const* rest = path;
-    if (rest[0] == '.' && IsScriptPathSeparator(rest[1]))
-        rest += 2;
-    if (rest[0] == '.' && rest[1] == '.')
-        return true;
-
-    // A ".." component that climbs above the data folder.
-    int depth = 0;
-    char const* component = path;
-    for (;;)
+    bool IsScriptPathSeparator(char value)
     {
-        // On a double-byte code page the file API takes a lead byte and the byte after it as
-        // one character, also when that byte is 0x5c: it is no separator then.
-        char const* end = component;
-        while (*end != '\0' && !IsScriptPathSeparator(*end))
-        {
-            if (IsDBCSLeadByte((BYTE)(*end)) && end[1] != '\0')
-                ++end;
-            ++end;
-        }
-        size_t const length = (size_t)(end - component);
-        if (length == 2 && component[0] == '.' && component[1] == '.')
-        {
-            --depth;
-            if (depth < 0)
-                return true;
-        }
-        else if (length != 0 && !(length == 1 && component[0] == '.'))
-        {
-            ++depth;
-        }
-        if (*end == '\0')
-            return false;
-        component = end + 1;
+        return value == '\\' || value == '/';
     }
-}
+
+    // True when Path names a file outside the data folder as ReadFile resolves it. ThornScriptLoad
+    // hands the name to the data file system (DALib::g_Data), whose root is the data folder; retail
+    // ReadFile joins the two (06b74514..06b7462c, the same code as 06b75420): a name with a leading
+    // '\' or '/' or a ':' as its second character is used as it is; otherwise the root comes first,
+    // one leading ".\" is dropped, and every leading ".." (two dots, with or without a separator
+    // after them) removes the root's last folder; the rest is appended and Windows resolves its "."
+    // and ".." components when the file is opened.
+    bool ScriptPathLeavesDataFolder(char const* path)
+    {
+        // A root, drive, UNC path, or a ':' anywhere (drive or stream).
+        if (IsScriptPathSeparator(path[0]) || strchr(path, ':') != nullptr)
+            return true;
+
+        // ReadFile's leading "..".
+        char const* rest = path;
+        if (rest[0] == '.' && IsScriptPathSeparator(rest[1]))
+            rest += 2;
+        if (rest[0] == '.' && rest[1] == '.')
+            return true;
+
+        // A ".." component that climbs above the data folder.
+        int depth = 0;
+        char const* component = path;
+        for (;;)
+        {
+            // On a double-byte code page the file API takes a lead byte and the byte after it as
+            // one character, also when that byte is 0x5c: it is no separator then.
+            char const* end = component;
+            while (*end != '\0' && !IsScriptPathSeparator(*end))
+            {
+                if (IsDBCSLeadByte((BYTE)(*end)) && end[1] != '\0')
+                    ++end;
+                ++end;
+            }
+            size_t const length = (size_t)(end - component);
+            if (length == 2 && component[0] == '.' && component[1] == '.')
+            {
+                --depth;
+                if (depth < 0)
+                    return true;
+            }
+            else if (length != 0 && !(length == 1 && component[0] == '.'))
+            {
+                ++depth;
+            }
+            if (*end == '\0')
+                return false;
+            component = end + 1;
+        }
+    }
+} // namespace
 
 IScriptEngine* GFLoadScriptEngine(char const* path)
 {

@@ -45,6 +45,7 @@
 #include <string.h>
 #include <utility>
 
+// Variables local to this file.
 namespace
 {
     // DAT_006724b0 -- touched only by slots 107 / 108: incremented per trade request announced,
@@ -54,7 +55,7 @@ namespace
     // DAT_0067e770 -- player id -> name (static initialiser LAB_005a6270). Only slots 110 / 111
     // touch it; nothing reads it.
     std::map<unsigned, std::wstring> g_PlayerListNames;
-}
+} // namespace
 
 // Retail .text:005b0840 (the static initializer of .data:Client).
 IClientImpl::IClientImpl()

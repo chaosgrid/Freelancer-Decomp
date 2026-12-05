@@ -11,6 +11,7 @@
 #include <cstring>
 #include <mmsystem.h>
 
+// Helpers local to this file.
 namespace
 {
     // Retail copies inline or with memcpy, with no pointer tests.
@@ -39,7 +40,7 @@ namespace
             return 0;
         return ((value + align - 1) / align) * align;
     }
-}
+} // namespace
 
 // FUN_06ef1d10. No handle test.
 void StreamingSound::Start()

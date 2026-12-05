@@ -27,6 +27,7 @@
 #include "Common/ColorRGB.h"
 #include "CliAsteroidInternal.h"
 
+// Helpers local to this file.
 namespace
 {
     char const g_SpaceTerrainRenderCompCpp[] =
@@ -297,7 +298,7 @@ namespace
             return corner0;
         }
     }
-}
+} // namespace
 
 // ------------------------------------------------------------------ BillboardVertexCursor
 

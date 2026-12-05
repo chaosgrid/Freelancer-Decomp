@@ -21,6 +21,7 @@ using namespace CmnAiSteer;
 // raw-layout note.
 // ============================================================================
 
+// Helpers local to this file.
 namespace
 {
     // Shared body of FUN_062e4350 / FUN_062e4d00 when both m_CachedFlags have bit 0x30000:
@@ -52,7 +53,7 @@ namespace
             return 0.0;
         return clearance;
     }
-}
+} // namespace
 
 // FUN_062e4660, __cdecl, result in ST0 (double).
 double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIface)

@@ -24,6 +24,7 @@
 #include <cstdlib>
 #include <cstring>
 
+// Types and helpers local to this file.
 namespace
 {
     // The inlined subtraction whose three differences are passed as floats to the Vector
@@ -403,7 +404,7 @@ namespace
         leg.objectB = 0;
         return leg;
     }
-}
+} // namespace
 
 // FUN_06f5f510 (thiscall on the vector) and the inline copies: see SpacePaths.h.
 double __cdecl FastLength(double lengthSquared)
@@ -868,6 +869,7 @@ bool __cdecl IsSameShipOrFormation(CContentShipBase* ship, unsigned int otherID)
     return ship->m_SpaceObjID == other->m_SpaceObjID;
 }
 
+// Helpers local to this file.
 namespace
 {
     // Inlined twice in FUN_06f67d80: the ships of Object's formation group (FUN_06f66220 after
@@ -882,7 +884,7 @@ namespace
         out->reserve(5);
         CollectFormationMembers(out, object->m_FormationID);
     }
-}
+} // namespace
 
 // FUN_06f67d80. IsNpcShip (vtable slot 1) tells an NPC ship from a player ship; an NPC's reputation is its handle's (FUN_06f33f80), a player
 // ship's pub::SpaceObj::GetRep (not checked inside the loops). SetAttitude(A, B) sets A's

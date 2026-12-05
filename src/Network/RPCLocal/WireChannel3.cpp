@@ -39,17 +39,21 @@
 // genuinely different field lists (WireChannel2.cpp).
 // ===========================================================================
 
-// Inline wcslen (retail calls MSVCRT), avoiding _CRT_SECURE_NO_WARNINGS.
-static unsigned int RPCWideLength(const wchar_t* text) {
-    unsigned int length = 0;
-    if (text == nullptr) {
-        return 0;
+// Helpers local to this file.
+namespace
+{
+    // Inline wcslen (retail calls MSVCRT), avoiding _CRT_SECURE_NO_WARNINGS.
+    unsigned int RPCWideLength(const wchar_t* text) {
+        unsigned int length = 0;
+        if (text == nullptr) {
+            return 0;
+        }
+        while (text[length] != 0) {
+            ++length;
+        }
+        return length;
     }
-    while (text[length] != 0) {
-        ++length;
-    }
-    return length;
-}
+} // namespace
 
 
 // ===========================================================================

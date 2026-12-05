@@ -46,10 +46,14 @@ namespace GlobalReputation = ::Reputation;
 // pub::Reputation exports
 // ===========================================================================
 
-// Vibe ID bitmap, retail .data:06d8f768 (a std::bitset<0x1000>; FUN_06d15f90 is its
-// out_of_range throw), and the last allocated index .data:06d8f968. Both .bss.
-static unsigned int g_VibeBitmap[128] = {};
-static unsigned int g_VibeBitmapHint = 0;
+// Variables local to this file.
+namespace
+{
+    // Vibe ID bitmap, retail .data:06d8f768 (a std::bitset<0x1000>; FUN_06d15f90 is its
+    // out_of_range throw), and the last allocated index .data:06d8f968. Both .bss.
+    unsigned int g_VibeBitmap[128] = {};
+    unsigned int g_VibeBitmapHint = 0;
+} // namespace
 
 // Server_VibeID_Alloc -- retail FUN_06d45b60, cdecl. Callers: PlayerData::ApplySavedCharacter
 // (FUN_06d4a5d0, CharacterFile.cpp) and pub::Reputation below. Scans from hint + 1; the
@@ -81,16 +85,20 @@ void Server_VibeID_Alloc(unsigned int* outID)
     *outID = 0xFFFFFFFF;
 }
 
-// Server_VibeID_Free -- retail FUN_06d45c20, cdecl, id by address. Only caller
-// pub::Reputation::Free. An id >= 0x1000 throws std::out_of_range (bitset's _Xran,
-// FUN_06d15f90), as retail.
-static void Server_VibeID_Free(unsigned int const* id)
+// Helpers local to this file.
+namespace
 {
-    unsigned int const index = *id;
-    if (index >= 0x1000)
-        throw std::out_of_range("invalid bitset<N> position");
-    g_VibeBitmap[index >> 5] &= ~(1u << (index & 0x1f));
-}
+    // Server_VibeID_Free -- retail FUN_06d45c20, cdecl, id by address. Only caller
+    // pub::Reputation::Free. An id >= 0x1000 throws std::out_of_range (bitset's _Xran,
+    // FUN_06d15f90), as retail.
+    void Server_VibeID_Free(unsigned int const* id)
+    {
+        unsigned int const index = *id;
+        if (index >= 0x1000)
+            throw std::out_of_range("invalid bitset<N> position");
+        g_VibeBitmap[index >> 5] &= ~(1u << (index & 0x1f));
+    }
+} // namespace
 
 namespace pub {
 

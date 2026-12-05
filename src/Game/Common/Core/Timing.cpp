@@ -14,6 +14,7 @@
 #include <intrin.h>
 #include <windows.h>
 
+// Helpers local to this file.
 namespace
 {
     const char g_TimingSource[] = "E:\\FL\\Scratch\\Source\\Common\\CTiming.cpp";
@@ -140,7 +141,7 @@ namespace
               "TestClockSpeed - failed!");
         return 1000000.0 * 750.0;
     }
-}
+} // namespace
 
 namespace Timing
 {

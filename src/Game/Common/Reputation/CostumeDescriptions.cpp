@@ -25,6 +25,7 @@
 
 #include "Math/X87Trig.h" // X87Tan (DetailSwitchTable::adjust_distance FPTAN)
 
+// Helpers local to this file.
 namespace
 {
     const char g_CharDescripSource[] = "E:\\FL\\Scratch\\Source\\Common\\CharDescrip.cpp";
@@ -101,11 +102,11 @@ namespace
         for (index = 0; index < out.m_AccessoryCount; ++index)
             out.m_AccessoryIDs[index] = desc->accessories[index]->m_ID;
     }
-}
 
-// .data:063fcb48: the one scratch buffer bodypart::get_name and accessory::get_name (a single
-// ICF-folded body) format the id into.
-static char g_CostumeNameBuffer[0x100];
+    // .data:063fcb48: the one scratch buffer bodypart::get_name and accessory::get_name (a single
+    // ICF-folded body) format the id into.
+    char g_CostumeNameBuffer[0x100];
+} // namespace
 
 Bodypart::Bodypart()
     : m_ID(0)

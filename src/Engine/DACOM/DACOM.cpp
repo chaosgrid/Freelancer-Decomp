@@ -31,6 +31,7 @@
 // declaration DACOM.h gives every other module.
 extern "C" void(__cdecl* g_Fdump)(int flags, const char* fmt, ...) = nullptr;
 
+// Types and helpers local to this file.
 namespace
 {
     // Retail dacom.dll DAT_065b8530 (not IEEE 0xEDB88320). VMeshRef+4 / material CRCs
@@ -764,7 +765,7 @@ namespace
     CFCOManager* GetManager() { return reinterpret_cast<CFCOManager*>(g_ManagerStorage); }
 
     void __cdecl TearDownManager() { GetManager()->TearDown(); }
-}
+} // namespace
 
 // Retail FUN_065b31a0.
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*Reserved*/)

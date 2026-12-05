@@ -66,6 +66,7 @@ struct NebulaZoneShell
     ~NebulaZoneShell();
 };
 
+// Helpers local to this file.
 namespace
 {
     // .data defaults.
@@ -111,6 +112,7 @@ NebulaZoneShell::~NebulaZoneShell()
     handle.Release();
 }
 
+// Helpers local to this file.
 namespace
 {
 
@@ -175,6 +177,7 @@ void FogApplyColorAndRange(float const* rgb3, float fogStart, float fogEnd)
     DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, 1);
 }
 
+// Helpers local to this file.
 namespace
 {
 
@@ -1332,6 +1335,7 @@ void CNebulaEffect::OrientExteriorBits(float tx, float ty, float tz)
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_00506600's projection step (rings and the two caps).
@@ -1732,6 +1736,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
     m_ExteriorSortTimer = dt + m_ExteriorSortTimer;
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_00507e70: fast inverse square root, one Newton step, returned on the FPU.
@@ -1771,7 +1776,7 @@ namespace
         edge->y = (float)(edge->y * scale);
         edge->z = (float)(edge->z * scale);
     }
-}
+} // namespace
 
 void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
 {
@@ -2278,6 +2283,7 @@ CNebulaEffect::~CNebulaEffect()
 
 // -------------------------------------------------------------------- LAB_005091a0
 
+// Variables local to this file.
 namespace
 {
     // DAT_00675004 -- write-only (zeroed by LAB_005091a0).
@@ -2285,7 +2291,7 @@ namespace
     // DAT_0067500c -- read once, never written in retail, so the back-buffer lock below never
     // runs; kept with its test as written.
     int g_NebulaCloudsLockBackBuffer = 0;
-}
+} // namespace
 
 // LAB_005091a0 (__thiscall, RET 4) -- CNebulaEffect slot 7: the clouds list (+0xf8) through
 // FUN_00551500. No null tests on `this`, the list, a node's clouds, the Pipeline or the

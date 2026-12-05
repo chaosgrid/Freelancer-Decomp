@@ -20,8 +20,12 @@ struct IMEToolbarVertex
 };
 static_assert(sizeof(IMEToolbarVertex) == 0x20, "IME draw-fan vertex stride");
 
-static double g_ToolbarLastTick = 0.0; // DAT_0671cee0; written only by this function.
-static unsigned g_ToolbarPhase = 0;   // DAT_0671cfc0; zero-initialized retail .data.
+// Variables local to this file.
+namespace
+{
+    double g_ToolbarLastTick = 0.0; // DAT_0671cee0; written only by this function.
+    unsigned g_ToolbarPhase = 0;   // DAT_0671cfc0; zero-initialized retail .data.
+} // namespace
 
 void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding,
                         int screenWidth, int screenHeight, const DWORD& state,

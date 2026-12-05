@@ -34,30 +34,34 @@
 // SystemManager field (+0x34 AI target list, +0x1364 m_FormationLeaders, +0x14FC the
 // owner's AITarget, +0x1580 ExternalIface, +0x1584 m_PersonalityData).
 
-// FUN_062ee240 (fastcall). Severity vector -> the first tier of .rdata DAT_063a0818
-// ({0,0,0}, {1,0,0}, {2,1,1}) that dominates it component-wise, or 3. Tier meanings are not
-// recovered. Only caller: TargetManager::UpdateAttackTargetOverride.
-static int ClassifyZoneLevelTier(int const* severity)
+// Helpers local to this file.
+namespace
 {
-    static int const TIERS[3][3] = { { 0, 0, 0 }, { 1, 0, 0 }, { 2, 1, 1 } };
-
-    for (int tier = 0; tier < 3; ++tier)
+    // FUN_062ee240 (fastcall). Severity vector -> the first tier of .rdata DAT_063a0818
+    // ({0,0,0}, {1,0,0}, {2,1,1}) that dominates it component-wise, or 3. Tier meanings are not
+    // recovered. Only caller: TargetManager::UpdateAttackTargetOverride.
+    int ClassifyZoneLevelTier(int const* severity)
     {
-        bool dominates = true;
-        for (int i = 0; i < 3; ++i)
+        static int const TIERS[3][3] = { { 0, 0, 0 }, { 1, 0, 0 }, { 2, 1, 1 } };
+
+        for (int tier = 0; tier < 3; ++tier)
         {
-            if (TIERS[tier][i] < severity[i])
+            bool dominates = true;
+            for (int i = 0; i < 3; ++i)
             {
-                dominates = false;
+                if (TIERS[tier][i] < severity[i])
+                {
+                    dominates = false;
+                }
+            }
+            if (dominates)
+            {
+                return tier;
             }
         }
-        if (dominates)
-        {
-            return tier;
-        }
+        return 3;
     }
-    return 3;
-}
+} // namespace
 
 // FUN_062ed670, thiscall (probeSrc, out3). Zone properties of a 20.0f sphere around probeSrc
 // (the same query PathfindManager::Update makes). Bit 0x40000 fails (returns 0, out3
@@ -160,11 +164,12 @@ void CTargetManager::SetAttackState(int newState)
 
 // TargetManager's two enemy-count clamp bounds, .data dwords initialised to 2. Written only by
 // set_player_enemy_clamp; read only by FUN_062ee600 below.
+// Variables local to this file.
 namespace
 {
     int g_TargetManagerEnemyClampMin = 2; // DAT_063ec754
     int g_TargetManagerEnemyClampMax = 2; // DAT_063ec758
-}
+} // namespace
 
 void CTargetManager::SetPlayerEnemyClamp(int minClamp, int maxClamp)
 {
@@ -438,29 +443,33 @@ pub::AI::ScanResponse CTargetManager::GetScanResponse(Uint type)
     return (pub::AI::ScanResponse)(0);
 }
 
-// The job attack-order class-mask table, .rdata DAT_063a0848..DAT_063a087b. Indexed by an
-// attack-order record's class id; class 12 is the terminator. The last dword (DAT_063a087c)
-// looks like a pointer, not a mask -- copied verbatim since no observed record indexes that
-// far. Read by MatchesAttackOrder (FUN_062ee530) and SelectAttackCandidate (FUN_062ee600).
-static unsigned const g_AttackOrderClassMasks[14] = {
-    OBJ_FIGHTER, OBJ_FREIGHTER, OBJ_TRANSPORT, OBJ_GUNBOAT, OBJ_CRUISER, OBJ_CAPITAL,
-    OBJ_TRADELANE_RING, OBJ_JUMP_GATE, OBJ_WEAPONS_PLATFORM, OBJ_DESTROYABLE_DEPOT,
-    OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE | OBJ_SATELLITE | OBJ_DOCKING_RING | OBJ_STATION |
-        OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_NON_TARGETABLE | OBJ_MISSION_SATELLITE,
-    0xffffffff,
-    0x00000000u, 0x063a9df4u,
-};
-
-// Retail (FUN_062ee530, FUN_062ee600) indexes g_AttackOrderClassMasks with a record's class id
-// and no bounds test. The loaders only write 0..11 and the terminator 12, but a personality
-// set through set_personality / SetPersonalityParams can carry any value; for an id outside
-// 0..ATTACK_CLASS_ANYTHING the port answers mask 0, which matches no candidate.
-static unsigned AttackOrderClassMask(int32_t shipClass)
+// Helpers local to this file.
+namespace
 {
-    if (shipClass < 0 || shipClass > pub::AI::Personality::JobStruct::ATTACK_CLASS_ANYTHING)
-        return 0;
-    return g_AttackOrderClassMasks[shipClass];
-}
+    // The job attack-order class-mask table, .rdata DAT_063a0848..DAT_063a087b. Indexed by an
+    // attack-order record's class id; class 12 is the terminator. The last dword (DAT_063a087c)
+    // looks like a pointer, not a mask -- copied verbatim since no observed record indexes that
+    // far. Read by MatchesAttackOrder (FUN_062ee530) and SelectAttackCandidate (FUN_062ee600).
+    unsigned const g_AttackOrderClassMasks[14] = {
+        OBJ_FIGHTER, OBJ_FREIGHTER, OBJ_TRANSPORT, OBJ_GUNBOAT, OBJ_CRUISER, OBJ_CAPITAL,
+        OBJ_TRADELANE_RING, OBJ_JUMP_GATE, OBJ_WEAPONS_PLATFORM, OBJ_DESTROYABLE_DEPOT,
+        OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE | OBJ_SATELLITE | OBJ_DOCKING_RING | OBJ_STATION |
+            OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_NON_TARGETABLE | OBJ_MISSION_SATELLITE,
+        0xffffffff,
+        0x00000000u, 0x063a9df4u,
+    };
+
+    // Retail (FUN_062ee530, FUN_062ee600) indexes g_AttackOrderClassMasks with a record's class id
+    // and no bounds test. The loaders only write 0..11 and the terminator 12, but a personality
+    // set through set_personality / SetPersonalityParams can carry any value; for an id outside
+    // 0..ATTACK_CLASS_ANYTHING the port answers mask 0, which matches no candidate.
+    unsigned AttackOrderClassMask(int32_t shipClass)
+    {
+        if (shipClass < 0 || shipClass > pub::AI::Personality::JobStruct::ATTACK_CLASS_ANYTHING)
+            return 0;
+        return g_AttackOrderClassMasks[shipClass];
+    }
+} // namespace
 
 bool CTargetManager::MatchesAttackOrder(AITarget* candidate)
 {
@@ -650,22 +659,26 @@ AITarget* CTargetManager::SelectAttackCandidate(
     return nullptr;
 }
 
-// Shared tail FUN_062ed780 jumps into from two sites (LAB_062ed80f / LAB_062ed811): when the
-// owner has a target, clear it through the owner's IObjAffect sub-object (+4):
-// set_target(nullptr, SUBOBJ_ID_NONE, -1). Retail pushes a dword whose high word is stale
-// (the Pathfind seed), but SubTarget is an unsigned short, so it never reaches the callee.
-// Neither owner resolution has a null guard in retail.
-static void NotifyOverrideCommitTail(SystemManager* sys)
+// Helpers local to this file.
+namespace
 {
-    IObjRW* ownerTarget = nullptr;
-    sys->OwnerObject()->GetTarget(ownerTarget);
-    if (ownerTarget == nullptr)
+    // Shared tail FUN_062ed780 jumps into from two sites (LAB_062ed80f / LAB_062ed811): when the
+    // owner has a target, clear it through the owner's IObjAffect sub-object (+4):
+    // set_target(nullptr, SUBOBJ_ID_NONE, -1). Retail pushes a dword whose high word is stale
+    // (the Pathfind seed), but SubTarget is an unsigned short, so it never reaches the callee.
+    // Neither owner resolution has a null guard in retail.
+    void NotifyOverrideCommitTail(SystemManager* sys)
     {
-        return;
+        IObjRW* ownerTarget = nullptr;
+        sys->OwnerObject()->GetTarget(ownerTarget);
+        if (ownerTarget == nullptr)
+        {
+            return;
+        }
+        IObjRW* const owner = sys->OwnerObject();
+        static_cast<IObjAffect*>(owner)->SetTarget(nullptr, SUBOBJ_ID_NONE, -1);
     }
-    IObjRW* const owner = sys->OwnerObject();
-    static_cast<IObjAffect*>(owner)->SetTarget(nullptr, SUBOBJ_ID_NONE, -1);
-}
+} // namespace
 
 // FUN_062ed780 (no exported name): the per-tick wingman attack-coordination dispatcher on
 // SystemManager::Targeting. It (a) resolves/commits a leader-driven target override via the

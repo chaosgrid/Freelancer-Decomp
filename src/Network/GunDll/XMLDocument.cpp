@@ -15,6 +15,7 @@
 #include <string.h>
 #include <wchar.h>
 
+// Constants local to this file.
 namespace
 {
     // The format and length table of the tree writer (.data 0x10050cd0): each entry a format and
@@ -27,7 +28,7 @@ namespace
     const int XML_TREE_EMPTY_LENGTH = 2;
     const int XML_TREE_CLOSE_LENGTH = 1;
     const int XML_TREE_END_LENGTH = 3;
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------------
 // Nodes and the document

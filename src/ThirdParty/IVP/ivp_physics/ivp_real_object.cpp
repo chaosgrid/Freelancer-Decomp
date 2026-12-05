@@ -33,6 +33,7 @@
 
  // ivp_core.cpp
 
+// Helpers local to this file.
 namespace
 {
     // Anchor teardown notification; the unused outer argument is retained.
@@ -40,11 +41,12 @@ namespace
     {
         Anchor->l_actuator->AnchorWillBeDeleted(Anchor);
     }
-}
+} // namespace
 
 // ============================================================================
 // IVP_Object / IVP_Cluster (retail 06345610-06345846)
 // ============================================================================
+// Helpers local to this file.
 namespace
 {
     // FUN_06356920: null for a null string, else malloc (FUN_06343f70) of
@@ -60,7 +62,7 @@ namespace
         std::memcpy(Copy, Source, Length);
         return Copy;
     }
-}
+} // namespace
 
 // FUN_06345610. Father and Template are dereferenced unconditionally.
 IVP_Object::IVP_Object(IVP_Cluster* Father, const IVP_RealObjectConstructionTemplate* Template)
@@ -988,16 +990,20 @@ void IVP_Real_Object::SetLocalCsysFromQuatAndPosition(const IVP_U_Quat* Orientat
 // [0],0` call IVP_CoreTrap.
 // ============================================================================
 
-// The append slots 4 and 5 open-code: count >= capacity (signed) grows through
-// FUN_0635d3e0, then elems[count++] = Element. No null tests.
-static void IVP_SurfaceManagerOutListAppend(IVP_SurfaceManager_OutList* OutList, IVP_Compact_Ledge* Element)
+// Helpers local to this file.
+namespace
 {
-    if (OutList->Count >= OutList->Capacity)
-        OutList->grow();
+    // The append slots 4 and 5 open-code: count >= capacity (signed) grows through
+    // FUN_0635d3e0, then elems[count++] = Element. No null tests.
+    void IVP_SurfaceManagerOutListAppend(IVP_SurfaceManager_OutList* OutList, IVP_Compact_Ledge* Element)
+    {
+        if (OutList->Count >= OutList->Capacity)
+            OutList->grow();
 
-    OutList->Elems[OutList->Count] = Element;
-    ++OutList->Count;
-}
+        OutList->Elems[OutList->Count] = Element;
+        ++OutList->Count;
+    }
+} // namespace
 
 // FUN_0635d440: only reinstalls the base vptr.
 IVP_SurfaceManager::~IVP_SurfaceManager()

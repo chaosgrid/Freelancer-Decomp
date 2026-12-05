@@ -18,6 +18,7 @@
 #include <map>
 #include <new>
 
+// Types and helpers local to this file.
 namespace
 {
     // ---------------------------------------------------------------------------------------
@@ -1004,7 +1005,7 @@ namespace
         unsigned long m_RefCount;
         const char* m_Name;
     };
-}
+} // namespace
 
 // Retail FUN_065b5c40, called from DllMain.
 void RegisterRegExpComponent()

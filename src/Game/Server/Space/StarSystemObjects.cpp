@@ -479,7 +479,7 @@ namespace
         equipment.m_End = dest;
         equipment.m_Cap = dest;
     }
-}
+} // namespace
 
 // StarSystem::LoadObject -- retail FUN_06d09d60. See StarSystem.h.
 // Retail inlines the CreateParms ctor and dtor. Fields the inlined ctor leaves alone are
@@ -1302,44 +1302,48 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID
 // StarSystem as IObjDB -- the four slots of .rdata:06d67cd0.
 // ===========================================================================
 
-// FUN_06d0dd50 (cdecl), on the two pointers of slot 0's ObjDBCursor: the node last returned
-// (a SystemListNode) and its list (a CObjectList). A walk already running in ANOTHER list
-// returns null at once, cursor untouched. With filter, a non-zero get_type result or no
-// common bit skips the node (retail uses the filter stack slot as get_type's out
-// parameter). A null Data ends this list's walk like running off its end.
-static CSrvGameObject* StarSystem_ObjDBStep(unsigned int mask, CObjectList* list,
-                                        void** cursorNode,
-                                        void** cursorList, bool filter)
+// Helpers local to this file.
+namespace
 {
-    if (*cursorList != nullptr && *cursorList != list)
-        return nullptr;
+    // FUN_06d0dd50 (cdecl), on the two pointers of slot 0's ObjDBCursor: the node last returned
+    // (a SystemListNode) and its list (a CObjectList). A walk already running in ANOTHER list
+    // returns null at once, cursor untouched. With filter, a non-zero get_type result or no
+    // common bit skips the node (retail uses the filter stack slot as get_type's out
+    // parameter). A null Data ends this list's walk like running off its end.
+    CSrvGameObject* StarSystem_ObjDBStep(unsigned int mask, CObjectList* list,
+                                            void** cursorNode,
+                                            void** cursorList, bool filter)
+    {
+        if (*cursorList != nullptr && *cursorList != list)
+            return nullptr;
 
-    SystemListNode* node = static_cast<SystemListNode*>(*cursorNode);
-    CSrvGameObject* data = nullptr;
-    for (;;) {
-        node = (node == nullptr) ? list->m_Head : node->next;
-        if (node == nullptr) {
-            data = nullptr;
-            break;
+        SystemListNode* node = static_cast<SystemListNode*>(*cursorNode);
+        CSrvGameObject* data = nullptr;
+        for (;;) {
+            node = (node == nullptr) ? list->m_Head : node->next;
+            if (node == nullptr) {
+                data = nullptr;
+                break;
+            }
+            data = node->data;
+            if (filter) {
+                unsigned int bits = 0;
+                if (data->GetType(bits) != 0)
+                    continue;
+                if ((bits & mask) == 0)
+                    continue;
+            }
+            if (data == nullptr)
+                break;
+            *cursorNode = node;
+            *cursorList = list;
+            return data;
         }
-        data = node->data;
-        if (filter) {
-            unsigned int bits = 0;
-            if (data->GetType(bits) != 0)
-                continue;
-            if ((bits & mask) == 0)
-                continue;
-        }
-        if (data == nullptr)
-            break;
-        *cursorNode = node;
-        *cursorList = list;
+        *cursorNode = nullptr;
+        *cursorList = nullptr;
         return data;
     }
-    *cursorNode = nullptr;
-    *cursorList = nullptr;
-    return data;
-}
+} // namespace
 
 // Slot 0 -- FUN_06d0dde0. Each list is tried when its mask test passes, in this order; the
 // first object found wins. Ships and solars are filtered unless the mask covers their

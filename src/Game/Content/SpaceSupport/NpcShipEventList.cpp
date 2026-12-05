@@ -37,6 +37,7 @@
 // guarded by bit 0 of DAT_06fd1bd4).
 NpcShipEventList g_NpcShipEvents;
 
+// Helpers local to this file.
 namespace
 {
     // First record whose ship has the same space object id (inlined in each list method).
@@ -48,7 +49,7 @@ namespace
             ++it;
         return it;
     }
-}
+} // namespace
 
 // FUN_06f683e0. Each message acts on the first matching record only. The result of the
 // COMM_COMPLETE that the GCS manager sends itself (FUN_06ee8c50) is an unwritten stack word in

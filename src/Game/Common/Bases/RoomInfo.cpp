@@ -142,13 +142,14 @@ void SetpointProperties::SetSegment(char const* newSegment)
         m_NameBuffer[index] = (char)toupper((unsigned char)m_NameBuffer[index]);
 }
 
+// Helpers local to this file.
 namespace
 {
     const char g_SetpointSource[] = "E:\\FL\\Scratch\\Source\\Common\\SetpointProperties.cpp";
 
     // .data:063fbbe0 .. 063fbfe0 -- combine_to_name's result buffer (0x400 bytes).
     char g_SetpointNameBuffer[0x400];
-}
+} // namespace
 
 // 0627b2b0. Name convention "zs|zg / pc|npc|none|rpc / <+8> / <zone> / <+0x10> / posture".
 // No reset of the object first: fields not reached keep their previous values.

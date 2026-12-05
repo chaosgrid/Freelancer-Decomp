@@ -33,6 +33,7 @@
 #include <windows.h>
 #include "Common/ColorRGB.h"
 
+// Helpers local to this file.
 namespace
 {
     char const* const g_EngineLightCpp = "E:\\FL\\Scratch\\Source\\Client\\cmn\\EngineLight.cpp";
@@ -192,7 +193,7 @@ namespace
         light->m_D3d.diffuse[2] = light->m_Color.b;
         PushLightUpdate(light);
     }
-}
+} // namespace
 
 void EngineLightInit(CEngineLight* light, int lightType)
 {
@@ -929,6 +930,7 @@ void EngineLightGetAmbientRGBBytes(unsigned char* outRGB)
     outRGB[2] = (unsigned char)bits;
 }
 
+// Helpers local to this file.
 namespace
 {
     void LinkIntoRegisteredList(CEngineLight* light)
@@ -947,7 +949,7 @@ namespace
         // Unconditional in retail.
         DALib::g_Pipeline->SetLightEnable(&light->m_D3d, 1);
     }
-}
+} // namespace
 
 bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* inOutAmbient)
 {
@@ -1059,6 +1061,7 @@ void EngineLightClearRegisteredList()
     g_LightListCount = 0;
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_004104c0 (cdecl): clamp an int to [0, 0xff].
@@ -1070,7 +1073,7 @@ namespace
             return 0xff;
         return value;
     }
-}
+} // namespace
 
 void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* camera,
                           float const* pos3)

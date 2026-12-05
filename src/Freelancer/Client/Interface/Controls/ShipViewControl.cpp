@@ -33,6 +33,7 @@
 
 CWinfactory<CShipViewControl> g_ShipViewControlFactory("ShipViewControl");
 
+// Types and helpers local to this file.
 namespace
 {
     // .rdata 0x005e4cd8.
@@ -129,7 +130,7 @@ namespace
             holder->ReleaseWithAnim();
         delete holder;
     }
-}
+} // namespace
 
 int ShipViewEquipmentHPClass(unsigned archID, Archetype::CEquipmentArchetype const** outWeapon,
                              Archetype::CEquipmentArchetype const** outShield)

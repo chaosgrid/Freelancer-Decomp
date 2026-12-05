@@ -26,6 +26,7 @@
 #include <vector>
 #include <windows.h>
 
+// Helpers local to this file.
 namespace
 {
     // FUN_0059ec60 (cdecl Instance, Context) -- the CompoundInstanceAnalyze callback of
@@ -68,7 +69,7 @@ namespace
         entry.auxMaterialEntry = nullptr;
         g_Win3DModelCache.push_back(entry);
     }
-}
+} // namespace
 
 CMeshHolder::~CMeshHolder()
 {
@@ -200,11 +201,12 @@ const Transform* CMeshHolder::GetTransform() const
     return DALib::g_Engine->GetInstanceTransform(m_EngineInstance);
 }
 
+// Variables local to this file.
 namespace
 {
     // DAT_00616870 -- FUN_00421090's lazily acquired math engine (no other reader in the PE).
     CI3DMathEngine* g_MeshHolderMathEngine = nullptr;
-}
+} // namespace
 
 float CMeshHolder::GetBoundingSphere(float* outCenter) const
 {

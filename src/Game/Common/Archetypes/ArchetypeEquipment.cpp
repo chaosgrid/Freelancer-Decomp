@@ -31,6 +31,7 @@
 
 namespace Archetype
 {
+    // Helpers local to this file.
     namespace
     {
         // Shared prefix copy for the "inherit=" donor copy (FUN_062f3ea0): the defaulted
@@ -43,7 +44,7 @@ namespace Archetype
         {
             dst.CEquipmentArchetype::operator=(src);
         }
-    }
+    } // namespace
 
     CEquipmentArchetype::CEquipmentArchetype(ICliObj* inCompanion)
         : CRootArchetype(inCompanion)
@@ -802,6 +803,7 @@ namespace Archetype
         return *this;
     }
 
+    // Helpers local to this file.
     namespace
     {
         // Common.dll.c 0x95980 hp_shield_type push. VC6 vector<unsigned> push_back: grow by
@@ -830,7 +832,7 @@ namespace Archetype
                 gen.m_HPShieldTypesEnd += 1;
             }
         }
-    }
+    } // namespace
 
     // Common.dll.c 0x95980.
     bool CShieldGeneratorArchetype::Read(INIReader& reader)

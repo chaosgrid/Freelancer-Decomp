@@ -23,6 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 
+// Constants local to this file.
 namespace
 {
 // .rdata 0x005e5874.

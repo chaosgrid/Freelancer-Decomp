@@ -12,16 +12,20 @@
 #include <intrin.h>
 #include <stddef.h>
 
-// DAT_06ada800. Powers of three consumed by FillWindowTable.
-static const unsigned int g_PowersOfThree[8] =
+// Helpers local to this file.
+namespace
 {
-    0x00000001u, 0x00000003u, 0x00000009u, 0x0000001Bu,
-    0x00000051u, 0x000000F3u, 0x000002D9u, 0x0000088Bu
-};
+    // DAT_06ada800. Powers of three consumed by FillWindowTable.
+    const unsigned int g_PowersOfThree[8] =
+    {
+        0x00000001u, 0x00000003u, 0x00000009u, 0x0000001Bu,
+        0x00000051u, 0x000000F3u, 0x000002D9u, 0x0000088Bu
+    };
 
-// DAT_06ae0988. Twelve records of 7 dwords. The last record's product loop
-// writes two dwords past the table.
-static unsigned int g_WindowTable[12 * 7 + 4];
+    // DAT_06ae0988. Twelve records of 7 dwords. The last record's product loop
+    // writes two dwords past the table.
+    unsigned int g_WindowTable[12 * 7 + 4];
+} // namespace
 
 // 0x06ac8d40. Strip leading zero limbs, then BSR. Result is the bit length.
 int __stdcall LimbBitLength(int limbs, int count)

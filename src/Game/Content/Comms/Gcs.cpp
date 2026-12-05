@@ -39,6 +39,7 @@
 
 // TU25's static initializers run in this order after the 16 ids of StaticIDs.h
 // (06ed5a70-06ed5c50); the atexit destructors run in reverse.
+// Helpers local to this file.
 namespace
 {
     // 06ed5c70: DAT_06fcf158, recent comms per category (ctor FUN_06eec6b0, atexit 06ed5ca0:
@@ -66,7 +67,7 @@ namespace
 
     // DAT_06fce360 (.data bytes 00 00 00 00 00 00 28 40): 12.0; FUN_06eeba30 sets it.
     double g_GcsDefaultInterval = 12.0;
-}
+} // namespace
 
 // TU53's static initializers (they run after TU25's in retail).
 // 06f5c980: FUN_06ee8a70 + atexit 06f5c9a0 (FUN_06ee8af0).
@@ -850,6 +851,7 @@ int CGcsCombatHandler::GetType() const
     return GCS_HANDLER_COMBAT;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The squared length the fidget handler sums on the x87 stack: z*z + y*y + x*x of a
@@ -867,7 +869,7 @@ namespace
         double const roll = (double)rand() * (1.0 / 32768.0);
         return roll < (double)chance;
     }
-}
+} // namespace
 
 // DAT_06fcf0dc (static initializer 06eea880: 0x4abebc20).
 float g_GcsFidgetRangeSquared = 6250000.0f;

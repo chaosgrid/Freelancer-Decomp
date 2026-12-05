@@ -31,6 +31,7 @@
 
 // TU46 player-state loading, stats and rank (the rest of TU46 is ContentPlayerState.cpp).
 
+// Types and helpers local to this file.
 namespace
 {
     // One ptough_graph_pt element of DAT_06fd0bd0 (8 bytes): +0 experience (worth), +4 rank.
@@ -42,7 +43,7 @@ namespace
 
     // Retail DAT_06fd0bd0 vector<{exp, rank}> — filled by FUN_06f49c50, read by FUN_06f49440.
     std::vector<PlayerToughPt> g_PlayerToughnessScale;
-}
+} // namespace
 
 // FUN_06f49780 (RET 4), called by FUN_06f483d0 for unhandled [mPlayer] keys.
 void ContentPlayerStats::LoadValue(INIReader* reader)

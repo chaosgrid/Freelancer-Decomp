@@ -26,7 +26,11 @@ int DACOM_API EngBaseAggregationHook(void* desc)
     return 0;
 }
 
-static CI3DMathEngine* g_MathEngine = nullptr;
+// Variables local to this file.
+namespace
+{
+    CI3DMathEngine* g_MathEngine = nullptr;
+} // namespace
 
 // Shared with Mixer.cpp; see EngBaseInternal.h for the per-site caches retail keeps instead.
 CI3DMathEngine* Acquire3DMathEngine()
@@ -36,24 +40,28 @@ CI3DMathEngine* Acquire3DMathEngine()
     return g_MathEngine;
 }
 
-// Each component's registrar (FUN_066171d0, FUN_0661e620, FUN_06626e00, FUN_06621d90) allocates
-// its factory with operator new(0xC) and skips the registration when that fails.
-static void RegisterFactory(CDacomComponentFactory* factory, const char* name, unsigned long priority)
+// Helpers local to this file.
+namespace
 {
-    if (factory == nullptr)
-        return;
-    ICOManager* dacom = DACOM_Acquire();
-    if (dacom != nullptr)
+    // Each component's registrar (FUN_066171d0, FUN_0661e620, FUN_06626e00, FUN_06621d90) allocates
+    // its factory with operator new(0xC) and skips the registration when that fails.
+    void RegisterFactory(CDacomComponentFactory* factory, const char* name, unsigned long priority)
     {
-        dacom->RegisterComponent(factory, name,
-                                 (void*)priority);
-        factory->Release();
+        if (factory == nullptr)
+            return;
+        ICOManager* dacom = DACOM_Acquire();
+        if (dacom != nullptr)
+        {
+            dacom->RegisterComponent(factory, name,
+                                     (void*)priority);
+            factory->Release();
+        }
+        else
+        {
+            factory->Release();
+        }
     }
-    else
-    {
-        factory->Release();
-    }
-}
+} // namespace
 
 void RegisterEngBaseComponents()
 {

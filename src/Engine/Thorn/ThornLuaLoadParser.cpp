@@ -34,6 +34,7 @@ extern "C"
 // FUN_06f24c80 / FUN_06f24cb0: DllMain's lua_open / lua_setstate. FUN_06f250e0: IScriptEngine
 // slot 4 load. Spline and curve math does not belong in this file.
 
+// Types and helpers local to this file.
 namespace
 {
     const char* const g_LuaParserCpp = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\LuaScriptParser.cpp";
@@ -1868,7 +1869,7 @@ namespace
         }
         lua_endblock();
     }
-}
+} // namespace
 
 bool ThornLuaOpen()
 {
@@ -1892,6 +1893,7 @@ void ThornLuaClose()
     g_LuaOpened = false;
 }
 
+// Types and helpers local to this file.
 namespace
 {
     struct ParserFileSystemRelease
@@ -1936,8 +1938,9 @@ namespace
         unsigned int m_DurationMs;
         lua_State* m_OldState;
     };
-}
+} // namespace
 
+// Helpers local to this file.
 namespace
 {
     Genresult CThornLuaLoadParser::Load(IFileSystem* fileSystem)
@@ -2025,7 +2028,7 @@ namespace
         lua_endblock();
         return GR_OK;
     }
-}
+} // namespace
 
 IThornLoadParser* ThornCreateLuaLoadParser(ThornScene* scene)
 {

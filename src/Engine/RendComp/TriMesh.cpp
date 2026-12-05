@@ -31,76 +31,80 @@
 
 class CTriMeshAnim;
 
-// DAT_06c37cac (five dwords): the archetype's
-// texcoord-0 stream (+0x5C) saved while a g_TriMesh instance with a UV0 track draws.
-static RpVertexStream g_TriMeshSavedUV0;
-
-static Genresult TriMeshAnimQueryInterface(CTriMeshAnim* anim, const char* iid, void** out);
-
-// DAT_06c37d80: the 0x400-byte buffer FUN_06c211a0 reads the "Tristrips" value into.
-static char g_TriMeshProfileValue[0x400];
-
-static Genresult TriMeshPluginReadProfile(int* flag, const RenderPluginDesc* desc)
+// Helpers local to this file.
+namespace
 {
-    if (desc->parent == nullptr || desc->engine == nullptr)
-        return GR_INVALID_PARMS;
-    ICOManager* dacom = DACOM_Acquire();
-    IProfileParser* first = nullptr;
-    if (dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&first)) < 0)
+    // DAT_06c37cac (five dwords): the archetype's
+    // texcoord-0 stream (+0x5C) saved while a g_TriMesh instance with a UV0 track draws.
+    RpVertexStream g_TriMeshSavedUV0;
+
+    Genresult TriMeshAnimQueryInterface(CTriMeshAnim* anim, const char* iid, void** out);
+
+    // DAT_06c37d80: the 0x400-byte buffer FUN_06c211a0 reads the "Tristrips" value into.
+    char g_TriMeshProfileValue[0x400];
+
+    Genresult TriMeshPluginReadProfile(int* flag, const RenderPluginDesc* desc)
     {
+        if (desc->parent == nullptr || desc->engine == nullptr)
+            return GR_INVALID_PARMS;
+        ICOManager* dacom = DACOM_Acquire();
+        IProfileParser* first = nullptr;
+        if (dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&first)) < 0)
+        {
+            if (first != nullptr)
+                first->Release();
+            return GR_OK;
+        }
+        IProfileParser* parser = nullptr;
+        if (first != nullptr)
+        {
+            parser = first;
+            parser->AddRef();
+        }
+        if (parser != nullptr ||
+            dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&parser)) == 0)
+        {
+            *flag = 1;
+            void* section = parser->OpenSection(g_NameTriMesh, 3);
+            if (section != nullptr)
+            {
+                if (parser->GetString(section, "Tristrips", g_TriMeshProfileValue,
+                                      sizeof(g_TriMeshProfileValue)) != 0)
+                {
+                    const char tokenChars[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
+                    const size_t span = std::strspn(g_TriMeshProfileValue, tokenChars);
+                    if (span != 0)
+                        g_TriMeshProfileValue[span] = '\0';
+                    if (_stricmp(g_TriMeshProfileValue, "true") == 0)
+                        *flag = 1;
+                    else if (_stricmp(g_TriMeshProfileValue, "yes") == 0)
+                        *flag = 1;
+                    else if (_stricmp(g_TriMeshProfileValue, "false") == 0)
+                        *flag = 0;
+                    else if (_stricmp(g_TriMeshProfileValue, "no") == 0)
+                        *flag = 0;
+                    else if (std::strchr(g_TriMeshProfileValue, 'x') != nullptr ||
+                             std::strchr(g_TriMeshProfileValue, 'X') != nullptr)
+                        *flag = (int)(std::strtoul(g_TriMeshProfileValue, nullptr, 16));
+                    else
+                        *flag = MsvcrtAtoi(g_TriMeshProfileValue);
+                }
+                parser->CloseSection(section);
+            }
+        }
+        if (parser != nullptr)
+            parser->Release();
         if (first != nullptr)
             first->Release();
         return GR_OK;
     }
-    IProfileParser* parser = nullptr;
-    if (first != nullptr)
-    {
-        parser = first;
-        parser->AddRef();
-    }
-    if (parser != nullptr ||
-        dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&parser)) == 0)
-    {
-        *flag = 1;
-        void* section = parser->OpenSection(g_NameTriMesh, 3);
-        if (section != nullptr)
-        {
-            if (parser->GetString(section, "Tristrips", g_TriMeshProfileValue,
-                                  sizeof(g_TriMeshProfileValue)) != 0)
-            {
-                const char tokenChars[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
-                const size_t span = std::strspn(g_TriMeshProfileValue, tokenChars);
-                if (span != 0)
-                    g_TriMeshProfileValue[span] = '\0';
-                if (_stricmp(g_TriMeshProfileValue, "true") == 0)
-                    *flag = 1;
-                else if (_stricmp(g_TriMeshProfileValue, "yes") == 0)
-                    *flag = 1;
-                else if (_stricmp(g_TriMeshProfileValue, "false") == 0)
-                    *flag = 0;
-                else if (_stricmp(g_TriMeshProfileValue, "no") == 0)
-                    *flag = 0;
-                else if (std::strchr(g_TriMeshProfileValue, 'x') != nullptr ||
-                         std::strchr(g_TriMeshProfileValue, 'X') != nullptr)
-                    *flag = (int)(std::strtoul(g_TriMeshProfileValue, nullptr, 16));
-                else
-                    *flag = MsvcrtAtoi(g_TriMeshProfileValue);
-            }
-            parser->CloseSection(section);
-        }
-    }
-    if (parser != nullptr)
-        parser->Release();
-    if (first != nullptr)
-        first->Release();
-    return GR_OK;
-}
 
-// MSVCRT _ftol: truncation towards zero into a 64-bit integer; the callers keep EAX.
-static unsigned long TriMeshFtol(double value)
-{
-    return (unsigned long)((long long)value);
-}
+    // MSVCRT _ftol: truncation towards zero into a 64-bit integer; the callers keep EAX.
+    unsigned long TriMeshFtol(double value)
+    {
+        return (unsigned long)((long long)value);
+    }
+} // namespace
 
 // Animated g_TriMesh instance with material and UV-animation facets.
 class CTriMeshAnim : public IMesh
@@ -491,10 +495,14 @@ public:
     }
 };
 
-static Genresult TriMeshAnimQueryInterface(CTriMeshAnim* anim, const char* iid, void** out)
+// Helpers local to this file.
+namespace
 {
-    return anim->QueryInterface(iid, out);
-}
+    Genresult TriMeshAnimQueryInterface(CTriMeshAnim* anim, const char* iid, void** out)
+    {
+        return anim->QueryInterface(iid, out);
+    }
+} // namespace
 
 // FUN_06c25730 (thiscall on the archetype): operator new(0x20). A failed init returns -1
 // without freeing the instance.

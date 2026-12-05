@@ -27,6 +27,7 @@
 
 #include "ThornSceneInternal.h"
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06f400b0: signed event-type predicate; either null means false.
@@ -301,7 +302,7 @@ namespace
         std::memcpy(&word, static_cast<const unsigned char*>(source) + index * sizeof(word), sizeof(word));
         return word;
     }
-}
+} // namespace
 
 
 ThornScene::ThornScene()

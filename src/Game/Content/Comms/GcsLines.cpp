@@ -550,6 +550,7 @@ CGcsCloneableLine* CGcsPlayerListLine::Clone()
     return new CGcsPlayerListLine(*this);
 }
 
+// Helpers local to this file.
 namespace
 {
     // The inline faction step of the line ctors (e.g. 06ed9466): the ship's faction prefix,
@@ -587,7 +588,7 @@ namespace
         name.Append("-");
         return name;
     }
-}
+} // namespace
 
 // The guide of an NPC ship (FUN_06f34ca0; the callers only reach it for ships whose guide type
 // they tested). Declared in GcsInternal.h: the conversations use it too.
@@ -1158,6 +1159,7 @@ CGcsLinePlayerHailIdentify::CGcsLinePlayerHailIdentify(CSystemInfo* inSystem,
 // Combat lines (CGcsCombatConversation)
 // ---------------------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
     // The voice test of FUN_06edbf60 / FUN_06edc370: role 0x4000 for a ship (type &
@@ -1178,7 +1180,7 @@ namespace
         }
         return true;
     }
-}
+} // namespace
 
 CGcsLineCombatDeathSympathy::CGcsLineCombatDeathSympathy(CSystemInfo* inSystem,
                                                          unsigned int inSpeaker,

@@ -17,11 +17,15 @@
 // .data:004278c0
 unsigned int g_ServerVersion = 0;
 
-// .data:00425420 -> .data:00425424 "SrvLocal-"
-static const char* g_LocalServerPrefix = "SrvLocal-";
+// Helpers local to this file.
+namespace
+{
+    // .data:00425420 -> .data:00425424 "SrvLocal-"
+    const char* g_LocalServerPrefix = "SrvLocal-";
 
-// .data:00425fd8 -- an empty wide string the ctor assigns to ServerName / m_ServerDescription.
-static const wchar_t g_EmptyWide[1] = { 0 };
+    // .data:00425fd8 -- an empty wide string the ctor assigns to ServerName / m_ServerDescription.
+    const wchar_t g_EmptyWide[1] = { 0 };
+} // namespace
 
 bool LoadStringChecked(CString& out, UINT id)
 {

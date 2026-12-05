@@ -10,6 +10,7 @@
 
 namespace AlchemyImpl
 {
+    // Helpers local to this file.
     namespace
     {
         // DAT_06255804: the name every texture key carries.

@@ -26,6 +26,7 @@
 // Object the owner IObjRW.
 // ----------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
     PathfindManager* MatchPathfindOf(IBehaviorManager* context)
@@ -41,7 +42,7 @@ namespace
         PathfindManager* const pathfind = MatchPathfindOf(context);
         pathfind->m_CachedTargetPosition = WatchedObject(watcher)->GetPosition();
     }
-}
+} // namespace
 
 // FUN_062d5aa0. m_Distance28 (+0x28) and m_Speed4c/50 (+0x4c/+0x50) are not written by
 // retail's ctor (they are set by SetWatchAnd* / SetContext); the port zeroes them.

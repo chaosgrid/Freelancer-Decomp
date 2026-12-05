@@ -33,6 +33,7 @@
 #include <new>
 #include <stdlib.h>
 
+// Types and helpers local to this file.
 namespace
 {
     const char g_CObjectSource[] = "E:\\FL\\Scratch\\Source\\Common\\CObject.cpp";
@@ -108,7 +109,7 @@ namespace
             return;
         }
     }
-}
+} // namespace
 
 // Helpers shared by several CObject-family TUs; declared in ObjectInternal.h.
 namespace CmnCobject
@@ -229,17 +230,21 @@ CObject::~CObject()
     }
 }
 
-// The six per-size pools behind CObject::operator new/delete, built by static initialisers
-// (062adaa0..062adb92) as Heap(Size, -1) at .data 0x063fc400 (0x9c), 0x063fc3f0 (0x120),
-// 0x063fc3e0 (0x104), 0x063fc3d0 (0xf0), 0x063fc3c0 (0x1ec), 0x063fc3b0 (retail 0x2dc).
-// g_ObjectHeapShip pools blocks of sizeof(CShip), 0x2cc here; the other sizes are the same
-// in the port.
-static Heap g_ObjectHeap9c(sizeof(CObject), -1);
-static Heap g_ObjectHeap120(sizeof(CBeam), -1);
-static Heap g_ObjectHeap104(sizeof(CGuided), -1);
-static Heap g_ObjectHeapF0(sizeof(CProjectile), -1);
-static Heap g_ObjectHeap1ec(sizeof(CSolar), -1);
-static Heap g_ObjectHeapShip(sizeof(CShip), -1);
+// Variables local to this file.
+namespace
+{
+    // The six per-size pools behind CObject::operator new/delete, built by static initialisers
+    // (062adaa0..062adb92) as Heap(Size, -1) at .data 0x063fc400 (0x9c), 0x063fc3f0 (0x120),
+    // 0x063fc3e0 (0x104), 0x063fc3d0 (0xf0), 0x063fc3c0 (0x1ec), 0x063fc3b0 (retail 0x2dc).
+    // g_ObjectHeapShip pools blocks of sizeof(CShip), 0x2cc here; the other sizes are the same
+    // in the port.
+    Heap g_ObjectHeap9c(sizeof(CObject), -1);
+    Heap g_ObjectHeap120(sizeof(CBeam), -1);
+    Heap g_ObjectHeap104(sizeof(CGuided), -1);
+    Heap g_ObjectHeapF0(sizeof(CProjectile), -1);
+    Heap g_ObjectHeap1ec(sizeof(CSolar), -1);
+    Heap g_ObjectHeapShip(sizeof(CShip), -1);
+} // namespace
 
 void* CObject::operator new(unsigned int size) noexcept
 {
@@ -502,6 +507,7 @@ float CObject::HierarchyRadius() const
     return GetPhysicalRadiusR(discard);
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_062ad6f0 (__cdecl). A child whose user data is Parent is descended with the same
@@ -527,7 +533,7 @@ namespace
             child = DALib::g_Engine->GetRelatedInstance(instHandle, 1, child);
         }
     }
-}
+} // namespace
 
 void CObject::GetIntruderSetR(CheapSet<CObject*, std::less<CObject*>>& out)
 {

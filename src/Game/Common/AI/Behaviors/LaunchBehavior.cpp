@@ -25,22 +25,26 @@
 #include "Common/Universe.h" // Universe::ISystem::GetId -- FetchSystemID
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
-// FUN_062ce320: rotates the (x, z) pair of each row of a 3x3 basis by Angle, in place, using
-// the original x for z'. Products and sums stay unrounded; each result is stored as float.
-// Update() case 5 and StartLaunchSequence() inline the same loop with DAT_0639e2d0 (the float
-// pi widened to double), so they share this body.
-static void RotateBasisRowsXZ(Vector* rows, double angle)
+// Helpers local to this file.
+namespace
 {
-    double const cos = X87Cos(angle);
-    double const sin = X87Sin(angle);
-    for (int row = 0; row < 3; ++row)
+    // FUN_062ce320: rotates the (x, z) pair of each row of a 3x3 basis by Angle, in place, using
+    // the original x for z'. Products and sums stay unrounded; each result is stored as float.
+    // Update() case 5 and StartLaunchSequence() inline the same loop with DAT_0639e2d0 (the float
+    // pi widened to double), so they share this body.
+    void RotateBasisRowsXZ(Vector* rows, double angle)
     {
-        double const x = rows[row].x;
-        double const z = rows[row].z;
-        rows[row].x = (float)(x * cos - sin * z);
-        rows[row].z = (float)(cos * z + x * sin);
+        double const cos = X87Cos(angle);
+        double const sin = X87Sin(angle);
+        for (int row = 0; row < 3; ++row)
+        {
+            double const x = rows[row].x;
+            double const z = rows[row].z;
+            rows[row].x = (float)(x * cos - sin * z);
+            rows[row].z = (float)(cos * z + x * sin);
+        }
     }
-}
+} // namespace
 
 // FUN_062cd640. Move is a MoveIdea (FUN_062d4e60), Face a FaceIdea (FUN_062d6750).
 CLaunchBehavior::CLaunchBehavior(int inTypeID)

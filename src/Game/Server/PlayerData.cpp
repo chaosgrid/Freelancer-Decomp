@@ -283,25 +283,29 @@ bool PlayerData::CheckPositionBound(Vector const* position) {
     return false;
 }
 
-// FUN_06d49960 (cdecl): the character list's sort order. True when New goes BEFORE
-// Existing: Restart.fl first, then AutoSave.fl, then the more recent save.
-static bool CharacterInfoGoesBefore(CharacterSet::CharacterInfo const& newObject,
-                                     CharacterSet::CharacterInfo const& existing) {
-    if (newObject.isRestart != existing.isRestart)
-        return newObject.isRestart != 0;
-    if (newObject.isAutoSave != existing.isAutoSave)
-        return newObject.isAutoSave != 0;
-    FILETIME newTime;
-    newTime.dwLowDateTime = newObject.timestampLow;
-    newTime.dwHighDateTime = newObject.timestampHigh;
-    FILETIME existingTime;
-    existingTime.dwLowDateTime = existing.timestampLow;
-    existingTime.dwHighDateTime = existing.timestampHigh;
-    LONG const order = CompareFileTime(&newTime, &existingTime);
-    if (order == -1)
-        return false;
-    return order == 1;
-}
+// Helpers local to this file.
+namespace
+{
+    // FUN_06d49960 (cdecl): the character list's sort order. True when New goes BEFORE
+    // Existing: Restart.fl first, then AutoSave.fl, then the more recent save.
+    bool CharacterInfoGoesBefore(CharacterSet::CharacterInfo const& newObject,
+                                  CharacterSet::CharacterInfo const& existing) {
+        if (newObject.isRestart != existing.isRestart)
+            return newObject.isRestart != 0;
+        if (newObject.isAutoSave != existing.isAutoSave)
+            return newObject.isAutoSave != 0;
+        FILETIME newTime;
+        newTime.dwLowDateTime = newObject.timestampLow;
+        newTime.dwHighDateTime = newObject.timestampHigh;
+        FILETIME existingTime;
+        existingTime.dwLowDateTime = existing.timestampLow;
+        existingTime.dwHighDateTime = existing.timestampHigh;
+        LONG const order = CompareFileTime(&newTime, &existingTime);
+        if (order == -1)
+            return false;
+        return order == 1;
+    }
+} // namespace
 
 // PlayerData::BuildCharacterSet -- retail FUN_06d499c0 (thiscall). Only caller:
 // CharacterInfoReq, when its bool is false.
@@ -452,9 +456,13 @@ bool PlayerData::HasSelectedCharacter() const
     return m_SelectedCharacter.m_Buffer[0] != '\0';
 }
 
-// FUN_06d4eda0 (thiscall on the slot): the fallback is .data:06d8d40c; the result aliases
-// the vibe's own name buffer.
-static const wchar_t g_ChatBadName[] = L">>>BAD   NAME<<<";
+// Constants local to this file.
+namespace
+{
+    // FUN_06d4eda0 (thiscall on the slot): the fallback is .data:06d8d40c; the result aliases
+    // the vibe's own name buffer.
+    const wchar_t g_ChatBadName[] = L">>>BAD   NAME<<<";
+} // namespace
 
 const wchar_t* PlayerData::GetCharacterName() const
 {
@@ -736,6 +744,7 @@ void PlayerData::FlushPendingVisits() {
 // A hit reports, sets the latch and sends IClient slot +0x24 (m_ClientID, 0). `true` means
 // the caller must stop (latch already set, or a cheat just reported).
 
+// Helpers local to this file.
 namespace {
 
     // Retail's cash ceiling, 999999999; every arithmetic path in FUN_06d4faf0 saturates at it.

@@ -160,6 +160,7 @@ namespace AlchemyImpl
     }
 
     // ---- The property sets' tables ----
+    // Types and helpers local to this file.
     namespace
     {
         typedef CAppearanceRampDescriptor CSet;

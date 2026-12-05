@@ -28,6 +28,7 @@
 #include <cstdlib>
 #include <cstring>
 
+// Helpers local to this file.
 namespace
 {
     char const g_ExplosionSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\space\\explosion.cpp";
@@ -61,7 +62,7 @@ namespace
     {
         return static_cast<CClientGameobj*>(GetPlayerObjRW());
     }
-}
+} // namespace
 
 // ===========================================================================
 // Action_Explode

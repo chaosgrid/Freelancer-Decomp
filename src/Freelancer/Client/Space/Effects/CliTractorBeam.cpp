@@ -26,6 +26,7 @@
 #include <new>
 #include <vector>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_005c7f68 (0x3b808081): 1/255.
@@ -62,7 +63,7 @@ namespace
     {
         return static_cast<CETractor*>(self->m_Owner->m_Equip);
     }
-}
+} // namespace
 
 float CCliTractorBeam::GetWorldPos(Vector* out)
 {

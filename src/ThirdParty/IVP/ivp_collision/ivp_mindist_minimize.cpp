@@ -20,6 +20,7 @@
 
 IVP_MRC_TYPE (*IVP_Mindist_Minimize_Solver::mms_function_table[4][4])(IVP_Mindist_Minimize_Solver* Solver) = {};
 
+// Helpers local to this file.
 namespace
 {
     uint32_t IVP_MinimizeFloatBits(float Value)
@@ -31,7 +32,7 @@ namespace
 
     // 0x60ad78ec: the "no candidate yet" start of the minimum searches.
     constexpr float MinimizeSearchStart = 1.0e20f;
-}
+} // namespace
 
 // ---------------------------------------------------------------------------
 // FUN_06353940: REP STOSD fills all 16 slots of

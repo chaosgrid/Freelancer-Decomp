@@ -19,6 +19,7 @@
 #include <mmsystem.h>
 #include <string.h>
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_0067c210 -- set once the multiplayer notice has been accepted.
@@ -79,7 +80,7 @@ namespace
     }
 
     CTypeSelect g_TypeSelect; // DAT_0067b780
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // TextMsgButton

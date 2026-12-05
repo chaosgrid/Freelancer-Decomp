@@ -37,7 +37,7 @@
 // Zero-SDK D3D9 image, surface, texture, and HRESULT helpers (replaces D3DX9 / DxErr).
 #include "Image.h"
 
-// Helpers local to this file.
+// Constants local to this file.
 namespace
 {
     // Retail pushes one literal per kind: "%s(%d) : WARNING:General:%s" (184 sites),
@@ -51,7 +51,7 @@ namespace
 const char g_SrcRpDx8[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\rp_dx8.cpp";
 
-// Helpers local to this file.
+// Types and helpers local to this file.
 namespace
 {
     const char g_SrcDx8ShaderInl[] =
@@ -1669,31 +1669,35 @@ unsigned long CDirectX9::StageCount()
     return m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MULTITEXTURE].value;
 }
 
-// DAT_06d70540: rp8.dll's lazily created 3DMathEngine. Every user (FUN_06d15e60, FUN_06d15ec0,
-// FUN_06d172f0, get_modelview FUN_06d0bf39) does `if (DAT_06d70540 == 0) DAT_06d70540 =
-// FUN_06d5cd40();` and then calls through it without a null check.
-static CI3DMathEngine* g_Rp9MathEngine = nullptr;
-
-static CI3DMathEngine* Rp9MathEngine()
+// Helpers local to this file.
+namespace
 {
-    if (g_Rp9MathEngine == nullptr)
-        g_Rp9MathEngine = Create3DMathEngine(); // FUN_06d5cd40
-    return g_Rp9MathEngine;
-}
+    // DAT_06d70540: rp8.dll's lazily created 3DMathEngine. Every user (FUN_06d15e60, FUN_06d15ec0,
+    // FUN_06d172f0, get_modelview FUN_06d0bf39) does `if (DAT_06d70540 == 0) DAT_06d70540 =
+    // FUN_06d5cd40();` and then calls through it without a null check.
+    CI3DMathEngine* g_Rp9MathEngine = nullptr;
 
-// FUN_06d15d10 plus the inline normalise set_lookat does three times. The squared length and
-// sqrt stay on the x87 stack (double); the reciprocal and each component are stored as float.
-// No zero-length check, as in retail.
-static void Rp9NormalizeInPlace(Vector& vec)
-{
-    const double length = std::sqrt((double)vec.x * vec.x +
-                                    (double)vec.y * vec.y +
-                                    (double)vec.z * vec.z);
-    const float inverse = (float)(1.0 / length);
-    vec.x = (float)((double)vec.x * inverse);
-    vec.y = (float)((double)vec.y * inverse);
-    vec.z = (float)((double)vec.z * inverse);
-}
+    CI3DMathEngine* Rp9MathEngine()
+    {
+        if (g_Rp9MathEngine == nullptr)
+            g_Rp9MathEngine = Create3DMathEngine(); // FUN_06d5cd40
+        return g_Rp9MathEngine;
+    }
+
+    // FUN_06d15d10 plus the inline normalise set_lookat does three times. The squared length and
+    // sqrt stay on the x87 stack (double); the reciprocal and each component are stored as float.
+    // No zero-length check, as in retail.
+    void Rp9NormalizeInPlace(Vector& vec)
+    {
+        const double length = std::sqrt((double)vec.x * vec.x +
+                                        (double)vec.y * vec.y +
+                                        (double)vec.z * vec.z);
+        const float inverse = (float)(1.0 / length);
+        vec.x = (float)((double)vec.x * inverse);
+        vec.y = (float)((double)vec.y * inverse);
+        vec.z = (float)((double)vec.z * inverse);
+    }
+} // namespace
 
 static_assert(sizeof(Transform) == 12 * sizeof(float), "Transform is the 12-float DA transform");
 

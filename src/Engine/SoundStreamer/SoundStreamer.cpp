@@ -21,6 +21,7 @@
 #pragma comment(lib, "winmm.lib")
 #pragma comment(lib, "msacm32.lib")
 
+// Helpers local to this file.
 namespace
 {
     CSoundStreamer* g_Streamer = nullptr;
@@ -107,7 +108,7 @@ namespace
         **end = value;
         *end += 1;
     }
-}
+} // namespace
 
 // The handle of the Fraunhofer MP3 codec that InitializeDevice opens (FUN_06ef3fb0); the streams
 // open their ACM conversions on it.

@@ -11,13 +11,14 @@
 
 #include "X86Math/X86Math.h"
 
+// Constants local to this file.
 namespace
 {
     // .data 0x006156f4 / 0x00615704 -- the rect and wire RGBA Create sets; both tables hold the
     // same four floats and nothing writes them.
     float const g_UIShipViewRectColor[4] = {0.529411972f, 0.764706016f, 0.874509990f, 0.486274987f};
     float const g_UIShipViewWireColor[4] = {0.529411972f, 0.764706016f, 0.874509990f, 0.486274987f};
-}
+} // namespace
 
 CUIShipViewControl::CUIShipViewControl()
 {

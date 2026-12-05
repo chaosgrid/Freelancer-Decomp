@@ -61,6 +61,7 @@ CNNPlayerInfo* g_NNPlayerInfo = nullptr;
 // DAT_006721b0 / DAT_006721ac (-0.6f / 0.6f, static inits LAB_004a7800 / LAB_004a7810) are this
 // TU's copies of a header float constant that nothing reads; the port has no counterpart.
 
+// Helpers local to this file.
 namespace
 {
     char const g_InfoWindowMesh[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp"; // 0x005ce994
@@ -122,7 +123,7 @@ namespace
         Win3DColor4Ub(0, 0, 0, 0x0a);           // FUN_00421b70
         Win3DBegin(WIN3D_QUADS);                // FUN_00421670(8)
     }
-}
+} // namespace
 
 CWin3D* CNNPlayerInfoFactory::Create(CWin3D* parent, void* payload)
 {

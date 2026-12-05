@@ -191,6 +191,7 @@ namespace AlchemyImpl
     // bits. In the spawn two calls interleave: &child is pushed first, then
     // IAlchemy::HashNodeName(name) leaves the hash on the stack for
     // IFxEffectLibrary::CreateEffect([node+0x18], hash, &child).
+    // Types and helpers local to this file.
     namespace
     {
         ParticleAppRecord* AsParticleRecord(PooledParticle* record)

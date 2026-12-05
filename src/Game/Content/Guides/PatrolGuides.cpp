@@ -29,6 +29,7 @@
 #include <new>
 #include <vector>
 
+// Types and helpers local to this file.
 namespace
 {
     // The space object of Id in Ship's system (FUN_06eea860 + FUN_06f73930) as the ship base
@@ -73,7 +74,7 @@ namespace
             result->~EquipDescVector();
         }
     };
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // Patrol route (06fb854c)

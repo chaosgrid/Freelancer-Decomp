@@ -22,10 +22,11 @@
 #include <new>
 #include <vector>
 
-static void ReleaseRenderCaches();
-
+// Helpers local to this file.
 namespace
 {
+    void ReleaseRenderCaches();
+
 
     void LogDeformError(int line, const char* message)
     {
@@ -54,7 +55,7 @@ namespace
         pointer = nullptr;
     }
 
-}
+} // namespace
 
 // FUN_065f1030 (thiscall: InverseRoot).
 void CBoneRuntime::ComposeWorldMatrix(const Transform* inverseRoot)
@@ -90,8 +91,12 @@ void Skeleton::DestroyHandles()
     g_Engine->ReleaseHandle(m_EngineHandle);
 }
 
-// DAT_06603150 / DAT_06603154, set by FUN_065f1d90.
-static bool (__cdecl* g_BoneLinkFn)(InstanceIndex, int, FLODHolder*) = nullptr;
+// Variables local to this file.
+namespace
+{
+    // DAT_06603150 / DAT_06603154, set by FUN_065f1d90.
+    bool (__cdecl* g_BoneLinkFn)(InstanceIndex, int, FLODHolder*) = nullptr;
+} // namespace
 
 // FUN_065f1100 (thiscall on the skeleton: Name, Fs).
 bool Skeleton::Load(const char* name, IFileSystem* fs)
@@ -180,11 +185,15 @@ int Skeleton::Release()
     return remaining;
 }
 
-// LAB_065f1450 (cdecl): forwards to the thiscall FUN_065f14f0 with the holder as this.
-static bool __cdecl BoneLinkCallbackThunk(InstanceIndex boneInst, int parent, FLODHolder* holder)
+// Helpers local to this file.
+namespace
 {
-    return holder->LinkBoneByParent(boneInst, parent);
-}
+    // LAB_065f1450 (cdecl): forwards to the thiscall FUN_065f14f0 with the holder as this.
+    bool __cdecl BoneLinkCallbackThunk(InstanceIndex boneInst, int parent, FLODHolder* holder)
+    {
+        return holder->LinkBoneByParent(boneInst, parent);
+    }
+} // namespace
 
 // FUN_065f1470 (thiscall).
 void FLODHolder::DestroyBody()
@@ -244,21 +253,25 @@ CBoneRuntime::CBoneRuntime()
     TransformSetIdentity(m_WorldMatrix); // the rotation through FUN_065f1660
 }
 
-// The FUN_065f1550 construct loop body for one slot. The memset stands in for the operator
-// new garbage in the fields retail leaves unwritten (+0x0C..+0x3B). No test of the slot.
-static void InitBoneRuntimeSlot(CBoneRuntime* slot)
+// Helpers local to this file.
+namespace
 {
-    std::memset((void*)slot, 0, sizeof(CBoneRuntime));
-    new (slot) CBoneRuntime();
-}
+    // The FUN_065f1550 construct loop body for one slot. The memset stands in for the operator
+    // new garbage in the fields retail leaves unwritten (+0x0C..+0x3B). No test of the slot.
+    void InitBoneRuntimeSlot(CBoneRuntime* slot)
+    {
+        std::memset((void*)slot, 0, sizeof(CBoneRuntime));
+        new (slot) CBoneRuntime();
+    }
 
-static FLODHolder* g_BoneLinkHolder = nullptr;
+    FLODHolder* g_BoneLinkHolder = nullptr;
 
-static void RegisterBoneLinkCallback(bool (__cdecl* fn)(InstanceIndex, int, FLODHolder*), FLODHolder* holder)
-{
-    g_BoneLinkFn = fn;
-    g_BoneLinkHolder = holder;
-}
+    void RegisterBoneLinkCallback(bool (__cdecl* fn)(InstanceIndex, int, FLODHolder*), FLODHolder* holder)
+    {
+        g_BoneLinkFn = fn;
+        g_BoneLinkHolder = holder;
+    }
+} // namespace
 
 // FUN_065f1550 (thiscall on the holder: Skel). Always returns 1.
 unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
@@ -434,8 +447,12 @@ int FLODHolder::Release()
     return remaining;
 }
 
-// DAT_06603128 .. DAT_0660314c — module cache written by FUN_065f1810 / FUN_065f1900 / LAB_065f1bf0.
-static IDAComponent* g_System = nullptr;
+// Variables local to this file.
+namespace
+{
+    // DAT_06603128 .. DAT_0660314c — module cache written by FUN_065f1810 / FUN_065f1900 / LAB_065f1bf0.
+    IDAComponent* g_System = nullptr;
+} // namespace
 IMaterialLibrary* g_MaterialLibrary = nullptr;
 IRenderPipeline* g_Pipeline = nullptr;
 // EngBase's IAnimation2, acquired by QI (Iids::g_Animation2).
@@ -445,17 +462,21 @@ IAnimation2* g_Animation = nullptr;
 IChannel* g_Channel = nullptr;
 IRenderer2* g_Renderer = nullptr;
 
-// FUN_065f1810: stores 0 without Release.
-static void ZeroModuleInterfaceCaches()
+// Helpers local to this file.
+namespace
 {
-    g_System = nullptr;
-    g_MaterialLibrary = nullptr;
-    g_Pipeline = nullptr;
-    g_Engine = nullptr;
-    g_Animation = nullptr;
-    g_Channel = nullptr;
-    g_Renderer = nullptr;
-}
+    // FUN_065f1810: stores 0 without Release.
+    void ZeroModuleInterfaceCaches()
+    {
+        g_System = nullptr;
+        g_MaterialLibrary = nullptr;
+        g_Pipeline = nullptr;
+        g_Engine = nullptr;
+        g_Animation = nullptr;
+        g_Channel = nullptr;
+        g_Renderer = nullptr;
+    }
+} // namespace
 
 
 // FUN_065f1810; vtables 06601110 / 066010dc (066011ac is IEngineComponent's own).
@@ -585,12 +606,16 @@ Genresult DACOM_API CDeformable::Unused33(void* /*A*/, void* /*B*/, void* /*C*/)
     return GR_GENERIC;
 }
 
-// FUN_065f18d0. Anim/Engine/Channel/Renderer are non-owning after QI+Release.
-static void ReleaseComponentCaches()
+// Helpers local to this file.
+namespace
 {
-    ReleaseRenderCaches();
-    ReleaseInterface(g_System);
-}
+    // FUN_065f18d0. Anim/Engine/Channel/Renderer are non-owning after QI+Release.
+    void ReleaseComponentCaches()
+    {
+        ReleaseRenderCaches();
+        ReleaseInterface(g_System);
+    }
+} // namespace
 
 // FUN_065f18d0. Called by FUN_065f22f0's failure path and the inner Release, always right
 // before operator delete.
@@ -599,43 +624,51 @@ CDeformable::~CDeformable()
     ReleaseComponentCaches();
 }
 
-static const char* const g_RateCharset = "0123456789truefalsynoxTRUEFALSYNOX+-";
-
-// FUN_065f1900's value parse; g_RateCharset is .data:06602138.
-static unsigned long ParseDeformRateValue(char* text)
+// Helpers local to this file.
+namespace
 {
-    const size_t span = strspn(text, g_RateCharset);
-    if (span != 0)
-        text[span] = '\0';
+    const char* const g_RateCharset = "0123456789truefalsynoxTRUEFALSYNOX+-";
 
-    if (_stricmp(text, "true") == 0) // DACOM's stricmp is _stricmp (DacomStricmp)
-        return 1;
-    if (_stricmp(text, "yes") == 0)
-        return 1;
-    if (_stricmp(text, "false") == 0)
-        return 0;
-    if (_stricmp(text, "no") == 0)
-        return 0;
+    // FUN_065f1900's value parse; g_RateCharset is .data:06602138.
+    unsigned long ParseDeformRateValue(char* text)
+    {
+        const size_t span = strspn(text, g_RateCharset);
+        if (span != 0)
+            text[span] = '\0';
 
-    if (strchr(text, 'x') != nullptr || strchr(text, 'X') != nullptr)
-        return strtoul(text, nullptr, 16);
+        if (_stricmp(text, "true") == 0) // DACOM's stricmp is _stricmp (DacomStricmp)
+            return 1;
+        if (_stricmp(text, "yes") == 0)
+            return 1;
+        if (_stricmp(text, "false") == 0)
+            return 0;
+        if (_stricmp(text, "no") == 0)
+            return 0;
 
-    strspn(text, "0123456789+-");
-    return (unsigned long)(MsvcrtAtoi(text));
-}
+        if (strchr(text, 'x') != nullptr || strchr(text, 'X') != nullptr)
+            return strtoul(text, nullptr, 16);
 
-// Reused parser buffer; a failed read leaves its contents unchanged.
-static char g_DeformRateValue[0x400];
+        strspn(text, "0123456789+-");
+        return (unsigned long)(MsvcrtAtoi(text));
+    }
+
+    // Reused parser buffer; a failed read leaves its contents unchanged.
+    char g_DeformRateValue[0x400];
+} // namespace
 float g_DeformRate = 0.0f;
 
-// Widen the unsigned rate before dividing, then round the result to float.
-static void ApplyParsedRate(unsigned long rate)
+// Helpers local to this file.
+namespace
 {
-    if (rate == 0)
-        g_DeformRate = 0.0f;
-    else
-        g_DeformRate = (float)(1.0 / (double)rate);
-}
+    // Widen the unsigned rate before dividing, then round the result to float.
+    void ApplyParsedRate(unsigned long rate)
+    {
+        if (rate == 0)
+            g_DeformRate = 0.0f;
+        else
+            g_DeformRate = (float)(1.0 / (double)rate);
+    }
+} // namespace
 
 // FUN_065f1900 (thiscall on the component: Desc).
 Genresult CDeformableObject::ApplyCreateInstanceInit(AggDesc18* desc)
@@ -696,17 +729,21 @@ Genresult CDeformableObject::ApplyCreateInstanceInit(AggDesc18* desc)
     return GR_OK;
 }
 
-// One QI of LAB_065f1bf0, straight into the module cache (no pre-clear, no test of Source or
-// of the out pointer). Failure logs ERROR at Line and runs FUN_065f1df0.
-static bool QueryRequired(IDAComponent* source, const char* iid, void** out, int line,
-                          const char* error)
+// Helpers local to this file.
+namespace
 {
-    if (source->QueryInterface(iid, out) >= 0)
-        return true;
-    LogDeformError(line, error);
-    ReleaseRenderCaches();
-    return false;
-}
+    // One QI of LAB_065f1bf0, straight into the module cache (no pre-clear, no test of Source or
+    // of the out pointer). Failure logs ERROR at Line and runs FUN_065f1df0.
+    bool QueryRequired(IDAComponent* source, const char* iid, void** out, int line,
+                       const char* error)
+    {
+        if (source->QueryInterface(iid, out) >= 0)
+            return true;
+        LogDeformError(line, error);
+        ReleaseRenderCaches();
+        return false;
+    }
+} // namespace
 
 IRPVertexBuffer* g_VertexBuffer = nullptr;
 IRPIndexBuffer* g_IndexBuffer = nullptr;
@@ -759,14 +796,18 @@ int DACOM_API CDeformable::CreateInstance(InstanceIndex arg1, ArchetypeIndex arg
     return g_BoneLinkFn(arg1, arg2, g_BoneLinkHolder);
 }
 
-// FUN_065f1df0: only these four, in retail order.
-static void ReleaseRenderCaches()
+// Helpers local to this file.
+namespace
 {
-    ReleaseInterface(g_Pipeline);
-    ReleaseInterface(g_MaterialLibrary);
-    ReleaseInterface(g_IndexBuffer);
-    ReleaseInterface(g_VertexBuffer);
-}
+    // FUN_065f1df0: only these four, in retail order.
+    void ReleaseRenderCaches()
+    {
+        ReleaseInterface(g_Pipeline);
+        ReleaseInterface(g_MaterialLibrary);
+        ReleaseInterface(g_IndexBuffer);
+        ReleaseInterface(g_VertexBuffer);
+    }
+} // namespace
 
 Genresult DACOM_API CDeformable::Destroy(void* inInstance)
 {
@@ -1297,15 +1338,19 @@ Genresult DACOM_API CDeformableComponentFactory::CreateInstance(Aggdesc* desc, v
 
 // --- inner IDAComponent @ +0x0C (CDeformableInner: LAB_065f2400 / 065fe060 / 065f24c0) ---
 
-// .rdata:066012d0: offsets from the owner; none is indirect.
-static const InterfaceEntry g_InnerIIDTable[] = {
-    {g_IIDDeformableShort, 0},
-    {g_IIDEngineComponentShort, 4},
-    {Iids::g_Deformable, 0},
-    {Iids::g_EngineComponent, 4},
-    {Iids::g_AggregateComponent, 4},
-    {nullptr, 0},
-};
+// Constants local to this file.
+namespace
+{
+    // .rdata:066012d0: offsets from the owner; none is indirect.
+    const InterfaceEntry g_InnerIIDTable[] = {
+        {g_IIDDeformableShort, 0},
+        {g_IIDEngineComponentShort, 4},
+        {Iids::g_Deformable, 0},
+        {Iids::g_EngineComponent, 4},
+        {Iids::g_AggregateComponent, 4},
+        {nullptr, 0},
+    };
+} // namespace
 
 // LAB_065f2400: walks the table with an inlined strcmp.
 Genresult DACOM_API CDeformableInner::QueryInterface(const char* iid, void** out)

@@ -231,6 +231,7 @@ bool __cdecl LoadNpcCharacterDesc(IDString* outNickname, NpcCharacterDesc* desc,
     return !outNickname->IsEmpty() && desc->IsComplete();
 }
 
+// Helpers local to this file.
 namespace
 {
     // FmtStr::Val::Value of a value node read as the dword retail loads ([node+4]).
@@ -238,7 +239,7 @@ namespace
     {
         return (int)node->value;
     }
-}
+} // namespace
 
 // FUN_06f322a0.
 bool __cdecl GetSecondNameValues(FmtStr const* /*First*/, FmtStr const* second, int* outA, int* outB)

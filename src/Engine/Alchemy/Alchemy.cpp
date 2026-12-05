@@ -35,6 +35,7 @@ namespace AlchemyImpl
     CAlchemy::FnFilterCallback g_FilterCallback = nullptr; // DAT_06257910
     IAlchemy* g_InitializedAlchemy = nullptr; // DAT_06257bb8
 
+    // Helpers local to this file.
     namespace
     {
         // Pre-order node walk shared by retail's tree walkers (LAB_06201910 DrawNodes,

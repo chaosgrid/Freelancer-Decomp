@@ -23,6 +23,7 @@
 
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0067d9fc -- UIScroll's own lazily acquired 3DMathEngine, not the UI_PAGE widgets'
@@ -101,7 +102,7 @@ namespace
             return false;
         return -height < y;
     }
-}
+} // namespace
 
 // FUN_00595400 -- called at WinMain shutdown. The latch itself is left set, as in retail.
 void UIScrollClearShapes()

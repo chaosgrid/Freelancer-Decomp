@@ -20,6 +20,7 @@
 #pragma comment(lib, "windowscodecs.lib")
 #pragma comment(lib, "ole32.lib")
 
+// Types and helpers local to this file.
 namespace
 {
     // =========================================================================

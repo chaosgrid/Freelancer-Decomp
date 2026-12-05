@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     // .rdata 0x005e6a08, the source path FUN_005b0c30's FDUMP names.
@@ -162,7 +163,7 @@ namespace
             GraphLibraryLoad(path);
         }
     }
-}
+} // namespace
 
 IntroConfigState const* GetIntroConfigState()
 {

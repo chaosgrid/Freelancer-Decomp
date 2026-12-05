@@ -41,6 +41,7 @@
 #include <string.h>
 #include <windows.h>
 
+// Types and helpers local to this file.
 namespace
 {
     // Retail source coordinates for the FDUMP below.
@@ -334,7 +335,7 @@ namespace
     };
 
     unsigned const OPTION_COUNT = sizeof(g_Options) / sizeof(g_Options[0]);
-}
+} // namespace
 
     // FUN_004a92a0 — hardware graphics score in [0.25, 1.0], through
     // IRenderPipeline::QueryDeviceAbility (vtable+0x20).

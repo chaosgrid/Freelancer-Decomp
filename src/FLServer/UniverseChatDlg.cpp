@@ -12,6 +12,7 @@
 #include "FLServerApp.h"
 #include "Server/IServerImpl.h" // Server, g_pUniverseChatHook
 
+// Helpers local to this file.
 namespace
 {
 	// .data:00429ea8 — the encoded outgoing message (0x800 bytes).
@@ -26,7 +27,7 @@ namespace
 	const unsigned short CHAT_UNIVERSE_STYLE_ID = 0xd681;
 	const int INPUT_LIMIT_CHARS = 0x200;
 	const int INPUT_TEXT_BYTES = 0x800;
-}
+} // namespace
 
 // .data:0042a6a8 — constructed by the CRT initializer .text:00418090 (ctor with a null parent),
 // destroyed by its atexit thunk 004180b0.

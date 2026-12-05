@@ -11,20 +11,24 @@
 #include "MovieFieldHolder.h"
 
 
-static unsigned int* Movie_BlockAt(unsigned int* block, unsigned int byteOffset)
+// Helpers local to this file.
+namespace
 {
-    return (unsigned int*)((unsigned char*)block + byteOffset);
-}
+    unsigned int* Movie_BlockAt(unsigned int* block, unsigned int byteOffset)
+    {
+        return (unsigned int*)((unsigned char*)block + byteOffset);
+    }
 
-static unsigned int* Movie_BlockSlot(unsigned int* block, unsigned int slot)
-{
-    return Movie_BlockAt(block, slot << 8);
-}
+    unsigned int* Movie_BlockSlot(unsigned int* block, unsigned int slot)
+    {
+        return Movie_BlockAt(block, slot << 8);
+    }
 
-static unsigned int Movie_FrameWord(unsigned int* frame, unsigned int byteOffset)
-{
-    return frame[byteOffset >> 2];
-}
+    unsigned int Movie_FrameWord(unsigned int* frame, unsigned int byteOffset)
+    {
+        return frame[byteOffset >> 2];
+    }
+} // namespace
 
 // 0x06ac86a0
 // MUL, then ADD the running carry. The high half is the next carry. Count 0 returns 0.

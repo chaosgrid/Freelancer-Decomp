@@ -38,10 +38,11 @@
 
 using namespace CmnCequip;
 
+// Constants local to this file.
 namespace
 {
     const char g_CEShieldSource[] = "E:\\FL\\Scratch\\Source\\Common\\CEShield.cpp";
-}
+} // namespace
 
 CEShieldGenerator::CEShieldGenerator(CEqObj* ownerObj, unsigned short equipID,
                                      Archetype::CShieldGeneratorArchetype const* archObj, bool missionFlag)

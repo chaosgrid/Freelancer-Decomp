@@ -17,6 +17,7 @@
 #include <vector>
 #include "SDK/D3D8Min.h"
 
+// Types and helpers local to this file.
 namespace
 {
     static const unsigned long FOUR_CC_DXT1 = 0x31545844;
@@ -400,7 +401,7 @@ namespace
         // NaN and overflow). The long long cast calls __ftol2, which gives the same bits.
         return (unsigned int)static_cast<long long>(value);
     }
-}
+} // namespace
 
 // FUN_06ebe5d0 (thiscall): the active rate first aliases the source's m_TileRate.
 void TexturePlayback::Initialize(TextureEntry* source)
@@ -734,6 +735,7 @@ unsigned long DACOM_API CTextureLibrary::Release()
     return controlling->Release();
 }
 
+// Helpers local to this file.
 namespace
 {
     FileSystemDesc MakeTextureDescriptor(const char* name)
@@ -756,7 +758,7 @@ namespace
         fileSystem->CloseFile((unsigned long)handle);
         return result != 0 && bytesRead == size;
     }
-}
+} // namespace
 
 Genresult CTextureLibrary::LoadLegacyTextureRecord(IFileSystem* rootFileSystem,
                                                   IFileSystem* textureFileSystem,
@@ -839,6 +841,7 @@ Genresult CTextureLibrary::LoadLegacyTextureRecord(IFileSystem* rootFileSystem,
     return GR_OK;
 }
 
+// Types and helpers local to this file.
 namespace
 {
     struct TextureFileMap
@@ -922,7 +925,7 @@ namespace
         }
         return 1UL << ((shift + 1) & 31);
     }
-}
+} // namespace
 
 unsigned long CTextureLibrary::SelectTextureMipLevels(unsigned long* width, unsigned long* height)
 {
@@ -1058,6 +1061,7 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
     return handle != nullptr ? GR_OK : GR_GENERIC;
 }
 
+// Types and helpers local to this file.
 namespace
 {
     struct TextureTGAMap
@@ -1139,7 +1143,7 @@ namespace
               "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\TextureLibrary\\DX8TexLoader_inl.h",
               line, message);
     }
-}
+} // namespace
 
 Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* name, void** outHandle)
 {
@@ -1412,14 +1416,18 @@ void CTextureLibrary::AddRefEntryRecursive(TextureEntry* entry)
         AddRefEntryRecursive(entry->m_Children[index]);
 }
 
-static void WriteEmptyFrame(unsigned long* out)
+// Helpers local to this file.
+namespace
 {
-    out[0] = 0;
-    out[1] = 0;
-    out[2] = 0;
-    out[3] = 0x3f800000;
-    out[4] = 0x3f800000;
-}
+    void WriteEmptyFrame(unsigned long* out)
+    {
+        out[0] = 0;
+        out[1] = 0;
+        out[2] = 0;
+        out[3] = 0x3f800000;
+        out[4] = 0x3f800000;
+    }
+} // namespace
 
 Genresult TexturePlayback::ReadFrame(unsigned int frame, unsigned long* out)
 {
@@ -1704,18 +1712,22 @@ Genresult DACOM_API CTextureLibrary::CopyName(void* node, char* buf, unsigned lo
     return GR_OK;
 }
 
-static TextureFrame* FindMutableFrame(TextureEntry* entry, int index)
+// Helpers local to this file.
+namespace
 {
-    if (entry == nullptr)
-        return nullptr;
-    const unsigned int count = (unsigned int)entry->m_Frames.size();
-    unsigned int selected = (unsigned int)index;
-    if (selected == (unsigned int)TEXTURE_FRAME_LAST)
-        selected = count - 1;
-    if (selected >= count)
-        return nullptr;
-    return &entry->m_Frames[selected];
-}
+    TextureFrame* FindMutableFrame(TextureEntry* entry, int index)
+    {
+        if (entry == nullptr)
+            return nullptr;
+        const unsigned int count = (unsigned int)entry->m_Frames.size();
+        unsigned int selected = (unsigned int)index;
+        if (selected == (unsigned int)TEXTURE_FRAME_LAST)
+            selected = count - 1;
+        if (selected >= count)
+            return nullptr;
+        return &entry->m_Frames[selected];
+    }
+} // namespace
 
 Genresult DACOM_API CTextureLibrary::SetFrameHandle(void* record, int index, unsigned long handle)
 {

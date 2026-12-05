@@ -26,10 +26,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Constants local to this file.
 namespace
 {
     const char g_CArchGroupSource[] = "E:\\FL\\Scratch\\Source\\Common\\CArchGroupManager.cpp";
-}
+} // namespace
 
 ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const ownerObj)
 {

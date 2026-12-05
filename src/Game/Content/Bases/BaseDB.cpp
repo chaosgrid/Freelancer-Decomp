@@ -22,6 +22,7 @@
 #include <cstring>
 #include <utility>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_06fcee70: static init / atexit thunks at the head of TU17.
@@ -37,7 +38,7 @@ namespace
             return 100.0f;
         return (value < 0.0f) ? 0.0f : value;
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // TU17 -- GF_NPC
@@ -499,6 +500,7 @@ CSystemInfo* CContentBase::GetSystemInfo() const
     return FindSystemInfo(&systemID);
 }
 
+// Types and helpers local to this file.
 namespace
 {
     // FUN_06eac4d0's local enumerator (vtable slot 0 LAB_06eac560, RET 4): {+4 base,
@@ -523,7 +525,7 @@ namespace
             return false;
         }
     };
-}
+} // namespace
 
 // FUN_06eac4d0 (06eac4d0-06eac54e).
 unsigned int CContentBase::FindDockObject(Vector* outPosition) const

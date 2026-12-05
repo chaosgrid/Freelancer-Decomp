@@ -16,6 +16,7 @@
 #include <string.h>
 #include <wchar.h>
 
+// Helpers local to this file.
 namespace
 {
 	// .data:00426300 — the '|'-separated list of files Dr. Watson attaches, 0x410 wchar ending
@@ -239,7 +240,7 @@ namespace
 		CloseHandle(mapping);
 		return result;
 	}
-}
+} // namespace
 
 // .text:004090f0
 void InstallCrashHandler(const wchar_t* appName)

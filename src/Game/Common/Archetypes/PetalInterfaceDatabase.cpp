@@ -24,6 +24,7 @@ extern "C"
     __declspec(dllimport) extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
 }
 
+// Helpers local to this file.
 namespace
 {
     const char g_PetalSource[] = "E:\\FL\\Scratch\\Source\\Common\\PetalDB.cpp";
@@ -58,7 +59,7 @@ namespace
             return PETAL_CATEGORY_PROP;
         return -1;
     }
-}
+} // namespace
 
 PetalInterfaceDatabase::PetalInterfaceDatabase()
 {

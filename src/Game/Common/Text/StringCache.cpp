@@ -21,6 +21,7 @@
 #include <map>
 #include <utility>
 
+// Types and helpers local to this file.
 namespace
 {
     const char g_StringCacheSourcePath[] = "E:\\FL\\Scratch\\Source\\Common\\StringCache.cpp";
@@ -154,7 +155,7 @@ namespace
               g_StringCacheSourcePath, line, g_StringCacheTally[0].bytes, g_StringCacheTally[0].strings, clientBytes,
               clientStrings, clients);
     }
-}
+} // namespace
 
 void __cdecl StringCacheSetSource(unsigned int clientID)
 {

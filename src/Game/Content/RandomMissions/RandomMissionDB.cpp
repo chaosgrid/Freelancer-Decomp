@@ -102,6 +102,7 @@ void __cdecl ClearRankDifficulties()
     g_RmRankDifficulties.clear();
 }
 
+// Helpers local to this file.
 namespace
 {
     // The clamp inlined three times in FUN_06f4ad60; !(Low < 100) includes unordered.
@@ -122,7 +123,7 @@ namespace
         return cos((double)rand() * (double)(1.0f / 32768.0f) *
                    1.5707963705062866);
     }
-}
+} // namespace
 
 // FUN_06f4ad60. The result stays on the x87 stack; callers store it as a float. 0.0 (DAT_06fbb224) means "no mission in this range" (single
 // player only; TU35 FUN_06f041c0 tests it).
@@ -244,6 +245,7 @@ RmNamedValue const g_RmSolarTypes[4] = {
     { "background_solar", RM_SOLAR_BACKGROUND },
 };
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06f59550 (thiscall on a {char const*, int} table): stricmp over Count entries,
@@ -276,7 +278,7 @@ namespace
     // DAT_06fd0e34 (static init LAB_06f58e10, atexit FUN_06f58e40).
     std::map<unsigned int, RmSolarFormation> g_RmSolarFormations;
 
-}
+} // namespace
 
 // DAT_06fd0ddc (static init LAB_06f57eb0, atexit FUN_06f57ee0).
 std::map<unsigned int, std::vector<unsigned int>> g_RmShipClasses;

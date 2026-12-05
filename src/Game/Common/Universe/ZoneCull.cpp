@@ -11,6 +11,7 @@
 
 #include "Math/X87Trig.h" // retail's inline FSIN / FCOS / FPTAN (CullQuatFromAxisAngle, FrustumCull)
 
+// Helpers local to this file.
 namespace
 {
     // ------------------------------------------------------------------------------------
@@ -40,7 +41,7 @@ namespace
         return MakeVector(-v.x, -v.y, -v.z);
     }
 
-}
+} // namespace
 
 // FUN_0632f8b0 (thiscall). D is computed from the unrounded normalised components. No guard:
 // a zero normal gives inf * 0, as in retail.
@@ -59,6 +60,7 @@ void CullPlane::Set(Vector const& point, Vector const& n)
     m_D = (float)((NZ * point.z + NY * point.y) + NX * point.x);
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_0633d150 (thiscall).
@@ -139,7 +141,7 @@ namespace
         return MakeVector((float)(sumX - spin.x), (float)(sumY - spin.y),
                           (float)((double)(sumZ) - spin.z));
     }
-}
+} // namespace
 
 // FUN_0633cc20: side index of the frustum as a plane. 0 near,
 // 1 far, 2 / 3 the sides turned about column 1 by angleX, 4 / 5 about column 0 by angleY;
@@ -191,6 +193,7 @@ CullPlane Geometry::Frustum::GetPlane(unsigned index) const
     return plane;
 }
 
+// Types and helpers local to this file.
 namespace
 {
     // The result of ZoneEllipsoid::PlaneSide, and the side a sphere is classified on in
@@ -201,7 +204,7 @@ namespace
         PLANE_SIDE_FRONT = 1,
         PLANE_SIDE_BEHIND = 2,
     };
-}
+} // namespace
 
 // FUN_0633cb50 (thiscall on the ellipsoid): which side of Plane the ellipsoid lies -- 0 when
 // it straddles (or unordered), 2 behind, 1 in front. The transpose is built with
@@ -229,6 +232,7 @@ int ZoneEllipsoid::PlaneSide(CullPlane const& plane) const
     return PLANE_SIDE_FRONT;
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_0633d1e0 (cdecl): true when the sphere lies wholly on the outer side of one of the six
@@ -300,7 +304,7 @@ namespace
         return false;
     }
 
-}
+} // namespace
 
 // FUN_0633daa0 (thiscall on a frame whose dim holds half extents): signed squared distance
 // from Point to the box surface, negative inside. Inside on all three axes, the axis with
@@ -385,6 +389,7 @@ double ZoneEllipsoid::SignedDistance(Vector const& point) const
     return lengthF - RadiusAlong(local);
 }
 
+// Helpers local to this file.
 namespace
 {
     // The ellipsoid FrustumCull and SphereCull build from a zone.
@@ -412,7 +417,7 @@ namespace
         plane.Set(center, dir);
         return ellipsoid.PlaneSide(plane) == PLANE_SIDE_FRONT;
     }
-}
+} // namespace
 
 // .text:0633c6d0: true when the zone lies outside the frustum. A non-ellipsoid is culled as its
 // bounding sphere (FUN_0633d1e0). An ellipsoid behind any side culls; otherwise, unless it

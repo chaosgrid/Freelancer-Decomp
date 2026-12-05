@@ -43,6 +43,7 @@
 // x87: values retail keeps on the FPU stack are doubles here and are rounded
 // to float only where retail stores a float.
 // ============================================================================
+// Types and helpers local to this file.
 namespace
 {
     // The 0x114-byte stack object FUN_06365d50/FUN_063658f0 fill in
@@ -358,8 +359,9 @@ namespace
             Ivp_ReactionAddScaled(RotSpeedB, &thisPtr->Basis2[1][4], -(double)(impulse[1]));
         }
     }
-}
+} // namespace
 
+// Helpers local to this file.
 namespace
 {
 
@@ -994,7 +996,7 @@ namespace
             Copy[k]->AccumulateFrameTangent(Accum[static_cast<size_t>(k)]);
         }
     }
-}
+} // namespace
 
 // FUN_06354d70, thiscall (&ImpulseChange), RET 4: S0 (+0x38) = float(((T0.z*I.z + T0.y*I.y) + T0.x*I.x)
 // + S0), T0 = Owner(+0x40)->TangentAxis0 (+0x78); S1 (+0x3c) likewise with
@@ -1128,6 +1130,7 @@ void IVP_Contact_Point::SolveNormalImpulse(const IVP_Event_Sim* EventSim, float 
 // Its only caller is FUN_063548e0. The definition sits below
 // ClampTangentDirection to share its x87 helpers.
 
+// Helpers local to this file.
 namespace
 {
     // The small vector helpers ClampTangentDirection calls, in retail's x87
@@ -1173,7 +1176,7 @@ namespace
         V->z = (float)(InvLen * V->z);
         return LenSq * InvLen;
     }
-}
+} // namespace
 
 // FUN_06353b50 (RET 4). Owner is read once; the "other side" material starts
 // at Materials[1] and steps back per side.
@@ -1333,6 +1336,7 @@ float IVP_Contact_Point::RecomputeTangentDirection(Vector* OutDir)
     return (float)(Length);
 }
 
+// Helpers local to this file.
 namespace
 {
     // The friction-cone clamp of one dist, shared (identically) by
@@ -1366,7 +1370,7 @@ namespace
         Dist->SpanFrictionS[0] = (float)(Scale * (double)(Dist->SpanFrictionS[0]));
         Dist->SpanFrictionS[1] = (float)(Scale * (double)(Dist->SpanFrictionS[1]));
     }
-}
+} // namespace
 
 // FUN_06354c10 (RET 4). Pairs from the last; per pair:
 //   Sum = 0.0 (DAT_063a53d4), then for every dist from the top: Sum +=
@@ -1485,6 +1489,7 @@ void IVP_ListManager::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Ve
 // ---------------------------------------------------------------------------
 // FUN_06356bc0, IVP_Mindist::try_to_generate_managed_friction.
 // ---------------------------------------------------------------------------
+// Types and helpers local to this file.
 namespace
 {
     // The stack event of 06356cad-06356cc6 (Ipion's IVP_Event_Friction):
@@ -1497,7 +1502,7 @@ namespace
         IVP_Impact_Solver_Long_Term* ContactSituation;        // +0x04
         IVP_Contact_Point* FrictionHandle; // +0x08
     };
-}
+} // namespace
 
 //   Obj0 = synapse[(StateFlags >> 8) & 3].l_obj, Obj1 = synapse[((StateFlags
 //     ^ 0x100) >> 8) & 3].l_obj; Core0/Core1 = their friction_core
@@ -1677,6 +1682,7 @@ IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListM
 // Impact-system helpers of the contact point (06359380-063596a4); callers in
 // ivp_impact.cpp.
 // ---------------------------------------------------------------------------
+// Helpers local to this file.
 namespace
 {
     const float GImpactZero = 0.0f;                    // DAT_063a53d4
@@ -1731,7 +1737,7 @@ namespace
         }
         return Sum;
     }
-}
+} // namespace
 
 // FUN_06359560 (RET 4). local_4 = 0.0f; gap (Cp+0x58) against DAT_0658aa14
 // (settings +0x004):
@@ -1860,6 +1866,7 @@ void IVP_Impact_Solver::CalcSecondFriction(IVP_Contact_Point* Cp)
     UseFrictionConeBlend = bFound;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The dot products of FUN_06359d10: (A.z*B.z + A.y*B.y) + A.x*B.x on the FPU.
@@ -1868,7 +1875,7 @@ namespace
         return ((double)(A.k[2]) * B.k[2] + (double)(A.k[1]) * B.k[1]) +
                (double)(A.k[0]) * B.k[0];
     }
-}
+} // namespace
 
 // FUN_06359d10 (RET 0x18). Arguments (K, L, CacheK, CacheL, LongTerm,
 // Scratch); the caller (0635a344) passes the raw edge pointers, two

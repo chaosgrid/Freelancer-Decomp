@@ -26,6 +26,7 @@
 #include <cstdlib>
 #include <cwchar>
 
+// Types and helpers local to this file.
 namespace
 {
     HMODULE g_ClientModule = nullptr;
@@ -59,7 +60,7 @@ namespace
         g_LoadedClient = nullptr;
         g_LoadedChatClient = nullptr;
     }
-}
+} // namespace
 
 class CRemoteServerConnection;
 

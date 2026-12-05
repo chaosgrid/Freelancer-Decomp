@@ -25,6 +25,7 @@
 // EvadeBehavior; see EvadeBehavior.h. FUN_062e74a0 is
 // SystemManagerTimerTable::FindVerifiedObject.
 
+// Helpers local to this file.
 namespace
 {
     // .rdata:063997d0, 1/32768, the rand() scale every pick below uses.
@@ -44,7 +45,7 @@ namespace
                                          owner,
                                          cos);
     }
-}
+} // namespace
 
 // ----------------------------------------------------------------------------
 // FUN_062c7790.

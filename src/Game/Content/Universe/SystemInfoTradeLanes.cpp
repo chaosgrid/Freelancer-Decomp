@@ -22,16 +22,20 @@
 #include <cstdlib>
 #include <utility>
 
-// The ring-record half of FUN_06f76b10 (inlined three times).
-static TradeLaneRing MakeTradeLaneRing(TradeLaneRingInfo const& info)
+// Helpers local to this file.
+namespace
 {
-    TradeLaneRing ring;
-    ring.m_ObjectID = info.objectID;
-    ring.m_Position = info.position;
-    ring.m_Placement = info.placement;
-    ring.m_Reputation = info.reputation;
-    return ring;
-}
+    // The ring-record half of FUN_06f76b10 (inlined three times).
+    TradeLaneRing MakeTradeLaneRing(TradeLaneRingInfo const& info)
+    {
+        TradeLaneRing ring;
+        ring.m_ObjectID = info.objectID;
+        ring.m_Position = info.position;
+        ring.m_Placement = info.placement;
+        ring.m_Reputation = info.reputation;
+        return ring;
+    }
+} // namespace
 
 // Inlined in FUN_06f76b10 / FUN_06f77090 (transform FUN_06f143d0). Start/End stay unset.
 TradeLane::TradeLane()
@@ -64,6 +68,7 @@ bool CSystemInfo::GetTradeLaneRingsByRing(unsigned int const* ringID,
     return true;
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06f778b0 (thiscall on the transform).
@@ -90,7 +95,7 @@ namespace
         ring.m_Reputation = 0xffffffff;
         return ring;
     }
-}
+} // namespace
 
 // FUN_06f77090.
 int CSystemInfo::RebuildTradeLanes()
@@ -255,6 +260,7 @@ void CSystemInfo::CollectRingCandidates(TradeLaneRing const* /*Ring*/, Vector co
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // Inlined twice in FUN_06f782e0. Source arrives as a by-value copy (Common weighted_vector
@@ -271,7 +277,7 @@ namespace
                 out->m_Items.push_back(*it);
         }
     }
-}
+} // namespace
 
 // FUN_06f782e0.
 void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const* direction,
@@ -538,13 +544,17 @@ void CSystemInfo::FindTradeLanesNear(Vector const* position, float radius,
     }
 }
 
-// FUN_06f792c0: both ring lists non-empty and their first rings have the same id.
-static bool SameFirstRing(std::vector<TradeLaneRing> const& list, TradeLane const& lane)
+// Helpers local to this file.
+namespace
 {
-    if (list.empty() || lane.rings.empty())
-        return false;
-    return list.front().m_ObjectID == lane.rings.front().m_ObjectID;
-}
+    // FUN_06f792c0: both ring lists non-empty and their first rings have the same id.
+    bool SameFirstRing(std::vector<TradeLaneRing> const& list, TradeLane const& lane)
+    {
+        if (list.empty() || lane.rings.empty())
+            return false;
+        return list.front().m_ObjectID == lane.rings.front().m_ObjectID;
+    }
+} // namespace
 
 // FUN_06f76970.
 void CSystemInfo::FindTradeLaneRingListsNear(Vector const* position, float radius,

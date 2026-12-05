@@ -19,15 +19,19 @@
 #include <vector>
 
 
-// Source paths used by diagnostics.
-static const char* const g_FdumpFileDeformableMesh =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformableMesh.cpp";
+// Helpers local to this file.
+namespace
+{
+    // Source paths used by diagnostics.
+    const char* const g_FdumpFileDeformableMesh =
+        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformableMesh.cpp";
 
 
-// DAT_06603158: the mesh cache -- an STL map from CRC32(name) to the mesh (FUN_065f2a40 find,
-// FUN_065f2ab0 insert, FUN_065f3440/3320 + FUN_065f2cc0 erase). Both kinds of CDeformMesh
-// live in it. The port uses the current std::map; no VC6 layout is kept.
-static std::map<unsigned long, CDeformMesh*> g_MeshCache;
+    // DAT_06603158: the mesh cache -- an STL map from CRC32(name) to the mesh (FUN_065f2a40 find,
+    // FUN_065f2ab0 insert, FUN_065f3440/3320 + FUN_065f2cc0 erase). Both kinds of CDeformMesh
+    // live in it. The port uses the current std::map; no VC6 layout is kept.
+    std::map<unsigned long, CDeformMesh*> g_MeshCache;
+} // namespace
 
 // FUN_065f26f0.
 CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char* name,

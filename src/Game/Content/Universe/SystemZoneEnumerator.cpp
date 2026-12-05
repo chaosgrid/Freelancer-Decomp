@@ -16,6 +16,7 @@
 
 #include <cstring>
 
+// Helpers local to this file.
 namespace
 {
 
@@ -23,7 +24,7 @@ namespace
     {
         return ContentMathEngine();
     }
-}
+} // namespace
 
 // FUN_06fa7ff0.
 bool SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)

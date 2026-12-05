@@ -33,6 +33,7 @@
 void* g_FlashlightBulbTexture = nullptr;
 void* g_FlashlightShineTexture = nullptr;
 
+// Helpers local to this file.
 namespace
 {
 
@@ -115,7 +116,7 @@ namespace
         corner.z = leftZ - u->z;
         Win3DVertex3f(corner.x, corner.y, corner.z);
     }
-}
+} // namespace
 
 FlashLight::FlashLight(Archetype::ICliObj* companion)
 {

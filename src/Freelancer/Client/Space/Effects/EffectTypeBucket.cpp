@@ -9,6 +9,7 @@
 
 EffectTypeBucket g_EffectTypeBuckets[EFFECT_TYPE_BUCKET_COUNT] = {};
 
+// Helpers local to this file.
 namespace
 {
     void** NodePrev(void* node)
@@ -31,7 +32,7 @@ namespace
     {
         return &effect->m_LinkPrev;
     }
-}
+} // namespace
 
 void EffectTypeBucket::PushFront(void* node)
 {

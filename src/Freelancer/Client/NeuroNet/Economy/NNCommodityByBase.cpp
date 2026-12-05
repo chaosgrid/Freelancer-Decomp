@@ -50,6 +50,7 @@ std::map<unsigned, std::wstring> g_CommodityByBaseSystemNames;
 // Retail DAT_0066dacc -- WINFACTORY<NN_CommodityByBase> static (LAB_0046ed70).
 CWinfactory<CNNCommodityByBase> g_NNCommodityByBaseFactory("NN_CommodityByBase");
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0066db04 -- this TU's 3DMathEngine, acquired on first use by Update.
@@ -126,7 +127,7 @@ namespace
         a = b;
         b = temp;
     }
-}
+} // namespace
 
 bool IsCommodityByBaseListedName(int ids)
 {

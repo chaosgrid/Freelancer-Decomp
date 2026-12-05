@@ -23,22 +23,26 @@
 #include <cmath>
 #include <cstdio>
 
-// Guided layout: Munition/Projectile/GameObject +0x00..+0x5f, PhySys::Controller +0x60
-// (vtable .rdata:06d66700), PhySys::CObjectCB +0x70 (vtable .rdata:06d664a4), then
-// +0x74..+0x7f; size 0x80 from the spawner (StarSystem FUN_06d09640).
-// Bullet has no field of its own (operator new(0x60) in FUN_06d099e0).
-// ---------------------------------------------------------------------------
-// FUN_06cf4a90: Matrix * Vector through CI3DMathEngine::TransformMatrix (vt+0x2c). The
-// engine is fetched once (FUN_06d5ff70) and never null-tested.
-// ---------------------------------------------------------------------------
-static Vector GuidedTransformMatrix(Matrix const& m, Vector const& v)
+// Helpers local to this file.
+namespace
 {
-    Vector tmp;
-    Server_MathEngine()->TransformMatrix(tmp, m, v);
-    Vector out;
-    out = tmp;
-    return out;
-}
+    // Guided layout: Munition/Projectile/GameObject +0x00..+0x5f, PhySys::Controller +0x60
+    // (vtable .rdata:06d66700), PhySys::CObjectCB +0x70 (vtable .rdata:06d664a4), then
+    // +0x74..+0x7f; size 0x80 from the spawner (StarSystem FUN_06d09640).
+    // Bullet has no field of its own (operator new(0x60) in FUN_06d099e0).
+    // ---------------------------------------------------------------------------
+    // FUN_06cf4a90: Matrix * Vector through CI3DMathEngine::TransformMatrix (vt+0x2c). The
+    // engine is fetched once (FUN_06d5ff70) and never null-tested.
+    // ---------------------------------------------------------------------------
+    Vector GuidedTransformMatrix(Matrix const& m, Vector const& v)
+    {
+        Vector tmp;
+        Server_MathEngine()->TransformMatrix(tmp, m, v);
+        Vector out;
+        out = tmp;
+        return out;
+    }
+} // namespace
 
 // ===========================================================================
 // Guided

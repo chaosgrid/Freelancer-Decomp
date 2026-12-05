@@ -23,6 +23,7 @@
 #include <cstring>
 #include <new>
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_0061649c -- this unit's lazily filled CI3DMathEngine (FUN_00405fb0, FUN_00406230 and
@@ -76,7 +77,7 @@ namespace
         for (; byteIndex < rem; ++byteIndex)
             bytes[byteIndex] = 0xFF;
     }
-}
+} // namespace
 
 // FUN_004061a0
 int FvfTexcoordBlockBytes(unsigned fvf)
@@ -397,6 +398,7 @@ void PartCacheEntry::BuildFromMeshTwice(IMesh* mesh, Transform const* xform)
     BuildFromMesh(mesh, xform);
 }
 
+// Helpers local to this file.
 namespace
 {
     // The record search FUN_00405930 / FUN_00405a00 inline for the instance and for every
@@ -424,7 +426,7 @@ namespace
         for (int vertIndex = 0; vertIndex < (int)entry->m_VertexCount; ++vertIndex)
             entry->m_Vertices[vertIndex].tag = tag;
     }
-}
+} // namespace
 
 // FUN_00405930 (thiscall, RET 8: Instance, bRecurseChildren). No test of the cache or of
 // DALib::g_Engine.
@@ -642,6 +644,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
     return true;
 }
 
+// Helpers local to this file.
 namespace
 {
     // DAT_005c7608 / DAT_005c7628 / DAT_005c7640: {render state, value} pairs ended by state 0.
@@ -671,7 +674,7 @@ namespace
             cursor += 2;
         }
     }
-}
+} // namespace
 
 void PartCache::Draw(ICamera* camera, Transform const* xform)
 {

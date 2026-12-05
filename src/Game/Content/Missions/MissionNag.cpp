@@ -21,6 +21,7 @@
 #include <cstdio>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     // The [NPC] record of the speaker: FUN_06f15560 (the [MsnShip] slot), then the mission's
@@ -94,7 +95,7 @@ namespace
             return 4000.0f;
         return value;
     }
-}
+} // namespace
 
 // Inlined in the nag ctors. Retail leaves +0x10 unset; every creator writes it.
 CMissionNag::CMissionNag()
@@ -245,6 +246,7 @@ void CMissionNagDist::Say(char const* name)
         CountDown();
 }
 
+// Helpers local to this file.
 namespace
 {
     // Inlined in LAB_06ecf5d0; the timer id comes from DAT_06fce76c.
@@ -259,7 +261,7 @@ namespace
         timer.param2 = 0;
         pub::SetTimer(nag->m_Mission->m_ControllerID, timer, 20.0f);
     }
-}
+} // namespace
 
 // LAB_06ecf5d0. True on every path but message 0xb, which returns CountDown's result.
 bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void const* messageParms)

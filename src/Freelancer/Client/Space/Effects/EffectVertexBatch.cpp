@@ -24,6 +24,7 @@ EffectVertexBatch g_EffectVertexBatch = {};
 unsigned char g_EffectVertexBatchDtorOnce = 0;
 CI3DMathEngine* g_EffectMathEngine = nullptr; // DAT_00674f50 (Effect.cpp math cache)
 
+// Types and helpers local to this file.
 namespace
 {
     struct EffectVertexBatchAutoInit
@@ -132,7 +133,7 @@ namespace
     {
         return (static_cast<TexShape const*>(shapeObj))->GetGPUHandle(frame);
     }
-}
+} // namespace
 
 void EffectVertexBatchStaticInit()
 {

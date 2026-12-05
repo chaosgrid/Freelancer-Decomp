@@ -186,6 +186,7 @@ unsigned int FileMap::Read(void* dest, unsigned int bytes)
     return bytes;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The three read_ptr bodies: an inlined request_pointer; a short read nulls the out pointer.
@@ -201,7 +202,7 @@ namespace
         }
         return true;
     }
-}
+} // namespace
 
 bool FileMap::ReadPtr(BINI_Header*& out)
 {

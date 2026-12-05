@@ -27,12 +27,16 @@
 // i.e. find.
 typedef std::map<int, FLODSet> ArchetypeMap;
 
-static int ArchetypeKey(ArchetypeIndex handle)
+// Helpers local to this file.
+namespace
 {
-    return (int)handle;
-}
+    int ArchetypeKey(ArchetypeIndex handle)
+    {
+        return (int)handle;
+    }
 
-static void* const g_NoArchetype = (void*)((intptr_t)-1);
+    void* const g_NoArchetype = (void*)((intptr_t)-1);
+} // namespace
 
 class CRenderManager : public IEngineComponent, public IRenderer2
 {
@@ -225,13 +229,17 @@ struct RenderManagerIIDEntry
     int renderer; // 1 = the +4 base (IRenderer2), 0 = the +0 base (IEngineComponent)
 };
 
-static const RenderManagerIIDEntry g_RenderManagerIIDMap[] = {
-    {Iids::g_Renderer2, 1},
-    {Iids::g_Renderer, 1},
-    {Iids::g_EngineComponent, 0},
-    {Iids::g_AggregateComponent, 0},
-    {nullptr, 0},
-};
+// Constants local to this file.
+namespace
+{
+    const RenderManagerIIDEntry g_RenderManagerIIDMap[] = {
+        {Iids::g_Renderer2, 1},
+        {Iids::g_Renderer, 1},
+        {Iids::g_EngineComponent, 0},
+        {Iids::g_AggregateComponent, 0},
+        {nullptr, 0},
+    };
+} // namespace
 
 Genresult DACOM_API CRenderManager::CInner::QueryInterface(const char* iid, void** out)
 {

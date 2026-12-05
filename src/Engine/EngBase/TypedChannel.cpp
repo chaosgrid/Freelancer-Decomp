@@ -20,16 +20,20 @@
 #include <map>
 #include <new>
 
-// Thin wrappers over the 3DMathEngine calls the channel code makes.
-static Genresult MathMatrixToQuat(CI3DMathEngine* math, Quaternion* dst, const Matrix* a)
+// Helpers local to this file.
+namespace
 {
-    return math->MatrixToQuaternion(*dst, *a);
-}
+    // Thin wrappers over the 3DMathEngine calls the channel code makes.
+    Genresult MathMatrixToQuat(CI3DMathEngine* math, Quaternion* dst, const Matrix* a)
+    {
+        return math->MatrixToQuaternion(*dst, *a);
+    }
 
-static Genresult MathQuatSlerp(CI3DMathEngine* math, Quaternion* dst, const Quaternion* a, const Quaternion* b, float c)
-{
-    return math->QuatSlerp(*dst, *a, *b, c);
-}
+    Genresult MathQuatSlerp(CI3DMathEngine* math, Quaternion* dst, const Quaternion* a, const Quaternion* b, float c)
+    {
+        return math->QuatSlerp(*dst, *a, *b, c);
+    }
+} // namespace
 
 bool IsTypedChannelType(unsigned long type)
 {
@@ -50,12 +54,16 @@ unsigned long CTypedChannel::BindHeader(const PlayHeader* header)
     return m_PlayFlags;
 }
 
-static void TypedCopyVec3(float* dest, const float* source)
+// Helpers local to this file.
+namespace
 {
-    dest[0] = source[0];
-    dest[1] = source[1];
-    dest[2] = source[2];
-}
+    void TypedCopyVec3(float* dest, const float* source)
+    {
+        dest[0] = source[0];
+        dest[1] = source[1];
+        dest[2] = source[2];
+    }
+} // namespace
 
 unsigned long CPosQuatTypedChannel::BindHeader(const PlayHeader* header)
 {
@@ -133,25 +141,29 @@ unsigned long CPosQuatTypedChannel::BindHeader(const PlayHeader* header)
     return BitCast<unsigned long>(m_Delta.y);
 }
 
-static unsigned long ChannelPayloadBytesFromFlags(unsigned long flags)
+// Helpers local to this file.
+namespace
 {
-    unsigned long bytes = 0;
-    if ((flags & CHANNEL_FLAG_SCALAR) != 0)
-        bytes = 4;
-    if ((flags & CHANNEL_FLAG_POSITION) != 0)
-        bytes += 0xC;
-    if ((flags & CHANNEL_FLAG_QUAT) != 0)
-        bytes += 0x10;
-    if ((flags & CHANNEL_FLAG_SCALAR_ONLY) != 0)
-        bytes = 4;
-    if ((flags & CHANNEL_FLAG_COMP_QUAT3) != 0)
-        bytes += 6;
-    if ((flags & CHANNEL_FLAG_COMP_AXIS) != 0)
-        bytes += 6;
-    if ((flags & CHANNEL_FLAG_COMP_QUAT4) != 0)
-        bytes += 8;
-    return bytes;
-}
+    unsigned long ChannelPayloadBytesFromFlags(unsigned long flags)
+    {
+        unsigned long bytes = 0;
+        if ((flags & CHANNEL_FLAG_SCALAR) != 0)
+            bytes = 4;
+        if ((flags & CHANNEL_FLAG_POSITION) != 0)
+            bytes += 0xC;
+        if ((flags & CHANNEL_FLAG_QUAT) != 0)
+            bytes += 0x10;
+        if ((flags & CHANNEL_FLAG_SCALAR_ONLY) != 0)
+            bytes = 4;
+        if ((flags & CHANNEL_FLAG_COMP_QUAT3) != 0)
+            bytes += 6;
+        if ((flags & CHANNEL_FLAG_COMP_AXIS) != 0)
+            bytes += 6;
+        if ((flags & CHANNEL_FLAG_COMP_QUAT4) != 0)
+            bytes += 8;
+        return bytes;
+    }
+} // namespace
 
 // FUN_0661adc0: slot 7 (+0x1C) of the base table and of types 2 / 4 / 6; type 1 calls it first.
 unsigned long CTypedChannel::BindMap(unsigned long* map, void* bind)

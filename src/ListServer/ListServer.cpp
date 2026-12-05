@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     // The element name of Type: its first entry in Protocol.h's name table.
@@ -90,7 +91,7 @@ namespace
             return nullptr;
         return &document.elements[child].attributes[0].value;
     }
-}
+} // namespace
 
 ListServer::ListServer(const ServerSettings& settings, Transport* transport, const KeyExchange* keys)
     : m_Settings(settings), m_Transport(transport), m_Keys(keys)

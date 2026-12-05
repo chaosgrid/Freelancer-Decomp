@@ -21,6 +21,7 @@
 #include "DACOM/DACOM.h"
 #include "X86Math/X86Math.h"
 
+// Helpers local to this file.
 namespace
 {
     char const g_SpaceDustCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceDust.cpp";
@@ -114,7 +115,7 @@ namespace
         effect->m_EffectFlags = (unsigned char)(effect->m_EffectFlags | 1);
         effect->LinkToTypeList();
     }
-}
+} // namespace
 
 void SpaceDustSetSystemDust(CacheString const* dust)
 {

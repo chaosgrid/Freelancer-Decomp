@@ -58,6 +58,7 @@
 // FUN_004a6020; atexit LAB_004a3fe0 -> FUN_00579380).
 CWinfactory<CNNNews> g_NNNewsFactory("NN_News");
 
+// Helpers local to this file.
 namespace
 {
     char const g_NewsVendorCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_NewsVendor.cpp";
@@ -108,7 +109,7 @@ namespace
             *outIDs = window.m_IconIDs[category];
         }
     }
-}
+} // namespace
 
 CNNNews::CNNNews()
     : m_ResultCallback(nullptr)

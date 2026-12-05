@@ -7,14 +7,18 @@
 #include <string.h>
 
 MovieOldSbhDesc g_MovieOldSbhFirst;
-static MovieOldSbhDesc* g_MovieOldSbhRover = nullptr;
-static int g_MovieOldSbhFullPages = 0;
-static int g_MovieOldSbhImageReady = 0;
-
-static uint8_t* MovieOldSbhSentinelValue()
+// Helpers local to this file.
+namespace
 {
-    return (uint8_t*)(uintptr_t)0xFFFFFFFF;
-}
+    MovieOldSbhDesc* g_MovieOldSbhRover = nullptr;
+    int g_MovieOldSbhFullPages = 0;
+    int g_MovieOldSbhImageReady = 0;
+
+    uint8_t* MovieOldSbhSentinelValue()
+    {
+        return (uint8_t*)(uintptr_t)0xFFFFFFFF;
+    }
+} // namespace
 
 // Image: next/prev of 06addc50 point at themselves, and the region dword is -1.
 void MovieOldSbhImage()
@@ -31,87 +35,91 @@ void MovieOldSbhImage()
     g_MovieOldSbhImageReady = 1;
 }
 
-// FUN_06ad4d1c. MEM_RELEASE the region. The static descriptor's region is set back to -1.
-static void MovieOldSbhRelease(MovieOldSbhDesc* desc)
+// Helpers local to this file.
+namespace
 {
-    VirtualFree(desc->region, 0, 0x8000);
-    if (g_MovieOldSbhRover == desc)
+    // FUN_06ad4d1c. MEM_RELEASE the region. The static descriptor's region is set back to -1.
+    void MovieOldSbhRelease(MovieOldSbhDesc* desc)
     {
-        g_MovieOldSbhRover = desc->prev;
-    }
-    if (desc != &g_MovieOldSbhFirst)
-    {
-        desc->prev->next = desc->next;
-        desc->next->prev = desc->prev;
-        HeapFree(g_MovieCrtHeap, 0, desc);
-        return;
-    }
-    desc->region = MovieOldSbhSentinelValue();
-}
-
-// FUN_06ad4d72. Decommit full 4KB pages, up to Limit of them, walking the descriptor list backward.
-static void MovieOldSbhTrim(int limit)
-{
-    MovieOldSbhImage();
-    MovieOldSbhDesc* desc = g_MovieOldSbhFirst.prev;
-    for (;;)
-    {
-        if (desc->region != MovieOldSbhSentinelValue())
+        VirtualFree(desc->region, 0, 0x8000);
+        if (g_MovieOldSbhRover == desc)
         {
-            int freed = 0;
-            uint32_t* pair = (uint32_t*)((uint8_t*)desc + 0x2010);
-            int pageOff = 0x3FF000;
-            for (;;)
+            g_MovieOldSbhRover = desc->prev;
+        }
+        if (desc != &g_MovieOldSbhFirst)
+        {
+            desc->prev->next = desc->next;
+            desc->next->prev = desc->prev;
+            HeapFree(g_MovieCrtHeap, 0, desc);
+            return;
+        }
+        desc->region = MovieOldSbhSentinelValue();
+    }
+
+    // FUN_06ad4d72. Decommit full 4KB pages, up to Limit of them, walking the descriptor list backward.
+    void MovieOldSbhTrim(int limit)
+    {
+        MovieOldSbhImage();
+        MovieOldSbhDesc* desc = g_MovieOldSbhFirst.prev;
+        for (;;)
+        {
+            if (desc->region != MovieOldSbhSentinelValue())
             {
-                if (pair[0] == 0xF0 && VirtualFree(desc->region + pageOff, 0x1000, 0x4000) != 0)
+                int freed = 0;
+                uint32_t* pair = (uint32_t*)((uint8_t*)desc + 0x2010);
+                int pageOff = 0x3FF000;
+                for (;;)
                 {
-                    pair[0] = 0xFFFFFFFF;
-                    g_MovieOldSbhFullPages = g_MovieOldSbhFullPages - 1;
-                    if (desc->commitCursor == nullptr || desc->commitCursor > pair)
+                    if (pair[0] == 0xF0 && VirtualFree(desc->region + pageOff, 0x1000, 0x4000) != 0)
                     {
-                        desc->commitCursor = pair;
+                        pair[0] = 0xFFFFFFFF;
+                        g_MovieOldSbhFullPages = g_MovieOldSbhFullPages - 1;
+                        if (desc->commitCursor == nullptr || desc->commitCursor > pair)
+                        {
+                            desc->commitCursor = pair;
+                        }
+                        freed = freed + 1;
+                        limit = limit - 1;
+                        if (limit == 0)
+                        {
+                            break;
+                        }
                     }
-                    freed = freed + 1;
-                    limit = limit - 1;
-                    if (limit == 0)
+                    pageOff = pageOff - 0x1000;
+                    pair = pair - 2;
+                    if (pageOff < 0)
                     {
                         break;
                     }
                 }
-                pageOff = pageOff - 0x1000;
-                pair = pair - 2;
-                if (pageOff < 0)
+                MovieOldSbhDesc* current = desc;
+                desc = desc->prev;
+                if (freed != 0 && current->pageInfo[0] == 0xFFFFFFFF)
                 {
-                    break;
+                    uint32_t* scan = (uint32_t*)((uint8_t*)current + 0x20);
+                    int count = 1;
+                    while (count < 0x400 && *scan == 0xFFFFFFFF)
+                    {
+                        count = count + 1;
+                        scan = scan + 2;
+                    }
+                    if (count == 0x400)
+                    {
+                        MovieOldSbhRelease(current);
+                    }
                 }
             }
-            MovieOldSbhDesc* current = desc;
-            desc = desc->prev;
-            if (freed != 0 && current->pageInfo[0] == 0xFFFFFFFF)
+            if (desc == g_MovieOldSbhFirst.prev)
             {
-                uint32_t* scan = (uint32_t*)((uint8_t*)current + 0x20);
-                int count = 1;
-                while (count < 0x400 && *scan == 0xFFFFFFFF)
-                {
-                    count = count + 1;
-                    scan = scan + 2;
-                }
-                if (count == 0x400)
-                {
-                    MovieOldSbhRelease(current);
-                }
+                return;
             }
-        }
-        if (desc == g_MovieOldSbhFirst.prev)
-        {
-            return;
-        }
-        if (limit <= 0)
-        {
-            return;
+            if (limit <= 0)
+            {
+                return;
+            }
         }
     }
-}
+} // namespace
 
 // FUN_06ad4bd8. Reserve 4MB and commit the first 64KB. Region == -1 reuses the static descriptor.
 MovieOldSbhDesc* MovieOldSbhInit()
@@ -248,129 +256,133 @@ void MovieOldSbhFree(MovieOldSbhDesc* desc, uint8_t* page, uint8_t* header)
     }
 }
 
-// 06ad51eb. User pointer from the class byte: (header + 8) << 4 - page * 15.
-static uint8_t* MovieOldSbhUser(uint8_t* page, uint8_t* header)
+// Helpers local to this file.
+namespace
 {
-    uintptr_t encoded = ((uintptr_t)(header + 8) << 4) - ((uintptr_t)page * 15);
-    return (uint8_t*)encoded;
-}
+    // 06ad51eb. User pointer from the class byte: (header + 8) << 4 - page * 15.
+    uint8_t* MovieOldSbhUser(uint8_t* page, uint8_t* header)
+    {
+        uintptr_t encoded = ((uintptr_t)(header + 8) << 4) - ((uintptr_t)page * 15);
+        return (uint8_t*)encoded;
+    }
 
-// FUN_06ad50d8. Carve Class bytes out of one committed page. 0 means this page cannot.
-static uint8_t* MovieOldSbhCarve(uint8_t* page, unsigned int freeCount, unsigned int classValue)
-{
-    unsigned int run = *(uint32_t*)(page + 4);
-    uint8_t* cursor = *(uint8_t**)page;
-    uint8_t* sentinel = page + 0xF8;
-    uint8_t* start = cursor;
-    if (run >= classValue)
+    // FUN_06ad50d8. Carve Class bytes out of one committed page. 0 means this page cannot.
+    uint8_t* MovieOldSbhCarve(uint8_t* page, unsigned int freeCount, unsigned int classValue)
     {
-        uint8_t* next = cursor + classValue;
-        *cursor = (uint8_t)classValue;
-        if (next < sentinel)
+        unsigned int run = *(uint32_t*)(page + 4);
+        uint8_t* cursor = *(uint8_t**)page;
+        uint8_t* sentinel = page + 0xF8;
+        uint8_t* start = cursor;
+        if (run >= classValue)
         {
-            *(uint8_t**)page = next;
-            *(uint32_t*)(page + 4) = run - classValue;
-        }
-        else
-        {
-            *(uint32_t*)(page + 4) = 0;
-            *(uint8_t**)page = page + 8;
-        }
-        return MovieOldSbhUser(page, cursor);
-    }
-    uint8_t* at = cursor;
-    if (*(cursor + run) != 0)
-    {
-        at = cursor + run;
-    }
-    while (at + classValue < sentinel)
-    {
-        if (*at != 0)
-        {
-            at = at + *at;
-            continue;
-        }
-        unsigned int zeros = 1;
-        uint8_t* scan = at + 1;
-        while (*scan == 0)
-        {
-            scan = scan + 1;
-            zeros = zeros + 1;
-        }
-        if (zeros >= classValue)
-        {
-            uint8_t* end = at + classValue;
-            if (end < sentinel)
+            uint8_t* next = cursor + classValue;
+            *cursor = (uint8_t)classValue;
+            if (next < sentinel)
             {
-                *(uint8_t**)page = end;
-                *(uint32_t*)(page + 4) = zeros - classValue;
+                *(uint8_t**)page = next;
+                *(uint32_t*)(page + 4) = run - classValue;
             }
             else
             {
                 *(uint32_t*)(page + 4) = 0;
                 *(uint8_t**)page = page + 8;
             }
-            *at = (uint8_t)classValue;
-            return MovieOldSbhUser(page, at);
+            return MovieOldSbhUser(page, cursor);
         }
-        if (at == start)
+        uint8_t* at = cursor;
+        if (*(cursor + run) != 0)
         {
-            *(uint32_t*)(page + 4) = zeros;
+            at = cursor + run;
         }
-        else
+        while (at + classValue < sentinel)
         {
+            if (*at != 0)
+            {
+                at = at + *at;
+                continue;
+            }
+            unsigned int zeros = 1;
+            uint8_t* scan = at + 1;
+            while (*scan == 0)
+            {
+                scan = scan + 1;
+                zeros = zeros + 1;
+            }
+            if (zeros >= classValue)
+            {
+                uint8_t* end = at + classValue;
+                if (end < sentinel)
+                {
+                    *(uint8_t**)page = end;
+                    *(uint32_t*)(page + 4) = zeros - classValue;
+                }
+                else
+                {
+                    *(uint32_t*)(page + 4) = 0;
+                    *(uint8_t**)page = page + 8;
+                }
+                *at = (uint8_t)classValue;
+                return MovieOldSbhUser(page, at);
+            }
+            if (at == start)
+            {
+                *(uint32_t*)(page + 4) = zeros;
+            }
+            else
+            {
+                freeCount = freeCount - zeros;
+                if (freeCount < classValue)
+                {
+                    return nullptr;
+                }
+            }
+            at = scan;
+        }
+        uint8_t* pos = page + 8;
+        while (pos < start)
+        {
+            if (pos + classValue >= sentinel)
+            {
+                return nullptr;
+            }
+            if (*pos != 0)
+            {
+                pos = pos + *pos;
+                continue;
+            }
+            unsigned int zeros = 1;
+            uint8_t* scan = pos + 1;
+            while (*scan == 0)
+            {
+                scan = scan + 1;
+                zeros = zeros + 1;
+            }
+            if (zeros >= classValue)
+            {
+                uint8_t* end = pos + classValue;
+                if (end < sentinel)
+                {
+                    *(uint8_t**)page = end;
+                    *(uint32_t*)(page + 4) = zeros - classValue;
+                }
+                else
+                {
+                    *(uint32_t*)(page + 4) = 0;
+                    *(uint8_t**)page = page + 8;
+                }
+                *pos = (uint8_t)classValue;
+                return MovieOldSbhUser(page, pos);
+            }
             freeCount = freeCount - zeros;
             if (freeCount < classValue)
             {
                 return nullptr;
             }
+            pos = scan;
         }
-        at = scan;
+        return nullptr;
     }
-    uint8_t* pos = page + 8;
-    while (pos < start)
-    {
-        if (pos + classValue >= sentinel)
-        {
-            return nullptr;
-        }
-        if (*pos != 0)
-        {
-            pos = pos + *pos;
-            continue;
-        }
-        unsigned int zeros = 1;
-        uint8_t* scan = pos + 1;
-        while (*scan == 0)
-        {
-            scan = scan + 1;
-            zeros = zeros + 1;
-        }
-        if (zeros >= classValue)
-        {
-            uint8_t* end = pos + classValue;
-            if (end < sentinel)
-            {
-                *(uint8_t**)page = end;
-                *(uint32_t*)(page + 4) = zeros - classValue;
-            }
-            else
-            {
-                *(uint32_t*)(page + 4) = 0;
-                *(uint8_t**)page = page + 8;
-            }
-            *pos = (uint8_t)classValue;
-            return MovieOldSbhUser(page, pos);
-        }
-        freeCount = freeCount - zeros;
-        if (freeCount < classValue)
-        {
-            return nullptr;
-        }
-        pos = scan;
-    }
-    return nullptr;
-}
+} // namespace
 
 // FUN_06ad4ed0. Class is the size already shifted right by 4. A miss is 0.
 uint8_t* MovieOldSbhAlloc(unsigned int classValue)

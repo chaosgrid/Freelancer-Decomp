@@ -20,47 +20,51 @@ CRITICAL_SECTION g_MovieGraphLock;
 int g_MovieGraphLockInit = 0;
 int g_MovieGraphCode = 0;
 
-// Five dwords at .rdata:06ada788, 06ada79c, 06ada7b0, 06ada7c4, 06ada7d8, 06ada7ec.
-// 06ada7ec is 20 bytes (its tail shows up as DAT_06ada7f8 / DAT_06ada7fc).
-static const unsigned int g_Limbs788[5] = { 0x141424F7u, 0x31415926u, 0x27182818u, 0x01234567u, 0x89ABCDEF };
-static const unsigned int g_Limbs79c[5] = { 0x28C2A675u, 0xEC149044, 0x2716B26Eu, 0x01234567u, 0x89ABCDEF };
-static const unsigned int g_Limbs7b0[5] = { 0xEBE41497, 0x4780C009u, 0x7632FF3Du, 0xD277BCE8, 0x37A5ABCCu };
-static const unsigned int g_Limbs7c4[5] = { 0x9328239E, 0xD78FDEDF, 0x28E85F1Au, 0x725E2F32u, 0x0DD8DABFu };
-static const unsigned int g_Limbs7d8[5] = { 0x109FA120u, 0xBA38DAF0, 0x3510C07Du, 0xD6A3A1E5, 0x8723947F };
-static const unsigned int g_Limbs7ec[5] = { 0xA379936F, 0xD4ED7ACD, 0x8C3C5856, 0x1075522Du, 0x44574491u };
-
-// NEG / SBB / AND 0x7fffbffb / ADD 0x80004005. Nonzero -> 0, zero -> 0x80004005.
-static long Movie_CodeFromFlag(unsigned int flag)
+// Helpers local to this file.
+namespace
 {
-    unsigned int mask = (flag != 0) ? 0x7fffbffbu : 0u;
-    return (long)(mask + 0x80004005);
-}
+    // Five dwords at .rdata:06ada788, 06ada79c, 06ada7b0, 06ada7c4, 06ada7d8, 06ada7ec.
+    // 06ada7ec is 20 bytes (its tail shows up as DAT_06ada7f8 / DAT_06ada7fc).
+    const unsigned int g_Limbs788[5] = { 0x141424F7u, 0x31415926u, 0x27182818u, 0x01234567u, 0x89ABCDEF };
+    const unsigned int g_Limbs79c[5] = { 0x28C2A675u, 0xEC149044, 0x2716B26Eu, 0x01234567u, 0x89ABCDEF };
+    const unsigned int g_Limbs7b0[5] = { 0xEBE41497, 0x4780C009u, 0x7632FF3Du, 0xD277BCE8, 0x37A5ABCCu };
+    const unsigned int g_Limbs7c4[5] = { 0x9328239E, 0xD78FDEDF, 0x28E85F1Au, 0x725E2F32u, 0x0DD8DABFu };
+    const unsigned int g_Limbs7d8[5] = { 0x109FA120u, 0xBA38DAF0, 0x3510C07Du, 0xD6A3A1E5, 0x8723947F };
+    const unsigned int g_Limbs7ec[5] = { 0xA379936F, 0xD4ED7ACD, 0x8C3C5856, 0x1075522Du, 0x44574491u };
 
-// REP MOVSD + REP MOVSB. ByteCount from `SHL count,2` makes the MOVSB trip count 0.
-static void Movie_MoveBytes(void* dst, const void* src, unsigned int byteCount)
-{
-    unsigned int dwordCount = byteCount >> 2;
-    unsigned int tail = byteCount & 3;
-    unsigned int* dstDwords = (unsigned int*)dst;
-    const unsigned int* srcDwords = (const unsigned int*)src;
-    unsigned int index;
-    for (index = 0; index < dwordCount; index = index + 1)
+    // NEG / SBB / AND 0x7fffbffb / ADD 0x80004005. Nonzero -> 0, zero -> 0x80004005.
+    long Movie_CodeFromFlag(unsigned int flag)
     {
-        dstDwords[index] = srcDwords[index];
+        unsigned int mask = (flag != 0) ? 0x7fffbffbu : 0u;
+        return (long)(mask + 0x80004005);
     }
-    unsigned char* dstBytes = (unsigned char*)dst + (dwordCount * 4);
-    const unsigned char* srcBytes = (const unsigned char*)src + (dwordCount * 4);
-    for (index = 0; index < tail; index = index + 1)
-    {
-        dstBytes[index] = srcBytes[index];
-    }
-}
 
-// IMUL by Groups, then SHL 2. FUN_06ac3110 / FUN_06ac3140.
-static unsigned int Movie_GroupBytes(const int* field, int groups)
-{
-    return (field[0] * (unsigned int)groups) << 2;
-}
+    // REP MOVSD + REP MOVSB. ByteCount from `SHL count,2` makes the MOVSB trip count 0.
+    void Movie_MoveBytes(void* dst, const void* src, unsigned int byteCount)
+    {
+        unsigned int dwordCount = byteCount >> 2;
+        unsigned int tail = byteCount & 3;
+        unsigned int* dstDwords = (unsigned int*)dst;
+        const unsigned int* srcDwords = (const unsigned int*)src;
+        unsigned int index;
+        for (index = 0; index < dwordCount; index = index + 1)
+        {
+            dstDwords[index] = srcDwords[index];
+        }
+        unsigned char* dstBytes = (unsigned char*)dst + (dwordCount * 4);
+        const unsigned char* srcBytes = (const unsigned char*)src + (dwordCount * 4);
+        for (index = 0; index < tail; index = index + 1)
+        {
+            dstBytes[index] = srcBytes[index];
+        }
+    }
+
+    // IMUL by Groups, then SHL 2. FUN_06ac3110 / FUN_06ac3140.
+    unsigned int Movie_GroupBytes(const int* field, int groups)
+    {
+        return (field[0] * (unsigned int)groups) << 2;
+    }
+} // namespace
 
 long __stdcall Movie_ZeroFieldGroups(unsigned int* dest, int groups, int* field)
 {
@@ -84,25 +88,29 @@ long __stdcall Movie_CopyFieldGroups(unsigned int* source, unsigned int* dest, i
     return 1;
 }
 
-static void Movie_Copy5(unsigned int* dst, const unsigned int* src)
+// Helpers local to this file.
+namespace
 {
-    unsigned int index;
-    for (index = 0; index < 5; index = index + 1)
+    void Movie_Copy5(unsigned int* dst, const unsigned int* src)
     {
-        dst[index] = src[index];
+        unsigned int index;
+        for (index = 0; index < 5; index = index + 1)
+        {
+            dst[index] = src[index];
+        }
     }
-}
 
-// x86 SHL/SHR mask the count to 5 bits.
-static unsigned int Movie_Shl(unsigned int value, unsigned int count)
-{
-    return value << (count & 31);
-}
+    // x86 SHL/SHR mask the count to 5 bits.
+    unsigned int Movie_Shl(unsigned int value, unsigned int count)
+    {
+        return value << (count & 31);
+    }
 
-static unsigned int Movie_Shr(unsigned int value, unsigned int count)
-{
-    return value >> (count & 31);
-}
+    unsigned int Movie_Shr(unsigned int value, unsigned int count)
+    {
+        return value >> (count & 31);
+    }
+} // namespace
 
 long __stdcall Movie_SearchFieldWitness(unsigned int* seed, unsigned int* element, unsigned int* fieldBlock)
 {

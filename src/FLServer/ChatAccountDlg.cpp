@@ -15,6 +15,7 @@
 
 #include <map>
 
+// Helpers local to this file.
 namespace
 {
 	// .data:0042957c — the open account chat windows by account name. Built by the CRT
@@ -34,7 +35,7 @@ namespace
 	// EM_EXLIMITTEXT limit of the input box and EM_GETTEXTEX byte count of the send path.
 	const int INPUT_LIMIT_CHARS = 0x200;
 	const int INPUT_TEXT_BYTES = 0x800;
-}
+} // namespace
 
 // .text:00413fd0 — AccountName empty; three CRichEditCtrl members.
 CChatAccountDlg::CChatAccountDlg(CWnd* parent)

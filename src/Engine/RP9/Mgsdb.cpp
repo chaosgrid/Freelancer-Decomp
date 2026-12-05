@@ -17,6 +17,7 @@
 
 #pragma comment(lib, "version.lib")
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_06d70748: the 0x100-byte global that FUN_06d23639 copies a quoted string into.
@@ -83,7 +84,7 @@ namespace
         {"MaxVertexShaderConst", offsetof(Rp9Caps8, MaxVertexShaderConst)},
         {"PixelShaderVersion", offsetof(Rp9Caps8, PixelShaderVersion)},
     };
-}
+} // namespace
 
 // ---- record set ----
 

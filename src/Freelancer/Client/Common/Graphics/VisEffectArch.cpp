@@ -28,6 +28,7 @@ BeamEffectArch* FindBeamEffectArchByNickname(char const* nickname);
 VisEffectArch* FindVisEffectByNickname(char const* nickname);
 EffectArch* FindEffectArch(unsigned const* nicknameID);
 
+// Types and helpers local to this file.
 namespace
 {
     static const float COLOR_SCALE = 0.003921569f; // 1/255
@@ -317,7 +318,7 @@ namespace
         }
         return entry != nullptr;
     }
-}
+} // namespace
 
 int EffectArchLoadINI(char const* path, bool reload)
 {

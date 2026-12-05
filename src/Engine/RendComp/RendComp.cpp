@@ -105,6 +105,7 @@ Vector* TransformPoint3(Vector* dest, const Transform* xform, const Vector* poin
     return dest;
 }
 
+// Helpers local to this file.
 namespace
 {
     template <typename FactoryType>
@@ -168,7 +169,7 @@ namespace
         RegisterVMeshWire();
         factory->Release();
     }
-}
+} // namespace
 
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*Reserved*/)
 {

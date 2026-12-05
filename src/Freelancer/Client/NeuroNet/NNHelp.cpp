@@ -64,6 +64,7 @@
 // FUN_004770e0; atexit LAB_00474b80 -> FUN_00579380).
 CWinfactory<CNNHelp> g_NNHelpFactory("NN_Help");
 
+// Types and helpers local to this file.
 namespace
 {
     char const g_InfoWindowMesh[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp"; // 0x005ce994
@@ -149,7 +150,7 @@ namespace
         ClientMarketGood const* entry; // +0
         int nameIndex;                  // +4
     };
-}
+} // namespace
 
 void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods)
 {

@@ -30,6 +30,7 @@ char const g_ShapeDBHeaderFull[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\ShapeD
 char const g_ShapeDBHeaderLower[] = "cmn\\shapedb.h";
 char const g_ShapeDBHeader[] = "cmn\\ShapeDB.h";
 
+// Helpers local to this file.
 namespace
 {
     // .rdata 005c999c -- every FDUMP in FUN_004255c0 and FUN_00425b30 names this file.
@@ -50,7 +51,7 @@ namespace
     // CacheString is one pointer; FUN_004f7230 overwrites it with the StringAlloc result, so the
     // element is exactly that pointer.
     std::vector<char const*> g_EffectShapeFiles;
-}
+} // namespace
 
 ShapeDB g_MouseShapeDB;
 ShapeDB g_HUDShapeDB;

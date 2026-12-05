@@ -20,6 +20,7 @@
 
 #include <cstring>
 
+// Helpers local to this file.
 namespace
 {
     // The inlined `cobject(); (+0x4c & Mask) == Mask ? obj : 0` filter.
@@ -90,7 +91,7 @@ namespace
         IObjRW* const owner = sys->m_TractorOwner->OwnerObject();
         return static_cast<IObjAffect*>(owner)->ToggleItem(id, false, -1) == 0;
     }
-}
+} // namespace
 
 // ----------------------------------------------------------------------------
 // FUN_062ce400.

@@ -438,19 +438,23 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
 // identity.
 // ----------------------------------------------------------------------------
 
-// Nine byte stores of 0 to +0xBC..+0xC4, inlined in both callers.
-static void ClearLeaderStateBytes(FormationLeaderState& b)
+// Helpers local to this file.
+namespace
 {
-    b.Field_0xBC = 0;
-    b.m_OrderPending = 0;
-    b.m_LeaderExitGateIDValid = 0;
-    b.m_LeaderDockTargetIDValid = 0;
-    b.m_BreakingFormation = 0;
-    b.m_LeaderIdleFormation = 0;
-    b.m_OrderCommitDirectly = 0;
-    b.m_ForceAttackFormation = 0;
-    b.m_BreakApartNotified = 0;
-}
+    // Nine byte stores of 0 to +0xBC..+0xC4, inlined in both callers.
+    void ClearLeaderStateBytes(FormationLeaderState& b)
+    {
+        b.Field_0xBC = 0;
+        b.m_OrderPending = 0;
+        b.m_LeaderExitGateIDValid = 0;
+        b.m_LeaderDockTargetIDValid = 0;
+        b.m_BreakingFormation = 0;
+        b.m_LeaderIdleFormation = 0;
+        b.m_OrderCommitDirectly = 0;
+        b.m_ForceAttackFormation = 0;
+        b.m_BreakApartNotified = 0;
+    }
+} // namespace
 
 // FUN_062ec870. The get_id call orders below are retail's.
 void FormationLeaderState::SetFormationLeader(IObjRW* target)
@@ -726,16 +730,20 @@ bool FormationLeaderState::FollowerDirectiveGateA() const
     return m_BreakFormationTimer < sys->m_PersonalityData.m_FormationParams.formationExitMaxTime;
 }
 
-// The formation leader of the ship the record belongs to: SystemManager::Watcher's object
-// (-8), get_formation_leader (+0xb0) into a zeroed local. Retail dispatches through the
-// downcast without testing it.
-static IObjRW* FormationLeaderOfRecordOwner(SystemManager* sys)
+// Helpers local to this file.
+namespace
 {
-    IObjRW* const self = sys->OwnerObject();
-    IObjRW* leader = nullptr;
-    self->GetFormationLeader(leader);
-    return leader;
-}
+    // The formation leader of the ship the record belongs to: SystemManager::Watcher's object
+    // (-8), get_formation_leader (+0xb0) into a zeroed local. Retail dispatches through the
+    // downcast without testing it.
+    IObjRW* FormationLeaderOfRecordOwner(SystemManager* sys)
+    {
+        IObjRW* const self = sys->OwnerObject();
+        IObjRW* leader = nullptr;
+        self->GetFormationLeader(leader);
+        return leader;
+    }
+} // namespace
 
 // FUN_062ecc60, RET 4.
 void FormationLeaderState::NotifyFormationLeader1(float delay)

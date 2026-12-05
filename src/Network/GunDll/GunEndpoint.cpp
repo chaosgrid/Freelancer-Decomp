@@ -12,13 +12,14 @@
 
 #include <cstring>
 
+// Constants local to this file.
 namespace
 {
     // The header in front of a buffer's data (0x100339c0, 0x1002fb2e).
     constexpr unsigned long GUN_BUFFER_HEADER_SIZE = 0x0c;
     // The smallest buffer (0x100339d7).
     constexpr unsigned short GUN_BUFFER_MINIMUM = 0x578;
-}
+} // namespace
 
 // 0x10033950
 CGunEndpointBuffer::CGunEndpointBuffer(unsigned long newOwner, CGunAllocator* newAllocator)

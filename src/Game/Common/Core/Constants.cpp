@@ -22,6 +22,7 @@
 
 using CmnGoods::PATH_CHARS;
 
+// Types and helpers local to this file.
 namespace
 {
     const char g_ConstantsSource[] = "E:\\FL\\Scratch\\Source\\Common\\Constants.cpp";
@@ -120,12 +121,13 @@ namespace
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown Constant definition: %s",
               g_ConstantsSource, line, reader.GetLinePtr());
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
+// Types and helpers local to this file.
 namespace
 {
     // [Constants] TestValue: .data:063ed180. Written by ReadConstants, read by nothing.
@@ -165,7 +167,7 @@ namespace
     }
 
     FixedString80 g_TestString = MakeTestString();
-}
+} // namespace
 
 // [Constants] tuning values (declared in Common/Constants.h). The defaults are the original's
 // .data values, which follow TestValue without a gap. FIRE_FAILED_SOUND and SND_CARGO_JETTISONED

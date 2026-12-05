@@ -19,18 +19,22 @@
 #include <map>
 #include <new>
 
-static void EngineComposeAncestors(EngineInstance* instance);
+// Helpers local to this file.
+namespace
+{
+    void EngineComposeAncestors(EngineInstance* instance);
 
 
-static void EraseChildNodes(EngineChildNode* first, EngineChildNode* last, unsigned long* count);
-static void DestroyChildNodeValue(EngineChildNode* node);
-static unsigned long JointUTFRecordSize(unsigned long type);
-static unsigned long ApplyJointToLocal(EngineInstance* instance, unsigned char force);
-static void ApplyRevJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
-static void ApplyPrisJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
-static void ApplyCylJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
-static void ApplySphereJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
-static void ApplyLooseJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
+    void EraseChildNodes(EngineChildNode* first, EngineChildNode* last, unsigned long* count);
+    void DestroyChildNodeValue(EngineChildNode* node);
+    unsigned long JointUTFRecordSize(unsigned long type);
+    unsigned long ApplyJointToLocal(EngineInstance* instance, unsigned char force);
+    void ApplyRevJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
+    void ApplyPrisJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
+    void ApplyCylJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
+    void ApplySphereJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
+    void ApplyLooseJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
+} // namespace
 
 // CEngineObject holds a real std::map (the instance-root map), so only the facet offset is
 // asserted; the retail byte layout is documented on the struct.
@@ -81,31 +85,35 @@ ArchetypeChild* ArchetypeHandle::FindChildByCRC(unsigned long crc)
     return nullptr;
 }
 
-static EngBaseFreeList g_InstancePool = {sizeof(EngineInstance), nullptr, 0x40, 0};         // DAT_0662b158
-
-// FUN_0661eb60 (pool DAT_0662b158, 0xEC) + FUN_0661eb80 (ctor). A null allocation yields 0,
-// which retail then dereferences -- no failure branch.
-static EngineInstance* AllocEngineInstance(ArchetypeHandle* handle)
+// Helpers local to this file.
+namespace
 {
-    EngineInstance* instance = static_cast<EngineInstance*>(g_InstancePool.Alloc());
-    if (instance != nullptr)
-        instance->Init(handle);
-    return instance;
-}
+    EngBaseFreeList g_InstancePool = {sizeof(EngineInstance), nullptr, 0x40, 0};         // DAT_0662b158
 
-// Packed 3x3 orientation followed by translation (12 floats).
-static Transform g_IdentityMatrix = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
-                                     {0.0f, 0.0f, 0.0f}};
+    // FUN_0661eb60 (pool DAT_0662b158, 0xEC) + FUN_0661eb80 (ctor). A null allocation yields 0,
+    // which retail then dereferences -- no failure branch.
+    EngineInstance* AllocEngineInstance(ArchetypeHandle* handle)
+    {
+        EngineInstance* instance = static_cast<EngineInstance*>(g_InstancePool.Alloc());
+        if (instance != nullptr)
+            instance->Init(handle);
+        return instance;
+    }
 
-static void InitIdentity3X4(Transform* dest)
-{
-    *dest = g_IdentityMatrix;
-}
+    // Packed 3x3 orientation followed by translation (12 floats).
+    Transform g_IdentityMatrix = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
+                                  {0.0f, 0.0f, 0.0f}};
 
-static void InitInstanceMatrix(EngineInstance* instance)
-{
-    InitIdentity3X4(&instance->m_Matrix);
-}
+    void InitIdentity3X4(Transform* dest)
+    {
+        *dest = g_IdentityMatrix;
+    }
+
+    void InitInstanceMatrix(EngineInstance* instance)
+    {
+        InitIdentity3X4(&instance->m_Matrix);
+    }
+} // namespace
 
 // FUN_0661eb80.
 EngineInstance* EngineInstance::Init(ArchetypeHandle* handle)
@@ -194,15 +202,19 @@ unsigned char EngineInstance::InvalidateExtentChain(unsigned char fromThis)
     return 1;
 }
 
-// Distance on the FPU as FUN_0661ed90 does it: the three differences stay unrounded and the
-// squares are summed z, y, x.
-static double ExtentDistance(const float* a, const float* b)
+// Helpers local to this file.
+namespace
 {
-    const double dx = (double)(a[0]) - (double)(b[0]);
-    const double dy = (double)(a[1]) - (double)(b[1]);
-    const double dz = (double)(a[2]) - (double)(b[2]);
-    return std::sqrt(dz * dz + dy * dy + dx * dx);
-}
+    // Distance on the FPU as FUN_0661ed90 does it: the three differences stay unrounded and the
+    // squares are summed z, y, x.
+    double ExtentDistance(const float* a, const float* b)
+    {
+        const double dx = (double)(a[0]) - (double)(b[0]);
+        const double dy = (double)(a[1]) - (double)(b[1]);
+        const double dz = (double)(a[2]) - (double)(b[2]);
+        return std::sqrt(dz * dz + dy * dy + dx * dx);
+    }
+} // namespace
 
 // FUN_0661ed90: the bounding sphere of the instance and its children, cached in +0xD8.
 void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outExtent,
@@ -303,24 +315,28 @@ void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outEx
     *outVec = localCenter;
 }
 
-// The transform's vtable +0x34 with the instance; its AL decides the FUN_0661f210 recursion.
-static unsigned char MarkInstanceWorldDirty(EngineInstance* instance)
+// Helpers local to this file.
+namespace
 {
-    return (unsigned char)instance->m_Callbacks->JointChanged((long)instance);
-}
-
-// FUN_0661f210. No tests.
-static void EngineWalkDirtyChildren(EngineInstance* instance)
-{
-    for (EngineInstance* child = instance->m_FirstChild; child != nullptr; child = child->m_NextSibling)
+    // The transform's vtable +0x34 with the instance; its AL decides the FUN_0661f210 recursion.
+    unsigned char MarkInstanceWorldDirty(EngineInstance* instance)
     {
-        if (MarkInstanceWorldDirty(child) != 0)
-            EngineWalkDirtyChildren(child);
+        return (unsigned char)instance->m_Callbacks->JointChanged((long)instance);
     }
-}
 
-// DAT_0662b178: FUN_0661f250's own lazily created 3DMathEngine.
-static CI3DMathEngine* g_ComposeMath = nullptr;
+    // FUN_0661f210. No tests.
+    void EngineWalkDirtyChildren(EngineInstance* instance)
+    {
+        for (EngineInstance* child = instance->m_FirstChild; child != nullptr; child = child->m_NextSibling)
+        {
+            if (MarkInstanceWorldDirty(child) != 0)
+                EngineWalkDirtyChildren(child);
+        }
+    }
+
+    // DAT_0662b178: FUN_0661f250's own lazily created 3DMathEngine.
+    CI3DMathEngine* g_ComposeMath = nullptr;
+} // namespace
 
 // FUN_0661f250, in retail order.
 unsigned char EngineInstance::ComposeWorld()
@@ -346,17 +362,21 @@ unsigned char EngineInstance::ComposeWorld()
     return 0;
 }
 
-static EngBaseFreeList g_TransformPool = {sizeof(CInstanceTransform), nullptr, 0x40, 0};     // DAT_0662b114
-
-// FUN_0661f2f0 (free list DAT_0662b114) + FUN_0661f310 (ctor: +0x44 = 0, vtable 066295d0).
-// The rest of the block is left as the allocator hands it out (slot 0 Init fills it).
-static CInstanceTransform* AllocInstanceTransform()
+// Helpers local to this file.
+namespace
 {
-    void* block = g_TransformPool.Alloc();
-    if (block == nullptr)
-        return nullptr;
-    return new (block) CInstanceTransform;
-}
+    EngBaseFreeList g_TransformPool = {sizeof(CInstanceTransform), nullptr, 0x40, 0};     // DAT_0662b114
+
+    // FUN_0661f2f0 (free list DAT_0662b114) + FUN_0661f310 (ctor: +0x44 = 0, vtable 066295d0).
+    // The rest of the block is left as the allocator hands it out (slot 0 Init fills it).
+    CInstanceTransform* AllocInstanceTransform()
+    {
+        void* block = g_TransformPool.Alloc();
+        if (block == nullptr)
+            return nullptr;
+        return new (block) CInstanceTransform;
+    }
+} // namespace
 
 // LAB_0661f320 (slot 13): returns 0.
 bool DACOM_API CInstanceTransform::JointChanged(long inst)
@@ -467,16 +487,20 @@ unsigned long DACOM_API CInstanceTransform::GetInstanceFlags(long inst) const
     return m_InstanceFlags;
 }
 
-// The list sentinel the ctor FUN_0661f550 builds for +0x48 and +0x54 (operator new(0x3c)).
-// No null test.
-static EngineChildNode* CreateListSentinel()
+// Helpers local to this file.
+namespace
 {
-    EngineChildNode* sentinel =
-        new EngineChildNode;
-    sentinel->m_Next = sentinel;
-    sentinel->m_Prev = sentinel;
-    return sentinel;
-}
+    // The list sentinel the ctor FUN_0661f550 builds for +0x48 and +0x54 (operator new(0x3c)).
+    // No null test.
+    EngineChildNode* CreateListSentinel()
+    {
+        EngineChildNode* sentinel =
+            new EngineChildNode;
+        sentinel->m_Next = sentinel;
+        sentinel->m_Prev = sentinel;
+        return sentinel;
+    }
+} // namespace
 
 // FUN_0661f550, in retail order.
 void CEngineObject::Construct()
@@ -493,10 +517,14 @@ void CEngineObject::Construct()
     m_Initialized = 0;
 }
 
-// ---- Fixed-size free lists (see EngBaseFreeList in EngineObject.h) ----
-// Element sizes 0x38 / 0xEC / 0x48, limit 0x40 and the empty list are
-// the values LAB_0661f6a0 / LAB_0661f6e0 / LAB_0661f720 store.
-static EngBaseFreeList g_ArchetypeHandlePool = {sizeof(ArchetypeHandle), nullptr, 0x40, 0}; // DAT_0662b168
+// Variables local to this file.
+namespace
+{
+    // ---- Fixed-size free lists (see EngBaseFreeList in EngineObject.h) ----
+    // Element sizes 0x38 / 0xEC / 0x48, limit 0x40 and the empty list are
+    // the values LAB_0661f6a0 / LAB_0661f6e0 / LAB_0661f720 store.
+    EngBaseFreeList g_ArchetypeHandlePool = {sizeof(ArchetypeHandle), nullptr, 0x40, 0}; // DAT_0662b168
+} // namespace
 
 // FUN_0661f750, in retail order (including the repeated erase of the engine-component list).
 void CEngineObject::Destruct()
@@ -556,61 +584,65 @@ ArchetypeHandle* CEngineObject::LookupArchetype(ArchetypeName* name)
     return it->second;
 }
 
-// .data:0662a5c8 (from the PE bytes): the __FILE__ of every FDUMP site in engine.cpp
-// (0661f96a..06622a5d).
-static const char* const g_FdumpFileEngine =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Engine\\engine.cpp";
-
-// .data:0662a51c / .data:0662a510 (PE bytes): the status word of the load_engine_components
-// aggregation NOTICE (0661fb18 / 0661fb6c).
-static const char* const g_StatusOk = "[OK]";
-static const char* const g_StatusFailed = "[FAILED]";
-
-// Node names occupy 0x30 bytes; preserve the existing bounded-copy policy.
-static void BuildNodeName(char* buffer, const char* source)
+// Helpers local to this file.
+namespace
 {
-    if (source == nullptr)
-    {
-        buffer[0] = '\0';
-        return;
-    }
-    const size_t length = std::strlen(source) + 1;
-    std::memcpy(buffer, source, length < 0x30 ? length : 0x30);
-}
+    // .data:0662a5c8 (from the PE bytes): the __FILE__ of every FDUMP site in engine.cpp
+    // (0661f96a..06622a5d).
+    const char* const g_FdumpFileEngine =
+        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Engine\\engine.cpp";
 
-// Retail strtok on DAT_0662a524 = " \t". First token = name; token starting with '=' then next = value.
-static void ParseEngineProfileLine(char* line, char** nameOut, const char** valueOut)
-{
-    *nameOut = nullptr;
-    *valueOut = nullptr;
-    char* name = nullptr;
-    const char* value = nullptr;
-    unsigned char sawEquals = 0;
-    char* token = std::strtok(line, " \t");
-    while (token != nullptr)
+    // .data:0662a51c / .data:0662a510 (PE bytes): the status word of the load_engine_components
+    // aggregation NOTICE (0661fb18 / 0661fb6c).
+    const char* const g_StatusOk = "[OK]";
+    const char* const g_StatusFailed = "[FAILED]";
+
+    // Node names occupy 0x30 bytes; preserve the existing bounded-copy policy.
+    void BuildNodeName(char* buffer, const char* source)
     {
-        if (token[0] == ';')
-            break;
-        if (name == nullptr)
-            name = token;
-        else if (sawEquals != 0)
-            value = token;
-        else if (token[0] == '=')
-            sawEquals = 1;
-        token = std::strtok(nullptr, " \t");
+        if (source == nullptr)
+        {
+            buffer[0] = '\0';
+            return;
+        }
+        const size_t length = std::strlen(source) + 1;
+        std::memcpy(buffer, source, length < 0x30 ? length : 0x30);
     }
-    if (name != nullptr)
+
+    // Retail strtok on DAT_0662a524 = " \t". First token = name; token starting with '=' then next = value.
+    void ParseEngineProfileLine(char* line, char** nameOut, const char** valueOut)
     {
-        char* space = std::strchr(name, ' ');
-        if (space != nullptr)
-            *space = '\0';
-        char* tab = std::strchr(name, '\t');
-        if (tab != nullptr)
-            *tab = '\0';
+        *nameOut = nullptr;
+        *valueOut = nullptr;
+        char* name = nullptr;
+        const char* value = nullptr;
+        unsigned char sawEquals = 0;
+        char* token = std::strtok(line, " \t");
+        while (token != nullptr)
+        {
+            if (token[0] == ';')
+                break;
+            if (name == nullptr)
+                name = token;
+            else if (sawEquals != 0)
+                value = token;
+            else if (token[0] == '=')
+                sawEquals = 1;
+            token = std::strtok(nullptr, " \t");
+        }
+        if (name != nullptr)
+        {
+            char* space = std::strchr(name, ' ');
+            if (space != nullptr)
+                *space = '\0';
+            char* tab = std::strchr(name, '\t');
+            if (tab != nullptr)
+                *tab = '\0';
+        }
+        *nameOut = name;
+        *valueOut = value;
     }
-    *nameOut = name;
-    *valueOut = value;
-}
+} // namespace
 
 // LAB_0661f930 / IEngine +0x0C (RET 8). The engine's own refcount is never touched here.
 Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemContainer)
@@ -837,15 +869,19 @@ Genresult DACOM_API CEngineObject::GetSearchPath(IDAComponent** out)
     return (Genresult)(static_cast<IDAComponent*>(*out)->AddRef());
 }
 
-// Retail tests only these two forms.
-static bool IsAbsoluteFilePath(const char* path)
+// Helpers local to this file.
+namespace
 {
-    if (path[1] == ':')
-        return true;
-    if (path[0] == '\\' && path[1] == '\\')
-        return true;
-    return false;
-}
+    // Retail tests only these two forms.
+    bool IsAbsoluteFilePath(const char* path)
+    {
+        if (path[1] == ':')
+            return true;
+        if (path[0] == '\\' && path[1] == '\\')
+            return true;
+        return false;
+    }
+} // namespace
 
 // LAB_0661ffc0 (IEngine +0x28).
 Genresult DACOM_API CEngineObject::CreateFileSystem(const char* path, IFileSystem** out, IComponentFactory* factory)
@@ -875,8 +911,12 @@ Genresult DACOM_API CEngineObject::CreateFileSystem(const char* path, IFileSyste
     return creator->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)out);
 }
 
-static const char* const g_AnonymousFormat = "anonymous-%d";
-static unsigned long g_AnonymousIndex = 0;
+// Helpers local to this file.
+namespace
+{
+    const char* const g_AnonymousFormat = "anonymous-%d";
+    unsigned long g_AnonymousIndex = 0;
+} // namespace
 
 // LAB_066200c0 (IEngine +0x2C).
 ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(NameKey* inName)
@@ -910,34 +950,38 @@ ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(NameKey* inName)
     return (ArchetypeIndex)handle;
 }
 
-// The resize(n) back to the size before a failed FUN_066201b0 (erase, FUN_066230f0).
-static void ShrinkArchetypeChildren(ArchetypeHandle* handle, std::size_t count)
+// Helpers local to this file.
+namespace
 {
-    handle->m_Children.erase(handle->m_Children.begin() + count, handle->m_Children.end());
-}
-
-// The "Object name" / "File name" reads of FUN_066201b0, capped at 0x3F bytes.
-static bool ReadPartNameField(IFileSystem* fs, const char* field, char* buffer)
-{
-    FileSystemDesc desc;
-    desc.Init(field, g_NameFileSystem);
-    const int handle = fs->OpenByDesc(&desc); // +0x7C
-    if (handle == -1)
-        return false;
-    unsigned long size = fs->GetSize((unsigned long)handle, 0); // +0x28
-    if (!(size < 0x3F))
-        size = 0x3F;
-    bool read = false;
-    unsigned long bytesRead = 0;
-    if (fs->Read((unsigned long)handle, buffer, size, &bytesRead, 0) != 0 && // +0x14
-        bytesRead == size)
+    // The resize(n) back to the size before a failed FUN_066201b0 (erase, FUN_066230f0).
+    void ShrinkArchetypeChildren(ArchetypeHandle* handle, std::size_t count)
     {
-        read = true;
-        buffer[bytesRead] = '\0';
+        handle->m_Children.erase(handle->m_Children.begin() + count, handle->m_Children.end());
     }
-    fs->CloseFile((unsigned long)handle); // +0x10
-    return read;
-}
+
+    // The "Object name" / "File name" reads of FUN_066201b0, capped at 0x3F bytes.
+    bool ReadPartNameField(IFileSystem* fs, const char* field, char* buffer)
+    {
+        FileSystemDesc desc;
+        desc.Init(field, g_NameFileSystem);
+        const int handle = fs->OpenByDesc(&desc); // +0x7C
+        if (handle == -1)
+            return false;
+        unsigned long size = fs->GetSize((unsigned long)handle, 0); // +0x28
+        if (!(size < 0x3F))
+            size = 0x3F;
+        bool read = false;
+        unsigned long bytesRead = 0;
+        if (fs->Read((unsigned long)handle, buffer, size, &bytesRead, 0) != 0 && // +0x14
+            bytesRead == size)
+        {
+            read = true;
+            buffer[bytesRead] = '\0';
+        }
+        fs->CloseFile((unsigned long)handle); // +0x10
+        return read;
+    }
+} // namespace
 
 // FUN_066201b0. Retries CreateFileSystem without the parent FS when the first attempt fails.
 Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpndFs,
@@ -998,164 +1042,168 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
     return GR_OK;
 }
 
-// The child vector's resize(size + 1, element) in FUN_06620500.
-static ArchetypeChild* AppendArchetypeChild(ArchetypeHandle* handle)
+// Helpers local to this file.
+namespace
 {
-    const std::size_t count = handle->m_Children.size();
-    handle->m_Children.resize(count + 1, ArchetypeChild());
-    return handle->m_Children.data() + count;
-}
-
-static const unsigned long JOINT_UTF_NAME_BYTES = 0x40;
-static const unsigned long JOINT_UTF_HEADER_BYTES = 0x80;
-static const unsigned long JOINT_UTF_MAX_BYTES = 0xD8;
-
-static void CopyPayloadDwords(unsigned long* dest, const unsigned long* source,
-                              unsigned long count)
-{
-    unsigned long index = 0;
-    while (index < count)
+    // The child vector's resize(size + 1, element) in FUN_06620500.
+    ArchetypeChild* AppendArchetypeChild(ArchetypeHandle* handle)
     {
-        dest[index] = source[index];
-        index += 1;
+        const std::size_t count = handle->m_Children.size();
+        handle->m_Children.resize(count + 1, ArchetypeChild());
+        return handle->m_Children.data() + count;
     }
-}
 
-// Decode the type-specific joint payload from the UTF record.
-static void RemapJointPayload(unsigned long type, const unsigned char* utfExtra,
-                              unsigned long* payload)
-{
-    const unsigned long* source = (const unsigned long*)utfExtra;
-    switch (type)
-    {
-    case JOINT_TYPE_FIX:
-    case JOINT_TYPE_TRANS:
-    case JOINT_TYPE_LOOSE:
-        CopyPayloadDwords(payload + 4, source, 12);
-        break;
-    case JOINT_TYPE_PRIS:
-    case JOINT_TYPE_REV:
-        CopyPayloadDwords(payload + 1, source, 20);
-        break;
-    case JOINT_TYPE_CYL:
-        CopyPayloadDwords(payload + 1, source, 22);
-        break;
-    case JOINT_TYPE_SPHERE:
-        CopyPayloadDwords(payload + 1, source, 15);
-        payload[16] = source[19];
-        payload[17] = source[20];
-        CopyPayloadDwords(payload + 19, source + 15, 4);
-        break;
-    default:
-        break;
-    }
-}
+    const unsigned long JOINT_UTF_NAME_BYTES = 0x40;
+    const unsigned long JOINT_UTF_HEADER_BYTES = 0x80;
+    const unsigned long JOINT_UTF_MAX_BYTES = 0xD8;
 
-// The record loop of FUN_06620500 for one open Cons file.
-static void ApplyConsFileRecords(ArchetypeHandle* handle, IFileSystem* fs, int file,
-                                 unsigned long type, unsigned long recordSize, unsigned long fileSize)
-{
-    unsigned long left = fileSize / recordSize;
-    while (left != 0)
+    void CopyPayloadDwords(unsigned long* dest, const unsigned long* source,
+                           unsigned long count)
     {
-        unsigned char buffer[JOINT_UTF_MAX_BYTES];
-        unsigned long bytesRead = 0;
-        if (fs->Read((unsigned long)file, buffer, recordSize, &bytesRead, 0) != 0 && // +0x14
-            bytesRead == recordSize)
+        unsigned long index = 0;
+        while (index < count)
         {
-            const char* firstName = (const char*)buffer;
-            const char* secondName = (const char*)(buffer + JOINT_UTF_NAME_BYTES);
-            ArchetypeChild* firstPart =
-                handle->FindChildByCRC(DACOM_CRC::GetCRC32(firstName));
-            ArchetypeChild* secondPart =
-                handle->FindChildByCRC(DACOM_CRC::GetCRC32(secondName));
-            if (firstPart == nullptr || secondPart == nullptr)
-            {
-                char message[0x2000];
-                _snprintf(message, sizeof(message), "Joint %s<->%s not found!", firstName,
-                          secondName);
-                FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x389, message);
-            }
-            else
-            {
-                // A zeroed temporary appended with insert(end, 1, record) (FUN_066237a0).
-                ConstraintRecord record = {};
-                record.childPart = secondPart;
-                record.parentPart = firstPart;
-                record.payload[0] = type;
-                RemapJointPayload(type, buffer + JOINT_UTF_HEADER_BYTES, record.payload);
-                handle->m_Constraints.push_back(record);
-            }
+            dest[index] = source[index];
+            index += 1;
         }
-        left -= 1;
     }
-}
 
-static unsigned long JointTypeFromName(const char* name)
-{
-    if (name == nullptr)
-        return 0xFFFFFFFF;
-    if (DACOM_CRC::CompareStringsI(name, g_NameFix) == 0)
-        return JOINT_TYPE_FIX;
-    if (DACOM_CRC::CompareStringsI(name, g_NamePris) == 0)
-        return JOINT_TYPE_PRIS;
-    if (DACOM_CRC::CompareStringsI(name, g_NameRev) == 0)
-        return JOINT_TYPE_REV;
-    if (DACOM_CRC::CompareStringsI(name, g_NameCyl) == 0)
-        return JOINT_TYPE_CYL;
-    if (DACOM_CRC::CompareStringsI(name, g_NameSphere) == 0)
-        return JOINT_TYPE_SPHERE;
-    if (DACOM_CRC::CompareStringsI(name, g_NameTrans) == 0)
-        return JOINT_TYPE_TRANS;
-    if (DACOM_CRC::CompareStringsI(name, g_NameLoose) == 0)
-        return JOINT_TYPE_LOOSE;
-    return 0xFFFFFFFF;
-}
-
-// The Cons pass of FUN_06620500 ("Cons" is DAT_0662a788).
-static void ParseConsConstraints(ArchetypeHandle* handle, IFileSystem* fs)
-{
-    if (fs->OpenNode(g_NameCons) == 0) // +0x60
-        return;
-    WIN32_FIND_DATAA findData;
-    const int findHandle = fs->FindFirst(g_NameStar, // +0x48
-                                      &findData);
-    if (findHandle != -1)
+    // Decode the type-specific joint payload from the UTF record.
+    void RemapJointPayload(unsigned long type, const unsigned char* utfExtra,
+                           unsigned long* payload)
     {
-        do
+        const unsigned long* source = (const unsigned long*)utfExtra;
+        switch (type)
         {
-            if (findData.cFileName[0] == '.')
-                continue;
-            FileSystemDesc desc;
-            desc.Init(findData.cFileName, g_NameFileSystem);
-            desc.m_FindHandle = (unsigned long)findHandle;
-            const int file = fs->OpenByDesc(&desc); // +0x7C
-            if (file == -1)
-                continue;
-            const unsigned long fileSize = fs->GetSize((unsigned long)file, 0); // +0x28
-            const unsigned long type = JointTypeFromName(findData.cFileName);
-            const unsigned long recordSize = JointUTFRecordSize(type);
-            if (type == 0xFFFFFFFF)
-            {
-                FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x376,
-                        "Engine: unknown joint type, probably random garbage");
-                // Retail goes on with RecordSize 0 and divides the file size by it (06620a79
-                // DIV EBP); the port skips the file after the warning.
-                fs->CloseFile((unsigned long)file); // +0x10
-                continue;
-            }
-            ApplyConsFileRecords(handle, fs, file, type, recordSize, fileSize);
-            fs->CloseFile((unsigned long)file); // +0x10
-        } while (fs->FindNext((unsigned long)findHandle, // +0x4C
-                            &findData) != 0);
-        fs->FindClose((unsigned long)findHandle); // +0x50
+        case JOINT_TYPE_FIX:
+        case JOINT_TYPE_TRANS:
+        case JOINT_TYPE_LOOSE:
+            CopyPayloadDwords(payload + 4, source, 12);
+            break;
+        case JOINT_TYPE_PRIS:
+        case JOINT_TYPE_REV:
+            CopyPayloadDwords(payload + 1, source, 20);
+            break;
+        case JOINT_TYPE_CYL:
+            CopyPayloadDwords(payload + 1, source, 22);
+            break;
+        case JOINT_TYPE_SPHERE:
+            CopyPayloadDwords(payload + 1, source, 15);
+            payload[16] = source[19];
+            payload[17] = source[20];
+            CopyPayloadDwords(payload + 19, source + 15, 4);
+            break;
+        default:
+            break;
+        }
     }
-    fs->OpenNode(g_NameParentDot); // +0x60
-}
 
-// .data:0662a798: the text both FUN_06620500 part failures push.
-static const char* const g_CmpndPartFailText =
-    "Engine: create_compound_archetype: unable to create part archetype, ignoring...";
+    // The record loop of FUN_06620500 for one open Cons file.
+    void ApplyConsFileRecords(ArchetypeHandle* handle, IFileSystem* fs, int file,
+                              unsigned long type, unsigned long recordSize, unsigned long fileSize)
+    {
+        unsigned long left = fileSize / recordSize;
+        while (left != 0)
+        {
+            unsigned char buffer[JOINT_UTF_MAX_BYTES];
+            unsigned long bytesRead = 0;
+            if (fs->Read((unsigned long)file, buffer, recordSize, &bytesRead, 0) != 0 && // +0x14
+                bytesRead == recordSize)
+            {
+                const char* firstName = (const char*)buffer;
+                const char* secondName = (const char*)(buffer + JOINT_UTF_NAME_BYTES);
+                ArchetypeChild* firstPart =
+                    handle->FindChildByCRC(DACOM_CRC::GetCRC32(firstName));
+                ArchetypeChild* secondPart =
+                    handle->FindChildByCRC(DACOM_CRC::GetCRC32(secondName));
+                if (firstPart == nullptr || secondPart == nullptr)
+                {
+                    char message[0x2000];
+                    _snprintf(message, sizeof(message), "Joint %s<->%s not found!", firstName,
+                              secondName);
+                    FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x389, message);
+                }
+                else
+                {
+                    // A zeroed temporary appended with insert(end, 1, record) (FUN_066237a0).
+                    ConstraintRecord record = {};
+                    record.childPart = secondPart;
+                    record.parentPart = firstPart;
+                    record.payload[0] = type;
+                    RemapJointPayload(type, buffer + JOINT_UTF_HEADER_BYTES, record.payload);
+                    handle->m_Constraints.push_back(record);
+                }
+            }
+            left -= 1;
+        }
+    }
+
+    unsigned long JointTypeFromName(const char* name)
+    {
+        if (name == nullptr)
+            return 0xFFFFFFFF;
+        if (DACOM_CRC::CompareStringsI(name, g_NameFix) == 0)
+            return JOINT_TYPE_FIX;
+        if (DACOM_CRC::CompareStringsI(name, g_NamePris) == 0)
+            return JOINT_TYPE_PRIS;
+        if (DACOM_CRC::CompareStringsI(name, g_NameRev) == 0)
+            return JOINT_TYPE_REV;
+        if (DACOM_CRC::CompareStringsI(name, g_NameCyl) == 0)
+            return JOINT_TYPE_CYL;
+        if (DACOM_CRC::CompareStringsI(name, g_NameSphere) == 0)
+            return JOINT_TYPE_SPHERE;
+        if (DACOM_CRC::CompareStringsI(name, g_NameTrans) == 0)
+            return JOINT_TYPE_TRANS;
+        if (DACOM_CRC::CompareStringsI(name, g_NameLoose) == 0)
+            return JOINT_TYPE_LOOSE;
+        return 0xFFFFFFFF;
+    }
+
+    // The Cons pass of FUN_06620500 ("Cons" is DAT_0662a788).
+    void ParseConsConstraints(ArchetypeHandle* handle, IFileSystem* fs)
+    {
+        if (fs->OpenNode(g_NameCons) == 0) // +0x60
+            return;
+        WIN32_FIND_DATAA findData;
+        const int findHandle = fs->FindFirst(g_NameStar, // +0x48
+                                          &findData);
+        if (findHandle != -1)
+        {
+            do
+            {
+                if (findData.cFileName[0] == '.')
+                    continue;
+                FileSystemDesc desc;
+                desc.Init(findData.cFileName, g_NameFileSystem);
+                desc.m_FindHandle = (unsigned long)findHandle;
+                const int file = fs->OpenByDesc(&desc); // +0x7C
+                if (file == -1)
+                    continue;
+                const unsigned long fileSize = fs->GetSize((unsigned long)file, 0); // +0x28
+                const unsigned long type = JointTypeFromName(findData.cFileName);
+                const unsigned long recordSize = JointUTFRecordSize(type);
+                if (type == 0xFFFFFFFF)
+                {
+                    FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x376,
+                            "Engine: unknown joint type, probably random garbage");
+                    // Retail goes on with RecordSize 0 and divides the file size by it (06620a79
+                    // DIV EBP); the port skips the file after the warning.
+                    fs->CloseFile((unsigned long)file); // +0x10
+                    continue;
+                }
+                ApplyConsFileRecords(handle, fs, file, type, recordSize, fileSize);
+                fs->CloseFile((unsigned long)file); // +0x10
+            } while (fs->FindNext((unsigned long)findHandle, // +0x4C
+                                &findData) != 0);
+            fs->FindClose((unsigned long)findHandle); // +0x50
+        }
+        fs->OpenNode(g_NameParentDot); // +0x60
+    }
+
+    // .data:0662a798: the text both FUN_06620500 part failures push.
+    const char* const g_CmpndPartFailText =
+        "Engine: create_compound_archetype: unable to create part archetype, ignoring...";
+} // namespace
 
 // FUN_06620500.
 Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem* cmpndFs,
@@ -1339,8 +1387,12 @@ Genresult DACOM_API CEngineObject::QueryEngineComponent(ArchetypeIndex archetype
     return (Genresult)(-1);
 }
 
-static EngineInstance* const g_InvalidInstance =
-    reinterpret_cast<EngineInstance*>(INVALID_INSTANCE_INDEX);
+// Constants local to this file.
+namespace
+{
+    EngineInstance* const g_InvalidInstance =
+        reinterpret_cast<EngineInstance*>(INVALID_INSTANCE_INDEX);
+} // namespace
 
 // LAB_066215d0 (IEngine+0x58): slot 12, slot 23, slot 15.
 InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(NameKey* inName, IFileSystem* fileSystem,
@@ -1445,19 +1497,23 @@ ArchetypeIndex DACOM_API CEngineObject::GetInstanceArchetype(InstanceIndex inIns
     return (ArchetypeIndex)instance->m_Archetype;
 }
 
-static void CopyTransformState(IEngineInstance* dest, IEngineInstance* source,
-                               EngineInstance* instance)
+// Helpers local to this file.
+namespace
 {
-    // Always through the interface on both sides. No tests. The two locals of the centered
-    // radius pair are uninitialised in retail; the port zeroes them.
-    dest->SetTransform((long)instance, source->GetTransform((long)instance));
-    float extra = 0.0f;
-    Vector extraVec = {0.0f, 0.0f, 0.0f};
-    source->GetCenteredRadius((long)instance, &extra, &extraVec);
-    dest->SetCenteredRadius((long)instance, extra, extraVec);
-    const unsigned long user = source->GetInstanceFlags((long)instance);
-    dest->SetInstanceFlags((long)instance, user);
-}
+    void CopyTransformState(IEngineInstance* dest, IEngineInstance* source,
+                            EngineInstance* instance)
+    {
+        // Always through the interface on both sides. No tests. The two locals of the centered
+        // radius pair are uninitialised in retail; the port zeroes them.
+        dest->SetTransform((long)instance, source->GetTransform((long)instance));
+        float extra = 0.0f;
+        Vector extraVec = {0.0f, 0.0f, 0.0f};
+        source->GetCenteredRadius((long)instance, &extra, &extraVec);
+        dest->SetCenteredRadius((long)instance, extra, extraVec);
+        const unsigned long user = source->GetInstanceFlags((long)instance);
+        dest->SetInstanceFlags((long)instance, user);
+    }
+} // namespace
 
 // LAB_066218d0 (IEngine +0x70), in retail order.
 Genresult DACOM_API CEngineObject::SetInstanceTransform(InstanceIndex inInstance, IEngineInstance* transform)
@@ -1555,10 +1611,14 @@ Genresult DACOM_API CEngineObject::SetInstanceExtent(InstanceIndex inInstance, u
     return GR_OK;
 }
 
-static bool IsValidInstance(EngineInstance* instance)
+// Helpers local to this file.
+namespace
 {
-    return instance != g_InvalidInstance && instance != nullptr;
-}
+    bool IsValidInstance(EngineInstance* instance)
+    {
+        return instance != g_InvalidInstance && instance != nullptr;
+    }
+} // namespace
 
 // LAB_06621ab0, IEngine slot 34 (+0x88).
 Genresult DACOM_API CEngineObject::GetInstanceExtent(InstanceIndex inInstance, unsigned long flags,
@@ -1740,14 +1800,18 @@ Genresult DACOM_API CEngineObject::UpdateInstance(InstanceIndex inInstance, unsi
     return GR_OK;
 }
 
-// FUN_06621f20.
-static void EngineComposeAncestors(EngineInstance* instance)
+// Helpers local to this file.
+namespace
 {
-    if (instance == nullptr || instance->m_Parent == nullptr)
-        return;
-    EngineComposeAncestors(instance->m_Parent);
-    instance->ComposeWorld();
-}
+    // FUN_06621f20.
+    void EngineComposeAncestors(EngineInstance* instance)
+    {
+        if (instance == nullptr || instance->m_Parent == nullptr)
+            return;
+        EngineComposeAncestors(instance->m_Parent);
+        instance->ComposeWorld();
+    }
+} // namespace
 
 // LAB_06621f90 (IEngine+0xBC).
 unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex inParent, InstanceIndex inChild,
@@ -1828,11 +1892,15 @@ unsigned long DACOM_API CEngineObject::RejectOperation(void* a, void* b)
     return 0xFFFFFFFF;
 }
 
-// The instance-root map key: the instance pointer as a signed int (FUN_06612e70 compares signed).
-static long EngineInstanceKey(EngineInstance* instance)
+// Helpers local to this file.
+namespace
 {
-    return (long)((intptr_t)instance);
-}
+    // The instance-root map key: the instance pointer as a signed int (FUN_06612e70 compares signed).
+    long EngineInstanceKey(EngineInstance* instance)
+    {
+        return (long)((intptr_t)instance);
+    }
+} // namespace
 
 // LAB_066222a0 (IEngine+0xD0): iterate the instance-root map. No checks.
 InstanceIndex DACOM_API CEngineObject::FindMappedInstance(InstanceIndex inInstance)
@@ -2011,17 +2079,21 @@ EngineJointBlock* DACOM_API CEngineObject::GetInstanceRelative(InstanceIndex inI
     return &instance->m_Relative;
 }
 
-static void CopyJointFloats(float* dest, const float* source, unsigned long count)
+// Helpers local to this file.
+namespace
 {
-    if (dest == nullptr || source == nullptr)
-        return;
-    unsigned long index = 0;
-    while (index < count)
+    void CopyJointFloats(float* dest, const float* source, unsigned long count)
     {
-        dest[index] = source[index];
-        index += 1;
+        if (dest == nullptr || source == nullptr)
+            return;
+        unsigned long index = 0;
+        while (index < count)
+        {
+            dest[index] = source[index];
+            index += 1;
+        }
     }
-}
+} // namespace
 
 // LAB_066225b0 (IEngine+0xCC): get stored joint state. No solver.
 unsigned long DACOM_API CEngineObject::GetJointParams(InstanceIndex inInstance, unsigned long index, float* out)
@@ -2229,21 +2301,25 @@ void EngineChildNode::Insert(unsigned long* count, const char* name, IDAComponen
     *count += 1;
 }
 
-// FUN_06623620 (list erase(first, last)).
-static void EraseChildNodes(EngineChildNode* first, EngineChildNode* last, unsigned long* count)
+// Helpers local to this file.
+namespace
 {
-    EngineChildNode* node = first;
-    while (node != last)
+    // FUN_06623620 (list erase(first, last)).
+    void EraseChildNodes(EngineChildNode* first, EngineChildNode* last, unsigned long* count)
     {
-        EngineChildNode* next = node->m_Next;
-        node->m_Prev->m_Next = node->m_Next;
-        node->m_Next->m_Prev = node->m_Prev;
-        DestroyChildNodeValue(node);
-        delete node;
-        *count -= 1;
-        node = next;
+        EngineChildNode* node = first;
+        while (node != last)
+        {
+            EngineChildNode* next = node->m_Next;
+            node->m_Prev->m_Next = node->m_Next;
+            node->m_Next->m_Prev = node->m_Prev;
+            DestroyChildNodeValue(node);
+            delete node;
+            *count -= 1;
+            node = next;
+        }
     }
-}
+} // namespace
 
 // The map insert FUN_06623ac0 (thiscall on the map at +0x10) with the pair {Instance, Instance}
 // and the cache update every caller does after it.
@@ -2317,211 +2393,215 @@ unsigned long DACOM_API CEngineObject::Release()
     return 0;
 }
 
-// FUN_066254d0 with the flag clear: the node value's dtor zeroes name[0] and the +0x38 pointer.
-static void DestroyChildNodeValue(EngineChildNode* node)
+// Helpers local to this file.
+namespace
 {
-    node->m_Name[0] = '\0';
-    node->m_Object = nullptr;
-}
+    // FUN_066254d0 with the flag clear: the node value's dtor zeroes name[0] and the +0x38 pointer.
+    void DestroyChildNodeValue(EngineChildNode* node)
+    {
+        node->m_Name[0] = '\0';
+        node->m_Object = nullptr;
+    }
 
-// PTR_LAB_06621118: joint type to UTF record size (not the FUN_06625560 apply).
-static unsigned long JointUTFRecordSize(unsigned long type)
-{
-    if (type == JOINT_TYPE_FIX || type == JOINT_TYPE_TRANS || type == JOINT_TYPE_LOOSE)
-        return 0xB0;
-    if (type == JOINT_TYPE_PRIS || type == JOINT_TYPE_REV)
-        return 0xD0;
-    if (type == JOINT_TYPE_CYL)
-        return 0xD8;
-    if (type == JOINT_TYPE_SPHERE)
-        return 0xD4;
-    return 0;
-}
-
-static void CopyRelative3X3(Transform* dest, const EngineJointBlock* rel)
-{
-    dest->rotation = rel->orient;
-}
-
-static void CopyRelativeTranslation(Transform* dest, const EngineJointBlock* rel)
-{
-    dest->translation = rel->childPos;
-}
-
-static void ApplyFixJoint(Transform* dest, const EngineJointBlock* rel)
-{
-    CopyRelative3X3(dest, rel);
-    CopyRelativeTranslation(dest, rel);
-}
-
-static void AddVec3(Vector* dest, const float* a, const Vector* b)
-{
-    dest->x = a[0] + b->x;
-    dest->y = a[1] + b->y;
-    dest->z = a[2] + b->z;
-}
-
-static void ApplyTransJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
-{
-    CopyRelative3X3(dest, rel);
-    AddVec3(&dest->translation, jointState, &rel->childPos);
-}
-
-// FUN_06625560 (thiscall on inst+0x5C); only caller FUN_0661f250.
-static unsigned long ApplyJointToLocal(EngineInstance* instance, unsigned char force)
-{
-    if (instance->m_WorldDirty == 0 && force == 0)
+    // PTR_LAB_06621118: joint type to UTF record size (not the FUN_06625560 apply).
+    unsigned long JointUTFRecordSize(unsigned long type)
+    {
+        if (type == JOINT_TYPE_FIX || type == JOINT_TYPE_TRANS || type == JOINT_TYPE_LOOSE)
+            return 0xB0;
+        if (type == JOINT_TYPE_PRIS || type == JOINT_TYPE_REV)
+            return 0xD0;
+        if (type == JOINT_TYPE_CYL)
+            return 0xD8;
+        if (type == JOINT_TYPE_SPHERE)
+            return 0xD4;
         return 0;
-    instance->m_WorldDirty = 0;
-    const unsigned long type = instance->m_Relative.type;
-    if (type == 0xFFFFFFFF)
-        return 0;
+    }
 
-    Transform* dest = &instance->m_Matrix;
-    const EngineJointBlock* rel = &instance->m_Relative;
-    const float* state = instance->m_JointState;
-    if (type == JOINT_TYPE_FIX)
-        ApplyFixJoint(dest, rel);
-    else if (type == JOINT_TYPE_PRIS)
-        ApplyPrisJoint(dest, rel, state);
-    else if (type == JOINT_TYPE_REV)
-        ApplyRevJoint(dest, rel, state);
-    else if (type == JOINT_TYPE_CYL)
-        ApplyCylJoint(dest, rel, state);
-    else if (type == JOINT_TYPE_SPHERE)
-        ApplySphereJoint(dest, rel, state);
-    else if (type == JOINT_TYPE_TRANS)
-        ApplyTransJoint(dest, rel, state);
-    else if (type == JOINT_TYPE_LOOSE)
-        ApplyLooseJoint(dest, rel, state);
-    else
-        return 0;
-    return 1;
-}
+    void CopyRelative3X3(Transform* dest, const EngineJointBlock* rel)
+    {
+        dest->rotation = rel->orient;
+    }
+
+    void CopyRelativeTranslation(Transform* dest, const EngineJointBlock* rel)
+    {
+        dest->translation = rel->childPos;
+    }
+
+    void ApplyFixJoint(Transform* dest, const EngineJointBlock* rel)
+    {
+        CopyRelative3X3(dest, rel);
+        CopyRelativeTranslation(dest, rel);
+    }
+
+    void AddVec3(Vector* dest, const float* a, const Vector* b)
+    {
+        dest->x = a[0] + b->x;
+        dest->y = a[1] + b->y;
+        dest->z = a[2] + b->z;
+    }
+
+    void ApplyTransJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
+    {
+        CopyRelative3X3(dest, rel);
+        AddVec3(&dest->translation, jointState, &rel->childPos);
+    }
+
+    // FUN_06625560 (thiscall on inst+0x5C); only caller FUN_0661f250.
+    unsigned long ApplyJointToLocal(EngineInstance* instance, unsigned char force)
+    {
+        if (instance->m_WorldDirty == 0 && force == 0)
+            return 0;
+        instance->m_WorldDirty = 0;
+        const unsigned long type = instance->m_Relative.type;
+        if (type == 0xFFFFFFFF)
+            return 0;
+
+        Transform* dest = &instance->m_Matrix;
+        const EngineJointBlock* rel = &instance->m_Relative;
+        const float* state = instance->m_JointState;
+        if (type == JOINT_TYPE_FIX)
+            ApplyFixJoint(dest, rel);
+        else if (type == JOINT_TYPE_PRIS)
+            ApplyPrisJoint(dest, rel, state);
+        else if (type == JOINT_TYPE_REV)
+            ApplyRevJoint(dest, rel, state);
+        else if (type == JOINT_TYPE_CYL)
+            ApplyCylJoint(dest, rel, state);
+        else if (type == JOINT_TYPE_SPHERE)
+            ApplySphereJoint(dest, rel, state);
+        else if (type == JOINT_TYPE_TRANS)
+            ApplyTransJoint(dest, rel, state);
+        else if (type == JOINT_TYPE_LOOSE)
+            ApplyLooseJoint(dest, rel, state);
+        else
+            return 0;
+        return 1;
+    }
 
 
-// FUN_06625560: this = inst+0x5C, dest = inst+0x2C. Jump table PTR_LAB_0662aa84.
-// DAT_06629510 = 0.5f (half-angle). Only 3DMath +0x20/+0x2C/+0x54 are used; there is no IK.
-static const float JOINT_HALF_ANGLE = 0.5f;
+    // FUN_06625560: this = inst+0x5C, dest = inst+0x2C. Jump table PTR_LAB_0662aa84.
+    // DAT_06629510 = 0.5f (half-angle). Only 3DMath +0x20/+0x2C/+0x54 are used; there is no IK.
+    const float JOINT_HALF_ANGLE = 0.5f;
 
-// Quaternion order is W, X, Y, Z; preserve the float spill sites.
-static void AxisAngleToQuat(Quaternion* outQuat, const Vector* axis, float angle)
-{
-    const double half = (double)angle * (double)JOINT_HALF_ANGLE;
-    const double sinValue = std::sin(half);
-    const double x = axis->x;
-    const double y = axis->y;
-    const double z = axis->z;
-    const double len = std::sqrt(x * x + y * y + z * z);
-    const float k = (float)(sinValue / len);
-    outQuat->w = (float)(std::cos(half));
-    outQuat->x = (float)((double)k * x);
-    outQuat->y = (float)((double)k * y);
-    outQuat->z = (float)((double)k * z);
-}
+    // Quaternion order is W, X, Y, Z; preserve the float spill sites.
+    void AxisAngleToQuat(Quaternion* outQuat, const Vector* axis, float angle)
+    {
+        const double half = (double)angle * (double)JOINT_HALF_ANGLE;
+        const double sinValue = std::sin(half);
+        const double x = axis->x;
+        const double y = axis->y;
+        const double z = axis->z;
+        const double len = std::sqrt(x * x + y * y + z * z);
+        const float k = (float)(sinValue / len);
+        outQuat->w = (float)(std::cos(half));
+        outQuat->x = (float)((double)k * x);
+        outQuat->y = (float)((double)k * y);
+        outQuat->z = (float)((double)k * z);
+    }
 
-static void SubVec3(Vector* dest, const Vector* a, const Vector* b)
-{
-    dest->x = a->x - b->x;
-    dest->y = a->y - b->y;
-    dest->z = a->z - b->z;
-}
+    void SubVec3(Vector* dest, const Vector* a, const Vector* b)
+    {
+        dest->x = a->x - b->x;
+        dest->y = a->y - b->y;
+        dest->z = a->z - b->z;
+    }
 
-// DAT_0662b1b0: the 3DMathEngine every joint helper re-checks before each call
-// (FUN_06628190 creates it).
-static CI3DMathEngine* g_JointMath = nullptr;
+    // DAT_0662b1b0: the 3DMathEngine every joint helper re-checks before each call
+    // (FUN_06628190 creates it).
+    CI3DMathEngine* g_JointMath = nullptr;
 
-static CI3DMathEngine* JointMath()
-{
-    if (g_JointMath == nullptr)
-        g_JointMath = Create3DMathEngine();
-    return g_JointMath;
-}
+    CI3DMathEngine* JointMath()
+    {
+        if (g_JointMath == nullptr)
+            g_JointMath = Create3DMathEngine();
+        return g_JointMath;
+    }
 
-// Rev / Sphere tail: T = parentPos - Dest 3x3 * childPos, float subtractions.
-static void ApplyRestTranslation(Transform* dest, const EngineJointBlock* rel)
-{
-    Vector rotated;
-    JointMath()->TransformMatrix(rotated, dest->rotation, rel->childPos);
-    SubVec3(&dest->translation, &rel->parentPos, &rotated);
-}
+    // Rev / Sphere tail: T = parentPos - Dest 3x3 * childPos, float subtractions.
+    void ApplyRestTranslation(Transform* dest, const EngineJointBlock* rel)
+    {
+        Vector rotated;
+        JointMath()->TransformMatrix(rotated, dest->rotation, rel->childPos);
+        SubVec3(&dest->translation, &rel->parentPos, &rotated);
+    }
 
-// LAB_066255e0 (Rev): the joint rotation multiplies on the LEFT of the rest 3x3.
-static void ApplyRevJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
-{
-    Quaternion quat;
-    Matrix rot;
-    AxisAngleToQuat(&quat, &rel->axis, jointState[0]);
-    JointMath()->QuaternionToMatrix(rot, quat);
-    Matrix product;
-    JointMath()->MulMatrix(product, rot, rel->orient);
-    dest->rotation = product;
-    ApplyRestTranslation(dest, rel);
-}
+    // LAB_066255e0 (Rev): the joint rotation multiplies on the LEFT of the rest 3x3.
+    void ApplyRevJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
+    {
+        Quaternion quat;
+        Matrix rot;
+        AxisAngleToQuat(&quat, &rel->axis, jointState[0]);
+        JointMath()->QuaternionToMatrix(rot, quat);
+        Matrix product;
+        JointMath()->MulMatrix(product, rot, rel->orient);
+        dest->rotation = product;
+        ApplyRestTranslation(dest, rel);
+    }
 
-// Preserve separate float rounding for Y/Z translation intermediates.
-static void SlideTranslation(Vector* outT, const EngineJointBlock* rel, float slide, const Vector* v)
-{
-    const double s = slide;
-    const double ax = (double)(rel->axis.x) * s;
-    const float ty = (float)(s * (double)(rel->axis.y));
-    const float tz = (float)(s * (double)(rel->axis.z));
-    const float pz = (float)((double)tz + (double)(rel->parentPos.z));
-    outT->x = (float)((ax + (double)(rel->parentPos.x)) - (double)(v->x));
-    outT->y = (float)(((double)ty + (double)(rel->parentPos.y)) -
-                                 (double)(v->y));
-    outT->z = (float)((double)pz - (double)(v->z));
-}
+    // Preserve separate float rounding for Y/Z translation intermediates.
+    void SlideTranslation(Vector* outT, const EngineJointBlock* rel, float slide, const Vector* v)
+    {
+        const double s = slide;
+        const double ax = (double)(rel->axis.x) * s;
+        const float ty = (float)(s * (double)(rel->axis.y));
+        const float tz = (float)(s * (double)(rel->axis.z));
+        const float pz = (float)((double)tz + (double)(rel->parentPos.z));
+        outT->x = (float)((ax + (double)(rel->parentPos.x)) - (double)(v->x));
+        outT->y = (float)(((double)ty + (double)(rel->parentPos.y)) -
+                                     (double)(v->y));
+        outT->z = (float)((double)pz - (double)(v->z));
+    }
 
-// LAB_06625730 (Pris).
-static void ApplyPrisJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
-{
-    CopyRelative3X3(dest, rel);
-    Vector rotated;
-    JointMath()->TransformMatrix(rotated, dest->rotation, rel->childPos);
-    SlideTranslation(&dest->translation, rel, jointState[0], &rotated);
-}
+    // LAB_06625730 (Pris).
+    void ApplyPrisJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
+    {
+        CopyRelative3X3(dest, rel);
+        Vector rotated;
+        JointMath()->TransformMatrix(rotated, dest->rotation, rel->childPos);
+        SlideTranslation(&dest->translation, rel, jointState[0], &rotated);
+    }
 
-// LAB_066257f0 (Cyl): rotation from State[1] multiplies on the RIGHT; slide from State[0].
-static void ApplyCylJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
-{
-    Quaternion quat;
-    Matrix rot;
-    AxisAngleToQuat(&quat, &rel->axis, jointState[1]);
-    JointMath()->QuaternionToMatrix(rot, quat);
-    Matrix product;
-    JointMath()->MulMatrix(product, rel->orient, rot);
-    dest->rotation = product;
-    Vector rotated;
-    JointMath()->TransformMatrix(rotated, dest->rotation, rel->childPos);
-    SlideTranslation(&dest->translation, rel, jointState[0], &rotated);
-}
+    // LAB_066257f0 (Cyl): rotation from State[1] multiplies on the RIGHT; slide from State[0].
+    void ApplyCylJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
+    {
+        Quaternion quat;
+        Matrix rot;
+        AxisAngleToQuat(&quat, &rel->axis, jointState[1]);
+        JointMath()->QuaternionToMatrix(rot, quat);
+        Matrix product;
+        JointMath()->MulMatrix(product, rel->orient, rot);
+        dest->rotation = product;
+        Vector rotated;
+        JointMath()->TransformMatrix(rotated, dest->rotation, rel->childPos);
+        SlideTranslation(&dest->translation, rel, jointState[0], &rotated);
+    }
 
-// LAB_06625980 (Sphere): quaternion State[3..6].
-static void ApplySphereJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
-{
-    Quaternion quat;
-    std::memcpy(&quat, jointState + 3, sizeof(quat));
-    Matrix rot;
-    JointMath()->QuaternionToMatrix(rot, quat);
-    Matrix product;
-    JointMath()->MulMatrix(product, rot, rel->orient);
-    dest->rotation = product;
-    ApplyRestTranslation(dest, rel);
-}
+    // LAB_06625980 (Sphere): quaternion State[3..6].
+    void ApplySphereJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
+    {
+        Quaternion quat;
+        std::memcpy(&quat, jointState + 3, sizeof(quat));
+        Matrix rot;
+        JointMath()->QuaternionToMatrix(rot, quat);
+        Matrix product;
+        JointMath()->MulMatrix(product, rot, rel->orient);
+        dest->rotation = product;
+        ApplyRestTranslation(dest, rel);
+    }
 
-// LAB_06625af0 (Loose): quaternion State[3..6], translation State[0..2] + childPos.
-static void ApplyLooseJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
-{
-    Quaternion quat;
-    std::memcpy(&quat, jointState + 3, sizeof(quat));
-    Matrix rot;
-    JointMath()->QuaternionToMatrix(rot, quat);
-    Matrix product;
-    JointMath()->MulMatrix(product, rot, rel->orient);
-    dest->rotation = product;
-    AddVec3(&dest->translation, jointState, &rel->childPos);
-}
+    // LAB_06625af0 (Loose): quaternion State[3..6], translation State[0..2] + childPos.
+    void ApplyLooseJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState)
+    {
+        Quaternion quat;
+        std::memcpy(&quat, jointState + 3, sizeof(quat));
+        Matrix rot;
+        JointMath()->QuaternionToMatrix(rot, quat);
+        Matrix product;
+        JointMath()->MulMatrix(product, rot, rel->orient);
+        dest->rotation = product;
+        AddVec3(&dest->translation, jointState, &rel->childPos);
+    }
+} // namespace
 
 // FUN_06625bd0: an element's first dword is the next link. The memory is not cleared.
 void* EngBaseFreeList::Alloc()

@@ -16,23 +16,27 @@
 // DAT_06ae0980. Allocation counter. Only 0x06ac4f80 and 0x06ac4fb0 touch it.
 int g_MovieAllocCount = 0;
 
-// Shared by 0x06ac4fd0 and the inlined copy at 0x06ac5206.
-// Shift counts are masked to 5 bits, matching SHR/SHL by CL.
-static unsigned int Movie_ReciprocalHigh(unsigned int carry, unsigned int top, unsigned int second, unsigned int* reciprocal)
+// Helpers local to this file.
+namespace
 {
-    unsigned int shift = reciprocal[1] & 0x1f;
-    unsigned int invShift = (0x1f - reciprocal[1]) & 0x1fu;
-    unsigned int hi = ((top >> 1) >> invShift) | (carry << shift);
-    unsigned int lo = ((second >> 1) >> invShift) | (top << shift);
-    unsigned int inverse = reciprocal[0];
-    unsigned long long product = (unsigned long long)inverse * (unsigned long long)hi;
-    unsigned long long sum = product + (unsigned long long)lo + ((unsigned long long)hi << 32);
-    if ((lo & 0x80000000) != 0)
+    // Shared by 0x06ac4fd0 and the inlined copy at 0x06ac5206.
+    // Shift counts are masked to 5 bits, matching SHR/SHL by CL.
+    unsigned int Movie_ReciprocalHigh(unsigned int carry, unsigned int top, unsigned int second, unsigned int* reciprocal)
     {
-        sum = sum + (unsigned long long)(inverse >> 1);
+        unsigned int shift = reciprocal[1] & 0x1f;
+        unsigned int invShift = (0x1f - reciprocal[1]) & 0x1fu;
+        unsigned int hi = ((top >> 1) >> invShift) | (carry << shift);
+        unsigned int lo = ((second >> 1) >> invShift) | (top << shift);
+        unsigned int inverse = reciprocal[0];
+        unsigned long long product = (unsigned long long)inverse * (unsigned long long)hi;
+        unsigned long long sum = product + (unsigned long long)lo + ((unsigned long long)hi << 32);
+        if ((lo & 0x80000000) != 0)
+        {
+            sum = sum + (unsigned long long)(inverse >> 1);
+        }
+        return (unsigned int)(sum >> 32);
     }
-    return (unsigned int)(sum >> 32);
-}
+} // namespace
 
 // 0x06ac4080
 // Field_0x110 == 0 copies LimbCount limbs. Otherwise reduces modulo (mode 1).

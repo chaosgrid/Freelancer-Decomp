@@ -21,6 +21,7 @@
 #include <cstring>
 #include <new>
 
+// Helpers local to this file.
 namespace
 {
     IFont* g_ConfirmPlayerFont = nullptr; // DAT_0067a4a0
@@ -53,7 +54,7 @@ namespace
         packed |= (unsigned)bytes[3] << 24;
         return packed;
     }
-}
+} // namespace
 
 IFont* ClientConfirmPlayerFont()
 {

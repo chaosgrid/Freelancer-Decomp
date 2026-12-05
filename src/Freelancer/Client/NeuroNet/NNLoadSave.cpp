@@ -45,6 +45,7 @@ CWinfactory<CNNLoadSave> g_NNLoadSaveFactory("NN_LoadSave");
 
 wchar_t g_NNLoadSaveText[0x100];
 
+// Constants local to this file.
 namespace
 {
     char const g_NNLoadSaveCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_LoadSave.cpp"; // 005d1e40
@@ -56,7 +57,7 @@ namespace
     char const g_CloseMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";                    // 005d01d0
     // DAT_005c8ce0 -- an empty wide string.
     wchar_t const g_EmptyText[] = L"";
-}
+} // namespace
 
 CNNLoadSave::CNNLoadSave()
     : m_CursorDrawFlag(0)

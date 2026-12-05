@@ -245,6 +245,7 @@ void CRmObjectiveType3::SetTargetRecords(CRmRecordList* records,
 // CRmObjectiveType4 (vtable 06fbc770)
 // =======================================================================================
 
+// Helpers local to this file.
 namespace
 {
     // The "away from the origin" test, inlined three times: per coordinate, a square greater
@@ -256,7 +257,7 @@ namespace
         double const z = at.z;
         return !(x * x <= 1.0) || !(y * y <= 1.0) || !(z * z <= 1.0);
     }
-}
+} // namespace
 
 // LAB_06f86230.
 FmtStr* CRmObjectiveType4::Build(IRmTextParamSource* source)
@@ -405,6 +406,7 @@ bool CRmOfferComponent::ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachi
     return machine->ResolveLine(speaker, line, player);
 }
 
+// Helpers local to this file.
 namespace
 {
     // The ship and solar slot 7 bodies (LAB_06f88df0 / LAB_06f88af0) differ in two places:
@@ -461,7 +463,7 @@ namespace
         }
         return true;
     }
-}
+} // namespace
 
 // LAB_06f88df0.
 bool CRmShipComponent::ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
@@ -967,6 +969,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
 
 float g_RmMultiplayerDelay = 30.0f;
 
+// Helpers local to this file.
 namespace
 {
     // The x87 squared distance of FUN_06f89e90 / FUN_06f8bb80: the three differences kept in
@@ -978,7 +981,7 @@ namespace
         double const dz = (double)a.z - (double)b.z;
         return (dx * dx + dz * dz) + dy * dy;
     }
-}
+} // namespace
 
 // FUN_06f89a00. The three sub-machines are added with the StateMachineGroup import (not
 // CRmMachineGroup::AddMachine).
@@ -1575,6 +1578,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
     return created;
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06efc7a0.
@@ -1640,7 +1644,7 @@ namespace
         prefs[3].weaponFlags = flags;                   // +0x2dc
         prefs[4].shipClass = kinds[3];                  // +0x2e0
     }
-}
+} // namespace
 
 // FUN_06f915a0. Locals in retail's construction order. Ships launched from a dock
 // (DockTarget != 0) get no record here and the result is false.

@@ -81,10 +81,11 @@
 #include <string>
 #include <windows.h>
 
+// Constants local to this file.
 namespace
 {
     char const g_GameobjSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gameobj.cpp";
-}
+} // namespace
 
 void CClientGameobj::CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch)
 {
@@ -118,6 +119,7 @@ bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, unsign
     return self->m_Object != nullptr;
 }
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00613e60 (.data, 3; read only by FUN_00539f90): how many m_HitEffects slots it scans.
@@ -159,7 +161,7 @@ namespace
         }
         out->translation = localPos;
     }
-}
+} // namespace
 
 // ===========================================================================
 // GameObject

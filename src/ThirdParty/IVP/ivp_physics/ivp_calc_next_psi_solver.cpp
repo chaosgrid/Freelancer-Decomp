@@ -20,6 +20,7 @@
 // `double` here, a `float` only where retail stores a dword. Compares are written so the
 // unordered (NaN) case falls on retail's side: (A > B), !(A >= B), or equal-or-unordered.
 
+// Helpers local to this file.
 namespace
 {
     // .rdata constants.
@@ -105,7 +106,7 @@ namespace
             Hull->TimeOfNextReset = (int32_t)((double)Hull->LastEditTimeHi + GIvpHullResetInterval);
         }
     }
-}
+} // namespace
 
 // ============================================================================
 // FUN_06351310 (RET 8).

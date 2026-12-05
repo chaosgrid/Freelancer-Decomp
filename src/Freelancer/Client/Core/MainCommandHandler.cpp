@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+// Types and helpers local to this file.
 namespace
 {
     bool g_ClientQuitRequested = false; // DAT_0067ecbd (.bss)
@@ -75,7 +76,7 @@ namespace
 
     // LAB_005b23a0 (XC 0061013c) constructs it; the atexit LAB_005b2550 destroys it.
     CMainCommandHandler g_MainCommandHandler;
-}
+} // namespace
 
 bool ClientQuitRequested()
 {

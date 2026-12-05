@@ -28,6 +28,7 @@
 // members are inline in Common/DeadReckonedVector.h, as retail compiled them.
 // ============================================================================
 
+// Helpers local to this file.
 namespace
 {
     // FUN_0628b030, with each argument already rounded to float.
@@ -66,7 +67,7 @@ namespace
         double const z = v.z;
         return sqrt((x * x + z * z) + y * y);
     }
-}
+} // namespace
 
 // FUN_06290930: Reset's stores, inlined. Deviation: retail never writes Samples or
 // Timestamps here, so they start indeterminate; the port zeroes them, since GetSample or a

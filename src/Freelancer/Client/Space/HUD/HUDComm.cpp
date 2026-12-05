@@ -68,6 +68,7 @@ CommInbox g_CommInboxPlayer; // DAT_00673f48 (XC LAB_004c9820)
 CommInbox g_CommInboxOther;  // DAT_006735c0 (XC LAB_004c9860)
 CommDuck g_CommDuck = {0.0f, 0.0f, -1.0f, 0}; // DAT_006735a4..DAT_006735b0 (XC LAB_004ca640)
 
+// Helpers local to this file.
 namespace
 {
     // DAT_006748f8.
@@ -195,7 +196,7 @@ namespace
     {
         return simple;
     }
-}
+} // namespace
 
 // ============================================================================================
 // Radio inbox

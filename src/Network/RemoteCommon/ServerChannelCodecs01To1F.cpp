@@ -580,32 +580,36 @@ void CDAPCharacterInfo::CopyRecordsTo(std::list<RPCServerCharacterRecord*>& dest
     }
 }
 
-// RS 06be0281 (characterName) / 06be02fb (m_Description): the length word in characters is checked; the
-// 2*length run is counted (the overflow error is recorded) but NOT tested before the copy, so
-// an oversized string is written past the buffer and the next field fails. Reproduced on
-// purpose.
-static bool RPCServerPutWideText(RPCWireStream& stream, const std::wstring& text) {
-    const unsigned short length = (unsigned short)(text.size() & 0xffff);
-    if (!stream.Put(&length, 2)) return false;
-    const unsigned int bytes = (unsigned int)length * 2;
-    stream.Reserve(bytes, PACKET_ENCODE_OVERFLOW);
-    stream.PutReserved(text.c_str(), bytes);
-    return true;
-}
+// Helpers local to this file.
+namespace
+{
+    // RS 06be0281 (characterName) / 06be02fb (m_Description): the length word in characters is checked; the
+    // 2*length run is counted (the overflow error is recorded) but NOT tested before the copy, so
+    // an oversized string is written past the buffer and the next field fails. Reproduced on
+    // purpose.
+    bool RPCServerPutWideText(RPCWireStream& stream, const std::wstring& text) {
+        const unsigned short length = (unsigned short)(text.size() & 0xffff);
+        if (!stream.Put(&length, 2)) return false;
+        const unsigned int bytes = (unsigned int)length * 2;
+        stream.Reserve(bytes, PACKET_ENCODE_OVERFLOW);
+        stream.PutReserved(text.c_str(), bytes);
+        return true;
+    }
 
-// RS 06be0636 (+0x274) and 06be07d6 (+0x278).
-static bool RPCServerPutIDBlock(RPCWireStream& stream, const RPCServerCostumeBlock* block) {
-    const unsigned char present = (block != nullptr) ? 1u : 0u;
-    if (!stream.Put(&present, 1)) return false;
-    if (block == nullptr) return true;
-    if (!stream.Put(&block->body, 4)) return false;
-    if (!stream.Put(&block->head, 4)) return false;
-    if (!stream.Put(&block->leftHand, 4)) return false;
-    if (!stream.Put(&block->rightHand, 4)) return false;
-    if (!stream.Put(&block->count, 4)) return false;
-    // count dwords as one count*4 byte block, checked before the copy.
-    return stream.PutBlock(block->ids, (unsigned int)block->count << 2);
-}
+    // RS 06be0636 (+0x274) and 06be07d6 (+0x278).
+    bool RPCServerPutIDBlock(RPCWireStream& stream, const RPCServerCostumeBlock* block) {
+        const unsigned char present = (block != nullptr) ? 1u : 0u;
+        if (!stream.Put(&present, 1)) return false;
+        if (block == nullptr) return true;
+        if (!stream.Put(&block->body, 4)) return false;
+        if (!stream.Put(&block->head, 4)) return false;
+        if (!stream.Put(&block->leftHand, 4)) return false;
+        if (!stream.Put(&block->rightHand, 4)) return false;
+        if (!stream.Put(&block->count, 4)) return false;
+        // count dwords as one count*4 byte block, checked before the copy.
+        return stream.PutBlock(block->ids, (unsigned int)block->count << 2);
+    }
+} // namespace
 
 // RS 06be00e0 / RC 06b41aa0.
 unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
@@ -681,63 +685,67 @@ unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// RS 06bdee6f (and the m_Description twin): append(count, ' '), then the 2*count run is counted
-// (06bdeefc only records the error) and copied over the string anyway (06bdef1f). The port
-// stops when the run does not fit; the caller returns the stream error.
-static bool RPCServerGetWideText(RPCWireStream& stream, std::wstring& text) {
-    unsigned short length = 0;
-    if (!stream.Get(&length, 2)) return false;
-    text.append((std::wstring::size_type)length, L' ');
-    const unsigned int bytes = (unsigned int)length * 2;
-    if (!stream.Reserve(bytes, PACKET_DECODE_OVERRUN)) return false;
-    stream.GetUncounted(&text[0], bytes);
-    return true;
-}
+// Helpers local to this file.
+namespace
+{
+    // RS 06bdee6f (and the m_Description twin): append(count, ' '), then the 2*count run is counted
+    // (06bdeefc only records the error) and copied over the string anyway (06bdef1f). The port
+    // stops when the run does not fit; the caller returns the stream error.
+    bool RPCServerGetWideText(RPCWireStream& stream, std::wstring& text) {
+        unsigned short length = 0;
+        if (!stream.Get(&length, 2)) return false;
+        text.append((std::wstring::size_type)length, L' ');
+        const unsigned int bytes = (unsigned int)length * 2;
+        if (!stream.Reserve(bytes, PACKET_DECODE_OVERRUN)) return false;
+        stream.GetUncounted(&text[0], bytes);
+        return true;
+    }
 
-// RS 06bdf2e6 (+0x274; +0x278 at 06bdf4c1). The new-expression test only skips the zero
-// stores; a null block is written through, reproduced on purpose. RC 06b40d6f: the array run is
-// checked (not committed) before the allocation, and a null array returns 5 (the RS copy has
-// no null test there).
-static unsigned int RPCServerGetIDBlock(RPCWireStream& stream, CDAPacket& packet,
-    RPCServerCostumeBlock*& out) {
-    unsigned char present = 0;
-    if (!stream.Get(&present, 1)) return packet.m_MarshalError;
-    if (present == 0) return 0;
-    RPCServerCostumeBlock* block = static_cast<RPCServerCostumeBlock*>(
-        ::operator new(sizeof(RPCServerCostumeBlock), std::nothrow));
-    if (block != nullptr) {
-        block->ids = nullptr;
-        block->count = 0;
-        block->rightHand = 0;
-        block->leftHand = 0;
-        block->body = 0;
-        block->head = 0;
+    // RS 06bdf2e6 (+0x274; +0x278 at 06bdf4c1). The new-expression test only skips the zero
+    // stores; a null block is written through, reproduced on purpose. RC 06b40d6f: the array run is
+    // checked (not committed) before the allocation, and a null array returns 5 (the RS copy has
+    // no null test there).
+    unsigned int RPCServerGetIDBlock(RPCWireStream& stream, CDAPacket& packet,
+        RPCServerCostumeBlock*& out) {
+        unsigned char present = 0;
+        if (!stream.Get(&present, 1)) return packet.m_MarshalError;
+        if (present == 0) return 0;
+        RPCServerCostumeBlock* block = static_cast<RPCServerCostumeBlock*>(
+            ::operator new(sizeof(RPCServerCostumeBlock), std::nothrow));
+        if (block != nullptr) {
+            block->ids = nullptr;
+            block->count = 0;
+            block->rightHand = 0;
+            block->leftHand = 0;
+            block->body = 0;
+            block->head = 0;
+        }
+        out = block;
+        if (!stream.Get(&block->body, 4)) return packet.m_MarshalError;
+        if (!stream.Get(&block->head, 4)) return packet.m_MarshalError;
+        if (!stream.Get(&block->leftHand, 4)) return packet.m_MarshalError;
+        if (!stream.Get(&block->rightHand, 4)) return packet.m_MarshalError;
+        if (!stream.Get(&block->count, 4)) return packet.m_MarshalError;
+        // The receivers copy count ids into a block of count << 2 bytes (RS 06bdfe29) and into
+        // Costume::m_AccessoryIDs[8] (RS 06bd4a3c, 06bd4ac1), bounded by the count alone. The port
+        // fails a count above the eight slots, which also keeps count << 2 from wrapping.
+        if ((unsigned int)block->count > RPC_COSTUME_ACCESSORY_SLOTS) {
+            packet.m_MarshalError = PACKET_DECODE_OVERRUN;
+            return packet.m_MarshalError;
+        }
+        if ((unsigned int)block->count != 0) {                      // unsigned
+            const unsigned int bytes = (unsigned int)block->count << 2;
+            // RS allocates before the run is checked (never null-tested) in retail; RC checks the run
+            // first. The port tests the room before allocating.
+            if (!RPCWireFits(packet, bytes)) packet.m_MarshalError = PACKET_DECODE_OVERRUN;
+            if (packet.m_MarshalError != 0) return packet.m_MarshalError;
+            block->ids = static_cast<unsigned int*>(::operator new(bytes, std::nothrow));
+            if (block->ids == nullptr) return PACKET_NO_MEMORY;
+            if (!stream.Get(block->ids, bytes)) return packet.m_MarshalError;
+        }
+        return 0;
     }
-    out = block;
-    if (!stream.Get(&block->body, 4)) return packet.m_MarshalError;
-    if (!stream.Get(&block->head, 4)) return packet.m_MarshalError;
-    if (!stream.Get(&block->leftHand, 4)) return packet.m_MarshalError;
-    if (!stream.Get(&block->rightHand, 4)) return packet.m_MarshalError;
-    if (!stream.Get(&block->count, 4)) return packet.m_MarshalError;
-    // The receivers copy count ids into a block of count << 2 bytes (RS 06bdfe29) and into
-    // Costume::m_AccessoryIDs[8] (RS 06bd4a3c, 06bd4ac1), bounded by the count alone. The port
-    // fails a count above the eight slots, which also keeps count << 2 from wrapping.
-    if ((unsigned int)block->count > RPC_COSTUME_ACCESSORY_SLOTS) {
-        packet.m_MarshalError = PACKET_DECODE_OVERRUN;
-        return packet.m_MarshalError;
-    }
-    if ((unsigned int)block->count != 0) {                      // unsigned
-        const unsigned int bytes = (unsigned int)block->count << 2;
-        // RS allocates before the run is checked (never null-tested) in retail; RC checks the run
-        // first. The port tests the room before allocating.
-        if (!RPCWireFits(packet, bytes)) packet.m_MarshalError = PACKET_DECODE_OVERRUN;
-        if (packet.m_MarshalError != 0) return packet.m_MarshalError;
-        block->ids = static_cast<unsigned int*>(::operator new(bytes, std::nothrow));
-        if (block->ids == nullptr) return PACKET_NO_MEMORY;
-        if (!stream.Get(block->ids, bytes)) return packet.m_MarshalError;
-    }
-    return 0;
-}
+} // namespace
 
 // RS 06bdebe0 / RC 06b40500. A failed read returns at once; retail leaks the record being
 // decoded and an equipment record not yet pushed, the port links both first so the packet

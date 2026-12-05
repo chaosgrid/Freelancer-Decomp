@@ -40,6 +40,7 @@
 // 0x005e50d8) is the template's, operator_new(0x3a0).
 CWinfactory<CNNTextControl> g_TextControlFactory("TextControl");
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0067d8c8 -- how many TextControls hold a typewriter run (+0x389). The ctor clamps it
@@ -61,7 +62,7 @@ namespace
     {
         *reinterpret_cast<unsigned*>(trim) = (unsigned)bits;
     }
-}
+} // namespace
 
 CNNTextControl::CNNTextControl()
 {
@@ -910,11 +911,12 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 // 0x005e50e0) is the template's, operator_new(0x3b0).
 CWinfactory<CNNEditControl> g_EditControlFactory("EditControl");
 
+// Constants local to this file.
 namespace
 {
     wchar_t const g_EditCursor[] = L"|"; // DAT_005e50d0
     float const EDIT_BLINK_SECONDS = 0.5f; // DAT_005c75e0
-}
+} // namespace
 
 CNNEditControl::CNNEditControl()
     : m_CursorTimer(0.0f)

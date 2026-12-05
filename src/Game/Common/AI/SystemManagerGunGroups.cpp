@@ -24,6 +24,7 @@
 // ============================================================================
 // SystemManagerGunGroupManager -- FUN_062e9330.
 // ============================================================================
+// Helpers local to this file.
 namespace
 {
     // The ctor's per-slot loop (retail's puVar1 walks each record's +0x03 byte).
@@ -42,7 +43,7 @@ namespace
             slot.Field_0x1C = 0;
         }
     }
-}
+} // namespace
 
 void SystemManagerGunGroupManager::Construct()
 {
@@ -104,6 +105,7 @@ void SystemManagerGunGroupManager::Construct()
     m_MissileLaunchRange = 800.0f;
 }
 
+// Helpers local to this file.
 namespace
 {
     // rand() * float 2^-15 (.rdata:063997d0), kept unrounded by every user below.
@@ -120,7 +122,7 @@ namespace
         double const unit = RandUnit();
         return (float)((((double)half - neg) * unit + neg) * scale + scale);
     }
-}
+} // namespace
 
 // FUN_062e9500; Slot is a Guns or m_MineDroppers record. Every term stays on the x87 stack until
 // its store.
@@ -484,6 +486,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
     sys->m_Targeting.SetAttackState(anyHostile ? CTargetManager::ATTACK_STATE_ENGAGED : CTargetManager::ATTACK_STATE_COMBAT_OVER);
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_062ea220's per-slot phase step, shared by the gun (+0x44) and mine-dropper (+0x84c)
@@ -518,7 +521,7 @@ namespace
         if (newPhase > (double)slot.burstTime)
             slot.phase = -slot.noBurstTime;
     }
-}
+} // namespace
 
 // FUN_062ea220, RET 4.
 void SystemManagerGunGroupManager::UpdateTimers(float dt)

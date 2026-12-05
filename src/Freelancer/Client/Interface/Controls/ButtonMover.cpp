@@ -15,6 +15,7 @@
 
 #include <math.h>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_005c8a5c -- pi (0x40490fdb).
@@ -22,7 +23,7 @@ namespace
 
     // DAT_00679b10 -- ButtonScaler::Update's lazily acquired 3DMathEngine (FUN_005b73e0).
     CI3DMathEngine* g_ButtonScalerMath = nullptr;
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------------
 // ButtonMover

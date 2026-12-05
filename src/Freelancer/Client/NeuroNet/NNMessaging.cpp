@@ -17,6 +17,7 @@
 
 #include <list>
 
+// Types and helpers local to this file.
 namespace
 {
     // One queue entry: the 12-byte payload of a list node (node +0x08..+0x13).
@@ -128,7 +129,7 @@ namespace
             g_NNVoiceQueue.front().Play();
         }
     }
-}
+} // namespace
 
 void NNVoiceInit()
 {

@@ -219,6 +219,7 @@ bool CGcsPlayerHailConversation::IsValid()
     return m_System != nullptr;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The inline "formation has wingmen" test of the combat cases (e.g. 06ee3078).
@@ -234,7 +235,7 @@ namespace
     {
         return ship->m_FormationSlot != 0 && ship->m_FormationID != NO_FORMATION_ID;
     }
-}
+} // namespace
 
 CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
     : m_System(event->m_System)
@@ -727,6 +728,7 @@ bool CGcsScanConversation::IsValid()
     return m_System != nullptr;
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06f66440 (cdecl; only caller FUN_06ee7b00): FUN_06f66220 without the player walk --
@@ -758,7 +760,7 @@ namespace
                         return (int)a->m_FormationSlot < (int)b->m_FormationSlot;
                     });
     }
-}
+} // namespace
 
 CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
     : m_System(event->m_System)

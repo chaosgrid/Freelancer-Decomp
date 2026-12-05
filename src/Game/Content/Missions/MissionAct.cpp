@@ -33,6 +33,7 @@
 #include <cstdlib>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06ecdb30 (Parse shared by Act_GCSClamp, Act_LockManeuvers, Act_NagClamp,
@@ -41,7 +42,7 @@ namespace
     {
         return reader.GetValueBool(0) ? 1 : 0;
     }
-}
+} // namespace
 
 // FUN_06ec9530.
 float GetRepValueFromName(CMissionScript* /*Script*/, FixedString<0x40> name)
@@ -379,6 +380,7 @@ bool CActSetVibeOfferBaseHack::Execute()
     return true;
 }
 
+// Helpers local to this file.
 namespace
 {
     // Inlined in Act_SetTitle and Act_SetOffer: reset, then the new mad lib.
@@ -388,7 +390,7 @@ namespace
         text.BeginMadLib(madLibID);
         text.EndMadLib();
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // Act_AdjAcct
@@ -1661,6 +1663,7 @@ bool CActAddRTC::Execute()
 // Act_PilotParams
 // ---------------------------------------------------------------------------------------
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_06fce300: 10 {name, value} pairs (0x50 bytes), null names skipped.
@@ -1673,7 +1676,7 @@ namespace
         {"no_flee", 0}, {"normal_flee", 1}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0},
         {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0}, {nullptr, 0},
     };
-}
+} // namespace
 
 // FUN_06ecd3e0 (+0x0c not set).
 CActPilotParams::CActPilotParams(CMissionScript* inMission)
@@ -2001,11 +2004,12 @@ bool CActGiveObjList::Execute()
 // Act_Invulnerable
 // ---------------------------------------------------------------------------------------
 
+// Constants local to this file.
 namespace
 {
     // DAT_06fcefcc (static initializer LAB_06eb7580).
     unsigned int const PLAYER_LABEL_ID = CreateID("Player");
-}
+} // namespace
 
 // FUN_06ecb000.
 CActInvulnerable::CActInvulnerable(CMissionScript* inMission)
@@ -2457,6 +2461,7 @@ bool CActSetOrient::Execute()
 // Act_RelocateForm / Act_RelocateShip
 // ---------------------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
     // The unit quaternion of FUN_06ecdd30 / FUN_06ece9b0: 1.0f (DAT_06fb5810) over the root of
@@ -2496,7 +2501,7 @@ namespace
         ContentMathEngine()->QuaternionToMatrix(result, rotation);
         placement->rotation = result;
     }
-}
+} // namespace
 
 // FUN_06ecdce0.
 CActRelocateForm::CActRelocateForm(CMissionScript* inMission)
@@ -2585,6 +2590,7 @@ bool CActRelocateShip::Execute()
 // Act_RemoveCargo
 // ---------------------------------------------------------------------------------------
 
+// Types and helpers local to this file.
 namespace
 {
     // The pub::CargoEnumerator of LAB_06ece350 (slot 0 LAB_06ece400): the first matching item.
@@ -2603,7 +2609,7 @@ namespace
         unsigned char m_Found = 0;         // +0x08
         unsigned short m_SubObjID = 0;      // +0x0a (SUBOBJ_ID_NONE)
     };
-}
+} // namespace
 
 // FUN_06ece2a0.
 CActRemoveCargo::CActRemoveCargo(CMissionScript* inMission)
@@ -2745,6 +2751,7 @@ bool CActStaticCam::Execute()
 // Act_NNPath
 // ---------------------------------------------------------------------------------------
 
+// Types and helpers local to this file.
 namespace
 {
     // The pub::System::SysObjEnumerator of LAB_06ecc420 (slot 0 FUN_06ecc5c0).
@@ -2765,7 +2772,7 @@ namespace
         Vector m_Position;                  // +0x38
         unsigned char m_Found = 0;         // +0x44
     };
-}
+} // namespace
 
 // FUN_06ecc3f0. Retail leaves +0x0c and +0x50/+0x54 unset; the port zeroes them.
 CActNNPath::CActNNPath(CMissionScript* inMission)
@@ -2965,6 +2972,7 @@ bool CActSetShipAndLoadout::Execute()
 // SetVibeShipToLbl
 // ---------------------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
     // The tail of FUN_06ec9b30 for one object: a non-mission solar's rep is appended to mission
@@ -3009,7 +3017,7 @@ namespace
             return;
         *hi = ParseVibeValue(reader, script, 3);
     }
-}
+} // namespace
 
 // FUN_06ec9b30 (SetObjectAttitude = FUN_06f682c0): a formation leader (slot 0) or a lone NPC
 // passes the result to every ship of its formation.
@@ -3201,6 +3209,7 @@ bool CActSetVibeShipToLbl::Execute()
 // Act_SpawnShip / Act_SpawnShipRel / Act_SpawnSolar / Act_SpawnFormation / Act_SpawnLoot
 // ---------------------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
     // The quaternion tail of the spawn Parses: W, X, Y, Z read last to first, normalized.
@@ -3305,7 +3314,7 @@ namespace
         }
         *outOrientation = rotation;
     }
-}
+} // namespace
 
 // FUN_06ec62b0.
 CActSpawnShip::CActSpawnShip(CMissionScript* inMission)
@@ -3448,6 +3457,7 @@ bool CActSpawnShipRel::Execute()
     return true;
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06ec7450 (the Parse of Act_SpawnSolar / SpawnFormation / SpawnLoot). The position
@@ -3469,7 +3479,7 @@ namespace
         *orientation = 1;
         ParseSpawnRotation(reader, 4, &placement->rotation);
     }
-}
+} // namespace
 
 // FUN_06ec6fc0.
 CActSpawnSolar::CActSpawnSolar(CMissionScript* inMission)

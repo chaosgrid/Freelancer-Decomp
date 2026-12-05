@@ -19,6 +19,7 @@
 
 KnowledgeMap* g_KnowledgeMap = nullptr; // DAT_0066d334
 
+// Helpers local to this file.
 namespace
 {
     // The find every method inlines (FUN_0052c7a0 / FUN_00432240 / FUN_0041bd10 lower_bound,
@@ -48,7 +49,7 @@ namespace
         }
         SetPlayerVisitFlagsRetail(id, flags, true);
     }
-}
+} // namespace
 
 void KnowledgeMap::Load()
 {

@@ -44,6 +44,7 @@ bool g_ServerConnected = false;    // DAT_0067ecbf
 unsigned char g_EnumerateLanHosts = 1;   // DAT_00615b18
 unsigned char g_InternetServerList = 1;  // DAT_00615b10
 
+// Helpers local to this file.
 namespace
 {
     char const g_LoginMgrSource[] = "E:\\FL\\Scratch\\Source\\Client\\LoginMgr.cpp";
@@ -84,7 +85,7 @@ namespace
         static_cast<std::vector<NewCharFaction>*>(context)->push_back(*faction);
         return true;
     }
-}
+} // namespace
 
 // Inline in the CLoginMgr constructor for +0x94.
 ServerInfo::ServerInfo()
@@ -1072,6 +1073,7 @@ bool CLoginMgr::RequestServerList()
     return false;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The two lookups PingServers spells inline: the list-server entry with Entry's +0x64 text
@@ -1096,7 +1098,7 @@ namespace
             return true;
         return false;
     }
-}
+} // namespace
 
 // .text:005ac2b0
 void CLoginMgr::PingServers()

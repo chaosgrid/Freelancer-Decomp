@@ -25,6 +25,7 @@ ShapeDB g_ButtonShapeDB;                             // DAT_00679a2c
 unsigned long g_ButtonsMaterialKey = DACOM_CRC::GetCRC32("buttons"); // DAT_00679a28
 bool g_ButtonMontageLoaded = false;                  // DAT_00679af0
 
+// Variables local to this file.
 namespace
 {
     TexShape* g_ButtonShapeMontage32 = nullptr;        // DAT_00679af4
@@ -32,7 +33,7 @@ namespace
     TexShape* g_ButtonShapeTargetingElement = nullptr; // DAT_00679afc
     TexShape* g_ButtonShapeTalkElement = nullptr;      // DAT_00679b00
 
-}
+} // namespace
 
 void LoadButtonMontage()
 {

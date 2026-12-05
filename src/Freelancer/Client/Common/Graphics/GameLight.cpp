@@ -22,6 +22,7 @@
 #include <string.h>
 #include <new>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0067556c / DAT_00675570 / DAT_00675574 -- the gamelit enable list: count, head, tail,
@@ -46,7 +47,7 @@ namespace
     {
         light->Disable();
     }
-}
+} // namespace
 
 // The GameLight base subobject is at +0; null remains null.
 CEngineLight* EngineLightGameListHead()
@@ -151,6 +152,7 @@ void CGameLight::AttachLocalXform(int engineIndex, Transform const* localXform)
     m_VelocityZ = 0.0f;
 }
 
+// Variables local to this file.
 namespace
 {
     // DAT_00675558. LAB_00538a40 constructs it (FUN_00538a70) and registers FUN_00539000 with
@@ -163,7 +165,7 @@ namespace
     // FUN_00537ab0 shrinks it.
     Heap g_GameLightHeap(0x12c, -1);
 
-}
+} // namespace
 
 CGameLight* GameLightConstruct(CGameLight* light)
 {
@@ -670,6 +672,7 @@ void CGameLight::operator delete(void* memory)
 FLightGridNode g_LightGridRoot = {};
 
 // Variables and helpers local to this file.
+// Helpers local to this file.
 namespace
 {
     // DAT_00675578 — 256×0x14 payload pool; free head DAT_00676978.

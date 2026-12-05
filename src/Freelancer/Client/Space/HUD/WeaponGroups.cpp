@@ -25,6 +25,7 @@
 
 WeaponGroups g_WeaponGroups;
 
+// Helpers local to this file.
 namespace
 {
     // SendToServer's line buffer (004f5c20: 0x1f0 bytes at esp+0x28).
@@ -38,7 +39,7 @@ namespace
         int const numberLength = sprintf(number, "%d", id);
         return 5 + (size_t)numberLength + 2 + nameLength + 1 + 1 <= WEAPON_GROUP_LINE_SIZE;
     }
-}
+} // namespace
 
 WeaponGroups::WeaponGroups()
     : m_Current(0)

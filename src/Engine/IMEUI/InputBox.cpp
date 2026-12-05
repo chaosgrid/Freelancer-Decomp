@@ -10,7 +10,11 @@
 #include <winnls.h>
 #include <cwchar>
 
-static char g_DBCSLeadByte = 0;
+// Variables local to this file.
+namespace
+{
+    char g_DBCSLeadByte = 0;
+} // namespace
 
 CInputBox::CInputBox()
     : m_Caret(NULL)

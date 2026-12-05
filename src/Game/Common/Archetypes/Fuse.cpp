@@ -20,13 +20,14 @@
 #include <cstring>
 #include <utility>
 
+// Constants local to this file.
 namespace
 {
     // FuseAction's "no range" m_AtTEnd and Fuse's default lifetime.
     float const MINUS_ONE = -1.0f;
     // .rdata:063997d0 = 2^-15, the rand() scale in FuseAction::Randomize.
     float const RAND_SCALE = 3.0517578125e-05f;
-}
+} // namespace
 
 // ?m_FuseINIFiles@FuseDB@@1V?$list@U?$TString@$0BAE@@@...@std@@A (.data:063fc4c4; its
 // dynamic initializer at .text:062be350 allocates the list head and registers the dtor).

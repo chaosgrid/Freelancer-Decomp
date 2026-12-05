@@ -42,6 +42,7 @@ float g_PatrolScanMaxAttitude = 0.6f;
 // DAT_06fce590 (.data, 150.0f, one reader: the wander guide 06f0b457, no writer).
 float g_WanderObstacleRange = 150.0f;
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06f0bb80 (cdecl): *Out = A + B.
@@ -53,7 +54,7 @@ namespace
         out.z = a.z + b.z;
         return out;
     }
-}
+} // namespace
 
 // The ship's position (FUN_06eb70f0), as the guide bodies fetch it.
 Vector GetShipPosition(CContentNpcShip* ship)

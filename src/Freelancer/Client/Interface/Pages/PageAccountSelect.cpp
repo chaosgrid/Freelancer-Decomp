@@ -28,6 +28,7 @@
 #include <wctype.h>
 #include <vector>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0067aa10.
@@ -36,7 +37,7 @@ namespace
     // u"0123456789-ABCDEF" (0x00614c74), handed to FUN_0057c860 with a count of 0x12 -- the
     // seventeen characters and the terminator.
     wchar_t const g_AccountIDChars[] = L"0123456789-ABCDEF";
-}
+} // namespace
 
 CPageAccountSelect::CPageAccountSelect()
     : UIPage::CMasterWin(m_Desc.GetPageData())

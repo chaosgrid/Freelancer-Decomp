@@ -20,6 +20,7 @@
 #include <cstring>
 #include <stdexcept>
 
+// Helpers local to this file.
 namespace
 {
     char const* const g_BaseDBFile = "E:\\FL\\Scratch\\Source\\Server\\gf\\BaseDB.cpp";
@@ -41,7 +42,7 @@ namespace
         throw std::out_of_range("invalid bitset<N> position");
     }
 
-}
+} // namespace
 
 // ============================================================================
 // SessionList
@@ -551,11 +552,12 @@ unsigned int BaseEntry::CreateNewsBroadcast(NewsBroadcastProperties const& props
 // BaseDB
 // ============================================================================
 
+// Variables local to this file.
 namespace
 {
     // DAT_06d8da70 (__xc initializer FUN_06d15620, atexit thunk FUN_06d15640).
     BaseDB g_BaseDB;
-}
+} // namespace
 
 // FUN_06d15650.
 BaseDB* GetBaseDB()

@@ -160,10 +160,14 @@ void IVP_Controller_Reconcile_Associated_Cores(IVP_Environment* const* Environme
 // from Motion.
 // ============================================================================
 
-// DAT_0658a9e8: the one IVP_U_Vector<IVP_Core> every independent controller hands out from
-// slot 2. Constructed empty by the static initializer LAB_06348760 -> FUN_06348770 and
-// destroyed at exit (FUN_06348790 -> LAB_063487a0); nothing ever adds an element.
-static IVP_U_Vector<IVP_Core> G_IndependentControlledCores;
+// Variables local to this file.
+namespace
+{
+    // DAT_0658a9e8: the one IVP_U_Vector<IVP_Core> every independent controller hands out from
+    // slot 2. Constructed empty by the static initializer LAB_06348760 -> FUN_06348770 and
+    // destroyed at exit (FUN_06348790 -> LAB_063487a0); nothing ever adds an element.
+    IVP_U_Vector<IVP_Core> G_IndependentControlledCores;
+} // namespace
 
 // Slot 2, LAB_06285a60: returns &DAT_0658a9e8.
 IVP_U_Vector<IVP_Core>* IVP_Controller_Independent::get_associated_controlled_cores()

@@ -40,6 +40,7 @@
 #include <string>
 #include <vector>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0067a890.
@@ -97,7 +98,7 @@ namespace
     {
         button->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(offset), 0);
     }
-}
+} // namespace
 
 CPageCharacterCreate& GetPageCharacterCreate()
 {

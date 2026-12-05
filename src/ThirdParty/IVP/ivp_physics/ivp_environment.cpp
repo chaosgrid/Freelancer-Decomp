@@ -299,8 +299,12 @@ IVP_Cache_Object_Manager::~IVP_Cache_Object_Manager()
 // IVP_Env_Interval_Gate (+0x8C)
 // ============================================================================
 
-// DAT_0658afdc: .data, no initializer (zero). Written only by set_time.
-static float GIvpIntervalGateLastTime = 0.0f;
+// Variables local to this file.
+namespace
+{
+    // DAT_0658afdc: .data, no initializer (zero). Written only by set_time.
+    float GIvpIntervalGateLastTime = 0.0f;
+} // namespace
 
 // FUN_063605e0. +0x14 (LastTime) is not written.
 IVP_Env_Interval_Gate::IVP_Env_Interval_Gate()
@@ -1592,9 +1596,13 @@ IVP_Environment* IVP_Environment::construct(IVP_Environment_Manager* Registry,
 // IVP_Environment_Manager (see ivp_environment.h).
 // ============================================================================
 
-// DAT_0658aa00. Constructed/destroyed by static init/atexit, as retail's
-// LAB_0634cc20 / LAB_0634cc50 do.
-static IVP_Environment_Manager G_IVP_EnvironmentManager;
+// Variables local to this file.
+namespace
+{
+    // DAT_0658aa00. Constructed/destroyed by static init/atexit, as retail's
+    // LAB_0634cc20 / LAB_0634cc50 do.
+    IVP_Environment_Manager G_IVP_EnvironmentManager;
+} // namespace
 
 // FUN_0634cc70
 IVP_Environment_Manager* IVP_Environment_Manager::get_environment_manager()

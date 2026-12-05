@@ -60,31 +60,35 @@ void __cdecl Movie_Nop()
 {
 }
 
-static void ReleaseApproach2Object()
+// Helpers local to this file.
+namespace
 {
-    CApproach2Player* object = g_PlayerObject;
-    if (object == nullptr)
+    void ReleaseApproach2Object()
     {
-        return;
+        CApproach2Player* object = g_PlayerObject;
+        if (object == nullptr)
+        {
+            return;
+        }
+
+        object->MciClose();
+
+        object = g_PlayerObject;
+        if (object == nullptr)
+        {
+            return;
+        }
+
+        object->DestroyWindows();
+
+        object = g_PlayerObject;
+        if (object != nullptr)
+        {
+            object->ScalarDelete(1);
+        }
+        g_PlayerObject = nullptr;
     }
-
-    object->MciClose();
-
-    object = g_PlayerObject;
-    if (object == nullptr)
-    {
-        return;
-    }
-
-    object->DestroyWindows();
-
-    object = g_PlayerObject;
-    if (object != nullptr)
-    {
-        object->ScalarDelete(1);
-    }
-    g_PlayerObject = nullptr;
-}
+} // namespace
 
 // 0x06ac1be0
 void __cdecl Movie_ReleaseComAndRestoreWndProc()

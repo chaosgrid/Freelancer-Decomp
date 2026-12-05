@@ -48,6 +48,7 @@
 // FUN_004b48a0; atexit LAB_004b2bc0 -> FUN_00579380).
 CWinfactory<CNNRepair> g_NNRepairFactory("NN_Repair");
 
+// Helpers local to this file.
 namespace
 {
     char const g_BackgroundMesh[] = "Interface\\NeuroNet\\Inventory\\repair_bakgrnd.cmp";
@@ -85,7 +86,7 @@ namespace
             return nullptr;
         return paths->begin->path;
     }
-}
+} // namespace
 
 CNNRepair::CNNRepair()
     : m_ScrollOffset(0)

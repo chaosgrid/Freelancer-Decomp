@@ -13,11 +13,15 @@
 #include <new>
 #include <string>
 
-// ===== shared SERVER helpers =====
-// The 127-scale quantizer and its inverse (e.g. CREATEGUIDED 0x37, RC 06b5c4bf / RS 06bef98f).
-// The two doubles are RC 06b6c1e0 / 06b6c1e8, RS 06c0df40 / 06c0df48.
-static const double RPC_SERVER_SCALE_127 = 127.0;
-static const double RPC_SERVER_INVERSE_127 = 1.0 / 127.0;
+// Constants local to this file.
+namespace
+{
+    // ===== shared SERVER helpers =====
+    // The 127-scale quantizer and its inverse (e.g. CREATEGUIDED 0x37, RC 06b5c4bf / RS 06bef98f).
+    // The two doubles are RC 06b6c1e0 / 06b6c1e8, RS 06c0df40 / 06c0df48.
+    const double RPC_SERVER_SCALE_127 = 127.0;
+    const double RPC_SERVER_INVERSE_127 = 1.0 / 127.0;
+} // namespace
 
 // float * double 127.0, truncated to 64 bits (MSVCRT _ftol; here __ftol2), low byte.
 unsigned char RPCServerQuantize127(const float* value) {
@@ -33,57 +37,61 @@ void RPCServerExpand127(unsigned char encoded, float* value) {
 // Addresses are RS unless marked; the RC encoder 06b50e50 is identical to RS 06c08640, the RC
 // decoder 06b51750 differs only in the room checks and null tests the comments name.
 
-// The two doubles behind the 255-scale health bytes: RS 06c0e270 (255.0) and
-// 06c0e660 (1/255).
-static const double RPC_SERVER_SCALE_255 = 255.0;
-static const double RPC_SERVER_INVERSE_255 = 1.0 / 255.0;
+// Helpers local to this file.
+namespace
+{
+    // The two doubles behind the 255-scale health bytes: RS 06c0e270 (255.0) and
+    // 06c0e660 (1/255).
+    const double RPC_SERVER_SCALE_255 = 255.0;
+    const double RPC_SERVER_INVERSE_255 = 1.0 / 255.0;
 
-// float * double 255.0, truncating _ftol, low byte (equipment health 06c08bb8, collision health
-// 06c08e01).
-static unsigned char RPCServerQuantize255(const float* value) {
-    return (unsigned char)(__int64)(*value * RPC_SERVER_SCALE_255);
-}
+    // float * double 255.0, truncating _ftol, low byte (equipment health 06c08bb8, collision health
+    // 06c08e01).
+    unsigned char RPCServerQuantize255(const float* value) {
+        return (unsigned char)(__int64)(*value * RPC_SERVER_SCALE_255);
+    }
 
-// The byte ZERO-extended, times double 1/255, stored as float (06c09446, 06c09724).
-static void RPCServerExpand255(unsigned char encoded, float* value) {
-    const int widened = (int)encoded;
-    *value = static_cast<float>(widened * RPC_SERVER_INVERSE_255);
-}
+    // The byte ZERO-extended, times double 1/255, stored as float (06c09446, 06c09724).
+    void RPCServerExpand255(unsigned char encoded, float* value) {
+        const int widened = (int)encoded;
+        *value = static_cast<float>(widened * RPC_SERVER_INVERSE_255);
+    }
 
-// 06c089bc, the hull byte: the int hit points are rounded to a float before the divide by
-// GetArchMaxHitPts (widened to double, exact), then * 255.0, _ftol, low byte. A zero maximum
-// divides to an infinity whose _ftol result (0x8000000000000000) has a low byte of 0, as in retail.
-static unsigned char RPCServerQuantizeHull(int hitPts, unsigned int archetypeID) {
-    const float points = (float)hitPts;
-    const int maxHitPts = Archetype::GetArchMaxHitPts(archetypeID);
-    return (unsigned char)(
-        (__int64)(points / (double)maxHitPts * RPC_SERVER_SCALE_255));
-}
+    // 06c089bc, the hull byte: the int hit points are rounded to a float before the divide by
+    // GetArchMaxHitPts (widened to double, exact), then * 255.0, _ftol, low byte. A zero maximum
+    // divides to an infinity whose _ftol result (0x8000000000000000) has a low byte of 0, as in retail.
+    unsigned char RPCServerQuantizeHull(int hitPts, unsigned int archetypeID) {
+        const float points = (float)hitPts;
+        const int maxHitPts = Archetype::GetArchMaxHitPts(archetypeID);
+        return (unsigned char)(
+            (__int64)(points / (double)maxHitPts * RPC_SERVER_SCALE_255));
+    }
 
-// 06c0928a, the inverse: max * (zero-extended byte * 1/255), _ftol; the low dword is stored.
-static int RPCServerExpandHull(unsigned char encoded, unsigned int archetypeID) {
-    const int maxHitPts = Archetype::GetArchMaxHitPts(archetypeID);
-    const int widened = (int)encoded;
-    return (int)(__int64)(maxHitPts * (widened * RPC_SERVER_INVERSE_255));
-}
+    // 06c0928a, the inverse: max * (zero-extended byte * 1/255), _ftol; the low dword is stored.
+    int RPCServerExpandHull(unsigned char encoded, unsigned int archetypeID) {
+        const int maxHitPts = Archetype::GetArchMaxHitPts(archetypeID);
+        const int widened = (int)encoded;
+        return (int)(__int64)(maxHitPts * (widened * RPC_SERVER_INVERSE_255));
+    }
 
-// The hardpoint dictionary. Names: RC .data:06b73708, RS .data:06c13700 (42 entries,
-// null-terminated, identical in both DLLs). The map is RC/RS .data's CRT-initialised
-// std::map<std::string,int> (RS 06c13bbc), the count RC 06b73f48 / RS 06c13bd0.
-static const char* const g_RPCServerHardpointNames[] = {
-    "HpCM01", "HpCargo01", "HpCargo02", "HpContrail01", "HpContrail02",
-    "HpDockLight01", "HpDockLight02", "HpDockLight03", "HpHeadlight", "HpMine01",
-    "HpRunningLight01", "HpRunningLight02", "HpRunningLight03", "HpRunningLight04",
-    "HpRunningLight05", "HpRunningLight06", "HpRunningLight07", "HpRunningLight10",
-    "HpRunningLight11", "HpRunningLight12", "HpRunningLight13", "HpShield01",
-    "HpThruster01", "HpTurret01", "HpTurret02", "HpTurret03", "HpTurret04", "HpTurret05",
-    "HpTurret06", "HpTurret07", "HpTurret08", "HpTurret09", "HpTurret_U1_01",
-    "HpTurret_U1_02", "HpTurret_U1_03", "HpTurret_U1_04", "HpTurret_U1_05",
-    "HpTurret_U3_01", "HpWeapon01", "HpWeapon02", "HpWeapon03", "HpWeapon04",
-    nullptr
-};
-static std::map<std::string, int> g_RPCServerHardpointMap;
-static unsigned int g_RPCServerHardpointCount = 0;
+    // The hardpoint dictionary. Names: RC .data:06b73708, RS .data:06c13700 (42 entries,
+    // null-terminated, identical in both DLLs). The map is RC/RS .data's CRT-initialised
+    // std::map<std::string,int> (RS 06c13bbc), the count RC 06b73f48 / RS 06c13bd0.
+    const char* const g_RPCServerHardpointNames[] = {
+        "HpCM01", "HpCargo01", "HpCargo02", "HpContrail01", "HpContrail02",
+        "HpDockLight01", "HpDockLight02", "HpDockLight03", "HpHeadlight", "HpMine01",
+        "HpRunningLight01", "HpRunningLight02", "HpRunningLight03", "HpRunningLight04",
+        "HpRunningLight05", "HpRunningLight06", "HpRunningLight07", "HpRunningLight10",
+        "HpRunningLight11", "HpRunningLight12", "HpRunningLight13", "HpShield01",
+        "HpThruster01", "HpTurret01", "HpTurret02", "HpTurret03", "HpTurret04", "HpTurret05",
+        "HpTurret06", "HpTurret07", "HpTurret08", "HpTurret09", "HpTurret_U1_01",
+        "HpTurret_U1_02", "HpTurret_U1_03", "HpTurret_U1_04", "HpTurret_U1_05",
+        "HpTurret_U3_01", "HpWeapon01", "HpWeapon02", "HpWeapon03", "HpWeapon04",
+        nullptr
+    };
+    std::map<std::string, int> g_RPCServerHardpointMap;
+    unsigned int g_RPCServerHardpointCount = 0;
+} // namespace
 
 // RC 06b4fee0 / RS 06bed590. Codes start at 1.
 void RPCServerBuildHardpointDictionary() {
@@ -96,20 +104,24 @@ void RPCServerBuildHardpointDictionary() {
     }
 }
 
-// RC 06b50040 / RS 06bed6f0. The caller keeps the low byte.
-static int RPCServerHardpointNameToCode(const char* name) {
-    std::map<std::string, int>::const_iterator it =
-        g_RPCServerHardpointMap.find(std::string(name));
-    if (it == g_RPCServerHardpointMap.end()) return 0;
-    return it->second;
-}
+// Helpers local to this file.
+namespace
+{
+    // RC 06b50040 / RS 06bed6f0. The caller keeps the low byte.
+    int RPCServerHardpointNameToCode(const char* name) {
+        std::map<std::string, int>::const_iterator it =
+            g_RPCServerHardpointMap.find(std::string(name));
+        if (it == g_RPCServerHardpointMap.end()) return 0;
+        return it->second;
+    }
 
-// RC 06b50140 / RS 06bed7f0.
-static const char* RPCServerHardpointCodeToName(unsigned int code) {
-    if (code == 0) return nullptr;
-    if (code > g_RPCServerHardpointCount) return nullptr;
-    return g_RPCServerHardpointNames[code - 1];
-}
+    // RC 06b50140 / RS 06bed7f0.
+    const char* RPCServerHardpointCodeToName(unsigned int code) {
+        if (code == 0) return nullptr;
+        if (code > g_RPCServerHardpointCount) return nullptr;
+        return g_RPCServerHardpointNames[code - 1];
+    }
+} // namespace
 
 RPCServerCreateObjectFields::RPCServerCreateObjectFields()
     : objID(0), archetypeID(0), dockingBaseID(0), vibeGroupID(0), voiceID(0), hitPts(0),
@@ -121,55 +133,59 @@ RPCServerCreateObjectFields::RPCServerCreateObjectFields()
     orientation.z = 0.0f;
 }
 
-// 06c08ac0, one record; the node's record is used untested.
-static bool RPCServerEncodeCreateObjectEquip(RPCWireStream& stream,
-    const RPCEquipWireRecord* record) {
-    unsigned char flags = 0;
-    if (record->equipped != 0) flags = EQUIP_RECORD_EQUIPPED;
-    if (record->mission != 0) flags |= EQUIP_RECORD_MISSION;
-    if (record->count > 0xff) flags |= EQUIP_RECORD_WIDE_COUNT;             // signed
-    if (record->id > 0xffu) flags |= EQUIP_RECORD_WIDE_ID;                  // unsigned
-    unsigned char code = 0;
-    if (record->hardpoint == nullptr) {
-        flags |= EQUIP_RECORD_NO_HARDPOINT;
-    } else {
-        code = (unsigned char)RPCServerHardpointNameToCode(record->hardpoint);
-        if (code == 0) flags |= EQUIP_RECORD_HARDPOINT_TEXT;
-    }
-    if (record->count == 1) flags |= EQUIP_RECORD_UNIT_COUNT;
-    // float vs double 1.0 (06c0bab0): only an ordered equal sets the bit.
-    if ((double)record->health == 1.0) flags |= EQUIP_RECORD_FULL_HEALTH;
-    if (!stream.Put(&flags, 1)) return false;
-    if ((flags & EQUIP_RECORD_UNIT_COUNT) == 0) {
-        if ((flags & EQUIP_RECORD_WIDE_COUNT) != 0) {
-            if (!stream.Put(&record->count, 4)) return false;
+// Helpers local to this file.
+namespace
+{
+    // 06c08ac0, one record; the node's record is used untested.
+    bool RPCServerEncodeCreateObjectEquip(RPCWireStream& stream,
+        const RPCEquipWireRecord* record) {
+        unsigned char flags = 0;
+        if (record->equipped != 0) flags = EQUIP_RECORD_EQUIPPED;
+        if (record->mission != 0) flags |= EQUIP_RECORD_MISSION;
+        if (record->count > 0xff) flags |= EQUIP_RECORD_WIDE_COUNT;             // signed
+        if (record->id > 0xffu) flags |= EQUIP_RECORD_WIDE_ID;                  // unsigned
+        unsigned char code = 0;
+        if (record->hardpoint == nullptr) {
+            flags |= EQUIP_RECORD_NO_HARDPOINT;
         } else {
-            const unsigned char narrow = (unsigned char)(
-                (unsigned int)record->count & 0xff);
+            code = (unsigned char)RPCServerHardpointNameToCode(record->hardpoint);
+            if (code == 0) flags |= EQUIP_RECORD_HARDPOINT_TEXT;
+        }
+        if (record->count == 1) flags |= EQUIP_RECORD_UNIT_COUNT;
+        // float vs double 1.0 (06c0bab0): only an ordered equal sets the bit.
+        if ((double)record->health == 1.0) flags |= EQUIP_RECORD_FULL_HEALTH;
+        if (!stream.Put(&flags, 1)) return false;
+        if ((flags & EQUIP_RECORD_UNIT_COUNT) == 0) {
+            if ((flags & EQUIP_RECORD_WIDE_COUNT) != 0) {
+                if (!stream.Put(&record->count, 4)) return false;
+            } else {
+                const unsigned char narrow = (unsigned char)(
+                    (unsigned int)record->count & 0xff);
+                if (!stream.Put(&narrow, 1)) return false;
+            }
+        }
+        if ((flags & EQUIP_RECORD_FULL_HEALTH) == 0) {
+            const unsigned char health = RPCServerQuantize255(&record->health);   // before the check
+            if (!stream.Put(&health, 1)) return false;
+        }
+        const unsigned short smallArch = Archetype::LargeIDToSmallID(record->archID);
+        if (!stream.Put(&smallArch, 2)) return false;
+        if ((flags & EQUIP_RECORD_WIDE_ID) != 0) {
+            if (!stream.Put(&record->id, 2)) return false;
+        } else {
+            const unsigned char narrow = (unsigned char)(record->id & 0xff);
             if (!stream.Put(&narrow, 1)) return false;
         }
+        if ((flags & EQUIP_RECORD_NO_HARDPOINT) != 0) return true;
+        if ((flags & EQUIP_RECORD_HARDPOINT_TEXT) != 0) {
+            // Retail sends the LOW BYTE of the size, then copies the whole word's worth.
+            const unsigned char length = (unsigned char)(record->hardpointSize & 0xff);
+            if (!stream.Put(&length, 1)) return false;
+            return stream.PutBlock(record->hardpoint, record->hardpointSize);
+        }
+        return stream.Put(&code, 1);
     }
-    if ((flags & EQUIP_RECORD_FULL_HEALTH) == 0) {
-        const unsigned char health = RPCServerQuantize255(&record->health);   // before the check
-        if (!stream.Put(&health, 1)) return false;
-    }
-    const unsigned short smallArch = Archetype::LargeIDToSmallID(record->archID);
-    if (!stream.Put(&smallArch, 2)) return false;
-    if ((flags & EQUIP_RECORD_WIDE_ID) != 0) {
-        if (!stream.Put(&record->id, 2)) return false;
-    } else {
-        const unsigned char narrow = (unsigned char)(record->id & 0xff);
-        if (!stream.Put(&narrow, 1)) return false;
-    }
-    if ((flags & EQUIP_RECORD_NO_HARDPOINT) != 0) return true;
-    if ((flags & EQUIP_RECORD_HARDPOINT_TEXT) != 0) {
-        // Retail sends the LOW BYTE of the size, then copies the whole word's worth.
-        const unsigned char length = (unsigned char)(record->hardpointSize & 0xff);
-        if (!stream.Put(&length, 1)) return false;
-        return stream.PutBlock(record->hardpoint, record->hardpointSize);
-    }
-    return stream.Put(&code, 1);
-}
+} // namespace
 
 // RC 06b50e50 / RS 06c08640.
 unsigned int CDAPacket::EncodeCreateObject(RPCWireStream& stream,
@@ -246,86 +262,90 @@ unsigned int CDAPacket::EncodeCreateObject(RPCWireStream& stream,
     return 0;
 }
 
-// 06c09341, one record into the zeroed 0x18 block. Returns 0, the stream error, or (RC) 5
-// when the hardpoint text allocation fails.
-static unsigned int RPCServerDecodeCreateObjectEquip(CDAPacket& packet,
-    RPCWireStream& stream, RPCEquipWireRecord* record) {
-    unsigned char flags = 0;
-    if (!stream.Get(&flags, 1)) return packet.m_MarshalError;
-    record->mission = (unsigned char)((flags >> 1) & 1);
-    record->equipped = (unsigned char)(flags & 1);
-    if ((flags & EQUIP_RECORD_UNIT_COUNT) != 0) {
-        record->count = 1;
-    } else if ((flags & EQUIP_RECORD_WIDE_COUNT) != 0) {
-        if (!stream.Get(&record->count, 4)) return packet.m_MarshalError;
-    } else {
-        unsigned char narrow = 0;
-        if (!stream.Get(&narrow, 1)) return packet.m_MarshalError;
-        record->count = (int)narrow;
-    }
-    if ((flags & EQUIP_RECORD_FULL_HEALTH) != 0) {
-        record->health = 1.0f;
-    } else {
-        unsigned char health = 0;
-        if (!stream.Get(&health, 1)) return packet.m_MarshalError;
-        RPCServerExpand255(health, &record->health);
-    }
-    unsigned short smallArch = 0;
-    if (!stream.Get(&smallArch, 2)) return packet.m_MarshalError;
-    record->archID = Archetype::SmallIDToLargeID(smallArch);
-    if ((flags & EQUIP_RECORD_WIDE_ID) != 0) {
-        if (!stream.Get(&record->id, 2)) return packet.m_MarshalError;
-    } else {
-        unsigned char narrow = 0;
-        if (!stream.Get(&narrow, 1)) return packet.m_MarshalError;
-        record->id = (unsigned short)narrow;
-    }
-    if ((flags & EQUIP_RECORD_NO_HARDPOINT) != 0) {
-        record->hardpointSize = 0;
-        record->hardpoint = nullptr;
-        return 0;
-    }
-    if ((flags & EQUIP_RECORD_HARDPOINT_TEXT) != 0) {
-        unsigned char length = 0;
-        if (!stream.Get(&length, 1)) return packet.m_MarshalError;
-        record->hardpointSize = (unsigned short)length;
-        if (record->hardpointSize == 0) return 0;
-        // RC 06b51d95: the run is checked first (not committed); a failed allocation returns 5.
-        // RS allocates before the check in retail and has no null test. The port tests the room
-        // before allocating.
-        if (!RPCWireFits(packet, record->hardpointSize)) packet.m_MarshalError = PACKET_DECODE_OVERRUN;
-        if (packet.m_MarshalError != 0) return packet.m_MarshalError;
-        record->hardpoint = static_cast<char*>(
-            ::operator new(record->hardpointSize, std::nothrow));
-        if (record->hardpoint == nullptr) return PACKET_NO_MEMORY;
-        if (!stream.Get(record->hardpoint, record->hardpointSize)) return packet.m_MarshalError;
-        // StringAlloc (RPCServerCreateObjectRead, Common 06333ca0) copies the hardpoint to its
-        // terminator; retail stores the bytes without looking for one. The port fails a hardpoint
-        // whose last byte is not 0.
-        if (record->hardpoint[record->hardpointSize - 1] != '\0') {
-            packet.m_MarshalError = PACKET_DECODE_OVERRUN;
-            return packet.m_MarshalError;
+// Helpers local to this file.
+namespace
+{
+    // 06c09341, one record into the zeroed 0x18 block. Returns 0, the stream error, or (RC) 5
+    // when the hardpoint text allocation fails.
+    unsigned int RPCServerDecodeCreateObjectEquip(CDAPacket& packet,
+        RPCWireStream& stream, RPCEquipWireRecord* record) {
+        unsigned char flags = 0;
+        if (!stream.Get(&flags, 1)) return packet.m_MarshalError;
+        record->mission = (unsigned char)((flags >> 1) & 1);
+        record->equipped = (unsigned char)(flags & 1);
+        if ((flags & EQUIP_RECORD_UNIT_COUNT) != 0) {
+            record->count = 1;
+        } else if ((flags & EQUIP_RECORD_WIDE_COUNT) != 0) {
+            if (!stream.Get(&record->count, 4)) return packet.m_MarshalError;
+        } else {
+            unsigned char narrow = 0;
+            if (!stream.Get(&narrow, 1)) return packet.m_MarshalError;
+            record->count = (int)narrow;
         }
+        if ((flags & EQUIP_RECORD_FULL_HEALTH) != 0) {
+            record->health = 1.0f;
+        } else {
+            unsigned char health = 0;
+            if (!stream.Get(&health, 1)) return packet.m_MarshalError;
+            RPCServerExpand255(health, &record->health);
+        }
+        unsigned short smallArch = 0;
+        if (!stream.Get(&smallArch, 2)) return packet.m_MarshalError;
+        record->archID = Archetype::SmallIDToLargeID(smallArch);
+        if ((flags & EQUIP_RECORD_WIDE_ID) != 0) {
+            if (!stream.Get(&record->id, 2)) return packet.m_MarshalError;
+        } else {
+            unsigned char narrow = 0;
+            if (!stream.Get(&narrow, 1)) return packet.m_MarshalError;
+            record->id = (unsigned short)narrow;
+        }
+        if ((flags & EQUIP_RECORD_NO_HARDPOINT) != 0) {
+            record->hardpointSize = 0;
+            record->hardpoint = nullptr;
+            return 0;
+        }
+        if ((flags & EQUIP_RECORD_HARDPOINT_TEXT) != 0) {
+            unsigned char length = 0;
+            if (!stream.Get(&length, 1)) return packet.m_MarshalError;
+            record->hardpointSize = (unsigned short)length;
+            if (record->hardpointSize == 0) return 0;
+            // RC 06b51d95: the run is checked first (not committed); a failed allocation returns 5.
+            // RS allocates before the check in retail and has no null test. The port tests the room
+            // before allocating.
+            if (!RPCWireFits(packet, record->hardpointSize)) packet.m_MarshalError = PACKET_DECODE_OVERRUN;
+            if (packet.m_MarshalError != 0) return packet.m_MarshalError;
+            record->hardpoint = static_cast<char*>(
+                ::operator new(record->hardpointSize, std::nothrow));
+            if (record->hardpoint == nullptr) return PACKET_NO_MEMORY;
+            if (!stream.Get(record->hardpoint, record->hardpointSize)) return packet.m_MarshalError;
+            // StringAlloc (RPCServerCreateObjectRead, Common 06333ca0) copies the hardpoint to its
+            // terminator; retail stores the bytes without looking for one. The port fails a hardpoint
+            // whose last byte is not 0.
+            if (record->hardpoint[record->hardpointSize - 1] != '\0') {
+                packet.m_MarshalError = PACKET_DECODE_OVERRUN;
+                return packet.m_MarshalError;
+            }
+            return 0;
+        }
+        unsigned char code = 0;
+        if (!stream.Get(&code, 1)) return packet.m_MarshalError;
+        // An unknown code leaves the record without a hardpoint.
+        const char* name = RPCServerHardpointCodeToName((unsigned int)code);
+        if (name == nullptr) return 0;
+        // strlen + 1 as a word, a bare operator new of that word.
+        record->hardpointSize = (unsigned short)(std::strlen(name) + 1);
+        record->hardpoint = static_cast<char*>(
+            ::operator new((unsigned int)record->hardpointSize, std::nothrow));
+        const char* text = name;
+        char* out = record->hardpoint;
+        char value;
+        do {
+            value = *text++;
+            *out++ = value;
+        } while (value != '\0');
         return 0;
     }
-    unsigned char code = 0;
-    if (!stream.Get(&code, 1)) return packet.m_MarshalError;
-    // An unknown code leaves the record without a hardpoint.
-    const char* name = RPCServerHardpointCodeToName((unsigned int)code);
-    if (name == nullptr) return 0;
-    // strlen + 1 as a word, a bare operator new of that word.
-    record->hardpointSize = (unsigned short)(std::strlen(name) + 1);
-    record->hardpoint = static_cast<char*>(
-        ::operator new((unsigned int)record->hardpointSize, std::nothrow));
-    const char* text = name;
-    char* out = record->hardpoint;
-    char value;
-    do {
-        value = *text++;
-        *out++ = value;
-    } while (value != '\0');
-    return 0;
-}
+} // namespace
 
 // RC 06b51750 / RS 06c08f40. A failed read returns at once; retail leaks the record being
 // decoded, the port links it first so the packet frees it.
@@ -477,30 +497,34 @@ void RPCServerCreateObjectFill(const CEqObjCreateInfo* info,
     fields->damage = info->m_Damage;
 }
 
-// Common's VC6 vector<EquipDesc>::insert(end, 1, value) as RS 06bd5398 calls it:
-// without room, a block of size + max(size, 1) elements, the old elements and the
-// new one copy-constructed into it, the old block freed; otherwise one copy at end.
-static void RPCServerEquipDescVectorInsertEnd(EquipDescVector* vector, const EquipDesc& value) {
-    if ((unsigned int)(vector->m_Cap - vector->m_End) < 1) {
-        const unsigned int size = (vector->m_Begin == nullptr)
-            ? 0 : (unsigned int)(vector->m_End - vector->m_Begin);
-        const unsigned int capacity = size + ((1 < size) ? size : 1);
-        EquipDesc* block = static_cast<EquipDesc*>(
-            ::operator new(sizeof(EquipDesc) * capacity, std::nothrow));
-        EquipDesc* out = block;
-        for (EquipDesc* in = vector->m_Begin; in != vector->m_End; ++in, ++out) {
-            new (out) EquipDesc(*in);
+// Helpers local to this file.
+namespace
+{
+    // Common's VC6 vector<EquipDesc>::insert(end, 1, value) as RS 06bd5398 calls it:
+    // without room, a block of size + max(size, 1) elements, the old elements and the
+    // new one copy-constructed into it, the old block freed; otherwise one copy at end.
+    void RPCServerEquipDescVectorInsertEnd(EquipDescVector* vector, const EquipDesc& value) {
+        if ((unsigned int)(vector->m_Cap - vector->m_End) < 1) {
+            const unsigned int size = (vector->m_Begin == nullptr)
+                ? 0 : (unsigned int)(vector->m_End - vector->m_Begin);
+            const unsigned int capacity = size + ((1 < size) ? size : 1);
+            EquipDesc* block = static_cast<EquipDesc*>(
+                ::operator new(sizeof(EquipDesc) * capacity, std::nothrow));
+            EquipDesc* out = block;
+            for (EquipDesc* in = vector->m_Begin; in != vector->m_End; ++in, ++out) {
+                new (out) EquipDesc(*in);
+            }
+            new (out) EquipDesc(value);
+            ::operator delete(vector->m_Begin);
+            vector->m_Cap = block + capacity;
+            vector->m_End = block + size + 1;
+            vector->m_Begin = block;
+            return;
         }
-        new (out) EquipDesc(value);
-        ::operator delete(vector->m_Begin);
-        vector->m_Cap = block + capacity;
-        vector->m_End = block + size + 1;
-        vector->m_Begin = block;
-        return;
+        new (vector->m_End) EquipDesc(value);
+        ++vector->m_End;
     }
-    new (vector->m_End) EquipDesc(value);
-    ++vector->m_End;
-}
+} // namespace
 
 // RS 06bd52a0 (__cdecl).
 void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,

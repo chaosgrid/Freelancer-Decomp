@@ -8,7 +8,7 @@
 #include <cstdio>
 #include <cstring>
 
-// Helpers local to this file.
+// Types and helpers local to this file.
 namespace
 {
     // Conversion callbacks read the canonical source-stream descriptor.

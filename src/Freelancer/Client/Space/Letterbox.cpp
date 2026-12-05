@@ -17,6 +17,7 @@
 
 #include <math.h>
 
+// Helpers local to this file.
 namespace
 {
     // All zero in the image except the speed (0x00610690), which holds 3.0f -- the same speed
@@ -83,7 +84,7 @@ namespace
         g_LetterboxAnimating = false;
         return true;
     }
-}
+} // namespace
 
 void SetLetterboxTarget(float target, float speed)
 {

@@ -84,6 +84,7 @@ void NavMapScaleMeshRotation(CMeshHolder* holder, float factor)
     engine->SetInstanceMatrix(holder->m_EngineInstance, &xform);
 }
 
+// Helpers local to this file.
 namespace
 {
     // WINFACTORY<NeuroNetNavMap> (static initializer LAB_0048d700; Create FUN_004a2e40).
@@ -121,7 +122,7 @@ namespace
             font->m_LayoutGen = 0;
         }
     }
-}
+} // namespace
 
 // ----------------------------------------------------------------------------------------
 // NavMapItem

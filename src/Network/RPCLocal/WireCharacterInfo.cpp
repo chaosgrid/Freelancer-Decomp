@@ -60,74 +60,78 @@
 // CHARACTER_ID with the full wire length and terminated at rec[nameLen], unbounded, as retail.
 // ===========================================================================
 
-// 06d94a92: strlen, bounded here by the buffer retail scans, which is always NUL-terminated.
-static unsigned int RPCCharacterIDLength(const CharacterID& id) {
-    unsigned int length = 0;
-    while (length < (unsigned int)sizeof(id.m_Buffer) && id.m_Buffer[length] != '\0') {
-        ++length;
+// Helpers local to this file.
+namespace
+{
+    // 06d94a92: strlen, bounded here by the buffer retail scans, which is always NUL-terminated.
+    unsigned int RPCCharacterIDLength(const CharacterID& id) {
+        unsigned int length = 0;
+        while (length < (unsigned int)sizeof(id.m_Buffer) && id.m_Buffer[length] != '\0') {
+            ++length;
+        }
+        return length;
     }
-    return length;
-}
 
-// The id block's five scalars and its array, in the encoder's order.
-static void RPCEncodeIDBlock(RPCMarshalStream& stream, const RPCCostumeWire* block) {
-    if (block == nullptr) {
-        stream.PutByte(0);
-        return;
+    // The id block's five scalars and its array, in the encoder's order.
+    void RPCEncodeIDBlock(RPCMarshalStream& stream, const RPCCostumeWire* block) {
+        if (block == nullptr) {
+            stream.PutByte(0);
+            return;
+        }
+        stream.PutByte(1);
+        stream.PutDword(block->m_Body);
+        stream.PutDword(block->m_Head);
+        stream.PutDword(block->m_LeftHand);
+        stream.PutDword(block->m_RightHand);
+        stream.PutDword((unsigned int)block->m_Count);
+        // m_Count DWORDS as m_Count*4 bytes from +0x14; no zero test.
+        stream.PutBytes(block->m_IDs, (unsigned int)block->m_Count * 4);
     }
-    stream.PutByte(1);
-    stream.PutDword(block->m_Body);
-    stream.PutDword(block->m_Head);
-    stream.PutDword(block->m_LeftHand);
-    stream.PutDword(block->m_RightHand);
-    stream.PutDword((unsigned int)block->m_Count);
-    // m_Count DWORDS as m_Count*4 bytes from +0x14; no zero test.
-    stream.PutBytes(block->m_IDs, (unsigned int)block->m_Count * 4);
-}
 
-static bool RPCDecodeIDBlock(RPCMarshalStream& stream, RPCCostumeWire** out) {
-    *out = nullptr;
-    unsigned char present = 0;
-    if (!stream.GetByte(present)) {
-        return false;
-    }
-    if (present == 0) {
-        return true;
-    }
-    // 06d93be5 new(0x18): the null test only skips the zero stores; a null block is stored and
-    // written through, exactly as retail does.
-    RPCCostumeWire* block = static_cast<RPCCostumeWire*>(
-        ::operator new(sizeof(RPCCostumeWire), std::nothrow));
-    if (block != nullptr) {
-        block->m_IDs = nullptr;
-        block->m_Count = 0;
-        block->m_RightHand = 0;
-        block->m_LeftHand = 0;
-        block->m_Body = 0;
-        block->m_Head = 0;
-    }
-    *out = block;
-    unsigned int scratch = 0;
-    if (!stream.GetDword(scratch)) { return false; }
-    block->m_Body = scratch;
-    if (!stream.GetDword(scratch)) { return false; }
-    block->m_Head = scratch;
-    if (!stream.GetDword(scratch)) { return false; }
-    block->m_LeftHand = scratch;
-    if (!stream.GetDword(scratch)) { return false; }
-    block->m_RightHand = scratch;
-    if (!stream.GetDword(scratch)) { return false; }
-    block->m_Count = (int)scratch;
-    if ((unsigned int)block->m_Count != 0) {            // unsigned
-        const unsigned int bytes = (unsigned int)block->m_Count << 2;
-        // Untested allocation, stored at once; the stream bound is checked only AFTER it.
-        block->m_IDs = static_cast<unsigned int*>(::operator new(bytes, std::nothrow));
-        if (!stream.GetBytes(block->m_IDs, bytes)) {
+    bool RPCDecodeIDBlock(RPCMarshalStream& stream, RPCCostumeWire** out) {
+        *out = nullptr;
+        unsigned char present = 0;
+        if (!stream.GetByte(present)) {
             return false;
         }
+        if (present == 0) {
+            return true;
+        }
+        // 06d93be5 new(0x18): the null test only skips the zero stores; a null block is stored and
+        // written through, exactly as retail does.
+        RPCCostumeWire* block = static_cast<RPCCostumeWire*>(
+            ::operator new(sizeof(RPCCostumeWire), std::nothrow));
+        if (block != nullptr) {
+            block->m_IDs = nullptr;
+            block->m_Count = 0;
+            block->m_RightHand = 0;
+            block->m_LeftHand = 0;
+            block->m_Body = 0;
+            block->m_Head = 0;
+        }
+        *out = block;
+        unsigned int scratch = 0;
+        if (!stream.GetDword(scratch)) { return false; }
+        block->m_Body = scratch;
+        if (!stream.GetDword(scratch)) { return false; }
+        block->m_Head = scratch;
+        if (!stream.GetDword(scratch)) { return false; }
+        block->m_LeftHand = scratch;
+        if (!stream.GetDword(scratch)) { return false; }
+        block->m_RightHand = scratch;
+        if (!stream.GetDword(scratch)) { return false; }
+        block->m_Count = (int)scratch;
+        if ((unsigned int)block->m_Count != 0) {            // unsigned
+            const unsigned int bytes = (unsigned int)block->m_Count << 2;
+            // Untested allocation, stored at once; the stream bound is checked only AFTER it.
+            block->m_IDs = static_cast<unsigned int*>(::operator new(bytes, std::nothrow));
+            if (!stream.GetBytes(block->m_IDs, bytes)) {
+                return false;
+            }
+        }
+        return true;
     }
-    return true;
-}
+} // namespace
 
 // ===========================================================================
 // The ch2 0x03 WIRE CODEC -- packet vtable slots +0x04 and +0x08.

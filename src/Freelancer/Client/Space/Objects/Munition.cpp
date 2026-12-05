@@ -97,6 +97,7 @@ CClientProjectileGameobj::~CClientProjectileGameobj()
     m_OneShotCompanion.Clear();
 }
 
+// Helpers local to this file.
 namespace
 {
     // The const_effect start shared by Projectile slots 92 and 93: the effect under the
@@ -111,7 +112,7 @@ namespace
                                &xform,
                                &self->m_OneShotCompanion);
     }
-}
+} // namespace
 
 void CClientProjectileGameobj::PostCreateInit()
 {
@@ -450,6 +451,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
 // Mine / CounterMeasure / Guided / Loot -- shared bodies
 // ===========================================================================
 
+// Helpers local to this file.
 namespace
 {
     // .rdata:005df7e0 / 005df858 -- the FDUMP file arguments of Loot slot 92 and Guided slot
@@ -495,7 +497,7 @@ namespace
             return false;
         return ObjectCast<CObject>(munition->m_Object, CObject::CLASS_BEAM) != nullptr;
     }
-}
+} // namespace
 
 // ---- Mine ------------------------------------------------------------------
 
@@ -929,6 +931,7 @@ void CClientLootGameobj::Destroy(int destroyType)
     m_Actions.Add(CAction_Explode::Create(m_TractoredExplosionArch, this, &GetPosition()));
 }
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0066d33c / DAT_0066d340. The static initialiser LAB_0045a7e0 allocates the empty
@@ -949,7 +952,7 @@ namespace
         }
         return it;
     }
-}
+} // namespace
 
 void GameobjWatchListAdd(IObjRW* obj)
 {

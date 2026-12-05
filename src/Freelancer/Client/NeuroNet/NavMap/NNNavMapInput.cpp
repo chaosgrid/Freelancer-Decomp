@@ -41,6 +41,7 @@
 #include <wchar.h>
 #include <windows.h>                 // CharUpperW (FUN_005b74d9)
 
+// Helpers local to this file.
 namespace
 {
     // DAT_005d3dc8 (double) -- the map plane's depth in front of the camera (the same constant
@@ -118,7 +119,7 @@ namespace
         map.ShowInfoCard(idsName, idsInfo, visit, 0);
         return true;
     }
-}
+} // namespace
 
 // ----------------------------------------------------------------------------------------
 // Slot 42 -- the children's notifications

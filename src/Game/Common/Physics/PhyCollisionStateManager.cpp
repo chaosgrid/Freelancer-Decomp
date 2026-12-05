@@ -12,11 +12,12 @@
 
 using namespace CmnPhySys;
 
+// Constants local to this file.
 namespace
 {
     // .rdata:0639b924
     const char g_PhyCollisionStateManagerSource[] = "E:\\FL\\Scratch\\Source\\Common\\PhyCollisionStateManager.cpp";
-}
+} // namespace
 
 // ============================================================================
 // PhySys::PhyCollisionStateManager
@@ -180,6 +181,7 @@ void PhySys::CPhyCollisionStateManager::Update(float dt)
     m_IntruderTime += dt;
 }
 
+// Helpers local to this file.
 namespace
 {
     // IVP_Mindist_Base slot 1, get_objects, as every callback below starts.
@@ -208,7 +210,7 @@ namespace
         int8_t const otherLocation = (int8_t)other->flags;
         return otherLocation != 0x10 && otherLocation != 9;
     }
-}
+} // namespace
 
 // FUN_062816e0
 void PhySys::CPhyCollisionStateManager::mindist_entered_volume(IVP_Controller_Phantom* /*PhantomCtrl*/, IVP_Mindist_Base* mindistBase)

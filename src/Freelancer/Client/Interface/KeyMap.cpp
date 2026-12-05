@@ -22,6 +22,7 @@
 #include <vector>
 #include <windows.h>
 
+// Types and helpers local to this file.
 namespace
 {
     // Retail PTR_s_USER_NONE_00614dd8 -- 0xcc entries.
@@ -200,7 +201,7 @@ namespace
     {
         return HUDDispatchCommand(nicknameID, eventKind) != 0;
     }
-}
+} // namespace
 
 // FUN_00576550 (thiscall, RET 8) -- the state / modifier gate for one binding against the event
 // being routed (DAT_0067c278).
@@ -500,6 +501,7 @@ KeyMapGroup* FindKeyMapGroup(char const* groupNickname)
     return nullptr;
 }
 
+// Helpers local to this file.
 namespace
 {
     void EnsureKeyMapLoaded()
@@ -514,7 +516,7 @@ namespace
         g_KeyMapLoaded = true;
         LoadUserKeyMapINI(EnsureUserKeyMapPath());
     }
-}
+} // namespace
 
 bool RegisterAcceleratorGroup(char const* groupNickname)
 {

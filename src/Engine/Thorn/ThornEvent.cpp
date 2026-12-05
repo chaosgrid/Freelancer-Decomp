@@ -28,6 +28,7 @@
 #include "ThornSceneInternal.h"
 #include "Port/BitCast.h"
 
+// Helpers local to this file.
 namespace
 {
     unsigned int g_NextEventID = 0; // DAT_06f61e24: module lifetime, wrapping counter.
@@ -39,7 +40,7 @@ namespace
         output.y = 0.0f;
         output.z = 0.0f;
     }
-}
+} // namespace
 
 bool ThornConnectString::Assign(const char* source)
 {
@@ -1086,6 +1087,7 @@ void CThornEvent::ReleaseMotionOwnedState()
     m_MotionAnimationStorage.Reset();
 }
 
+// Helpers local to this file.
 namespace
 {
     int GetIkDescriptorType(const ThornStartIkDesc* descriptor)
@@ -1135,7 +1137,7 @@ namespace
         }
         event->FinalizeDesc();
     }
-}
+} // namespace
 
 void CThornEvent::ApplyStartIkDesc(const void* descIn)
 {
@@ -1146,11 +1148,15 @@ void CThornEvent::ApplyStartIkDesc(const void* descIn)
     ApplyIkPayload(this, descriptor);
 }
 
-static ThornPathEventDesc* GetPathEventDesc(CThornEvent* event)
+// Helpers local to this file.
+namespace
 {
-    // LAB_06f4a4b0: the live PATH descriptor.
-    return event != nullptr ? &event->m_PathDesc : nullptr;
-}
+    ThornPathEventDesc* GetPathEventDesc(CThornEvent* event)
+    {
+        // LAB_06f4a4b0: the live PATH descriptor.
+        return event != nullptr ? &event->m_PathDesc : nullptr;
+    }
+} // namespace
 
 void* CThornEvent::GetDesc()
 {

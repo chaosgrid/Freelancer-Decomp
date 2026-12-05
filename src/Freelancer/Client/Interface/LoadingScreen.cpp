@@ -28,11 +28,12 @@ unsigned char g_LoadingScreenStarted = 0; // DAT_0067c3e0
 int g_LoadingScreenUpdateCount = 0;       // DAT_0067c3f4
 int g_LoadingScreenSkipCount = 0;         // DAT_0067c3f8
 
+// Variables local to this file.
 namespace
 {
     // DAT_0067c3b8.
     CLoadingScreen g_LoadingScreen;
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // LoadingProgressBar

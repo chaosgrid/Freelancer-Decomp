@@ -577,6 +577,7 @@ void IVP_Sweep_Frame_Cache::Init(IVP_NarrowPhaseCacheSlot *Source)
 //                                        `FLD [idx*4 + DAT_0658aa18]`
 #include "../ivp_physics/ivp_mindist_settings.h"
 
+// Types and helpers local to this file.
 namespace
 {
     float SweepToleranceRamp(uint32_t Index) { return IVP_MindistSettingsRamp(Index); }
@@ -1037,7 +1038,7 @@ namespace
             return (DeltaZ * Normal.k[2] + DeltaY * Normal.k[1]) + DeltaX * Normal.k[0];
         }
     };
-}
+} // namespace
 
 // ============================================================================
 // FUN_0635df00 -- IVP_Sweep_Estimator_Context::EstimateBallVsLedgeFaceContact
@@ -2398,6 +2399,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeEdgeContact(
 // feature on side A.
 // ============================================================================
 
+// Helpers local to this file.
 namespace
 {
     // Retail's "cannot happen" null store, reproduced as a real null
@@ -2409,7 +2411,7 @@ namespace
 
     // DAT_0658af9c, the 16-slot table FUN_06360090 fills.
     FIVP_Sweep_Estimator_Handler G_SweepEstimatorTable[16] = {};
-}
+} // namespace
 
 // ============================================================================
 // LAB_0635fd10 -- IVP_SweepEstimate_BallVsLedge

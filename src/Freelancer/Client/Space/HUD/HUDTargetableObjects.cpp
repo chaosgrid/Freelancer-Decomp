@@ -76,6 +76,7 @@
 #include <tuple>
 #include <utility>
 
+// Helpers local to this file.
 namespace
 {
     // FUN_004ecfd0 constants.
@@ -111,7 +112,7 @@ namespace
         alert->Hide();
         return alert;
     }
-}
+} // namespace
 
 // The inlined `+0xc (the CBase face) -> +4 (CBase::Object)` chain on an IObjRW / gameobj.
 CObject* CObjectOfObjRW(IObjRW* objRW)
@@ -825,6 +826,7 @@ unsigned g_HUDPickOverrideID = 0;
 // Read by PickUnderCursor only.
 HUDContactRecord const* g_HUDHoverRecord = nullptr;
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00674b7c / DAT_006127bc -- Render's half-second toggle. The byte is written here and
@@ -856,7 +858,7 @@ namespace
         info->m_IDsAlt = (int)GetObjectIDsName(object);   // FUN_005472a0
         NNToolTipFeedHover(info);
     }
-}
+} // namespace
 
 // The test every alert timer uses: only an ordered "below" stops; above, equal or unordered
 // goes on.
@@ -1194,6 +1196,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_004eada0's corner cut: Corner + (Toward - Corner) * Scale. The difference is rounded to
@@ -1244,7 +1247,7 @@ namespace
     {
         Win3DImmedDrawLine(&a, &b, color, edgeColor, 2.0f);
     }
-}
+} // namespace
 
 void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
                                               unsigned long const* color, bool hostile,
@@ -1531,6 +1534,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_004ee260's label point (inlined three times): a screen point onto the Win3D camera's
@@ -1571,7 +1575,7 @@ namespace
     {
         return a.x == b.x && a.y == b.y && a.z == b.z;
     }
-}
+} // namespace
 
 void CHUDTargetableObjects::DrawWaypointMarker(HUDContactRecord const* record,
                                               unsigned long const* color, int /*Unused*/)
@@ -1948,6 +1952,7 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     g_HUDPickOverrideID = 0;
 }
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00674b54..DAT_00674b5c -- a zero vector (static initialiser LAB_004e8000). Its only
@@ -1995,7 +2000,7 @@ namespace
     {
         return MakeVector(p.x, y, p.z);
     }
-}
+} // namespace
 
 void CHUDTargetableObjects::DrawRangeLabel(void const* /*Unused1*/, float radius,
                                           HUDContactRecord const* /*Unused3*/, int distance,
@@ -2593,11 +2598,12 @@ bool HUDIsWaypointObjectID(unsigned objectID)
     return resolved->GetID() == objectID;
 }
 
+// Variables local to this file.
 namespace
 {
     // See the header for the factory's retail functions.
     CHudfactory<CHUDTargetableObjects> g_TargetableFactory("Targetable_Objects");
-}
+} // namespace
 
 // FUN_00489e80(Id, 0).
 void QueueHazardVoiceLine(unsigned voiceID)

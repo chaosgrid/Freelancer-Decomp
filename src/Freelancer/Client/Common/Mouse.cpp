@@ -48,6 +48,7 @@
 static_assert(sizeof(DIDEVICEOBJECTDATA) == 0x14, "FUN_0041fa10 walks 0x14-byte records");
 static_assert(sizeof(DIMOUSESTATE2) == 0x14, "FUN_0041fd90 reads 0x14 bytes into +0x2c");
 
+// Types and helpers local to this file.
 namespace
 {
     char const g_MouseCpp[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\mouse.cpp"; // 005c952c
@@ -956,7 +957,7 @@ namespace
             } while (reader.ReadValue());
         } while (reader.ReadHeader());
     }
-}
+} // namespace
 
 void ClientInputOnMouseMove()
 {

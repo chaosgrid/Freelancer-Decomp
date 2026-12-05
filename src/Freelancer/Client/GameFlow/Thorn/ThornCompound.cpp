@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <cstring>
 
+// Helpers local to this file.
 namespace
 {
     char const* const g_ScriptCompoundFile =
@@ -94,7 +95,7 @@ namespace
                                        self.m_Offset.m_Orient);
         return product;
     }
-}
+} // namespace
 
 // FUN_004510f0. +0x7c (m_UseScene) is not written.
 CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& inOffset, GFScript* inOwner,

@@ -28,6 +28,7 @@
 #include <cwchar>
 #include <new>
 
+// Types and helpers local to this file.
 namespace
 {
     IServer* g_LocalServer = static_cast<IServer*>(&g_Server);
@@ -116,7 +117,7 @@ namespace
     public:
         CDPClientProxy* CreateClientProxy() override;
     };
-}
+} // namespace
 
 double CClientImpl::GetLinkSaturation(unsigned int clientID)
 {

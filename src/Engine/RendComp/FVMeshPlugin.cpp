@@ -17,11 +17,15 @@
 #include <cstring>
 #include <new>
 
-// VMesh render plugin.
-static bool VMeshHandleValid(void* handle)
+// Helpers local to this file.
+namespace
 {
-    return handle != (void*)HANDLE_FAIL && handle != nullptr;
-}
+    // VMesh render plugin.
+    bool VMeshHandleValid(void* handle)
+    {
+        return handle != (void*)HANDLE_FAIL && handle != nullptr;
+    }
+} // namespace
 
 class CFVMeshPlugin : public IRenderComponent
 {

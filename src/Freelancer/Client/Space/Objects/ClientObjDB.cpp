@@ -51,6 +51,7 @@
 // GetZoneDB (+0x08): DAT_00679954 = Universe::ISystem* (EnterStarSystem).
 // ============================================================================
 
+// Types and helpers local to this file.
 namespace
 {
     struct GameobjList
@@ -357,7 +358,7 @@ namespace
             go = next;
         }
     }
-}
+} // namespace
 
 IObjDB* GetClientObjDB()
 {
@@ -611,6 +612,7 @@ void ClientObjDB_MoveBeams(float dt)
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // DAT_006754bc -- the number of PhySys collision events FUN_0052fc20 has walked. Its only
@@ -671,7 +673,7 @@ namespace
         // Slot 101 takes the sub-object ids as dwords.
         return reinterpret_cast<void const*>((uintptr_t)subObjID);
     }
-}
+} // namespace
 
 void ClientObjDB_ProcessCollisions()
 {
@@ -732,11 +734,12 @@ void ClientObjDB_ProcessCollisions()
     }
 }
 
+// Variables local to this file.
 namespace
 {
     // DAT_00678adc -- this file's lazily acquired 3DMathEngine; FUN_00541580 is its only user.
     CI3DMathEngine* g_RemotePhysMathEngine = nullptr;
-}
+} // namespace
 
 void ClientObjDB_UpdateRemotePhysics(float dt)
 {
@@ -785,6 +788,7 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // The loop FUN_005416c0 repeats once per bucket.
@@ -815,7 +819,7 @@ namespace
         }
         return nullptr;
     }
-}
+} // namespace
 
 CClientGameobj* ClientObjDB_FindObject(unsigned objectID, int kind)
 {

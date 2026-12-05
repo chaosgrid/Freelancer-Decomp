@@ -50,6 +50,7 @@
 #include <cstring>
 #include <list>
 
+// Types and helpers local to this file.
 namespace
 {
     char const* const g_StarSysFile = "E:\\FL\\Scratch\\Source\\Client\\space\\StarSys.cpp";

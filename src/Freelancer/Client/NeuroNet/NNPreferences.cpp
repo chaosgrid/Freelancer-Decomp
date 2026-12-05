@@ -62,6 +62,7 @@
 // FUN_004b2950; atexit LAB_004a9290 -> FUN_00579380).
 CWinfactory<CNNPreferences> g_NNPreferencesFactory("NN_Preferences");
 
+// Helpers local to this file.
 namespace
 {
     // Retail DAT_006721c0 -- the empty key-row vector category 3 answers with (static init
@@ -91,7 +92,7 @@ namespace
     // Inlined at 0x004ac3d0 / 0x004ac4c7: the eight dialog widgets hidden, rows back, every
     // option caption re-enabled.
     void HideVideoConfirmDialog(CNNPreferences* self);
-}
+} // namespace
 
 CNNPreferences::CNNPreferences()
 {
@@ -1115,6 +1116,7 @@ void CNNPreferences::EnterKeyMapPage()
     m_CreditsText->HideAndDeactivate();
 }
 
+// Helpers local to this file.
 namespace
 {
     // The "enter an option page" tail shared by FUN_004ae650 / 4ae770 / 4ae890.
@@ -1124,7 +1126,7 @@ namespace
         cancelButton->m_UseColour = 1;
         cancelButton->m_ButtonState = (unsigned char)(cancelButton->m_ButtonState & ~WIRE_BUTTON_ENABLED);
     }
-}
+} // namespace
 
 void CNNPreferences::EnterInterfacePage()
 {
@@ -1259,6 +1261,7 @@ void CNNPreferences::LeaveKeyMapPage()
     m_PageTexts[0]->m_TextColour = g_NNPaletteCyan;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The row hides shared by FUN_004aebb0 / 4aeca0 / 4aed70.
@@ -1275,7 +1278,7 @@ namespace
         self->m_SmallButtonText[index]->HideAndDeactivate();
         self->m_OptToggleText[index]->HideAndDeactivate();
     }
-}
+} // namespace
 
 void CNNPreferences::LeaveInterfacePage()
 {
@@ -1416,6 +1419,7 @@ void CNNPreferences::GotoRequestedPage()
     CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
 }
 
+// Helpers local to this file.
 namespace
 {
     void HideVideoConfirmDialog(CNNPreferences* self)
@@ -1432,7 +1436,7 @@ namespace
         for (int index = 0; index < 14; ++index)
             self->m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
     }
-}
+} // namespace
 
 bool CNNPreferences::FindVideoMode(DisplaySettings* out, int width, int height, int bpp) const
 {
@@ -1738,6 +1742,7 @@ void PrefOption::ParseLine(INIReader& reader, bool seed)
     perf->value = (float)(m_DefaultValue * 0.01);
 }
 
+// Helpers local to this file.
 namespace
 {
     PrefOption BlankOption()
@@ -1773,7 +1778,7 @@ namespace
         for (int pad = 15 - count; pad != 0; --pad)
             options.push_back(BlankOption());
     }
-}
+} // namespace
 
 bool CNNPreferences::LoadOptList(char const* path)
 {
@@ -1920,6 +1925,7 @@ void CNNPreferences::CancelChanges()
         GotoRequestedPage();
 }
 
+// Helpers local to this file.
 namespace
 {
     // The perf-option write every setter here inlines: +0x10 = Value, vt[0](Value) (a no-op for
@@ -1946,7 +1952,7 @@ namespace
             return self->m_OptToggleText[row];
         return self->m_OptToggle[14 + row];
     }
-}
+} // namespace
 
 void CNNPreferences::ApplyPercent(int percent)
 {
@@ -2352,6 +2358,7 @@ void CNNPreferences::UpdateDirty(int id, float value)
         (unsigned char)((m_CancelButton->m_ButtonState & ~WIRE_BUTTON_ENABLED) | (found ? WIRE_BUTTON_ENABLED : 0));
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_004b2130's two inlined record blocks (0x004b21d7, 0x004b2338).
@@ -2363,7 +2370,7 @@ namespace
         record.m_IDsAlt = infoIDs;
         NNRolloverShowHoverAtGlobal(&record, 0.0f, 0.2f); // 0x3e4ccccd
     }
-}
+} // namespace
 
 void CNNPreferences::ShowRowTip(int row)
 {
@@ -2503,6 +2510,7 @@ void CNNPreferences::Revert(bool apply)
     StopUISoundSlot(UI_SOUND_MUSIC_TEST);
 }
 
+// Helpers local to this file.
 namespace
 {
     // The colour / state block RefreshRows writes per row (0x004b0bae greyed, 0x004b0c58 live).
@@ -2540,7 +2548,7 @@ namespace
         self->m_OptScroll[index]->SetCustomColorField(greyed); // +0x32d
         self->m_OptScroll[index]->SetActiveField(!greyed);     // +0x32c
     }
-}
+} // namespace
 
 void CNNPreferences::RefreshRows(int id)
 {

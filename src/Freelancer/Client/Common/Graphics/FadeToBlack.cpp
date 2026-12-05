@@ -11,6 +11,7 @@
 #include "Space/Cameras/SpaceCamera.h"
 #include "OpenGL.h"
 
+// Helpers local to this file.
 namespace
 {
     // .data:006105a8 = 1.0f. The client boots with the screen covered.
@@ -62,7 +63,7 @@ namespace
         g_FadeColour.g = colour3[1];
         g_FadeColour.b = colour3[2];
     }
-}
+} // namespace
 
 bool IsFadeOpaque()
 {

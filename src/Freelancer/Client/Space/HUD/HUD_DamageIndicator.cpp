@@ -26,6 +26,7 @@
 #include <math.h>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00674a10 -- the live indicator.
@@ -185,7 +186,7 @@ namespace
                          (float)((double)byte2 * INV255),
                          (float)((double)byte1 * INV255), alpha);
     }
-}
+} // namespace
 
 CHUD_DamageIndicator* GetHUDDamageIndicator()
 {
@@ -496,8 +497,9 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
     }
 }
 
+// Variables local to this file.
 namespace
 {
     // DAT_006749d4; see the header for the factory's retail functions.
     CHudfactory<CHUD_DamageIndicator> g_HUDDamageIndicatorFactory("DamageIndicator");
-}
+} // namespace

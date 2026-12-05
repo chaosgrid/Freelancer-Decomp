@@ -14,6 +14,7 @@
 #include <cstring>
 #include <locale.h>
 
+// Types and helpers local to this file.
 namespace
 {
     struct ExtendedDecimal
@@ -253,7 +254,7 @@ namespace
         }
         return BitCast<double>(bits);
     }
-}
+} // namespace
 
 double MsvcrtAtof(char const* text)
 {

@@ -33,6 +33,7 @@
 int g_BeamEffectLiveCount = 0;
 void* g_BeamEffectTexture = nullptr;
 
+// Helpers local to this file.
 namespace
 {
     constexpr float ZERO = 0.0f;
@@ -81,7 +82,7 @@ namespace
         batch->m_ColorB = ColorByte(b, scale);
         batch->m_ColorA = 0xff;
     }
-}
+} // namespace
 
 // FUN_004f9540
 CBeamEffect::CBeamEffect(unsigned typeID) : CEffectBase(typeID)
@@ -530,21 +531,25 @@ int CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float 
     return 1;
 }
 
-// FUN_00423b30: Out = A + B, per component.
-static void VecAdd(Vector* out, Vector const* a, Vector const* b)
+// Helpers local to this file.
+namespace
 {
-    out->x = a->x + b->x;
-    out->y = a->y + b->y;
-    out->z = a->z + b->z;
-}
+    // FUN_00423b30: Out = A + B, per component.
+    void VecAdd(Vector* out, Vector const* a, Vector const* b)
+    {
+        out->x = a->x + b->x;
+        out->y = a->y + b->y;
+        out->z = a->z + b->z;
+    }
 
-// FUN_00411350: Out = -In.
-static void VecNegate(Vector* out, Vector const* in)
-{
-    out->x = -in->x;
-    out->y = -in->y;
-    out->z = -in->z;
-}
+    // FUN_00411350: Out = -In.
+    void VecNegate(Vector* out, Vector const* in)
+    {
+        out->x = -in->x;
+        out->y = -in->y;
+        out->z = -in->z;
+    }
+} // namespace
 
 // FUN_004fb1e0 (returns 1) -- the m_SegmentMode 1 ("BeamBolt") builder. A tip cross (TipR)
 // fanned from the origin, then a tube: origin -> Start behind it, the NearR ring around the

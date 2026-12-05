@@ -622,12 +622,13 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
     return result;
 }
 
+// Variables local to this file.
 namespace
 {
     // DAT_063fca5c: a .data byte (uninitialised, so 0 at load) whose only reference in
     // the module is the read at .text:062eb4df. Kept as the global it is.
     unsigned char g_NearFieldAimResetSuppressed = 0;
-}
+} // namespace
 
 // FUN_062eb390, RET 4 (the stack argument is never read).
 unsigned SystemManagerGunGroupManager::UpdateMineDropState()

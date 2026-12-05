@@ -116,17 +116,21 @@ CNNDealer::CNNDealer()
     g_Server->RequestPlayerStats(GetPlayerConnectionID(), data, 4);
 }
 
-// The TextControl idiom retail inlines after several creations: the label's Font::String (+0x334) goes
-// multi-line and drops its layout, unless it already is. The factory's result is not tested.
-static void NNDealerMakeMultiLine(CWinControl* control)
+// Helpers local to this file.
+namespace
 {
-    FontString* const text = static_cast<CNNTextControl*>(control)->GetFontString();
-    if (text->m_MultiLine != 1)
+    // The TextControl idiom retail inlines after several creations: the label's Font::String (+0x334) goes
+    // multi-line and drops its layout, unless it already is. The factory's result is not tested.
+    void NNDealerMakeMultiLine(CWinControl* control)
     {
-        text->m_MultiLine = 1; // +0x30
-        text->m_LayoutGen = 0;  // +0x28
+        FontString* const text = static_cast<CNNTextControl*>(control)->GetFontString();
+        if (text->m_MultiLine != 1)
+        {
+            text->m_MultiLine = 1; // +0x30
+            text->m_LayoutGen = 0;  // +0x28
+        }
     }
-}
+} // namespace
 
 void CNNDealer::CreateControls()
 {
@@ -1510,19 +1514,23 @@ bool CNNDealer::CanBuyGood(unsigned goodID)
     return true;
 }
 
-// The CanBuyGood byte the two sorts keep in the low byte of the market entry's +0x24. Retail
-// writes through the list's entry pointer into the market itself; the port's list holds const
-// pointers (ClientMarketCollectCategory), so the store casts the const away.
-static void NNDealerSetCanBuyByte(ClientMarketGood const* entry, bool canBuy)
+// Helpers local to this file.
+namespace
 {
-    ClientMarketGood* const writable = const_cast<ClientMarketGood*>(entry);
-    writable->canBuyFlags = (writable->canBuyFlags & ~0xffu) | (canBuy ? 1u : 0u);
-}
+    // The CanBuyGood byte the two sorts keep in the low byte of the market entry's +0x24. Retail
+    // writes through the list's entry pointer into the market itself; the port's list holds const
+    // pointers (ClientMarketCollectCategory), so the store casts the const away.
+    void NNDealerSetCanBuyByte(ClientMarketGood const* entry, bool canBuy)
+    {
+        ClientMarketGood* const writable = const_cast<ClientMarketGood*>(entry);
+        writable->canBuyFlags = (writable->canBuyFlags & ~0xffu) | (canBuy ? 1u : 0u);
+    }
 
-static unsigned char NNDealerCanBuyByte(ClientMarketGood const* entry)
-{
-    return (unsigned char)(entry->canBuyFlags & 0xff);
-}
+    unsigned char NNDealerCanBuyByte(ClientMarketGood const* entry)
+    {
+        return (unsigned char)(entry->canBuyFlags & 0xff);
+    }
+} // namespace
 
 // FUN_00482f10's 8-byte record: the entry and its index into the name buffer.
 struct NNDealerNameSortRecord

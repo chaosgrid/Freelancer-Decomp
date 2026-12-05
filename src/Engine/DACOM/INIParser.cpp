@@ -19,6 +19,7 @@
 #include <map>
 #include <new>
 
+// Types and helpers local to this file.
 namespace
 {
     // ---------------------------------------------------------------------------------------
@@ -798,7 +799,7 @@ namespace
             delete object;
         return 0;
     }
-}
+} // namespace
 
 // Retail FUN_065b4750. The descriptor is the 0x14-byte aggregate form: +4 the factory
 // name, +8 the controlling outer unknown, +0xC the inner-unknown output.

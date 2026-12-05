@@ -11,6 +11,7 @@
 #include <new>
 #include <vector>
 
+// Types and helpers local to this file.
 namespace
 {
 static_assert(sizeof(Quaternion) == 4 * sizeof(float), "quaternion transport is four floats");

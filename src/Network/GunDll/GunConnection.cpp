@@ -53,6 +53,7 @@ HRESULT GunComInit::Start()
     return S_OK;
 }
 
+// Types and helpers local to this file.
 namespace
 {
     // The original's IGunFriends table (0x10049320) has 14 entries, the 14th NULL (0x10049354),
@@ -85,7 +86,7 @@ namespace
             return S_OK;
         }
     };
-}
+} // namespace
 
 // 0x10001560
 HRESULT __stdcall CGunConnection::CreateInstance(IUnknown** object)

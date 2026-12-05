@@ -44,6 +44,7 @@ namespace AlchemyImpl
         IDAComponent* m_Value;
     };
 
+    // Helpers local to this file.
     namespace
     {
         unsigned long EffectRecordDistance(const FXEffectNodeRec* first,
@@ -106,7 +107,7 @@ namespace AlchemyImpl
                 ++first;
             }
         }
-    }
+    } // namespace
 
     CFXEffectObject::~CFXEffectObject() noexcept(false)
     {

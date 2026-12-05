@@ -15,104 +15,108 @@
 
 // UTF readers.
 
-static const Genresult TRI_MESH_READ_FAILED = (Genresult)0x80004005;
-
-// FUN_06c249d0 (file, name, buffer size, buffer): at most Size - 1 bytes; success needs the read
-// to report exactly that many, and then terminates the string.
-static Genresult TriMeshReadString(IFileSystem* file, const char* name, unsigned long size, char* buffer)
+// Helpers local to this file.
+namespace
 {
-    FileSystemDesc desc;
-    desc.Init(name, "FileSystem");
-    int ok = 0;
-    const int handle = file->OpenByDesc(&desc);
-    if (handle != -1)
-    {
-        unsigned long length = file->GetSize((unsigned long)handle, 0);
-        if (length >= size - 1)
-            length = size - 1;
-        unsigned long readCount = 0;
-        if (file->Read((unsigned long)handle, buffer, length, &readCount, 0) != 0 &&
-            readCount == length)
-        {
-            ok = 1;
-            buffer[readCount] = '\0';
-        }
-        file->CloseFile((unsigned long)handle);
-    }
-    return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
-}
+    const Genresult TRI_MESH_READ_FAILED = (Genresult)0x80004005;
 
-// FUN_06c271f0 (file, name, out): four bytes; only an exact 4-byte read stores.
-static Genresult TriMeshReadInt(IFileSystem* file, const char* name, unsigned long* out)
-{
-    FileSystemDesc desc;
-    desc.Init(name, "FileSystem");
-    int ok = 0;
-    const int handle = file->OpenByDesc(&desc);
-    if (handle != -1)
+    // FUN_06c249d0 (file, name, buffer size, buffer): at most Size - 1 bytes; success needs the read
+    // to report exactly that many, and then terminates the string.
+    Genresult TriMeshReadString(IFileSystem* file, const char* name, unsigned long size, char* buffer)
     {
-        unsigned long value = 0;
-        unsigned long readCount = 0;
-        if (file->Read((unsigned long)handle, &value, 4, &readCount, 0) != 0 && readCount == 4)
+        FileSystemDesc desc;
+        desc.Init(name, "FileSystem");
+        int ok = 0;
+        const int handle = file->OpenByDesc(&desc);
+        if (handle != -1)
         {
-            ok = 1;
-            *out = value;
+            unsigned long length = file->GetSize((unsigned long)handle, 0);
+            if (length >= size - 1)
+                length = size - 1;
+            unsigned long readCount = 0;
+            if (file->Read((unsigned long)handle, buffer, length, &readCount, 0) != 0 &&
+                readCount == length)
+            {
+                ok = 1;
+                buffer[readCount] = '\0';
+            }
+            file->CloseFile((unsigned long)handle);
         }
-        file->CloseFile((unsigned long)handle);
+        return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
     }
-    return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
-}
 
-// FUN_06c27390: FUN_06c271f0 for a float (FLD/FSTP of the four bytes).
-static Genresult TriMeshReadFloat(IFileSystem* file, const char* name, float* out)
-{
-    FileSystemDesc desc;
-    desc.Init(name, "FileSystem");
-    int ok = 0;
-    const int handle = file->OpenByDesc(&desc);
-    if (handle != -1)
+    // FUN_06c271f0 (file, name, out): four bytes; only an exact 4-byte read stores.
+    Genresult TriMeshReadInt(IFileSystem* file, const char* name, unsigned long* out)
     {
-        float value = 0.0f;
-        unsigned long readCount = 0;
-        if (file->Read((unsigned long)handle, &value, 4, &readCount, 0) != 0 && readCount == 4)
+        FileSystemDesc desc;
+        desc.Init(name, "FileSystem");
+        int ok = 0;
+        const int handle = file->OpenByDesc(&desc);
+        if (handle != -1)
         {
-            *out = value;
-            ok = 1;
+            unsigned long value = 0;
+            unsigned long readCount = 0;
+            if (file->Read((unsigned long)handle, &value, 4, &readCount, 0) != 0 && readCount == 4)
+            {
+                ok = 1;
+                *out = value;
+            }
+            file->CloseFile((unsigned long)handle);
         }
-        file->CloseFile((unsigned long)handle);
+        return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
     }
-    return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
-}
 
-// FUN_06c27450 (2-byte elements) / FUN_06c27530 (4) / FUN_06c272b0 (8): Count = Size / element,
-// a Count * element buffer, one read of the whole leaf size. A non-zero read result stores the
-// count and the buffer (the read length is not checked); a zero result deletes the buffer.
-template<typename ElementType>
-static Genresult TriMeshReadArray(IFileSystem* file, const char* name, unsigned int shift,
-                                  unsigned long* outCount, ElementType** outData)
-{
-    FileSystemDesc desc;
-    desc.Init(name, "FileSystem");
-    int result = 0;
-    const int handle = file->OpenByDesc(&desc);
-    if (handle != -1)
+    // FUN_06c27390: FUN_06c271f0 for a float (FLD/FSTP of the four bytes).
+    Genresult TriMeshReadFloat(IFileSystem* file, const char* name, float* out)
     {
-        const unsigned long size = file->GetSize((unsigned long)handle, 0);
-        const unsigned long count = size >> shift;
-        unsigned char* buffer = new unsigned char[count << shift];
-        unsigned long readCount = 0;
-        result = file->Read((unsigned long)handle, buffer, size, &readCount, 0);
-        if (result != 0)
+        FileSystemDesc desc;
+        desc.Init(name, "FileSystem");
+        int ok = 0;
+        const int handle = file->OpenByDesc(&desc);
+        if (handle != -1)
         {
-            *outCount = count;
-            *outData = reinterpret_cast<ElementType*>(buffer);
+            float value = 0.0f;
+            unsigned long readCount = 0;
+            if (file->Read((unsigned long)handle, &value, 4, &readCount, 0) != 0 && readCount == 4)
+            {
+                *out = value;
+                ok = 1;
+            }
+            file->CloseFile((unsigned long)handle);
         }
-        else
-            delete[] buffer;
-        file->CloseFile((unsigned long)handle);
+        return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
     }
-    return (result != 0) ? GR_OK : TRI_MESH_READ_FAILED;
-}
+
+    // FUN_06c27450 (2-byte elements) / FUN_06c27530 (4) / FUN_06c272b0 (8): Count = Size / element,
+    // a Count * element buffer, one read of the whole leaf size. A non-zero read result stores the
+    // count and the buffer (the read length is not checked); a zero result deletes the buffer.
+    template<typename ElementType>
+    Genresult TriMeshReadArray(IFileSystem* file, const char* name, unsigned int shift,
+                               unsigned long* outCount, ElementType** outData)
+    {
+        FileSystemDesc desc;
+        desc.Init(name, "FileSystem");
+        int result = 0;
+        const int handle = file->OpenByDesc(&desc);
+        if (handle != -1)
+        {
+            const unsigned long size = file->GetSize((unsigned long)handle, 0);
+            const unsigned long count = size >> shift;
+            unsigned char* buffer = new unsigned char[count << shift];
+            unsigned long readCount = 0;
+            result = file->Read((unsigned long)handle, buffer, size, &readCount, 0);
+            if (result != 0)
+            {
+                *outCount = count;
+                *outData = reinterpret_cast<ElementType*>(buffer);
+            }
+            else
+                delete[] buffer;
+            file->CloseFile((unsigned long)handle);
+        }
+        return (result != 0) ? GR_OK : TRI_MESH_READ_FAILED;
+    }
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // Construction, reset, destruction
@@ -689,32 +693,36 @@ int DACOM_API CTriMeshArch::GetFaceGroupData(int channel, void** a, void** b, vo
     return 0;
 }
 
-static void TriMeshStreamWrite(RpVertexStream* stream, const unsigned char* src, unsigned long srcStride,
-                               unsigned long size, unsigned long count)
+// Helpers local to this file.
+namespace
 {
-    const unsigned long needed = size * count;
-    if (needed > stream->count * stream->byteSize)
+    void TriMeshStreamWrite(RpVertexStream* stream, const unsigned char* src, unsigned long srcStride,
+                            unsigned long size, unsigned long count)
     {
-        delete[] stream->base;
-        stream->base = new unsigned char[needed];
-    }
-    unsigned char* dest = (unsigned char*)stream->base;
-    if (srcStride == size)
-        std::memcpy(dest, src, srcStride * count);
-    else
-    {
-        unsigned long offset = 0;
-        for (unsigned long index = 0; index < count; ++index)
+        const unsigned long needed = size * count;
+        if (needed > stream->count * stream->byteSize)
         {
-            std::memcpy(dest + offset, src, size);
-            src += srcStride;
-            offset += size;
+            delete[] stream->base;
+            stream->base = new unsigned char[needed];
         }
+        unsigned char* dest = (unsigned char*)stream->base;
+        if (srcStride == size)
+            std::memcpy(dest, src, srcStride * count);
+        else
+        {
+            unsigned long offset = 0;
+            for (unsigned long index = 0; index < count; ++index)
+            {
+                std::memcpy(dest + offset, src, size);
+                src += srcStride;
+                offset += size;
+            }
+        }
+        stream->stride = srcStride;
+        stream->count = count;
+        stream->byteSize = size;
     }
-    stream->stride = srcStride;
-    stream->count = count;
-    stream->byteSize = size;
-}
+} // namespace
 
 // LAB_06c22fe0.
 int DACOM_API CTriMeshArch::SetFaceGroupData(int channel, void* a, void* b, void* c, void* d)
@@ -769,25 +777,29 @@ int DACOM_API CTriMeshArch::SetFaceGroupData(int channel, void* a, void* b, void
     }
 }
 
-// The locked-copy slot of a channel (+0x1F0 + 4 * n): 1 -> 0, 8 -> 1, 2 -> 2, 4 -> 3, 0x10 -> 4,
-// 0x100 -> 5, 0x4000 -> 6, 0x8000 -> 7, 0x10000 -> 8, 0x20000 -> 9.
-static int TriMeshLockedSlot(unsigned long channel)
+// Helpers local to this file.
+namespace
 {
-    switch (channel)
+    // The locked-copy slot of a channel (+0x1F0 + 4 * n): 1 -> 0, 8 -> 1, 2 -> 2, 4 -> 3, 0x10 -> 4,
+    // 0x100 -> 5, 0x4000 -> 6, 0x8000 -> 7, 0x10000 -> 8, 0x20000 -> 9.
+    int TriMeshLockedSlot(unsigned long channel)
     {
-    case MESH_CHANNEL_POSITION: return 0;
-    case MESH_CHANNEL_NORMAL: return 1;
-    case MESH_CHANNEL_TEX0: return 2;
-    case MESH_CHANNEL_TEX1: return 3;
-    case MESH_CHANNEL_DIFFUSE: return 4;
-    case MESH_CHANNEL_EDGE_ANGLES: return 5;
-    case MESH_CHANNEL_EXTRA0: return 6;
-    case MESH_CHANNEL_EXTRA1: return 7;
-    case MESH_CHANNEL_EXTRA2: return 8;
-    case MESH_CHANNEL_EXTRA3: return 9;
-    default: return -1;
+        switch (channel)
+        {
+        case MESH_CHANNEL_POSITION: return 0;
+        case MESH_CHANNEL_NORMAL: return 1;
+        case MESH_CHANNEL_TEX0: return 2;
+        case MESH_CHANNEL_TEX1: return 3;
+        case MESH_CHANNEL_DIFFUSE: return 4;
+        case MESH_CHANNEL_EDGE_ANGLES: return 5;
+        case MESH_CHANNEL_EXTRA0: return 6;
+        case MESH_CHANNEL_EXTRA1: return 7;
+        case MESH_CHANNEL_EXTRA2: return 8;
+        case MESH_CHANNEL_EXTRA3: return 9;
+        default: return -1;
+        }
     }
-}
+} // namespace
 
 // LAB_06c23650.
 int DACOM_API CTriMeshArch::GetFaceGroupIndices(int channel, void** a, void** b)
@@ -1033,53 +1045,57 @@ int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
 // Loader (FUN_06c23fd0)
 // ---------------------------------------------------------------------------------------
 
-// One pool of the "Geometry" node, inline in retail: Count = Size / ElementSize, a Count *
-// ElementSize buffer, one read of the whole leaf. A non-zero read keeps the buffer (Pool) and
-// reports the count; a zero read deletes it. Returns false when the leaf is missing.
-template<typename ElementType>
-static bool TriMeshReadPool(IFileSystem* file, const char* name, unsigned long elementSize,
-                            ElementType** outBuffer, unsigned long* outCount, bool* outRead)
+// Helpers local to this file.
+namespace
 {
-    FileSystemDesc desc;
-    desc.Init(name, "FileSystem");
-    const int handle = file->OpenByDesc(&desc);
-    if (handle == -1)
-        return false;
-    const unsigned long size = file->GetSize((unsigned long)handle, 0);
-    const unsigned long count = size / elementSize;
-    unsigned char* buffer = new unsigned char[count * elementSize];
-    *outBuffer = reinterpret_cast<ElementType*>(buffer);
-    unsigned long readCount = 0;
-    if (file->Read((unsigned long)handle, buffer, size, &readCount, 0) != 0)
+    // One pool of the "Geometry" node, inline in retail: Count = Size / ElementSize, a Count *
+    // ElementSize buffer, one read of the whole leaf. A non-zero read keeps the buffer (Pool) and
+    // reports the count; a zero read deletes it. Returns false when the leaf is missing.
+    template<typename ElementType>
+    bool TriMeshReadPool(IFileSystem* file, const char* name, unsigned long elementSize,
+                         ElementType** outBuffer, unsigned long* outCount, bool* outRead)
     {
-        *outCount = count;
-        *outRead = true;
+        FileSystemDesc desc;
+        desc.Init(name, "FileSystem");
+        const int handle = file->OpenByDesc(&desc);
+        if (handle == -1)
+            return false;
+        const unsigned long size = file->GetSize((unsigned long)handle, 0);
+        const unsigned long count = size / elementSize;
+        unsigned char* buffer = new unsigned char[count * elementSize];
+        *outBuffer = reinterpret_cast<ElementType*>(buffer);
+        unsigned long readCount = 0;
+        if (file->Read((unsigned long)handle, buffer, size, &readCount, 0) != 0)
+        {
+            *outCount = count;
+            *outRead = true;
+        }
+        else
+        {
+            delete[] buffer;
+            *outRead = false;
+        }
+        file->CloseFile((unsigned long)handle);
+        return true;
     }
-    else
-    {
-        delete[] buffer;
-        *outRead = false;
-    }
-    file->CloseFile((unsigned long)handle);
-    return true;
-}
 
-// A "*_indices" leaf: dwords, Count = Size >> 2. A good read sets srcCount (+0x88) and the
-// stream's index array; a failed one deletes the buffer.
-static void TriMeshReadCornerIndices(IFileSystem* file, const char* name, RpVertexSrcDesc* desc,
-                                     RpVertexStream* stream)
-{
-    unsigned long* buffer = nullptr;
-    unsigned long count = 0;
-    bool read = false;
-    if (!TriMeshReadPool(file, name, 4, &buffer, &count, &read))
-        return;
-    if (read)
+    // A "*_indices" leaf: dwords, Count = Size >> 2. A good read sets srcCount (+0x88) and the
+    // stream's index array; a failed one deletes the buffer.
+    void TriMeshReadCornerIndices(IFileSystem* file, const char* name, RpVertexSrcDesc* desc,
+                                  RpVertexStream* stream)
     {
-        desc->srcCount = count;
-        stream->indexArray = buffer;
+        unsigned long* buffer = nullptr;
+        unsigned long count = 0;
+        bool read = false;
+        if (!TriMeshReadPool(file, name, 4, &buffer, &count, &read))
+            return;
+        if (read)
+        {
+            desc->srcCount = count;
+            stream->indexArray = buffer;
+        }
     }
-}
+} // namespace
 
 int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBufferManager* inVBManager,
                        IMaterialLibrary* inLibrary, int tristrips)

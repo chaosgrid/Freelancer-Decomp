@@ -67,6 +67,7 @@
 #include <string.h>
 #include <windows.h>
 
+// Helpers local to this file.
 namespace
 {
     // .rdata 0x005cbf24 -- the source path RoomControl.cpp hands FDUMP and FUN_00422610.
@@ -86,14 +87,15 @@ namespace
         RoomCameraSetZFar(camera, info.m_FarPlane);
     }
 
-}
+} // namespace
 
 // DAT_00679a10 (list head DAT_00679a14, size DAT_00679a18) -- every RoomObject, in
 // construction order.
+// Variables local to this file.
 namespace
 {
     std::list<CRoomObject*> g_RoomObjects;
-}
+} // namespace
 
 std::list<CRoomObject*>& GetRoomObjectList()
 {
@@ -204,112 +206,116 @@ void CRoomObject::OnHotspotClick(unsigned long /*Cookie*/, int const* /*Point*/)
 // The character placements (+0x504) and the characters (+0x518).
 // ---------------------------------------------------------------------------
 
-// FUN_004356d0 (thiscall on the vector, RET 4) -- the room's placements whose posture is not 3
-// (special), counted, the vector grown to hold them, then each appended {placement, null}.
-static void BuildCharacterPlacements(std::vector<RoomCharPlacement>& placements,
-                                     std::vector<CharPlaceInfo*> const& source)
+// Helpers local to this file.
+namespace
 {
-    int wanted = 0;
-    int index = 0;
-    for (index = 0; index < (int)source.size(); ++index)
+    // FUN_004356d0 (thiscall on the vector, RET 4) -- the room's placements whose posture is not 3
+    // (special), counted, the vector grown to hold them, then each appended {placement, null}.
+    void BuildCharacterPlacements(std::vector<RoomCharPlacement>& placements,
+                                  std::vector<CharPlaceInfo*> const& source)
     {
-        if (source[index]->m_Posture != SETPOINT_POSTURE_SPECIAL)
-            ++wanted;
-    }
-    // Retail reallocates to exactly that many.
-    if (placements.capacity() < (size_t)wanted)
-        placements.reserve((size_t)wanted);
-    // The grow paths FUN_004363b0 / FUN_00436bb0 are vector::insert's.
-    for (index = 0; index < (int)source.size(); ++index)
-    {
-        CharPlaceInfo* const info = source[index];
-        if (info->m_Posture == SETPOINT_POSTURE_SPECIAL)
-            continue;
-        RoomCharPlacement placement;
-        placement.info = info;
-        placement.character = nullptr;
-        placements.push_back(placement);
-    }
-}
-
-// FUN_00435b40 (cdecl) -- a costume worth drawing: any of the four part ids, or accessories.
-static bool CostumeHasParts(Costume const& cost)
-{
-    bool has = false;
-    if (cost.m_PartIDs[0] != 0)
-        has = true;
-    if (cost.m_PartIDs[1] != 0)
-        has = true;
-    if (cost.m_PartIDs[2] != 0)
-        has = true;
-    if (cost.m_PartIDs[3] != 0)
-        has = true;
-    if ((int)cost.m_AccessoryCount > 0)
-        has = true;
-    return has;
-}
-
-// FUN_00435960 (thiscall on the vector, RET 8) -- a character for Props on a free placement:
-// the one named by the record (+0x18), else for a pc / rpc record (a foreign session makes it
-// rpc, 2) the first of that char type (+0x34) and posture (+0x38 == record +0x20); a free
-// placement found -> FUN_00435b80 with it (scriptSpatial 0), stored in the element. A record
-// of another kind gets a character with no placement (FUN_00435a5c: index -1, identity frame,
-// scriptSpatial 1). No placement found -> null.
-static CCharacterObject* CreatePlacedCharacter(std::vector<RoomCharPlacement>& placements,
-                                               CharacterProperties const& props,
-                                               CRoomRuntime* room)
-{
-    int charType = (int)props.m_CharType;
-    if (props.m_SessionID != 0 && props.m_SessionID != GetPlayerConnectionID())
-        charType = SETPOINT_CHAR_RPC;
-
-    int found = -1;
-    int index = 0;
-    if (props.m_NameAnsi != nullptr && props.m_NameAnsi[0] != '\0')
-    {
-        for (index = 0; index < (int)placements.size(); ++index)
+        int wanted = 0;
+        int index = 0;
+        for (index = 0; index < (int)source.size(); ++index)
         {
-            if (placements[index].character != nullptr)
+            if (source[index]->m_Posture != SETPOINT_POSTURE_SPECIAL)
+                ++wanted;
+        }
+        // Retail reallocates to exactly that many.
+        if (placements.capacity() < (size_t)wanted)
+            placements.reserve((size_t)wanted);
+        // The grow paths FUN_004363b0 / FUN_00436bb0 are vector::insert's.
+        for (index = 0; index < (int)source.size(); ++index)
+        {
+            CharPlaceInfo* const info = source[index];
+            if (info->m_Posture == SETPOINT_POSTURE_SPECIAL)
                 continue;
-            if (placements[index].info->IsNamed(props.m_NameAnsi))
-            {
-                found = index;
-                break;
-            }
+            RoomCharPlacement placement;
+            placement.info = info;
+            placement.character = nullptr;
+            placements.push_back(placement);
         }
     }
-    else if (charType == SETPOINT_CHAR_PC || charType == SETPOINT_CHAR_RPC)
+
+    // FUN_00435b40 (cdecl) -- a costume worth drawing: any of the four part ids, or accessories.
+    bool CostumeHasParts(Costume const& cost)
     {
-        for (index = 0; index < (int)placements.size(); ++index)
-        {
-            if (placements[index].character != nullptr)
-                continue;
-            CharPlaceInfo const* const info = placements[index].info;
-            if (charType == info->m_CharType && (int)props.m_Posture == info->m_Posture)
-            {
-                found = index;
-                break;
-            }
-        }
-    }
-    else
-    {
-        // FUN_00435a5c (a tail jump): no placement, the identity frame.
-        Csys frame;
-        frame.m_Pos = {0.0f, 0.0f, 0.0f};
-        MatrixSetIdentity(frame.m_Orient);
-        return CreateCharacterObject(props, nullptr, -1, room, 1, frame);
+        bool has = false;
+        if (cost.m_PartIDs[0] != 0)
+            has = true;
+        if (cost.m_PartIDs[1] != 0)
+            has = true;
+        if (cost.m_PartIDs[2] != 0)
+            has = true;
+        if (cost.m_PartIDs[3] != 0)
+            has = true;
+        if ((int)cost.m_AccessoryCount > 0)
+            has = true;
+        return has;
     }
 
-    // The -1 test is retail's own.
-    if (found == -1)
-        return nullptr;
-    CharPlaceInfo* const info = placements[found].info;
-    Csys const frame = info->m_Frame;
-    CCharacterObject* const character = CreateCharacterObject(props, info, found, room, 0, frame);
-    placements[found].character = character;
-    return character;
-}
+    // FUN_00435960 (thiscall on the vector, RET 8) -- a character for Props on a free placement:
+    // the one named by the record (+0x18), else for a pc / rpc record (a foreign session makes it
+    // rpc, 2) the first of that char type (+0x34) and posture (+0x38 == record +0x20); a free
+    // placement found -> FUN_00435b80 with it (scriptSpatial 0), stored in the element. A record
+    // of another kind gets a character with no placement (FUN_00435a5c: index -1, identity frame,
+    // scriptSpatial 1). No placement found -> null.
+    CCharacterObject* CreatePlacedCharacter(std::vector<RoomCharPlacement>& placements,
+                                            CharacterProperties const& props,
+                                            CRoomRuntime* room)
+    {
+        int charType = (int)props.m_CharType;
+        if (props.m_SessionID != 0 && props.m_SessionID != GetPlayerConnectionID())
+            charType = SETPOINT_CHAR_RPC;
+
+        int found = -1;
+        int index = 0;
+        if (props.m_NameAnsi != nullptr && props.m_NameAnsi[0] != '\0')
+        {
+            for (index = 0; index < (int)placements.size(); ++index)
+            {
+                if (placements[index].character != nullptr)
+                    continue;
+                if (placements[index].info->IsNamed(props.m_NameAnsi))
+                {
+                    found = index;
+                    break;
+                }
+            }
+        }
+        else if (charType == SETPOINT_CHAR_PC || charType == SETPOINT_CHAR_RPC)
+        {
+            for (index = 0; index < (int)placements.size(); ++index)
+            {
+                if (placements[index].character != nullptr)
+                    continue;
+                CharPlaceInfo const* const info = placements[index].info;
+                if (charType == info->m_CharType && (int)props.m_Posture == info->m_Posture)
+                {
+                    found = index;
+                    break;
+                }
+            }
+        }
+        else
+        {
+            // FUN_00435a5c (a tail jump): no placement, the identity frame.
+            Csys frame;
+            frame.m_Pos = {0.0f, 0.0f, 0.0f};
+            MatrixSetIdentity(frame.m_Orient);
+            return CreateCharacterObject(props, nullptr, -1, room, 1, frame);
+        }
+
+        // The -1 test is retail's own.
+        if (found == -1)
+            return nullptr;
+        CharPlaceInfo* const info = placements[found].info;
+        Csys const frame = info->m_Frame;
+        CCharacterObject* const character = CreateCharacterObject(props, info, found, room, 0, frame);
+        placements[found].character = character;
+        return character;
+    }
+} // namespace
 
 // FUN_00449e10 (thiscall, RET 4) -- character Slot deleted: its placement freed
 // (FUN_00435b20 on +0x504), the object through its deleting destructor, the slot cleared.
@@ -587,6 +593,7 @@ void CRoomRuntime::NotifyControllers(int /*A*/, int b, int c)
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00668ac0 -- the room camera move's lazily acquired 3DMathEngine (FUN_005b73e0 on
@@ -665,7 +672,7 @@ namespace
     double const CAMERA_POS_EPS = (double)(1e-7f);
     double const CAMERA_FOV_EPS = (double)(1e-4f);
     double const CAMERA_QUAT_EPS = (double)(1e-5f);
-}
+} // namespace
 
 // FUN_0044bd50 (thiscall, RET 4) -- true when a RoomData camera of that name exists and the
 // +0x500 camera already stands on it: the same ends and tolerances FUN_0044ba60 tests, on
@@ -1057,6 +1064,7 @@ void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
     m_Characters[freeValue] = character;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The m_SceneAmbient / m_SceneTraffic / m_SceneOnce slots of CRoomRuntime (RoomControl.h).
@@ -1089,7 +1097,7 @@ namespace
             sequence->Play();
         }
     }
-}
+} // namespace
 
 // FUN_00449f40 -- the room character whose script behaviour is a start script. Each index gets
 // a fresh walk to it. A character whose behaviour id the room does not hold is skipped (retail
@@ -1154,32 +1162,36 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
     return found;
 }
 
-// The "found" tail both FUN_0044aca0 and LAB_0044ab70 inline. No live character with the key ->
-// nothing (retail reads +0x1b8 through null). FUN_00435dd0, then IServer slot 41.
-static void RoomControlRunStartScript(CRoomRuntime* runtime, int characterKey, int behaviorKey)
+// Helpers local to this file.
+namespace
 {
-    CCharacterObject* character = nullptr;
-    int slot = 0;
-    for (slot = 0; slot < 0x40; ++slot)
+    // The "found" tail both FUN_0044aca0 and LAB_0044ab70 inline. No live character with the key ->
+    // nothing (retail reads +0x1b8 through null). FUN_00435dd0, then IServer slot 41.
+    void RoomControlRunStartScript(CRoomRuntime* runtime, int characterKey, int behaviorKey)
     {
-        CCharacterObject* const candidate = runtime->m_Characters[slot];
-        if (candidate != nullptr && candidate->m_Props.m_Key == (unsigned)characterKey)
+        CCharacterObject* character = nullptr;
+        int slot = 0;
+        for (slot = 0; slot < 0x40; ++slot)
         {
-            character = candidate;
-            break;
+            CCharacterObject* const candidate = runtime->m_Characters[slot];
+            if (candidate != nullptr && candidate->m_Props.m_Key == (unsigned)characterKey)
+            {
+                character = candidate;
+                break;
+            }
         }
+        // Retail (FUN_0044aca0 0044ad21 and LAB_0044ab70, `mov eax,[edi+1b8h]` with edi = 0) reads
+        // the placement through null when no live character has the key. The port then does
+        // nothing: no script, no GFObjSelect, the "start script ran" flag stays clear.
+        if (character == nullptr)
+            return;
+        StartCharacterBehaviorScript(character, runtime, character->m_Placement,
+                                     (unsigned)behaviorKey, nullptr, nullptr);
+        GetLocalServerInterface()
+            ->GFObjSelect((unsigned)characterKey, GetPlayerConnectionID());
+        runtime->m_SceneFlags[ROOM_START_SCRIPT_RAN] = 1;
     }
-    // Retail (FUN_0044aca0 0044ad21 and LAB_0044ab70, `mov eax,[edi+1b8h]` with edi = 0) reads
-    // the placement through null when no live character has the key. The port then does
-    // nothing: no script, no GFObjSelect, the "start script ran" flag stays clear.
-    if (character == nullptr)
-        return;
-    StartCharacterBehaviorScript(character, runtime, character->m_Placement,
-                                 (unsigned)behaviorKey, nullptr, nullptr);
-    GetLocalServerInterface()
-        ->GFObjSelect((unsigned)characterKey, GetPlayerConnectionID());
-    runtime->m_SceneFlags[ROOM_START_SCRIPT_RAN] = 1;
-}
+} // namespace
 
 // FUN_0044a540 -- start the room's scene scripts: the RoomData "scene =" records and the room
 // state's ambient scripts (FUN_0043aff0) are collected and played; retail has no bound check
@@ -1403,12 +1415,13 @@ void CRoomRuntime::Update(double deltaSeconds)
     UpdateButtons(delta);
 }
 
+// Variables local to this file.
 namespace
 {
     // DAT_00668ab0 -- FUN_004489f0's byte: the player's ship plays its pad's landing script in
     // the next room that starts its scenes (FUN_00448a20).
     unsigned char g_RoomControlLandingPending = 0;
-}
+} // namespace
 
 void RoomControlSetLandingPending(unsigned char value)
 {
@@ -1796,6 +1809,7 @@ int const* CRoomObject::GetAmbientOverride() const
     return reinterpret_cast<int const*>(static_cast<unsigned char const*>(m_AmbientSource) + 0x6c);
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_00558000 is DrawFlashlightFlares (FlashLight.cpp).
@@ -1816,7 +1830,7 @@ namespace
             visit(object);
         }
     }
-}
+} // namespace
 
 void CRoomRuntime::DrawObject(CRoomObject* object)
 {

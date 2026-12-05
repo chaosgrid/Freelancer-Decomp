@@ -19,11 +19,12 @@ namespace CmnPhySys
     IVP_Material* g_PhySysMaterial = nullptr;
 }
 
+// Variables local to this file.
 namespace
 {
     // ---- Default Part: DAT_063fc02c, see GetDefaultPart ----
     PhyArch::Part g_DefaultPartStorage;
-}
+} // namespace
 
 // ============================================================================
 // PhySys constants -- read by Constants.cpp ReadConstants.
@@ -58,6 +59,7 @@ namespace CmnPhySys
     std::map<unsigned, CPhysicalSystem> g_PhysicalSystems;
 }
 
+// Helpers local to this file.
 namespace
 {
     static_assert(sizeof(Transform) == 0x30, "the engine instance transform is 12 floats");
@@ -85,7 +87,7 @@ namespace
         Acquire3DMathEngine()->TransformMatrix(out, m, v);
         return out;
     }
-}
+} // namespace
 
 namespace CmnPhySys
 {

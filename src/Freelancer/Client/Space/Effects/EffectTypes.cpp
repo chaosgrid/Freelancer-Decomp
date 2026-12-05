@@ -15,6 +15,7 @@
 
 #include <string.h>
 
+// Constants local to this file.
 namespace
 {
     char const* const g_EffectLODININames[EFFECT_LOD_TYPE_COUNT] = {
@@ -38,7 +39,7 @@ namespace
         "EFT_LOD_SMALL_DISTANT",
     };
 
-}
+} // namespace
 
 // PTR_s_EFT_NONE_00612a68 .. PTR_s_EFT_NUMTYPES_006131c0: an initialised .data table (0x2f rows
 // of 0x28 bytes), no run-time seeding; [m_EffectType] sections overlay it in place. The rows are

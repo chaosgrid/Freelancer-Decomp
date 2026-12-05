@@ -20,6 +20,7 @@ namespace AlchemyImpl
     // The UTF folder of the node library file.
     static const char g_NodeLibName[] = "AlchemyNodeLibrary";
 
+    // Types and helpers local to this file.
     namespace
     {
         template <typename InterfaceType>
@@ -36,7 +37,7 @@ namespace AlchemyImpl
 
             InterfaceType* value;
         };
-    }
+    } // namespace
 
     IDAComponent* NodePrototypeRegistry::Find(unsigned long hash)
     {

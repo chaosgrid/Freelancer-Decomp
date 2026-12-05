@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstdint>
 
+// Helpers local to this file.
 namespace
 {
     // `AND reg,0xfffffff0` on a float pointer.
@@ -90,7 +91,7 @@ namespace
         for (unsigned int I = 0; I < Dwords; ++I)
             P[I] = 0.0f;
     }
-}
+} // namespace
 
 // ============================================================================
 // IVP_Great_Matrix_Many_Zero

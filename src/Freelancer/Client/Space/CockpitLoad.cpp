@@ -23,6 +23,7 @@
 #include <string.h>
 #include <windows.h>
 
+// Helpers local to this file.
 namespace
 {
     // .rdata 0x005e07bc -- the fallback when the ship archetype names no cockpit.
@@ -57,7 +58,7 @@ namespace
         }
         return eqObj->m_Archetype;
     }
-}
+} // namespace
 
 bool InitPlayerCockpitSlice()
 {

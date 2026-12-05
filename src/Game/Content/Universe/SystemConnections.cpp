@@ -24,6 +24,7 @@ SystemPathTable g_SystemPathsAll;   // DAT_06fd07c4
 SystemPathTable g_SystemPathsGate;  // DAT_06fd07ac
 SystemPathTable g_SystemPathsHole;  // DAT_06fd0794
 
+// Helpers local to this file.
 namespace
 {
 // The type switch every TU41 reader opens with: 0 -> DAT_06fd07c4, 1 -> DAT_06fd07ac,

@@ -12,6 +12,7 @@
 #include "TextureLibrary.h"
 #include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
 
+// Types and helpers local to this file.
 namespace
 {
     // The part every Shading component factory shares: retail's 0xC-byte object {vtable,
@@ -320,7 +321,7 @@ namespace
         RegisterMaterial<CBtDetailMapMaterial>("BtDetailMapMaterial");              // 06eb47a0
         RegisterMaterial<CBtDetailMapTwoMaterial>("BtDetailMapTwoMaterial");        // 06eb47f0
     }
-}
+} // namespace
 
 void RegisterShadingComponents()
 {

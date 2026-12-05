@@ -19,10 +19,11 @@
 unsigned char g_ListBoxShadeRGBA[4] = {0x37u, 0x49u, 0x5au, 0xffu}; // LAB_005a1e70
 unsigned char g_ListBoxLightRGBA[4] = {0x9bu, 0xcdu, 0xffu, 0xffu}; // LAB_005a1e90
 
+// Constants local to this file.
 namespace
 {
     unsigned const ROW_CAPACITY = 0x100;
-}
+} // namespace
 
 CUIListBoxBase::CUIListBoxBase()
 {

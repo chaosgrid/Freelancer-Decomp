@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-// Helpers local to this file.
+// Types and helpers local to this file.
 namespace
 {
     const char g_SrcStateCache[] =
@@ -368,7 +368,11 @@ HRESULT Rp9RenderStateCache::Apply(IDirect3DDevice9* device, unsigned int stateI
     return hr;
 }
 
-static bool g_RsQueueOverflowReported = false;
+// Variables local to this file.
+namespace
+{
+    bool g_RsQueueOverflowReported = false;
+} // namespace
 
 // Disabled states ignore requests; the result indicates membership in this generation.
 // RP8: FRp8RenderStateCache::MarkDirty

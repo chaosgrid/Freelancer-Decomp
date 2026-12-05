@@ -18,6 +18,7 @@
 #include <new>
 #include <string.h>
 
+// Types and helpers local to this file.
 namespace
 {
     // Retail DAT_06fced28, float[43] indexed by m_MissionNum. The Story ctor rewrites
@@ -446,7 +447,7 @@ namespace
             break;
         }
     }
-}
+} // namespace
 
 IDLL* CreateStory(char const* /*Name*/, unsigned int controllerID, void const* parms)
 {

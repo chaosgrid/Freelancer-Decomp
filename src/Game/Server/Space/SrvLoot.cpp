@@ -23,6 +23,7 @@
 // Server_ControllerDispatch is pub::Controller::_SendMessage's dispatch core; retail
 // FUN_06d43650 is `_SendMessage(0 /* broadcast */, MsgId, MsgData)`.
 
+// Constants local to this file.
 namespace
 {
 // .rdata:06d65f9c -- the __FILE__ every Loot.cpp FDUMP passes.

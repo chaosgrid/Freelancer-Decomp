@@ -20,6 +20,7 @@
 
 #include <vector>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0067c3fc (the allocator byte) / DAT_0067c400..DAT_0067c408: the ids resource DLLs,
@@ -64,7 +65,7 @@ namespace
         *outData = static_cast<wchar_t const*>(data);
         return true;
     }
-}
+} // namespace
 
 unsigned int RegisterIDsResourceModule(HMODULE module)
 {

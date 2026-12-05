@@ -30,6 +30,7 @@
 // FUN_0046be00).
 CWinfactory<CChatTextInputDisplay> g_ChatTextInputDisplayFactory("ChatTextInputDisplay");
 
+// Helpers local to this file.
 namespace
 {
     // The target frame colours (RGBA bytes in memory order, read as one dword by FUN_00579870).
@@ -53,7 +54,7 @@ namespace
         CNNGroupControl* const group = g_ChatGroupControl;
         return group == nullptr || group->m_GroupMembers.empty();
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------------
 // ChatBackground
@@ -79,6 +80,7 @@ ChatBackground::~ChatBackground()
     }
 }
 
+// Types and helpers local to this file.
 namespace
 {
     // FUN_0045e470's texture-stage tables, {type, value} pairs up to a zero type: stage 0
@@ -137,7 +139,7 @@ namespace
         ChatBgBatch(ChatBgBatch const&) = delete;
         ChatBgBatch& operator=(ChatBgBatch const&) = delete;
     };
-}
+} // namespace
 
 bool ChatBackground::Draw(float const* orientation, float width, float height)
 {

@@ -55,51 +55,55 @@ constexpr int CORONA_OUTER_FAN_COUNT = 12; // DAT_00613468
 // DAT_0067509c — written by LAB_00510bf0 (SunEffect perf apply).
 float g_SunEffectQuality = 0.0f; // .data past raw size -> zero-initialised in the PE
 
-// DAT_00613470 / 00613471 / 00613472 / 00613473 — enable gates (PE defaults 1).
-static unsigned char g_StarBillboardEnabled = 1;
-static unsigned char g_StarSpinesEnabled = 1;
-static unsigned char g_StarCoronaDrawEnabled = 1;
-static unsigned char g_StarLensFlareEnabled = 1;
-
-// DAT_0067519c — corona "draw without blending" byte: FUN_0050e6f0 turns GL_BLEND (0xbe2) off
-// before the corona and back on after it when set. BSS, and nothing in the image writes it,
-// so it stays 0.
-static unsigned char g_SunCoronaNoBlend = 0;
-
-// DAT_006751a0 — LOD≥3 outer-ring walk start index (PE default 0).
-static int g_CoronaLOD3Start = 0;
-
-// DAT_00675198 — FUN_0050c750 call counter; zeroed by the Draw, read nowhere.
-static unsigned g_SunRayQueryCount = 0;
-
-// DAT_006750b8 — FUN_0050c750's static 6-entry RayHit buffer (once-init guard DAT_00675178,
-// trivial atexit destructor).
-static PhySys::RayHit g_SunRayHits[6];
-
-// DAT_00675194 — lazy 3DMathEngine (FUN_005b73e0) shared by FUN_0050c750 and the Draw.
-static CI3DMathEngine* g_SunRayMath = nullptr;
-
-// FUN_00511b90 nebula arm: walk the StarSys nebula list; each nebula's
-// slot 19 (+0x4c, GetZone) gives its zone, and the zone's +0x4c Intersect(cam, sun, &hit)
-// decides. Stops at the first hit.
-static bool StarSysNebulaSegmentHits(Vector const* from3, Vector const* to3)
+// Helpers local to this file.
+namespace
 {
-    Vector start{};
-    start = *from3;
-    Vector end{};
-    end = *to3;
-    Vector hit{};
+    // DAT_00613470 / 00613471 / 00613472 / 00613473 — enable gates (PE defaults 1).
+    unsigned char g_StarBillboardEnabled = 1;
+    unsigned char g_StarSpinesEnabled = 1;
+    unsigned char g_StarCoronaDrawEnabled = 1;
+    unsigned char g_StarLensFlareEnabled = 1;
 
-    std::list<CNebulaEffect*>& nebulae = StarSysNebulaList();
-    for (std::list<CNebulaEffect*>::iterator it = nebulae.begin(); it != nebulae.end(); ++it)
+    // DAT_0067519c — corona "draw without blending" byte: FUN_0050e6f0 turns GL_BLEND (0xbe2) off
+    // before the corona and back on after it when set. BSS, and nothing in the image writes it,
+    // so it stays 0.
+    unsigned char g_SunCoronaNoBlend = 0;
+
+    // DAT_006751a0 — LOD≥3 outer-ring walk start index (PE default 0).
+    int g_CoronaLOD3Start = 0;
+
+    // DAT_00675198 — FUN_0050c750 call counter; zeroed by the Draw, read nowhere.
+    unsigned g_SunRayQueryCount = 0;
+
+    // DAT_006750b8 — FUN_0050c750's static 6-entry RayHit buffer (once-init guard DAT_00675178,
+    // trivial atexit destructor).
+    PhySys::RayHit g_SunRayHits[6];
+
+    // DAT_00675194 — lazy 3DMathEngine (FUN_005b73e0) shared by FUN_0050c750 and the Draw.
+    CI3DMathEngine* g_SunRayMath = nullptr;
+
+    // FUN_00511b90 nebula arm: walk the StarSys nebula list; each nebula's
+    // slot 19 (+0x4c, GetZone) gives its zone, and the zone's +0x4c Intersect(cam, sun, &hit)
+    // decides. Stops at the first hit.
+    bool StarSysNebulaSegmentHits(Vector const* from3, Vector const* to3)
     {
-        CNebulaEffect* const nebula = *it;
-        Universe::IZone* const zone = nebula->GetZone();
-        if (zone->Intersect(start, end, hit))
-            return true;
+        Vector start{};
+        start = *from3;
+        Vector end{};
+        end = *to3;
+        Vector hit{};
+
+        std::list<CNebulaEffect*>& nebulae = StarSysNebulaList();
+        for (std::list<CNebulaEffect*>::iterator it = nebulae.begin(); it != nebulae.end(); ++it)
+        {
+            CNebulaEffect* const nebula = *it;
+            Universe::IZone* const zone = nebula->GetZone();
+            if (zone->Intersect(start, end, hit))
+                return true;
+        }
+        return false;
     }
-    return false;
-}
+} // namespace
 
 // The star_glow / star_center record's inline constructor, as the m_StarSphere ctor and Load's
 // star_center arm both write it (the empty name through FUN_00420750 / FUN_00417c50). The name
@@ -122,25 +126,29 @@ void StarGlowDesc::InitDefaults(unsigned char ownerTag)
         m_Shape = nullptr;
     }
 
-// The lens-flare / spines 0x40 shell, inlined twice in the m_StarSphere ctor. The allocator byte
-// +0x00 is a stack byte in retail; +0x10 and the name byte +0x14 are written twice. The rest of
-// the inline name (+0x15..+0x33) is not written.
-static StarFXChild40* AllocChild40(float minRadius, float maxRadius)
-    {
-        StarFXChild40* child = static_cast<StarFXChild40*>(operator new(0x40));
-        if (child == nullptr)
-            return nullptr;
-        child->m_AllocatorByte = 0;
-        child->m_BeadBegin = nullptr;
-        child->m_BeadEnd = nullptr;
-        child->m_BeadCapacity = nullptr;
-        child->m_ShapeLen = 0;
-        child->m_ShapeName[0] = 0;
-        child->m_Shape = nullptr;
-        child->m_MinRadius = minRadius;
-        child->m_MaxRadius = maxRadius;
-        return child;
-    }
+// Helpers local to this file.
+namespace
+{
+    // The lens-flare / spines 0x40 shell, inlined twice in the m_StarSphere ctor. The allocator byte
+    // +0x00 is a stack byte in retail; +0x10 and the name byte +0x14 are written twice. The rest of
+    // the inline name (+0x15..+0x33) is not written.
+    StarFXChild40* AllocChild40(float minRadius, float maxRadius)
+        {
+            StarFXChild40* child = static_cast<StarFXChild40*>(operator new(0x40));
+            if (child == nullptr)
+                return nullptr;
+            child->m_AllocatorByte = 0;
+            child->m_BeadBegin = nullptr;
+            child->m_BeadEnd = nullptr;
+            child->m_BeadCapacity = nullptr;
+            child->m_ShapeLen = 0;
+            child->m_ShapeName[0] = 0;
+            child->m_Shape = nullptr;
+            child->m_MinRadius = minRadius;
+            child->m_MaxRadius = maxRadius;
+            return child;
+        }
+} // namespace
 
     // ------------------------------------------------------------------ helpers
 
@@ -2213,69 +2221,73 @@ void StarFXChild40::SpinesFree()
     m_SpineCapacity = nullptr;
 }
 
-static void FlarePushBead(StarFXChild40* flare, float const values[6])
+// Helpers local to this file.
+namespace
 {
-    // FUN_00537260 — push float[6]* into [+4,+8) pointer vector.
-    float** begin = flare->m_BeadBegin;
-    float** end = flare->m_BeadEnd;
-    float** cap = flare->m_BeadCapacity;
-    if (end == cap)
+    void FlarePushBead(StarFXChild40* flare, float const values[6])
     {
-        int const oldCount = (begin != nullptr) ? (int)(end - begin) : 0;
-        int const newCap = oldCount > 0 ? oldCount * 2 : 4;
-        float** newBegin = static_cast<float**>(operator new(sizeof(float*) * newCap));
-        if (newBegin == nullptr)
+        // FUN_00537260 — push float[6]* into [+4,+8) pointer vector.
+        float** begin = flare->m_BeadBegin;
+        float** end = flare->m_BeadEnd;
+        float** cap = flare->m_BeadCapacity;
+        if (end == cap)
+        {
+            int const oldCount = (begin != nullptr) ? (int)(end - begin) : 0;
+            int const newCap = oldCount > 0 ? oldCount * 2 : 4;
+            float** newBegin = static_cast<float**>(operator new(sizeof(float*) * newCap));
+            if (newBegin == nullptr)
+                return;
+            for (int i = 0; i < oldCount; ++i)
+                newBegin[i] = begin[i];
+            if (begin != nullptr)
+                operator delete(begin);
+            begin = newBegin;
+            end = begin + oldCount;
+            cap = begin + newCap;
+            flare->m_BeadBegin = begin;
+            flare->m_BeadCapacity = cap;
+        }
+        float* elem = static_cast<float*>(operator new(sizeof(float) * 6));
+        if (elem == nullptr)
             return;
-        for (int i = 0; i < oldCount; ++i)
-            newBegin[i] = begin[i];
-        if (begin != nullptr)
-            operator delete(begin);
-        begin = newBegin;
-        end = begin + oldCount;
-        cap = begin + newCap;
-        flare->m_BeadBegin = begin;
-        flare->m_BeadCapacity = cap;
+        for (int i = 0; i < 6; ++i)
+            elem[i] = values[i];
+        *end = elem;
+        ++end;
+        flare->m_BeadEnd = end;
     }
-    float* elem = static_cast<float*>(operator new(sizeof(float) * 6));
-    if (elem == nullptr)
-        return;
-    for (int i = 0; i < 6; ++i)
-        elem[i] = values[i];
-    *end = elem;
-    ++end;
-    flare->m_BeadEnd = end;
-}
 
-static void SpinesPushElem(StarFXChild40* spines, float const elem[11])
-{
-    // FUN_005126f0 — append one 0x2c record.
-    unsigned char* begin = spines->m_SpineBegin;
-    unsigned char* end = spines->m_SpineEnd;
-    unsigned char* cap = spines->m_SpineCapacity;
-    int const stride = 0x2c;
-    if (end == cap)
+    void SpinesPushElem(StarFXChild40* spines, float const elem[11])
     {
-        int const oldBytes = (begin != nullptr) ? (int)(end - begin) : 0;
-        int const oldCount = oldBytes / stride;
-        int const newCap = oldCount > 0 ? oldCount * 2 : 4;
-        unsigned char* newBegin =
-            static_cast<unsigned char*>(operator new((size_t)(newCap * stride)));
-        if (newBegin == nullptr)
-            return;
-        if (begin != nullptr && oldBytes > 0)
-            memcpy(newBegin, begin, (size_t)oldBytes);
-        if (begin != nullptr)
-            operator delete(begin);
-        begin = newBegin;
-        end = begin + oldCount * stride;
-        cap = begin + newCap * stride;
-        spines->m_SpineBegin = begin;
-        spines->m_SpineCapacity = cap;
+        // FUN_005126f0 — append one 0x2c record.
+        unsigned char* begin = spines->m_SpineBegin;
+        unsigned char* end = spines->m_SpineEnd;
+        unsigned char* cap = spines->m_SpineCapacity;
+        int const stride = 0x2c;
+        if (end == cap)
+        {
+            int const oldBytes = (begin != nullptr) ? (int)(end - begin) : 0;
+            int const oldCount = oldBytes / stride;
+            int const newCap = oldCount > 0 ? oldCount * 2 : 4;
+            unsigned char* newBegin =
+                static_cast<unsigned char*>(operator new((size_t)(newCap * stride)));
+            if (newBegin == nullptr)
+                return;
+            if (begin != nullptr && oldBytes > 0)
+                memcpy(newBegin, begin, (size_t)oldBytes);
+            if (begin != nullptr)
+                operator delete(begin);
+            begin = newBegin;
+            end = begin + oldCount * stride;
+            cap = begin + newCap * stride;
+            spines->m_SpineBegin = begin;
+            spines->m_SpineCapacity = cap;
+        }
+        memcpy(end, elem, stride);
+        end += stride;
+        spines->m_SpineEnd = end;
     }
-    memcpy(end, elem, stride);
-    end += stride;
-    spines->m_SpineEnd = end;
-}
+} // namespace
 
 // -------------------------------------------------------------------- FUN_0050f3a0
 
@@ -2619,6 +2631,7 @@ CStarSphere::~CStarSphere()
 
 // ------------------------------------------------ the star list DAT_0067517c (FUN_0050c580..6e0)
 
+// Types and helpers local to this file.
 namespace
 {
     // FUN_0050c580 (static initializer): the self-linked sentinel from operator new(0xc), size

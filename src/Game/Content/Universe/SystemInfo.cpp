@@ -592,16 +592,20 @@ void CSystemInfo::SendPendingComms(unsigned int arg1, unsigned int unused2, unsi
     }
 }
 
-// Squared distance from Point to Position as TU58's proximity loops compute it: the three
-// differences stay on the x87 stack, summed as (z*z + x*x) + y*y (FUN_06f72dd0's
-// (x*x + z*z) + y*y is the same sum).
-static double DistanceSquaredBetween(Vector const* point, Vector const* position)
+// Helpers local to this file.
+namespace
 {
-    double const deltaX = (double)point->x - position->x;
-    double const deltaY = (double)point->y - position->y;
-    double const deltaZ = (double)point->z - position->z;
-    return deltaZ * deltaZ + deltaX * deltaX + deltaY * deltaY;
-}
+    // Squared distance from Point to Position as TU58's proximity loops compute it: the three
+    // differences stay on the x87 stack, summed as (z*z + x*x) + y*y (FUN_06f72dd0's
+    // (x*x + z*z) + y*y is the same sum).
+    double DistanceSquaredBetween(Vector const* point, Vector const* position)
+    {
+        double const deltaX = (double)point->x - position->x;
+        double const deltaY = (double)point->y - position->y;
+        double const deltaZ = (double)point->z - position->z;
+        return deltaZ * deltaZ + deltaX * deltaX + deltaY * deltaY;
+    }
+} // namespace
 
 // FUN_06f72dd0.
 bool CSystemInfo::IsPlayerShipNear(Vector const* point, float const* radius, float* outDistanceSq)
@@ -863,26 +867,30 @@ void CSystemInfo::DestroyFlaggedObjectsAwayFromPlayers(float unused)
     }
 }
 
-// The player-target test FUN_06f73fa0 inlines twice:
-// true when the ship of some player of Players targets ShipId (pub::SpaceObj::GetTarget).
-// Retail compares the out value whatever GetTarget returned; GetTarget writes 0 to it first
-// (06cf912a).
-static bool IsTargetedByPlayerShip(std::vector<CContentPlayerState*> const& players,
-                                   unsigned int shipID)
+// Helpers local to this file.
+namespace
 {
-    for (std::vector<CContentPlayerState*>::const_iterator it = players.begin(); it != players.end(); ++it)
+    // The player-target test FUN_06f73fa0 inlines twice:
+    // true when the ship of some player of Players targets ShipId (pub::SpaceObj::GetTarget).
+    // Retail compares the out value whatever GetTarget returned; GetTarget writes 0 to it first
+    // (06cf912a).
+    bool IsTargetedByPlayerShip(std::vector<CContentPlayerState*> const& players,
+                                unsigned int shipID)
     {
-        CContentPlayerShip* playerShip = (*it)->m_ShipObject;
-        if (playerShip == nullptr)
-            continue;
-        unsigned int const playerShipID = playerShip->m_SpaceObjID;
-        unsigned int targetID = 0;
-        pub::SpaceObj::GetTarget(playerShipID, targetID);
-        if (targetID == shipID)
-            return true;
+        for (std::vector<CContentPlayerState*>::const_iterator it = players.begin(); it != players.end(); ++it)
+        {
+            CContentPlayerShip* playerShip = (*it)->m_ShipObject;
+            if (playerShip == nullptr)
+                continue;
+            unsigned int const playerShipID = playerShip->m_SpaceObjID;
+            unsigned int targetID = 0;
+            pub::SpaceObj::GetTarget(playerShipID, targetID);
+            if (targetID == shipID)
+                return true;
+        }
+        return false;
     }
-    return false;
-}
+} // namespace
 
 // FUN_06f73fa0.
 void CSystemInfo::UpdateNpcShipLives(float deltaTime)
@@ -1034,6 +1042,7 @@ void CSystemInfo::GetEncounterParameters(unsigned int id, EncounterParameters* o
         out->m_Factions.m_Items.insert(out->m_Factions.m_Items.end(), *it);
 }
 
+// Helpers local to this file.
 namespace
 {
     // The comparator of the sort FUN_06f7f370: path labels by id, unsigned.
@@ -1041,7 +1050,7 @@ namespace
     {
         return a.label.m_ID < b.label.m_ID;
     }
-}
+} // namespace
 
 // FUN_06f76380.
 int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
@@ -1199,13 +1208,17 @@ double __cdecl DistanceSquaredToSegment(Vector const* point, Vector const* start
     return offsetZ * offsetZ + offsetY * offsetY + offsetX * offsetX;
 }
 
-// The integer guess of the reciprocal square root TU53 FUN_06f672d0 inlines twice:
-// 0x5f3759df - (bits >> 1), an arithmetic shift of the float's bits.
-static float ReciprocalSqrtGuess(float value)
+// Helpers local to this file.
+namespace
 {
-    int const guessBits = 0x5f3759df - (BitCast<int>(value) >> 1);
-    return BitCast<float>(guessBits);
-}
+    // The integer guess of the reciprocal square root TU53 FUN_06f672d0 inlines twice:
+    // 0x5f3759df - (bits >> 1), an arithmetic shift of the float's bits.
+    float ReciprocalSqrtGuess(float value)
+    {
+        int const guessBits = 0x5f3759df - (BitCast<int>(value) >> 1);
+        return BitCast<float>(guessBits);
+    }
+} // namespace
 
 // TU53 FUN_06f672d0. Constants: DAT_06fb605c = 0.5f, DAT_06fb6058 = 1.5f, DAT_06fb6060 =
 // 0.0174532924f (degrees to radians).
@@ -1386,11 +1399,12 @@ unsigned int CSystemInfo::FindObjectIDByName(FixedString<0x30> const* name, unsi
 // Spawn placement helpers (callers in TU53 SpawnPlacement.cpp)
 // ---------------------------------------------------------------------------------------
 
+// Constants local to this file.
 namespace
 {
     // .rdata 06fbbedc: the ship id CanUseDockTarget gets for a ship not created yet (0).
     unsigned int const NO_DOCKING_SHIP_ID = 0;
-}
+} // namespace
 
 // FUN_06f72380.
 int CSystemInfo::CollectDockTargets(std::vector<unsigned int> const* classIDs, int const* shipRep,

@@ -30,6 +30,7 @@
 // written); see the header.
 unsigned long const g_ScreenQuadDefaultFrame[5] = {0u, 0u, 0u, 0x3f800000u, 0x3f800000u};
 
+// Types and helpers local to this file.
 namespace
 {
     static const unsigned SCREEN_QUAD_FVF = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1;
@@ -540,7 +541,7 @@ namespace
         c->m_Current = nullptr;
     }
 
-}
+} // namespace
 
 ScreenQuadRenderStateSaver::ScreenQuadRenderStateSaver(IRenderPipeline* inPipe, int inState,
                                                          int value)
@@ -612,6 +613,7 @@ void ScreenQuadResetDrawBatchCache()
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // One of FUN_004038f0's two quads (bulb, glow): nothing unless the horizontal radius is
@@ -662,7 +664,7 @@ namespace
         rec.colorBits = packed;
         AppendRecordToNode(c->m_Current, rec);
     }
-}
+} // namespace
 
 unsigned char ScreenQuadEnqueueFlare(ICamera* cam, float const* position, ColorRGB const* bulbColor,
                                      ColorRGB const* glowColor, float bulbSize, float glowSize)

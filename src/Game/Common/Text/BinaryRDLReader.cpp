@@ -9,6 +9,7 @@
 #include <cstring>
 #include <cwchar>
 
+// Types and helpers local to this file.
 namespace
 {
     // Every binary RDL record starts with this 8-byte header; Length payload bytes follow.
@@ -54,7 +55,7 @@ namespace
     static_assert(sizeof(RdlTraRecord) == 0x10, "TRA record is 0x10 bytes");
     static_assert(sizeof(RdlPositionRecord) == 0x11, "position record is 0x11 bytes");
     static_assert(sizeof(RdlStyleRecord) == 0xa, "style record is 0xa bytes");
-}
+} // namespace
 
 // 0x06325ee0 / 0x06325ef0: store the vtable, nothing else.
 CBinaryRDLReader::CBinaryRDLReader() {}

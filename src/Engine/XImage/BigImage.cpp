@@ -21,6 +21,7 @@
 #include <cstring>
 #include <new>
 
+// Types and helpers local to this file.
 namespace
 {
     void* const g_RegisterPriority = (void*)0x40000000;
@@ -879,7 +880,7 @@ namespace
                                    g_RegisterPriority);
         factory->Release();
     }
-}
+} // namespace
 
 // FUN_06f828d0: always returns 1; attach registers the factory.
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID Reserved)

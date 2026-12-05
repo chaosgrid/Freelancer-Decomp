@@ -9,12 +9,13 @@
 
 #include <string.h>
 
+// Variables local to this file.
 namespace
 {
     // DAT_0067dcec. Zero-initialised before any dynamic initializer runs, so WINFACTORY<T>
     // globals may register from their own static constructors in any order.
     CWinFactory* g_WinFactoryHead = nullptr;
-}
+} // namespace
 
 CWinFactory::CWinFactory(char const* name)
     : m_Next(nullptr)

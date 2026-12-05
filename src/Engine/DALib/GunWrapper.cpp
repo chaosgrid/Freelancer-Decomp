@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Types and helpers local to this file.
 namespace
 {
     // gundll.dll's class id and interface ids -- retail .data:065ca034 / 065ca024 / 065ca054 /
@@ -93,7 +94,7 @@ namespace
             delete context;
         return 0;
     }
-}
+} // namespace
 
 // Retail .text:065c5840.
 CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverNameIn, unsigned long portIn,

@@ -30,6 +30,7 @@
 
 #include <map>
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_00672960 — client EquipDescList singleton (a std::list<EquipDesc>, as in retail).
@@ -126,7 +127,7 @@ namespace
     // The three members FUN_005aa9c0 writes live on the connect context itself,
     // g_LoginMgr (DAT_0067e7b8, LoginMgr.h): Characters (+0x1b4), SaveFailureCount
     // (+0x1cc) and m_CharacterInfoArrived (+0x1d4).
-}
+} // namespace
 
 unsigned GetPlayerShipArchetypeIDRetail()
 {
@@ -527,6 +528,7 @@ void SetPlayerMissionFailuresRetail(unsigned failures)
     g_PlayerMissionFailures = failures;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The tail FUN_004c4840 and FUN_004c4910 share byte for byte: the system's own visit byte
@@ -543,7 +545,7 @@ namespace
         flags = (unsigned char)(flags | VISIT_SHOWN);
         SetPlayerVisitFlagsRetail(g_PlayerStarSystemID, flags, true);
     }
-}
+} // namespace
 
 void SetPlayerStarSystemIDRetail(unsigned systemID)
 {

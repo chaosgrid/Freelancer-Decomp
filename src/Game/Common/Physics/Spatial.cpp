@@ -23,6 +23,7 @@
 // stays on the stack is kept as double here; a value retail stores with FSTP float is rounded to
 // float at the same point. Summation orders follow each function's own instruction order.
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_0640a748 / DAT_0640a74c: zeroed by every sphere / ray query, read nowhere.
@@ -668,7 +669,7 @@ namespace
     }
 
     SpatialNodeList g_SpatialNodes;
-}
+} // namespace
 
 // ============================================================================
 // LinearPartition (RTTI .?AULinearPartition@@, vftable .rdata:063a48ec, 0x14 bytes):
@@ -808,6 +809,7 @@ void SpatialQueryResult::Append(void* object)
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_063310c0 (cdecl): where the ray crosses the plane. *OutSide is the side the origin is
@@ -874,7 +876,7 @@ namespace
         double const radiusSq = (double)entry.radius * entry.radius;
         return radiusSq > perpSq;
     }
-}
+} // namespace
 
 void CBspPartition::Release()
 {

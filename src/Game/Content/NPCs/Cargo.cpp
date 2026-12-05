@@ -20,6 +20,7 @@
 
 #include <cstdlib>
 
+// Helpers local to this file.
 namespace
 {
     // The thresholds shared by FUN_06f350f0 / FUN_06f35140 / FUN_06f35190: 0.2f
@@ -32,7 +33,7 @@ namespace
             return FEELING_NEUTRAL;
         return FEELING_HOSTILE;
     }
-}
+} // namespace
 
 // FUN_06f350f0 (06f350f0-06f3513d, cdecl). A failed lookup leaves the local unset in
 // retail; the port starts it at 0.
@@ -304,6 +305,7 @@ CargoPick::CargoPick(BaseCommodity const* entry, float const* inWeight)
 {
 }
 
+// Helpers local to this file.
 namespace
 {
     // MSVCRT ftol: truncation to a 64-bit integer, the low dword kept.
@@ -337,7 +339,7 @@ namespace
             }
         }
     }
-}
+} // namespace
 
 // FUN_06f35bf0 (06f35bf0-06f35da1, cdecl). DAT_06fb95c8 = 0.8 (double). The mass out-param
 // of pub::GetGoodProperties is a stack slot the function never reads.

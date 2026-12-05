@@ -34,6 +34,7 @@
 
 namespace Archetype
 {
+    // Types and helpers local to this file.
     namespace
     {
 
@@ -117,7 +118,7 @@ namespace Archetype
                 *outCount = sizeof(TABLE) / sizeof(TABLE[0]);
             return TABLE;
         }
-    }
+    } // namespace
 
     // Helpers shared with the other Archetype TUs (ArchetypeShips.cpp, ArchetypeEquipment.cpp,
     // ArchetypeWeapons.cpp, ArchetypeMisc.cpp); declared in ArchetypeInternal.h.
@@ -289,6 +290,7 @@ namespace Archetype
         return g_SmallToLarge[smallID - 1];
     }
 
+    // Types and helpers local to this file.
     namespace
     {
         struct ObjectTypeEntry
@@ -345,7 +347,7 @@ namespace Archetype
 
             companion->Redefine(donor);
         }
-    }
+    } // namespace
 
 }  // namespace Archetype
 

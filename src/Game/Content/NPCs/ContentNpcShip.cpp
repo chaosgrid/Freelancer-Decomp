@@ -28,6 +28,7 @@
 
 #include <cstring>
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06f34100's read for GetType 5: the dword at a fixed byte offset of the directive,
@@ -40,7 +41,7 @@ namespace
                sizeof(value));
         return value;
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // Parameters

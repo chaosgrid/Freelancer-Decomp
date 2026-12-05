@@ -18,50 +18,54 @@
 
 // Bytes read from EXE\movie.dll (image base 0x06ac0000).
 
-// CLSID_FilterGraph {E436EBB3-524F-11CE-9F53-0020AF0BA770} DAT_06adb22c
-static const GUID CLSID_FILTER_GRAPH =
-	{0xE436EBB3, 0x524F, 0x11CE, {0x9F, 0x53, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
+// Helpers local to this file.
+namespace
+{
+    // CLSID_FilterGraph {E436EBB3-524F-11CE-9F53-0020AF0BA770} DAT_06adb22c
+    const GUID CLSID_FILTER_GRAPH =
+    	{0xE436EBB3, 0x524F, 0x11CE, {0x9F, 0x53, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
-// CLSID_WMAsfReader {187463A0-5BB7-11D3-ACBE-0080C75E246E} DAT_06adb21c
-static const GUID CLSID_WM_ASF_READER =
-	{0x187463A0, 0x5BB7, 0x11D3, {0xAC, 0xBE, 0x00, 0x80, 0xC7, 0x5E, 0x24, 0x6E}};
+    // CLSID_WMAsfReader {187463A0-5BB7-11D3-ACBE-0080C75E246E} DAT_06adb21c
+    const GUID CLSID_WM_ASF_READER =
+    	{0x187463A0, 0x5BB7, 0x11D3, {0xAC, 0xBE, 0x00, 0x80, 0xC7, 0x5E, 0x24, 0x6E}};
 
-// IID_IGraphBuilder {56A868A9-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1ac
-static const GUID IID_GRAPH_BUILDER =
-	{0x56A868A9, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
+    // IID_IGraphBuilder {56A868A9-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1ac
+    const GUID IID_GRAPH_BUILDER =
+    	{0x56A868A9, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
-// IID_IBaseFilter {56A86895-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1cc
-static const GUID IID_BASE_FILTER =
-	{0x56A86895, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
+    // IID_IBaseFilter {56A86895-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1cc
+    const GUID IID_BASE_FILTER =
+    	{0x56A86895, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
-// IID_IFileSourceFilter {56A868A6-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1bc
-static const GUID IID_FILE_SOURCE_FILTER =
-	{0x56A868A6, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
+    // IID_IFileSourceFilter {56A868A6-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1bc
+    const GUID IID_FILE_SOURCE_FILTER =
+    	{0x56A868A6, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
-// IID_IMediaControl {56A868B1-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb20c
-static const GUID IID_MEDIA_CONTROL =
-	{0x56A868B1, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
+    // IID_IMediaControl {56A868B1-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb20c
+    const GUID IID_MEDIA_CONTROL =
+    	{0x56A868B1, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
-// IID_IVideoWindow {56A868B4-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1ec
-static const GUID IID_VIDEO_WINDOW =
-	{0x56A868B4, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
+    // IID_IVideoWindow {56A868B4-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1ec
+    const GUID IID_VIDEO_WINDOW =
+    	{0x56A868B4, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
-// IID_IBasicVideo {56A868B5-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1dc
-static const GUID IID_BASIC_VIDEO =
-	{0x56A868B5, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
+    // IID_IBasicVideo {56A868B5-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1dc
+    const GUID IID_BASIC_VIDEO =
+    	{0x56A868B5, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
-// IID_IMediaEventEx {56A868C0-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1fc
-static const GUID IID_MEDIA_EVENT_EX =
-	{0x56A868C0, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
+    // IID_IMediaEventEx {56A868C0-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1fc
+    const GUID IID_MEDIA_EVENT_EX =
+    	{0x56A868C0, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
-// IID_IObjectWithSite {FC4801A3-2BA9-11CF-A229-00AA003D7352} DAT_06ada970
-static const GUID IID_OBJECT_WITH_SITE =
-	{0xFC4801A3, 0x2BA9, 0x11CF, {0xA2, 0x29, 0x00, 0xAA, 0x00, 0x3D, 0x73, 0x52}};
+    // IID_IObjectWithSite {FC4801A3-2BA9-11CF-A229-00AA003D7352} DAT_06ada970
+    const GUID IID_OBJECT_WITH_SITE =
+    	{0xFC4801A3, 0x2BA9, 0x11CF, {0xA2, 0x29, 0x00, 0xAA, 0x00, 0x3D, 0x73, 0x52}};
 
-// __FILE__ baked into FUN_06ac1e50 at 06ada718.
-static const char g_MoviePlayerSourceFile[] = "E:\\FL\\Scratch\\Source\\Movie\\MoviePlayer.cpp";
+    // __FILE__ baked into FUN_06ac1e50 at 06ada718.
+    const char g_MoviePlayerSourceFile[] = "E:\\FL\\Scratch\\Source\\Movie\\MoviePlayer.cpp";
 
-static LRESULT CALLBACK MoviePlaybackWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+    LRESULT CALLBACK MoviePlaybackWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+} // namespace
 
 // FUN_06ac1e50. Approach 0. Run() is inside this function; it returns while playback continues.
 long __cdecl BuildAndRunWmAsfGraph(HWND hwnd, int fullscreen, const char* path)
@@ -317,83 +321,87 @@ Epilogue:
 	return hr;
 }
 
-// LAB_06ac1cf0. Subclass proc installed by BuildAndRunWmAsfGraph. RET 0x10.
-static LRESULT CALLBACK MoviePlaybackWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+// Helpers local to this file.
+namespace
 {
-	if (message <= WM_NCACTIVATE)
-	{
-		if (message == WM_NCACTIVATE || message == WM_ACTIVATE)
-		{
-			return 0;
-		}
-		if (message == WM_PAINT)
-		{
-			if (GetUpdateRect(hwnd, nullptr, FALSE) == 0)
-			{
-				return 0;
-			}
-			PAINTSTRUCT paint;
-			BeginPaint(hwnd, &paint);
-			EndPaint(hwnd, &paint);
-			return 0;
-		}
-		if (message == WM_ERASEBKGND)
-		{
-			return 0;
-		}
-	}
-	else
-	{
-		UINT shifted = message - WM_KEYDOWN;
-		if (shifted == 0)
-		{
-			if (wParam == VK_SHIFT || wParam == VK_ESCAPE)
-			{
-				Movie_ReleaseComAndRestoreWndProc();
-			}
-			return 0;
-		}
-		shifted -= WM_SYSCOMMAND - WM_KEYDOWN;
-		if (shifted == 0)
-		{
-			return 0;
-		}
-		shifted -= (WM_APP + 1) - WM_SYSCOMMAND;
-		if (shifted == 0)
-		{
-			IMediaEventEx* events = g_MediaEventEx;
-			if (events == nullptr)
-			{
-				return 0;
-			}
-			long code = 0;
-			LONG_PTR param1 = 0;
-			LONG_PTR param2 = 0;
-			if (events->GetEvent(&code, &param1, &param2, 0) < 0)
-			{
-				return 0;
-			}
-			for (;;)
-			{
-				events = g_MediaEventEx;
-				events->FreeEventParams(code, param1, param2);
-				if (code == 1 || code == 2)
-				{
-					Movie_ReleaseComAndRestoreWndProc();
-					return 0;
-				}
-				events = g_MediaEventEx;
-				if (events->GetEvent(&code, &param1, &param2, 0) < 0)
-				{
-					return 0;
-				}
-			}
-		}
-	}
+    // LAB_06ac1cf0. Subclass proc installed by BuildAndRunWmAsfGraph. RET 0x10.
+    LRESULT CALLBACK MoviePlaybackWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+    {
+    	if (message <= WM_NCACTIVATE)
+    	{
+    		if (message == WM_NCACTIVATE || message == WM_ACTIVATE)
+    		{
+    			return 0;
+    		}
+    		if (message == WM_PAINT)
+    		{
+    			if (GetUpdateRect(hwnd, nullptr, FALSE) == 0)
+    			{
+    				return 0;
+    			}
+    			PAINTSTRUCT paint;
+    			BeginPaint(hwnd, &paint);
+    			EndPaint(hwnd, &paint);
+    			return 0;
+    		}
+    		if (message == WM_ERASEBKGND)
+    		{
+    			return 0;
+    		}
+    	}
+    	else
+    	{
+    		UINT shifted = message - WM_KEYDOWN;
+    		if (shifted == 0)
+    		{
+    			if (wParam == VK_SHIFT || wParam == VK_ESCAPE)
+    			{
+    				Movie_ReleaseComAndRestoreWndProc();
+    			}
+    			return 0;
+    		}
+    		shifted -= WM_SYSCOMMAND - WM_KEYDOWN;
+    		if (shifted == 0)
+    		{
+    			return 0;
+    		}
+    		shifted -= (WM_APP + 1) - WM_SYSCOMMAND;
+    		if (shifted == 0)
+    		{
+    			IMediaEventEx* events = g_MediaEventEx;
+    			if (events == nullptr)
+    			{
+    				return 0;
+    			}
+    			long code = 0;
+    			LONG_PTR param1 = 0;
+    			LONG_PTR param2 = 0;
+    			if (events->GetEvent(&code, &param1, &param2, 0) < 0)
+    			{
+    				return 0;
+    			}
+    			for (;;)
+    			{
+    				events = g_MediaEventEx;
+    				events->FreeEventParams(code, param1, param2);
+    				if (code == 1 || code == 2)
+    				{
+    					Movie_ReleaseComAndRestoreWndProc();
+    					return 0;
+    				}
+    				events = g_MediaEventEx;
+    				if (events->GetEvent(&code, &param1, &param2, 0) < 0)
+    				{
+    					return 0;
+    				}
+    			}
+    		}
+    	}
 
-	if (g_VideoWindow != nullptr && g_InitSuccess != 0)
-	{
-		g_VideoWindow->NotifyOwnerMessage((OAHWND)hwnd, (long)message, (LONG_PTR)wParam, (LONG_PTR)lParam);
-	}
-	return DefWindowProcA(hwnd, message, wParam, lParam);
-}
+    	if (g_VideoWindow != nullptr && g_InitSuccess != 0)
+    	{
+    		g_VideoWindow->NotifyOwnerMessage((OAHWND)hwnd, (long)message, (LONG_PTR)wParam, (LONG_PTR)lParam);
+    	}
+    	return DefWindowProcA(hwnd, message, wParam, lParam);
+    }
+} // namespace

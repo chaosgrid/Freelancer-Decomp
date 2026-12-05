@@ -35,6 +35,7 @@
 
 std::vector<NewsItem> g_NewsItems;
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06eb40c0 (06eb40c0-06eb4430): the values of one [NewsItem] section.
@@ -116,7 +117,7 @@ namespace
             }
         }
     }
-}
+} // namespace
 
 // FUN_06eb5f50 (06eb5f50-06eb5fa6, thiscall; runs after the three FmtStr default ctors).
 void NewsBroadcastDescription::Init()
@@ -168,6 +169,7 @@ void __cdecl LoadNewsItems(INIReader* reader)
 // BaseSupport
 // ---------------------------------------------------------------------------------------
 
+// Types and helpers local to this file.
 namespace
 {
     struct CBaseSupport : IDLL
@@ -457,7 +459,7 @@ namespace
             break;
         }
     }
-}
+} // namespace
 
 std::map<unsigned int, BaseVisit> g_BaseVisits;
 

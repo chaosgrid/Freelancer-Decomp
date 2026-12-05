@@ -119,6 +119,7 @@ bool ConnectAndLogin(char const* iniPath)
     return LoginToServer();
 }
 
+// Helpers local to this file.
 namespace
 {
     // The steps FUN_004c4a80 and FUN_004c4bc0 share, in retail order.
@@ -132,7 +133,7 @@ namespace
         StoryStarReset();
         StoryStarSetRankUp(0);
     }
-}
+} // namespace
 
 void PreConnectReset()
 {

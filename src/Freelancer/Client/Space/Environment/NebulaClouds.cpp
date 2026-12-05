@@ -56,6 +56,7 @@
 
 CI3DMathEngine* g_CloudsMath = nullptr; // DAT_00679860 (NebulaEffect.h)
 
+// Constants local to this file.
 namespace
 {
 
@@ -232,6 +233,7 @@ void NebulaClouds::ApplyDetail(float detail)
     RebuildBits();
 }
 
+// Helpers local to this file.
 namespace
 {
 
@@ -847,6 +849,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
 
 // -------------------------------------------------------------------- FUN_00551500
 
+// Helpers local to this file.
 namespace
 {
     // DAT_005e09c8 used by FUN_00551500
@@ -917,7 +920,7 @@ namespace
             uvCursor.m_Stride = stride;
         }
     }
-}
+} // namespace
 
 // FUN_00551500 (__thiscall, RET 8): this = the clouds object, arg2 = the exclusion manager
 // handed to FUN_005513b0. No null tests anywhere: not on the camera, its orientation, the
@@ -1347,6 +1350,7 @@ void NebulaLightning::Disable()
         m_Active = 0;
 }
 
+// Helpers local to this file.
 namespace
 {
 

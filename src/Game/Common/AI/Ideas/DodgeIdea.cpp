@@ -95,6 +95,7 @@ void CDodgeIdea::Commit()
     m_DodgeDistanceScale = 0.0f;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The in-place row rotations DodgeIdea::Update's caseD_0 composes. Cosine and
@@ -122,7 +123,7 @@ namespace
             m.e[row][2] = (float)(c * m.e[row][2] - y * s);
         }
     }
-}
+} // namespace
 
 // DodgeIdea::Update -- LAB_062d7950, vtable 063a04c8 slot 1. Shares its steering
 // helpers with FaceIdea::Update (AISteerInternal.h).

@@ -21,6 +21,7 @@
 #include <new>
 #include <wchar.h>
 
+// Helpers local to this file.
 namespace
 {
     // The DirectPlay identifiers as the original holds them in .rdata.
@@ -64,7 +65,7 @@ namespace
     {
         return (unsigned short)next > (unsigned short)offset;
     }
-}
+} // namespace
 
 // 0x10030fd0
 HRESULT __stdcall CGunDP8Client::Create(CGunDP8Client** client, CGunAllocator* newAllocator,

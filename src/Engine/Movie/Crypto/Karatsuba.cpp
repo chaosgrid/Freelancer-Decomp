@@ -13,130 +13,138 @@
 // Karatsuba helpers for the windowed multiply (0x06aca920 / 0x06acb0a0). A
 // block's operand of 2*Half limbs is Low (limbs 0..Half) and High (Half..2*Half).
 
-// Dest = Left + Right + CarryIn over Count limbs, ascending; returns the carry out.
-static unsigned int AddLimbRun(unsigned int* dest, const unsigned int* left, const unsigned int* right,
-                               unsigned int count, unsigned int carryIn)
+// Helpers local to this file.
+namespace
 {
-    unsigned int carry = carryIn;
-    for (unsigned int index = 0; index < count; ++index)
+    // Dest = Left + Right + CarryIn over Count limbs, ascending; returns the carry out.
+    unsigned int AddLimbRun(unsigned int* dest, const unsigned int* left, const unsigned int* right,
+                            unsigned int count, unsigned int carryIn)
     {
-        const unsigned long long sum = (unsigned long long)left[index] + right[index] + carry;
-        dest[index] = (unsigned int)sum;
-        carry = (unsigned int)(sum >> 32);
+        unsigned int carry = carryIn;
+        for (unsigned int index = 0; index < count; ++index)
+        {
+            const unsigned long long sum = (unsigned long long)left[index] + right[index] + carry;
+            dest[index] = (unsigned int)sum;
+            carry = (unsigned int)(sum >> 32);
+        }
+        return carry;
     }
-    return carry;
-}
 
-// Dest = Left - Right over Count limbs, ascending; returns the borrow out.
-static unsigned int SubtractLimbRun(unsigned int* dest, const unsigned int* left, const unsigned int* right,
-                                    unsigned int count)
-{
-    unsigned int borrow = 0;
-    for (unsigned int index = 0; index < count; ++index)
+    // Dest = Left - Right over Count limbs, ascending; returns the borrow out.
+    unsigned int SubtractLimbRun(unsigned int* dest, const unsigned int* left, const unsigned int* right,
+                                 unsigned int count)
     {
-        const unsigned long long need = (unsigned long long)right[index] + borrow;
-        const unsigned int minuend = left[index];
-        dest[index] = (unsigned int)((unsigned long long)minuend - need);
-        borrow = ((unsigned long long)minuend < need) ? 1u : 0u;
+        unsigned int borrow = 0;
+        for (unsigned int index = 0; index < count; ++index)
+        {
+            const unsigned long long need = (unsigned long long)right[index] + borrow;
+            const unsigned int minuend = left[index];
+            dest[index] = (unsigned int)((unsigned long long)minuend - need);
+            borrow = ((unsigned long long)minuend < need) ? 1u : 0u;
+        }
+        return borrow;
     }
-    return borrow;
-}
 
-// Dest = Source + Carry over Count limbs; returns the carry out.
-static unsigned int CopyLimbRunWithCarry(unsigned int* dest, const unsigned int* source, unsigned int count,
-                                         unsigned int carry)
-{
-    for (unsigned int index = 0; index < count; ++index)
+    // Dest = Source + Carry over Count limbs; returns the carry out.
+    unsigned int CopyLimbRunWithCarry(unsigned int* dest, const unsigned int* source, unsigned int count,
+                                      unsigned int carry)
     {
-        const unsigned int value = source[index] + carry;
-        carry = (carry != 0 && value == 0) ? 1u : 0u;
-        dest[index] = value;
+        for (unsigned int index = 0; index < count; ++index)
+        {
+            const unsigned int value = source[index] + carry;
+            carry = (carry != 0 && value == 0) ? 1u : 0u;
+            dest[index] = value;
+        }
+        return carry;
     }
-    return carry;
-}
 
-// Ripples a carry (or a borrow) into Limbs through at most Reach limbs; what is
-// left after the last one is dropped.
-static void RippleCarry(unsigned int* limbs, unsigned int carry, unsigned int reach)
-{
-    for (unsigned int index = 0; carry != 0 && index < reach; ++index)
+    // Ripples a carry (or a borrow) into Limbs through at most Reach limbs; what is
+    // left after the last one is dropped.
+    void RippleCarry(unsigned int* limbs, unsigned int carry, unsigned int reach)
     {
-        limbs[index] = limbs[index] + 1;
-        carry = (limbs[index] == 0) ? 1u : 0u;
+        for (unsigned int index = 0; carry != 0 && index < reach; ++index)
+        {
+            limbs[index] = limbs[index] + 1;
+            carry = (limbs[index] == 0) ? 1u : 0u;
+        }
     }
-}
 
-static void RippleBorrow(unsigned int* limbs, unsigned int borrow, unsigned int reach)
-{
-    for (unsigned int index = 0; borrow != 0 && index < reach; ++index)
+    void RippleBorrow(unsigned int* limbs, unsigned int borrow, unsigned int reach)
     {
-        borrow = (limbs[index] == 0) ? 1u : 0u;
-        limbs[index] = limbs[index] - 1;
+        for (unsigned int index = 0; borrow != 0 && index < reach; ++index)
+        {
+            borrow = (limbs[index] == 0) ? 1u : 0u;
+            limbs[index] = limbs[index] - 1;
+        }
     }
-}
+} // namespace
 
 // DAT_06add4cc. Index is Dispatch[2]. Empty slots are the retail null dwords.
 // Slots 1..4, 6, 8 and 12 are Multiply*LimbPairs.
 typedef void (__stdcall *WidthProductFn)(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int scale);
 
-static WidthProductFn const g_WidthProducts[13] =
+// Helpers local to this file.
+namespace
 {
-    0,
-    MultiplyOneLimbPairs,
-    MultiplyTwoLimbPairs,
-    MultiplyThreeLimbPairs,
-    MultiplyFourLimbPairs,
-    0,
-    MultiplySixLimbPairs,
-    0,
-    MultiplyEightLimbPairs,
-    0,
-    0,
-    0,
-    MultiplyTwelveLimbPairs
-};
-
-// DAT_06ada800. 3^0 through 3^15. The dword before it (0x06ada7fc) is not read
-// by the loops below: they start at index Halvings-1 and walk down to index 0.
-static unsigned int const g_PowersOfThree[16] =
-{
-    0x00000001u, 0x00000003u, 0x00000009u, 0x0000001bu,
-    0x00000051u, 0x000000f3u, 0x000002d9u, 0x0000088bu,
-    0x000019a1u, 0x00004ce3u, 0x0000e6a9u, 0x0002b3fbu,
-    0x00081bf1u, 0x001857d3u, 0x0048fb79u, 0x00daf26bu
-};
-
-static void CopyOrZeroBytes(unsigned int* dest, unsigned int* source, unsigned int byteCount, int fillZero)
-{
-    unsigned int words = byteCount >> 2;
-    unsigned int tail = byteCount & 3;
-    unsigned int index;
-    unsigned char* destBytes = (unsigned char*)(dest + words);
-    unsigned int tailIndex;
-    if (fillZero == 0)
+    WidthProductFn const g_WidthProducts[13] =
     {
-        unsigned char* sourceBytes = (unsigned char*)(source + words);
-        for (index = 0; index < words; index = index + 1)
+        0,
+        MultiplyOneLimbPairs,
+        MultiplyTwoLimbPairs,
+        MultiplyThreeLimbPairs,
+        MultiplyFourLimbPairs,
+        0,
+        MultiplySixLimbPairs,
+        0,
+        MultiplyEightLimbPairs,
+        0,
+        0,
+        0,
+        MultiplyTwelveLimbPairs
+    };
+
+    // DAT_06ada800. 3^0 through 3^15. The dword before it (0x06ada7fc) is not read
+    // by the loops below: they start at index Halvings-1 and walk down to index 0.
+    unsigned int const g_PowersOfThree[16] =
+    {
+        0x00000001u, 0x00000003u, 0x00000009u, 0x0000001bu,
+        0x00000051u, 0x000000f3u, 0x000002d9u, 0x0000088bu,
+        0x000019a1u, 0x00004ce3u, 0x0000e6a9u, 0x0002b3fbu,
+        0x00081bf1u, 0x001857d3u, 0x0048fb79u, 0x00daf26bu
+    };
+
+    void CopyOrZeroBytes(unsigned int* dest, unsigned int* source, unsigned int byteCount, int fillZero)
+    {
+        unsigned int words = byteCount >> 2;
+        unsigned int tail = byteCount & 3;
+        unsigned int index;
+        unsigned char* destBytes = (unsigned char*)(dest + words);
+        unsigned int tailIndex;
+        if (fillZero == 0)
         {
-            dest[index] = source[index];
+            unsigned char* sourceBytes = (unsigned char*)(source + words);
+            for (index = 0; index < words; index = index + 1)
+            {
+                dest[index] = source[index];
+            }
+            for (tailIndex = 0; tailIndex < tail; tailIndex = tailIndex + 1)
+            {
+                destBytes[tailIndex] = sourceBytes[tailIndex];
+            }
         }
-        for (tailIndex = 0; tailIndex < tail; tailIndex = tailIndex + 1)
+        else
         {
-            destBytes[tailIndex] = sourceBytes[tailIndex];
+            for (index = 0; index < words; index = index + 1)
+            {
+                dest[index] = 0;
+            }
+            for (tailIndex = 0; tailIndex < tail; tailIndex = tailIndex + 1)
+            {
+                destBytes[tailIndex] = 0;
+            }
         }
     }
-    else
-    {
-        for (index = 0; index < words; index = index + 1)
-        {
-            dest[index] = 0;
-        }
-        for (tailIndex = 0; tailIndex < tail; tailIndex = tailIndex + 1)
-        {
-            destBytes[tailIndex] = 0;
-        }
-    }
-}
+} // namespace
 
 // 0x06ac9a30. Exponent is one limb. Below 2, Dest is replaced by the field one
 // (Context+0x451) or by Base, and the return is 0. Otherwise the bits below the

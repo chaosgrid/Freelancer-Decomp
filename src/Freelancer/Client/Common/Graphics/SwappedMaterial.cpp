@@ -14,6 +14,7 @@
 
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     char const* const g_SwappedMaterialCpp = "E:\\FL\\Scratch\\Source\\Client\\cmn\\SwappedMaterial.cpp";
@@ -63,7 +64,7 @@ namespace
     {
         return memcmp(parameterName, "Dt_name", sizeof("Dt_name")) == 0;
     }
-}
+} // namespace
 
 SwappedMaterial::SwappedMaterial()
 {

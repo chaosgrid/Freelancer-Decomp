@@ -47,65 +47,69 @@
 #include "Common/Projectile.h"
 #include "Common/Solar.h"
 
-// LAB_06d06c30 -- the multiplayer collision filter StarSystem::init installs into
-// PhySys::m_pCollisionFilter. Collides when either side's client object is a munition (beam or
-// guided: CLASS_MUNITION). Retail calls GetRoot on both and DISCARDS the results.
-static IVP_BOOL __cdecl StarSystem_MPCollisionFilter(IVP_Real_Object* a, IVP_Real_Object* b)
+// Helpers local to this file.
+namespace
 {
-    if (SinglePlayer())
-        return IVP_TRUE;
-    if (a == nullptr)
-        return IVP_TRUE;
-    if (b == nullptr)
-        return IVP_TRUE;
+    // LAB_06d06c30 -- the multiplayer collision filter StarSystem::init installs into
+    // PhySys::m_pCollisionFilter. Collides when either side's client object is a munition (beam or
+    // guided: CLASS_MUNITION). Retail calls GetRoot on both and DISCARDS the results.
+    IVP_BOOL __cdecl StarSystem_MPCollisionFilter(IVP_Real_Object* a, IVP_Real_Object* b)
+    {
+        if (SinglePlayer())
+            return IVP_TRUE;
+        if (a == nullptr)
+            return IVP_TRUE;
+        if (b == nullptr)
+            return IVP_TRUE;
 
-    CObject* clientA = static_cast<CObject*>(a->client_data);
-    if (clientA == nullptr && a->controller_phantom != nullptr)
-        return IVP_TRUE;
-    if (b->client_data == nullptr && b->controller_phantom != nullptr)
-        return IVP_TRUE;
+        CObject* clientA = static_cast<CObject*>(a->client_data);
+        if (clientA == nullptr && a->controller_phantom != nullptr)
+            return IVP_TRUE;
+        if (b->client_data == nullptr && b->controller_phantom != nullptr)
+            return IVP_TRUE;
 
-    if (clientA != nullptr)
-        GetRoot(clientA);
-    CObject* clientB = static_cast<CObject*>(b->client_data);
-    if (clientB != nullptr)
-        GetRoot(clientB);
+        if (clientA != nullptr)
+            GetRoot(clientA);
+        CObject* clientB = static_cast<CObject*>(b->client_data);
+        if (clientB != nullptr)
+            GetRoot(clientB);
 
-    if (clientA != nullptr && !IsObjectClass(clientA, CObject::CLASS_MUNITION))
-        clientA = nullptr;
-    if (clientB != nullptr && !IsObjectClass(clientB, CObject::CLASS_MUNITION))
-        clientB = nullptr;
+        if (clientA != nullptr && !IsObjectClass(clientA, CObject::CLASS_MUNITION))
+            clientA = nullptr;
+        if (clientB != nullptr && !IsObjectClass(clientB, CObject::CLASS_MUNITION))
+            clientB = nullptr;
 
-    if (clientA != nullptr || clientB != nullptr)
-        return IVP_TRUE;
-    return IVP_FALSE;
-}
+        if (clientA != nullptr || clientB != nullptr)
+            return IVP_TRUE;
+        return IVP_FALSE;
+    }
 
-// ===========================================================================
-// StarSystem's constructors, destructor and SysDB init.
-// ===========================================================================
+    // ===========================================================================
+    // StarSystem's constructors, destructor and SysDB init.
+    // ===========================================================================
 
-// FUN_06d0f3e0(0, 0): the player list's self-linked sentinel. MSVC6's _Buynode allocates a
-// full node (0x50 in retail; sizeof here, since the port's Observer embeds a CRT-sized
-// std::set).
-static SystemPlayerNode* StarSystem_NewPlayerSentinel()
-{
-    SystemPlayerNode* const node =
-        static_cast<SystemPlayerNode*>(::operator new(sizeof(SystemPlayerNode)));
-    node->next = node;
-    node->prev = node;
-    return node;
-}
+    // FUN_06d0f3e0(0, 0): the player list's self-linked sentinel. MSVC6's _Buynode allocates a
+    // full node (0x50 in retail; sizeof here, since the port's Observer embeds a CRT-sized
+    // std::set).
+    SystemPlayerNode* StarSystem_NewPlayerSentinel()
+    {
+        SystemPlayerNode* const node =
+            static_cast<SystemPlayerNode*>(::operator new(sizeof(SystemPlayerNode)));
+        node->next = node;
+        node->prev = node;
+        return node;
+    }
 
-// The dock queue's self-linked 0x20-byte sentinel (also FUN_06d10aa0 in the copy).
-static SystemDockNode* StarSystem_NewDockSentinel()
-{
-    SystemDockNode* const node =
-        static_cast<SystemDockNode*>(::operator new(sizeof(SystemDockNode)));
-    node->next = node;
-    node->prev = node;
-    return node;
-}
+    // The dock queue's self-linked 0x20-byte sentinel (also FUN_06d10aa0 in the copy).
+    SystemDockNode* StarSystem_NewDockSentinel()
+    {
+        SystemDockNode* const node =
+            static_cast<SystemDockNode*>(::operator new(sizeof(SystemDockNode)));
+        node->next = node;
+        node->prev = node;
+        return node;
+    }
+} // namespace
 
 // FUN_06d06ce0. The ten ObjectLists get m_UseHeap = 1. Retail's allocator bytes are copies
 // of an uninitialised stack byte and +0x04 is not written at all (FUN_06d06ea0 sets it on
@@ -272,12 +276,16 @@ void CStarSystem::LoadSolars()
 // last player leaves a system. See the declaration for the order.
 // ===========================================================================
 
-// Retail's per-object disposal: the scalar deleting destructor (flag 1) of the wrapper's
-// CBase sub-object at +0x0c, which destroys and frees the whole wrapper; null Data skipped.
-static void StarSystem_DeleteObject(CSrvGameObject* obj)
+// Helpers local to this file.
+namespace
 {
-    delete static_cast<CBase*>(obj);
-}
+    // Retail's per-object disposal: the scalar deleting destructor (flag 1) of the wrapper's
+    // CBase sub-object at +0x0c, which destroys and frees the whole wrapper; null Data skipped.
+    void StarSystem_DeleteObject(CSrvGameObject* obj)
+    {
+        delete static_cast<CBase*>(obj);
+    }
+} // namespace
 
 // StarSystem::AddPlayer -- retail FUN_06d07e20. See StarSystem.h.
 void CStarSystem::AddPlayer(unsigned int sessionID)
@@ -1116,28 +1124,32 @@ IObjRW* __thiscall CStarSystem::FindByID(unsigned const* objectID)
     return FindObject(*objectID);
 }
 
-// The two passes retail runs over each list: pass 1 deletes every non-null Data (without
-// clearing it), pass 2 frees the nodes and zeroes Head/Tail.
-static void StarSystem_DeleteBlock(CObjectList& list)
+// Helpers local to this file.
+namespace
 {
-    SystemListNode* node = nullptr;
-    for (;;) {
-        node = (node == nullptr) ? list.m_Head : node->next;
-        if (node == nullptr)
-            break;
-        if (node->data != nullptr)
-            StarSystem_DeleteObject(node->data);
-    }
+    // The two passes retail runs over each list: pass 1 deletes every non-null Data (without
+    // clearing it), pass 2 frees the nodes and zeroes Head/Tail.
+    void StarSystem_DeleteBlock(CObjectList& list)
+    {
+        SystemListNode* node = nullptr;
+        for (;;) {
+            node = (node == nullptr) ? list.m_Head : node->next;
+            if (node == nullptr)
+                break;
+            if (node->data != nullptr)
+                StarSystem_DeleteObject(node->data);
+        }
 
-    node = list.m_Head;
-    while (node != nullptr) {
-        SystemListNode* const current = node;
-        node = node->next;
-        list.FreeNode(current);
+        node = list.m_Head;
+        while (node != nullptr) {
+            SystemListNode* const current = node;
+            node = node->next;
+            list.FreeNode(current);
+        }
+        list.m_Tail = nullptr;
+        list.m_Head = nullptr;
     }
-    list.m_Tail = nullptr;
-    list.m_Head = nullptr;
-}
+} // namespace
 
 void CStarSystem::Unload()
 {

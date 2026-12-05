@@ -51,6 +51,7 @@ namespace PhySys
     };
 }
 
+// Helpers local to this file.
 namespace
 {
     // DAT_063fc0c8: the multiplayer time accumulator Update keeps (one double for all
@@ -63,7 +64,7 @@ namespace
         IVP_U_Float_Point const* point = edge->GetStartPoint();
         return BitCast<unsigned>(point->HesseVal);
     }
-}
+} // namespace
 
 CPhysicalSystem::CPhysicalSystem(unsigned inSystemID)
     : IVP_Listener_Collision(IVP_LISTENER_COLLISION_CALLBACK_PRE_COLLISION)
@@ -164,46 +165,50 @@ void CPhysicalSystem::environment_will_be_deleted(IVP_Environment* /*Env*/)
     m_Environment = nullptr;
 }
 
-// FUN_0628cbe0: copy an IVP body's pose into its CObject.
-static void PhySys_SyncObjectFromBody(CObject* object)
+// Helpers local to this file.
+namespace
 {
-    IVP_U_Quat bodyQuat;
-    IVP_U_Point bodyPos;
-    object->m_BodyPtr->calc_at_time_AT(&bodyQuat, &bodyPos);
-
-    // The quaternion goes from IVP's (x, y, z, w) to the math engine's (w, x, y, z).
-    Vector position;
-    position.x = bodyPos.x;
-    position.y = bodyPos.y;
-    position.z = bodyPos.z;
-    Quaternion quat;
-    quat.w = bodyQuat.w;
-    quat.x = bodyQuat.x;
-    quat.y = bodyQuat.y;
-    quat.z = bodyQuat.z;
-
-    Matrix orientation;
-    Acquire3DMathEngine()->QuaternionToMatrix(orientation, quat);
-
-    static_assert(sizeof(Matrix) == sizeof(Matrix), "CEngineObject orientation is 9 floats");
-    object->m_WorldPosition = position;
-    object->m_Orientation = orientation;
-
-    // With an engine instance, read the instance extent (flags 1) and write the same values
-    // back, then update the jointed children. Retail reuses the position copy as the vector
-    // buffer for both calls.
-    if (object->m_EngineInstanceID != -1)
+    // FUN_0628cbe0: copy an IVP body's pose into its CObject.
+    void PhySys_SyncObjectFromBody(CObject* object)
     {
-        float extent;
-        DALib::g_Engine->GetInstanceExtent(object->m_EngineInstanceID, 1, &extent, &position);
-        DALib::g_Engine->SetInstanceExtent(object->m_EngineInstanceID, 1, extent, &position);
-        PhySys_UpdateJointedChildren(object->m_EngineInstanceID, object);   // FUN_062883c0
-    }
+        IVP_U_Quat bodyQuat;
+        IVP_U_Point bodyPos;
+        object->m_BodyPtr->calc_at_time_AT(&bodyQuat, &bodyPos);
 
-    // CSimple-derived classes re-cache their physical properties.
-    if (IsObjectClass(object, CObject::CLASS_SIMPLE))
-        static_cast<CSimple*>(object)->CachePhysicalProps();
-}
+        // The quaternion goes from IVP's (x, y, z, w) to the math engine's (w, x, y, z).
+        Vector position;
+        position.x = bodyPos.x;
+        position.y = bodyPos.y;
+        position.z = bodyPos.z;
+        Quaternion quat;
+        quat.w = bodyQuat.w;
+        quat.x = bodyQuat.x;
+        quat.y = bodyQuat.y;
+        quat.z = bodyQuat.z;
+
+        Matrix orientation;
+        Acquire3DMathEngine()->QuaternionToMatrix(orientation, quat);
+
+        static_assert(sizeof(Matrix) == sizeof(Matrix), "CEngineObject orientation is 9 floats");
+        object->m_WorldPosition = position;
+        object->m_Orientation = orientation;
+
+        // With an engine instance, read the instance extent (flags 1) and write the same values
+        // back, then update the jointed children. Retail reuses the position copy as the vector
+        // buffer for both calls.
+        if (object->m_EngineInstanceID != -1)
+        {
+            float extent;
+            DALib::g_Engine->GetInstanceExtent(object->m_EngineInstanceID, 1, &extent, &position);
+            DALib::g_Engine->SetInstanceExtent(object->m_EngineInstanceID, 1, extent, &position);
+            PhySys_UpdateJointedChildren(object->m_EngineInstanceID, object);   // FUN_062883c0
+        }
+
+        // CSimple-derived classes re-cache their physical properties.
+        if (IsObjectClass(object, CObject::CLASS_SIMPLE))
+            static_cast<CSimple*>(object)->CachePhysicalProps();
+    }
+} // namespace
 
 // FUN_0628c900
 void CPhysicalSystem::AddRef()

@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <ctime>
 
+// Helpers local to this file.
 namespace
 {
 	// ServerLogf code of every message ParseParam writes.
@@ -27,7 +28,7 @@ namespace
 		LoadStringChecked(format, id);
 		ServerLogf(COMMAND_LINE_LOG_CODE, (LPCTSTR)format, arg);
 	}
-}
+} // namespace
 
 // .text:00413880 — only flags are parsed, and only once the app pointer exists; everything
 // else goes to CCommandLineInfo::ParseParam. Numeric switches use (MSVCRT) atoi; a rejected

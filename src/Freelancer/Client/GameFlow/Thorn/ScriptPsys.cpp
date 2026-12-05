@@ -16,10 +16,11 @@
 #include <cstdint>
 #include <cstring>
 
+// Constants local to this file.
 namespace
 {
     char const* const g_ScriptPsysFile = "E:\\FL\\Scratch\\Source\\Client\\GF\\ScriptPsys.cpp";
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // Thorn_Psys

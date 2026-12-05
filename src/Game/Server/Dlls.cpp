@@ -28,19 +28,23 @@
 #include "Content/Content.h"   // IDLL, CreateInstance / DestroyInstance (controller DLL entry points)
 #include <cstddef>
 
-static IClient* g_LoadedClientInterface = nullptr;          // .data:06d8f620
+// Variables local to this file.
+namespace
+{
+    IClient* g_LoadedClientInterface = nullptr;          // .data:06d8f620
 
-static IChatClient* g_LoadedChatClientInterface = nullptr;  // .data:06d8f624
+    IChatClient* g_LoadedChatClientInterface = nullptr;  // .data:06d8f624
 
-// Retail keeps TWO pairs of client-interface pointers:
-//   .data:06d8f618  HMODULE of the client DLL (FUN_06d43340 / FUN_06d43390)
-//   .data:06d8f620  IClient*     as loaded
-//   .data:06d8f624  IChatClient* as loaded
-//   .data:06d8fb14  IClient*     live, used by every caller; zeroed by Shutdown
-//   .data:06d8fb18  IChatClient* live, used by every caller; never zeroed
-// Startup copies the loaded pair into the live pair through FUN_06d433d0 /
-// FUN_06d433c0; FreeClientDll clears only the loaded pair.
-static HMODULE g_ClientDll = nullptr;
+    // Retail keeps TWO pairs of client-interface pointers:
+    //   .data:06d8f618  HMODULE of the client DLL (FUN_06d43340 / FUN_06d43390)
+    //   .data:06d8f620  IClient*     as loaded
+    //   .data:06d8f624  IChatClient* as loaded
+    //   .data:06d8fb14  IClient*     live, used by every caller; zeroed by Shutdown
+    //   .data:06d8fb18  IChatClient* live, used by every caller; never zeroed
+    // Startup copies the loaded pair into the live pair through FUN_06d433d0 /
+    // FUN_06d433c0; FreeClientDll clears only the loaded pair.
+    HMODULE g_ClientDll = nullptr;
+} // namespace
 
     // Retail IServerImpl is twelve bytes and holds no player storage: IServer vptr at +0,
     // IChatServer vptr at +4, one dword (Field_0x8, IServerImpl.h) at +8 (ctor
@@ -106,66 +110,70 @@ struct ControllerNode {
     unsigned int priority;        // +0x1C  sort order
 };
 
-static ControllerNode g_ControllerListSentinel = { &g_ControllerListSentinel, &g_ControllerListSentinel, nullptr, nullptr, 0, 0, 0, 0 };
+// Helpers local to this file.
+namespace
+{
+    ControllerNode g_ControllerListSentinel = { &g_ControllerListSentinel, &g_ControllerListSentinel, nullptr, nullptr, 0, 0, 0, 0 };
 
-static ControllerNode g_DeferredListSentinel = { &g_DeferredListSentinel, &g_DeferredListSentinel, nullptr, nullptr, 0, 0, 0, 0 };
+    ControllerNode g_DeferredListSentinel = { &g_DeferredListSentinel, &g_DeferredListSentinel, nullptr, nullptr, 0, 0, 0, 0 };
 
-// FUN_06d43600: the ACTIVE list (DAT_06d8f644), then the DEFERRED-create list
-// (DAT_06d8f638), so a controller created during a broadcast is already addressable.
-// Retail returns &node+8 (the record); the port returns the node.
-static ControllerNode* Server_ControllerFind(unsigned int flid) {
-    ControllerNode* node = g_ControllerListSentinel.next;
-    while (node != &g_ControllerListSentinel) {
-        if (node->flid == flid) return node;
-        node = node->next;
-    }
-    node = g_DeferredListSentinel.next;
-    while (node != &g_DeferredListSentinel) {
-        if (node->flid == flid) return node;
-        node = node->next;
-    }
-    return nullptr;
-}
-
-static unsigned int g_DeferredCount = 0;         // DAT_06d8f63c
-
-static unsigned int g_ControllerCount = 0;       // DAT_06d8f648
-
-static void ListRemove(ControllerNode* node) {
-    node->prev->next = node->next;
-    node->next->prev = node->prev;
-    node->prev = node;
-    node->next = node;
-}
-
-// Deferred-create drain, shared by the heartbeat walk and by the broadcast arm of
-// Server_ControllerDispatch (retail inlines it in both places).
-static void Server_ControllerDrainDeferred() {
-    ControllerNode* cur = g_DeferredListSentinel.next;
-    while (cur != &g_DeferredListSentinel) {
-        ControllerNode* next = cur->next;
-        ListRemove(cur);
-        g_DeferredCount--;
-        ControllerNode* insertCur = g_ControllerListSentinel.next;
-        while (insertCur != &g_ControllerListSentinel) {
-            if (cur->priority <= insertCur->priority) break;
-            insertCur = insertCur->next;
+    // FUN_06d43600: the ACTIVE list (DAT_06d8f644), then the DEFERRED-create list
+    // (DAT_06d8f638), so a controller created during a broadcast is already addressable.
+    // Retail returns &node+8 (the record); the port returns the node.
+    ControllerNode* Server_ControllerFind(unsigned int flid) {
+        ControllerNode* node = g_ControllerListSentinel.next;
+        while (node != &g_ControllerListSentinel) {
+            if (node->flid == flid) return node;
+            node = node->next;
         }
-        cur->next = insertCur;
-        cur->prev = insertCur->prev;
-        insertCur->prev->next = cur;
-        insertCur->prev = cur;
-        g_ControllerCount++;
-        cur = next;
+        node = g_DeferredListSentinel.next;
+        while (node != &g_DeferredListSentinel) {
+            if (node->flid == flid) return node;
+            node = node->next;
+        }
+        return nullptr;
     }
-}
 
-// Retail DAT_06d8f628/62c/630: a std::list of POINTERS to active-list nodes (0xc-byte
-// list nodes, ctor 0x06d43560 / dtor 0x06d435a0). pub::Controller::Destroy only queues
-// here; the heartbeat walk (FUN_06d43680) does the real teardown next tick.
-static std::list<ControllerNode*> g_DestroyPending;
+    unsigned int g_DeferredCount = 0;         // DAT_06d8f63c
 
-static unsigned int g_ReentrancyGuard = 0;       // DAT_06d8f764
+    unsigned int g_ControllerCount = 0;       // DAT_06d8f648
+
+    void ListRemove(ControllerNode* node) {
+        node->prev->next = node->next;
+        node->next->prev = node->prev;
+        node->prev = node;
+        node->next = node;
+    }
+
+    // Deferred-create drain, shared by the heartbeat walk and by the broadcast arm of
+    // Server_ControllerDispatch (retail inlines it in both places).
+    void Server_ControllerDrainDeferred() {
+        ControllerNode* cur = g_DeferredListSentinel.next;
+        while (cur != &g_DeferredListSentinel) {
+            ControllerNode* next = cur->next;
+            ListRemove(cur);
+            g_DeferredCount--;
+            ControllerNode* insertCur = g_ControllerListSentinel.next;
+            while (insertCur != &g_ControllerListSentinel) {
+                if (cur->priority <= insertCur->priority) break;
+                insertCur = insertCur->next;
+            }
+            cur->next = insertCur;
+            cur->prev = insertCur->prev;
+            insertCur->prev->next = cur;
+            insertCur->prev = cur;
+            g_ControllerCount++;
+            cur = next;
+        }
+    }
+
+    // Retail DAT_06d8f628/62c/630: a std::list of POINTERS to active-list nodes (0xc-byte
+    // list nodes, ctor 0x06d43560 / dtor 0x06d435a0). pub::Controller::Destroy only queues
+    // here; the heartbeat walk (FUN_06d43680) does the real teardown next tick.
+    std::list<ControllerNode*> g_DestroyPending;
+
+    unsigned int g_ReentrancyGuard = 0;       // DAT_06d8f764
+} // namespace
 
 typedef decltype(&DestroyInstance) ControllerDestroyInstanceFn;
 
@@ -177,7 +185,11 @@ typedef decltype(&DestroyInstance) ControllerDestroyInstanceFn;
 // only entry point Server.dll calls on it. Teardown goes through DestroyInstance, never
 // slot 1 (the destructor).
 
-static void Server_ControllerDrainDeferred();
+// Helpers local to this file.
+namespace
+{
+    void Server_ControllerDrainDeferred();
+} // namespace
 
 // FUN_06d43680 (cdecl): the controller heartbeat walk, called every ElapseTime and once by
 // the cleanup. First the queued Destroys are torn down (GetModuleFileNameA's result
@@ -232,13 +244,17 @@ extern "C" bool __cdecl Server_ControllerExists(const unsigned int& flid) {
 // only controller DLL ever named is Content.dll, so the pointer types come from Content.h.
 typedef decltype(&CreateInstance) ControllerCreateInstanceFn;
 
-// Linked list helpers
-static void ListInsertBefore(ControllerNode* sentinel, ControllerNode* node) {
-    node->next = sentinel;
-    node->prev = sentinel->prev;
-    sentinel->prev->next = node;
-    sentinel->prev = node;
-}
+// Helpers local to this file.
+namespace
+{
+    // Linked list helpers
+    void ListInsertBefore(ControllerNode* sentinel, ControllerNode* node) {
+        node->next = sentinel;
+        node->prev = sentinel->prev;
+        sentinel->prev->next = node;
+        sentinel->prev = node;
+    }
+} // namespace
 
 // pub::Controller::Create -- retail 0x06d43ce0 (ordinal 85), cdecl. A failed
 // DLL_LoadLibrary FDUMPs and carries on. During a broadcast the record goes to the

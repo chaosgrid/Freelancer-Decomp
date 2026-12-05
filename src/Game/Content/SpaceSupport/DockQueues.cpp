@@ -42,6 +42,7 @@ std::map<unsigned int, std::list<CContentNpcShipParams>> g_DockLaunchQueues;
 // LAB_06f6eec0: copied from DAT_06fbbcf4.
 float g_DockHostileAttitude = -0.6f;
 
+// Types and helpers local to this file.
 namespace
 {
 
@@ -109,7 +110,7 @@ namespace
         double step = 1.5 - (double)y * y * square * 0.5;
         return step * y * square;
     }
-}
+} // namespace
 
 // FUN_06f6e530, also inlined in FUN_06f6c250 and FUN_06f6e9d0. A set flag is never cleared
 // here.

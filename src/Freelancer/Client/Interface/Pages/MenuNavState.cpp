@@ -70,6 +70,7 @@
 
 #include <list>
 
+// Types and helpers local to this file.
 namespace
 {
     // .rdata:005e2724 -- the source name of the driver's frame.
@@ -193,7 +194,7 @@ namespace
                                                          0, 1, 1, 0, 1, 0, 0, 0, &zero);
         }
     }
-}
+} // namespace
 
 void MenuEnterStateReleaseActivePage(MenuNavState* nav)
 {
@@ -1057,7 +1058,7 @@ namespace
 
     // DAT_0067a598. The retail IntroFocus offsets hold on the 32-bit build.
     CIntroFocus g_IntroFocus;
-}
+} // namespace
 
 IEnvironment* GetIntroFocusState()
 {

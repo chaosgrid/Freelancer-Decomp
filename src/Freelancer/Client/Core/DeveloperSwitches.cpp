@@ -17,6 +17,7 @@
 unsigned char g_DevNavMapTeleport = 0;
 unsigned char g_DevNavMapZoneOutlines = 0;
 
+// Helpers local to this file.
 namespace
 {
     char const g_DeveloperSwitchesSource[] = "DeveloperSwitches.cpp";
@@ -53,7 +54,7 @@ namespace
                   g_DeveloperSwitchesSource, __LINE__, key);
         }
     }
-}
+} // namespace
 
 void LoadDeveloperSwitches(const char* iniPath)
 {

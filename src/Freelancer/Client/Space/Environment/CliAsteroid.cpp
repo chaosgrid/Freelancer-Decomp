@@ -60,6 +60,7 @@ unsigned const g_RsAsteroidOpaque[7] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE,
 unsigned const g_RsAsteroidBlend[11] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0, D3DRS_ALPHABLENDENABLE, 1,
                                        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
 
+// Helpers local to this file.
 namespace
 {
     // Retail DAT_00613844 — graphics/detail scalar (default 1.0f in .data).
@@ -193,6 +194,7 @@ void CliAsteroid::ClearDynamicAsteroids()
     m_DynamicAsteroids.end = m_DynamicAsteroids.begin;
 }
 
+// Helpers local to this file.
 namespace
 {
     void ScaleRGB255(ColorRGB* out, float r, float g, float b)
@@ -1129,6 +1131,7 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
     Win3DApplyCamera(camera);
 }
 
+// Constants local to this file.
 namespace
 {
     constexpr float AMBIENT_SCALE_ARG = 100.0f;     // pushed into FUN_00522700
@@ -1191,6 +1194,7 @@ void CliAsteroid::LightAround(CSpaceCamera* cam, float scale)
     EngineLightSetAmbientRGBBytes(raised);
 }
 
+// Types and helpers local to this file.
 namespace
 {
     // FUN_0051feb0 — no null test of Desc or Verts, as retail.
@@ -1420,6 +1424,7 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
     m_MeshIndexCount = (unsigned)totalIdx;
 }
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00613854 / DAT_00613855 -- .data bytes, initial 1, read only by the near-field draw
@@ -1535,6 +1540,7 @@ bool CliAsteroid::UploadMesh(VertexMemoryLock* desc, int line)
     return true;
 }
 
+// Helpers local to this file.
 namespace
 {
     // Inlined twice in the near-field draw: pipeline state 7 (read into a local seeded with 1)

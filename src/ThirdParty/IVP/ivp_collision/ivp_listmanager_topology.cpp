@@ -21,6 +21,7 @@
 
 #include "../ivp_physics/ivp_cluster_manager.h" // IVP_Cluster_Manager::fire_event_friction_deleted (0634b140)
 
+// Types and helpers local to this file.
 namespace
 {
     // The event FUN_06355200 builds on its own stack (frame offset +0x10 after
@@ -38,7 +39,7 @@ namespace
         IVP_Real_Object* Objects[2];            // +0x3c / +0x40
         void* CompactEdges[2];                  // +0x44 / +0x48: Feature1 / Feature2
     };
-}
+} // namespace
 
 // ---------------------------------------------------------------------
 // FUN_06355200, the contact point's destructor body (called from FUN_06355490
@@ -153,6 +154,7 @@ IVP_Core* IVP_ListManager::FindDisconnectedCore()
     return Disconnected;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The per-core record of a friction system is IVP_Friction_Info_For_Core
@@ -161,7 +163,7 @@ namespace
     {
         return Core->find_object_hash_entry(static_cast<unsigned>(reinterpret_cast<uintptr_t>(FrictionSystem)));
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------
 // FUN_06355890
@@ -629,6 +631,7 @@ float IVP_ListManager_CorePairEntry::ComputeAndApplyContactAxisImpulse(float Bud
     return Budget;
 }
 
+// Helpers local to this file.
 namespace
 {
     // ---------------------------------------------------------------------

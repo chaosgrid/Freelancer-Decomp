@@ -64,6 +64,7 @@
 // DAT_00674b00 (HUDTarget.h).
 unsigned char g_TradeRequested = 0;
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00674ad4 -- static initializer LAB_004e0860. Only reader: OpenScanner, the voice line
@@ -164,7 +165,7 @@ namespace
 
     // DAT_00674aa8; see the header for the factory's retail functions.
     CHudfactory<CHUDTarget> g_HUDTargetFactory("Target");
-}
+} // namespace
 
 // =============================================================================================
 // HUDSubTargetFlash

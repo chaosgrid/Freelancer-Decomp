@@ -19,48 +19,52 @@
 #include <new>
 
 
-// FUN_06611190: From itself, then its descendants through IEngine GetRelatedInstance.
-static EngineInstance* AnimEngineFindInstanceByName(EngineInstance* from, const char* name)
+// Helpers local to this file.
+namespace
 {
-    EngineInstance* const invalid =
-        reinterpret_cast<EngineInstance*>((ptrdiff_t)(-1));
-    ArchetypeName out;
-    const char* text = g_AnimEngine->GetInstanceName(&out, (InstanceIndex)from)->name;
-    if (text == nullptr)
-        text = "";
-    if (std::strcmp(text, name) == 0)
-        return from;
-    EngineInstance* cursor =
-        reinterpret_cast<EngineInstance*>(g_AnimEngine->GetRelatedInstance((InstanceIndex)from, 0, (InstanceIndex)invalid));
-    while (cursor != invalid)
+    // FUN_06611190: From itself, then its descendants through IEngine GetRelatedInstance.
+    EngineInstance* AnimEngineFindInstanceByName(EngineInstance* from, const char* name)
     {
-        text = g_AnimEngine->GetInstanceName(&out, (InstanceIndex)cursor)->name;
+        EngineInstance* const invalid =
+            reinterpret_cast<EngineInstance*>((ptrdiff_t)(-1));
+        ArchetypeName out;
+        const char* text = g_AnimEngine->GetInstanceName(&out, (InstanceIndex)from)->name;
         if (text == nullptr)
             text = "";
         if (std::strcmp(text, name) == 0)
-            return cursor;
-        cursor = reinterpret_cast<EngineInstance*>(g_AnimEngine->GetRelatedInstance((InstanceIndex)from, 0, (InstanceIndex)cursor));
+            return from;
+        EngineInstance* cursor =
+            reinterpret_cast<EngineInstance*>(g_AnimEngine->GetRelatedInstance((InstanceIndex)from, 0, (InstanceIndex)invalid));
+        while (cursor != invalid)
+        {
+            text = g_AnimEngine->GetInstanceName(&out, (InstanceIndex)cursor)->name;
+            if (text == nullptr)
+                text = "";
+            if (std::strcmp(text, name) == 0)
+                return cursor;
+            cursor = reinterpret_cast<EngineInstance*>(g_AnimEngine->GetRelatedInstance((InstanceIndex)from, 0, (InstanceIndex)cursor));
+        }
+        return invalid;
     }
-    return invalid;
-}
 
-// FUN_06611290 (thiscall on the track, which it does not use). No checks.
-static unsigned long ReadUTFNameCRC(IFileSystem* fileSystem, const char* name, char** out)
-{
-    IFileSystem* fs = fileSystem;
-    FileSystemDesc desc;
-    desc.Init(name, g_NameFileSystem);
-    const int handle = fs->OpenByDesc(&desc); // +0x7C
-    if (handle != -1)
+    // FUN_06611290 (thiscall on the track, which it does not use). No checks.
+    unsigned long ReadUTFNameCRC(IFileSystem* fileSystem, const char* name, char** out)
     {
-        const unsigned long size = fs->GetSize((unsigned long)handle, 0); // +0x28
-        *out = (char*)(std::malloc(size));
-        unsigned long bytesRead = 0;
-        fs->Read((unsigned long)handle, *out, size, &bytesRead, 0); // +0x14
-        fs->CloseFile((unsigned long)handle); // +0x10
+        IFileSystem* fs = fileSystem;
+        FileSystemDesc desc;
+        desc.Init(name, g_NameFileSystem);
+        const int handle = fs->OpenByDesc(&desc); // +0x7C
+        if (handle != -1)
+        {
+            const unsigned long size = fs->GetSize((unsigned long)handle, 0); // +0x28
+            *out = (char*)(std::malloc(size));
+            unsigned long bytesRead = 0;
+            fs->Read((unsigned long)handle, *out, size, &bytesRead, 0); // +0x14
+            fs->CloseFile((unsigned long)handle); // +0x10
+        }
+        return DACOM_CRC::GetCRC32(*out);
     }
-    return DACOM_CRC::GetCRC32(*out);
-}
+} // namespace
 
 // FUN_06611350. No checks.
 void AnimTrack::LoadChannelNode(IFileSystem* fileSystem)
@@ -93,9 +97,13 @@ AnimNameEntry::~AnimNameEntry()
     }
 }
 
-static unsigned long g_JointMapLength = 0;
-static unsigned long g_ObjectMapLength = 0;
-static unsigned long g_EventMapLength = 0;
+// Variables local to this file.
+namespace
+{
+    unsigned long g_JointMapLength = 0;
+    unsigned long g_ObjectMapLength = 0;
+    unsigned long g_EventMapLength = 0;
+} // namespace
 
 // FUN_06611440. Retail returns 1, which no caller reads.
 void AnimNameEntry::LoadScriptMaps(const char* name, IFileSystem* fileSystem)
@@ -177,17 +185,21 @@ void AnimNameEntry::LoadScriptMaps(const char* name, IFileSystem* fileSystem)
     fileSystem->FindClose((unsigned long)findHandle); // +0x50
 }
 
-static AnimNameEntry* InsertAnimName(CAnimScript* script, unsigned long crc)
+// Helpers local to this file.
+namespace
 {
-    return &script->m_Names[crc];
-}
+    AnimNameEntry* InsertAnimName(CAnimScript* script, unsigned long crc)
+    {
+        return &script->m_Names[crc];
+    }
 
-static void StoreAnimMapNameLengths()
-{
-    g_JointMapLength = (unsigned long)(std::strlen(g_NameJointMap));
-    g_ObjectMapLength = (unsigned long)(std::strlen(g_NameObjectMap));
-    g_EventMapLength = (unsigned long)(std::strlen(g_NameEventMap));
-}
+    void StoreAnimMapNameLengths()
+    {
+        g_JointMapLength = (unsigned long)(std::strlen(g_NameJointMap));
+        g_ObjectMapLength = (unsigned long)(std::strlen(g_NameObjectMap));
+        g_EventMapLength = (unsigned long)(std::strlen(g_NameEventMap));
+    }
+} // namespace
 
 unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
 {
@@ -364,63 +376,67 @@ bool FindAnimHandle(unsigned long key)
     return false;
 }
 
-// FUN_06612320.
-static unsigned char BindTrackTarget(AnimBindOut* out, EngineInstance* root, AnimTrack* track,
-                                    void* sink, void* sinkContext, unsigned char* already)
+// Helpers local to this file.
+namespace
 {
-    EngineInstance* const invalid =
-        reinterpret_cast<EngineInstance*>((ptrdiff_t)(-1));
-    *already = 0;
-    if (root == invalid && sink == nullptr)
+    // FUN_06612320.
+    unsigned char BindTrackTarget(AnimBindOut* out, EngineInstance* root, AnimTrack* track,
+                                 void* sink, void* sinkContext, unsigned char* already)
     {
-        out->kind = 0;
-        out->sink = nullptr;
-        out->sinkContext = nullptr;
-        out->instance = nullptr;
-        return 0;
-    }
-    out->sinkContext = sinkContext;
-    if (track->m_ChildCRC != 0)
-    {
-        const char* childName = TextOrEmpty(track->m_ChildName);
-        EngineInstance* inst = AnimEngineFindInstanceByName(root, childName);
-        if (inst == invalid)
+        EngineInstance* const invalid =
+            reinterpret_cast<EngineInstance*>((ptrdiff_t)(-1));
+        *already = 0;
+        if (root == invalid && sink == nullptr)
+        {
+            out->kind = 0;
+            out->sink = nullptr;
+            out->sinkContext = nullptr;
+            out->instance = nullptr;
             return 0;
-        const bool mapped = FindAnimHandle((unsigned long)((size_t)inst));
-        *already = mapped ? 1 : 0;
-        if (mapped)
-            return 0;
-        EngineInstance* parent = reinterpret_cast<EngineInstance*>(g_AnimEngine->GetInstanceParent((InstanceIndex)inst));
-        if (parent == invalid)
-            return 0;
-        ArchetypeName nameOut;
-        if (track->m_ParentCRC != g_AnimEngine->GetInstanceName(&nameOut, (InstanceIndex)parent)->crc)
-            return 0;
-        out->kind = BIND_KIND_JOINT;
-        out->instance = inst;
+        }
+        out->sinkContext = sinkContext;
+        if (track->m_ChildCRC != 0)
+        {
+            const char* childName = TextOrEmpty(track->m_ChildName);
+            EngineInstance* inst = AnimEngineFindInstanceByName(root, childName);
+            if (inst == invalid)
+                return 0;
+            const bool mapped = FindAnimHandle((unsigned long)((size_t)inst));
+            *already = mapped ? 1 : 0;
+            if (mapped)
+                return 0;
+            EngineInstance* parent = reinterpret_cast<EngineInstance*>(g_AnimEngine->GetInstanceParent((InstanceIndex)inst));
+            if (parent == invalid)
+                return 0;
+            ArchetypeName nameOut;
+            if (track->m_ParentCRC != g_AnimEngine->GetInstanceName(&nameOut, (InstanceIndex)parent)->crc)
+                return 0;
+            out->kind = BIND_KIND_JOINT;
+            out->instance = inst;
+            out->sink = sink;
+            return 1;
+        }
+        if (track->m_ParentCRC != 0)
+        {
+            const char* parentName = TextOrEmpty(track->m_ParentName);
+            EngineInstance* inst = AnimEngineFindInstanceByName(root, parentName);
+            if (inst == invalid)
+                inst = root;
+            const bool mapped = FindAnimHandle((unsigned long)((size_t)inst));
+            *already = mapped ? 1 : 0;
+            if (mapped)
+                return 0;
+            out->instance = inst;
+            out->kind = BIND_KIND_OBJECT;
+            out->sink = sink;
+            return 1;
+        }
+        out->instance = root;
+        out->kind = BIND_KIND_ROOT;
         out->sink = sink;
-        return 1;
+        return sink != nullptr ? 1 : 0;
     }
-    if (track->m_ParentCRC != 0)
-    {
-        const char* parentName = TextOrEmpty(track->m_ParentName);
-        EngineInstance* inst = AnimEngineFindInstanceByName(root, parentName);
-        if (inst == invalid)
-            inst = root;
-        const bool mapped = FindAnimHandle((unsigned long)((size_t)inst));
-        *already = mapped ? 1 : 0;
-        if (mapped)
-            return 0;
-        out->instance = inst;
-        out->kind = BIND_KIND_OBJECT;
-        out->sink = sink;
-        return 1;
-    }
-    out->instance = root;
-    out->kind = BIND_KIND_ROOT;
-    out->sink = sink;
-    return sink != nullptr ? 1 : 0;
-}
+} // namespace
 
 // FUN_066124e0. Record +4 is Root.
 void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContext)
@@ -502,42 +518,46 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
     }
 }
 
-// Rebind every channel with one play header (inlined in FUN_066126e0 and FUN_066127e0).
-static unsigned long PlaybackBindAll(AnimPlayback* playback, const PlayHeader* header,
-                                     unsigned long result)
+// Helpers local to this file.
+namespace
 {
-    unsigned long index = 0;
-    while (index < playback->m_Typed.size())
+    // Rebind every channel with one play header (inlined in FUN_066126e0 and FUN_066127e0).
+    unsigned long PlaybackBindAll(AnimPlayback* playback, const PlayHeader* header,
+                                  unsigned long result)
     {
-        if ((playback->m_Typed[index]->TryBindIfTimeValid(header) & 0xFF) == 0)
-            result = 0xFFFFFFFF;                                 // no break
-        index += 1;
-    }
-    return result;
-}
-
-// Reverse playback requires compatible track durations.
-static unsigned long PlaybackDurationsDiffer(AnimPlayback* playback)
-{
-    unsigned long result = 0;
-    float first = -1.0f;
-    unsigned long index = 0;
-    while (index < playback->m_Typed.size())
-    {
-        CTypedChannel* typed = playback->m_Typed[index];
-        if (first < 0.0f)
-            typed->m_Archetype->GetDuration(&first);
-        else
+        unsigned long index = 0;
+        while (index < playback->m_Typed.size())
         {
-            float duration = 0.0f;
-            typed->m_Archetype->GetDuration(&duration);
-            if (!(first == duration))
-                result = 1;
+            if ((playback->m_Typed[index]->TryBindIfTimeValid(header) & 0xFF) == 0)
+                result = 0xFFFFFFFF;                                 // no break
+            index += 1;
         }
-        index += 1;
+        return result;
     }
-    return result;
-}
+
+    // Reverse playback requires compatible track durations.
+    unsigned long PlaybackDurationsDiffer(AnimPlayback* playback)
+    {
+        unsigned long result = 0;
+        float first = -1.0f;
+        unsigned long index = 0;
+        while (index < playback->m_Typed.size())
+        {
+            CTypedChannel* typed = playback->m_Typed[index];
+            if (first < 0.0f)
+                typed->m_Archetype->GetDuration(&first);
+            else
+            {
+                float duration = 0.0f;
+                typed->m_Archetype->GetDuration(&duration);
+                if (!(first == duration))
+                    result = 1;
+            }
+            index += 1;
+        }
+        return result;
+    }
+} // namespace
 
 // FUN_066126e0: build the play header and bind every channel with it. The three float fields
 // after Rate arrive as raw dwords and are stored bit for bit.

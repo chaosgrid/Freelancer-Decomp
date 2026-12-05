@@ -20,6 +20,7 @@
 using CmnCobject::GetObjectDBSystemID;
 using CmnCobject::RotateWorldToObjectSpace;
 
+// Helpers local to this file.
 namespace
 {
     const char g_CBeamSource[] = "E:\\FL\\Scratch\\Source\\Common\\CBeam.cpp";
@@ -31,7 +32,7 @@ namespace
         // IEngine takes the instance handle as a pointer-sized value.
         DALib::g_Engine->SetInstanceUserData(instance, beam);
     }
-}
+} // namespace
 
 CProjectile::CProjectile(Class objectClass)
     : CSimple(objectClass)

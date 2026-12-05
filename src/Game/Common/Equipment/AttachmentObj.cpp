@@ -23,6 +23,7 @@
 
 using namespace CmnCequip;
 
+// Helpers local to this file.
 namespace
 {
     // FUN_0628f700 (VC6 vector _Insert_n); every call site inserts one element at the end.
@@ -164,7 +165,7 @@ namespace
         DALib::g_Engine->ReleaseHandle(parentHandle);
         return result;
     }
-}
+} // namespace
 
 CAttachmentObj::~CAttachmentObj()
 {

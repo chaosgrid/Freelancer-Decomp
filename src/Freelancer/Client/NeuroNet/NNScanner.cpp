@@ -18,6 +18,7 @@
 // FUN_004b7200; atexit LAB_004b6b50 -> FUN_00579380; Create FUN_004b7270).
 CWinfactory<CNNScanner> g_NNScannerFactory("NN_Scanner");
 
+// Helpers local to this file.
 namespace
 {
     // Port-only helper for the gate FUN_004b6b60 (0x004b6b69) and Update (0x004b6e36) inline.
@@ -39,7 +40,7 @@ namespace
             return false;
         return true;
     }
-}
+} // namespace
 
 CNNScanner::CNNScanner()
     : CNNInventory()

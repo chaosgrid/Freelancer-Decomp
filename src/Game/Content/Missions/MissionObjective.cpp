@@ -99,6 +99,7 @@ bool __cdecl IsNumberText(char const* text)
     return lead == '-';
 }
 
+// Helpers local to this file.
 namespace
 {
 
@@ -194,7 +195,7 @@ namespace
         fprintf(file, format, (double)in->x, (double)in->y,
                 (double)in->z);
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // Type 1 "base" (vtable 06fb8d20)

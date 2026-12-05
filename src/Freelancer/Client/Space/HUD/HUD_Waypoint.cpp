@@ -35,6 +35,7 @@
 #include <stdio.h>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00674bc8.
@@ -97,7 +98,7 @@ namespace
         double const dz = static_cast<double>(a.z) - static_cast<double>(b.z);
         return sqrt(dx * dx + dy * dy + dz * dz);
     }
-}
+} // namespace
 
 CHUD_Waypoint* GetHUDWaypoint()
 {
@@ -586,8 +587,9 @@ void HUDWaypointSelectPlayerWaypoint(int index)
     g_HUDWaypoint->SetWaypoint(&record->pos, true, index, record->autoID);
 }
 
+// Variables local to this file.
 namespace
 {
     // DAT_00674b88; see the header for the factory's retail functions.
     CHudfactory<CHUD_Waypoint> g_HUDWaypointFactory("Waypoint");
-}
+} // namespace

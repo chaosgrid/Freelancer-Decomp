@@ -24,6 +24,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 
+// Helpers local to this file.
 namespace
 {
 char const g_FontCpp[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\Font.cpp";
@@ -200,6 +201,7 @@ int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float targ
     return delta;
 }
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00610850 as both scale-delta searches read it (retail uses the surface width itself).
@@ -211,7 +213,7 @@ namespace
     {
         return (int)std::floor(WidescreenEquivalentSurfaceWidth() + 0.5);
     }
-}
+} // namespace
 
 int CFontImp::ComputeScaleDelta()
 {

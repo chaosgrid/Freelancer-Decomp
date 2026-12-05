@@ -39,6 +39,7 @@
 
 using namespace CmnCequip;
 
+// Helpers local to this file.
 namespace
 {
     const char g_CExternalEquipSource[] = "E:\\FL\\Scratch\\Source\\Common\\CExternalEquip.cpp";
@@ -115,7 +116,7 @@ namespace
         }
         return nullptr;
     }
-}
+} // namespace
 
 CEquip::CEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
                Archetype::CEquipmentArchetype const* archObj, bool missionFlag)

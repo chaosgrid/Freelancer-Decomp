@@ -46,6 +46,7 @@
 // FUN_004b9720; atexit LAB_004b7430 -> FUN_00579380).
 CWinfactory<CNNShipTrader> g_NNShipTraderFactory("NN_ShipTrader");
 
+// Helpers local to this file.
 namespace
 {
     char const g_ShipTraderMesh[] = "Interface\\NeuroNet\\Inventory\\INV_biginforcard.cmp";
@@ -83,7 +84,7 @@ namespace
         }
         LoadIDsIntoRdl((unsigned)ids, text); // result not read
     }
-}
+} // namespace
 
 CNNShipTrader::CNNShipTrader()
 {

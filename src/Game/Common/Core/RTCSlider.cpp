@@ -21,6 +21,7 @@ extern "C"
     __declspec(dllimport) extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
 }
 
+// Helpers local to this file.
 namespace
 {
     const char g_RTCSliderSource[] = "E:\\FL\\Scratch\\Source\\Common\\RtcSlider.cpp";
@@ -63,7 +64,7 @@ namespace
         setting.compareMode = compareMode;
         g_RTCSliderSettings[nameID] = setting;
     }
-}
+} // namespace
 
 void __cdecl RtcSlider::Load(char const* path)
 {

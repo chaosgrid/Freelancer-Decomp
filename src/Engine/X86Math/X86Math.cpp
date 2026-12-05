@@ -16,6 +16,7 @@
 
 #include "DACOM/CallDacomStricmp.h"
 
+// Types and helpers local to this file.
 namespace
 {
     const char g_ComponentName[] = "3DMathEngine";
@@ -688,7 +689,7 @@ namespace
             ++out;
         }
     }
-}
+} // namespace
 
 struct CMathEngine final : CI3DMathEngine, IComponentFactory
 {

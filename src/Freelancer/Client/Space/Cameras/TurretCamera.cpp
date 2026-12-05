@@ -28,6 +28,7 @@
 
 // Retail in-flight controller + 0x3c8, vtable .rdata 0x005dbcc4.
 
+// Helpers local to this file.
 namespace
 {
     const char g_CockpitCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
@@ -58,7 +59,7 @@ namespace
         space->m_World = view->rotation;
         space->m_WorldPos = view->translation;
     }
-}
+} // namespace
 
 void CTurretCamera::Construct()
 {

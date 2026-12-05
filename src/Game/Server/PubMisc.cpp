@@ -37,7 +37,11 @@
 #include "Common/INIReader.h"
 #include "Server/Controller.h"
 
-static unsigned int g_TimerCount = 0;            // DAT_06d9046c
+// Variables local to this file.
+namespace
+{
+    unsigned int g_TimerCount = 0;            // DAT_06d9046c
+} // namespace
 
 // Timer node of the FUN_06d5df60 timer list.
 struct TimerNode {
@@ -51,8 +55,12 @@ struct TimerNode {
     float remainingTime;          // +0x14  countdown
 };
 
-// Timer list for FUN_06d5df60
-static TimerNode g_TimerListSentinel = { &g_TimerListSentinel, &g_TimerListSentinel, 0, 0, 0, 0.0f };
+// Variables local to this file.
+namespace
+{
+    // Timer list for FUN_06d5df60
+    TimerNode g_TimerListSentinel = { &g_TimerListSentinel, &g_TimerListSentinel, 0, 0, 0, 0.0f };
+} // namespace
 
 // Retail 0x06d5df00 -- the timer list's destructor, registered through _onexit by the
 // list's static initializer 0x06d5dec0. Retail's head is a 0x18-byte heap node that is
@@ -74,14 +82,18 @@ struct TimerListTeardown {
     }
 };
 
-static TimerListTeardown g_TimerListTeardown;
+// Helpers local to this file.
+namespace
+{
+    TimerListTeardown g_TimerListTeardown;
 
-static void TimerListRemove(TimerNode* node) {
-    node->prev->next = node->next;
-    node->next->prev = node->prev;
-    node->prev = node;
-    node->next = node;
-}
+    void TimerListRemove(TimerNode* node) {
+        node->prev->next = node->next;
+        node->next->prev = node->prev;
+        node->prev = node;
+        node->next = node;
+    }
+} // namespace
 
 // FUN_06d5df60 -- timer firing.
 void Server_TimerFiring(float dt) {
@@ -669,12 +681,16 @@ SERVER_API int __cdecl GetSystem(unsigned int& outSystemID, const unsigned int& 
 
 } // namespace pub
 
-static void TimerListInsertBefore(TimerNode* sentinel, TimerNode* node) {
-    node->next = sentinel;
-    node->prev = sentinel->prev;
-    sentinel->prev->next = node;
-    sentinel->prev = node;
-}
+// Helpers local to this file.
+namespace
+{
+    void TimerListInsertBefore(TimerNode* sentinel, TimerNode* node) {
+        node->next = sentinel;
+        node->prev = sentinel->prev;
+        sentinel->prev->next = node;
+        sentinel->prev = node;
+    }
+} // namespace
 
 // pub::SetTimer's body -- retail 0x06d5ee00: a 0x18-byte node pushed at the END of the
 // timer list. Retail checks ONLY Timeout < 0 (-4); neither the Flid nor the allocation is

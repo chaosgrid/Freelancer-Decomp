@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <wchar.h>
 
+// Helpers local to this file.
 namespace
 {
     // The entity texts of 0x1002af80 (0x10049ae4..0x10049b08) and of 0x1001dae0 (0x1004a924..
@@ -36,7 +37,7 @@ namespace
             return nullptr;
         }
     }
-}
+} // namespace
 
 // 0x1001c660
 HRESULT __cdecl GunXMLPrintf(wchar_t* buffer, int maxChars, int* length, const wchar_t* format, ...)

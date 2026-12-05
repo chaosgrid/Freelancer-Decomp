@@ -40,6 +40,7 @@
 #include <wchar.h>
 #include <windows.h>                // CharUpperW (FUN_005b74d9)
 
+// Helpers local to this file.
 namespace
 {
     // DAT_005c7f68 -- 1/255 as the float 0x3b808081.
@@ -191,7 +192,7 @@ namespace
         CharUpperW(g_NNTextScratchB); // FUN_005b74d9
         text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
     }
-}
+} // namespace
 
 // ----------------------------------------------------------------------------------------
 // Positions
@@ -1266,6 +1267,7 @@ void CNNNavMap::PlaceItems()
 // Update (slot 11)
 // ----------------------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
     // Update's text colour writes (inlined several times): DAT_00679bb0 with
@@ -1302,7 +1304,7 @@ namespace
         return (unsigned char)(
             (int)((1.0 - (double)ease) * (double)paletteAlpha));
     }
-}
+} // namespace
 
 void CNNNavMap::Update()
 {

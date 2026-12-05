@@ -50,6 +50,7 @@
 // ---------------------------------------------------------------------------------------------
 // The builders' state. Only retail NN_Messaging.cpp references these.
 
+// Helpers local to this file.
 namespace
 {
     unsigned g_NNMissionMessageGood = 0;      // DAT_00671f74 -- the scanned good (kind 4)
@@ -70,7 +71,7 @@ namespace
     char const g_CloseMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";              // 005d01d0
     char const g_SelectSound[] = "ui_select_item";                                   // 005ced30
     char const g_ButtonTextStyle[] = "ButtonText";                                   // 005d0410
-}
+} // namespace
 
 // LAB_00489fe0 -> FUN_0048b150 ("NeuroNetMissionMessage"); atexit LAB_0048a000 -> FUN_00579380.
 CWinfactory<CNNMissionMessage> g_NNMissionMessageFactory("NeuroNetMissionMessage"); // DAT_00671fb8

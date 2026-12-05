@@ -16,84 +16,88 @@ static_assert(offsetof(Sha1Context, byteCountHigh) == 0x2c, "SHA-1 count high");
 static_assert(offsetof(Sha1Context, byteCountLow) == 0x30, "SHA-1 count low");
 static_assert(offsetof(Sha1Context, block) == 0x34, "SHA-1 partial block");
 
-static unsigned int RotateRight(unsigned int value, unsigned int bits)
+// Helpers local to this file.
+namespace
 {
-    return (value >> bits) | (value << (32 - bits));
-}
-
-// 32 trips, two words each (06acb3b0 / 06acbf05):
-// W[i] = ROL1(W[i-16] ^ W[i-14] ^ W[i-8] ^ W[i-3]), i = 16..79.
-static void ExpandSchedule(unsigned int* schedule)
-{
-    unsigned int round;
-    for (round = 16; round < 80; round = round + 2)
+    unsigned int RotateRight(unsigned int value, unsigned int bits)
     {
-        unsigned int first = schedule[round - 16] ^ schedule[round - 14] ^ schedule[round - 8] ^ schedule[round - 3];
-        unsigned int second = schedule[round - 15] ^ schedule[round - 13] ^ schedule[round - 7] ^ schedule[round - 2];
-        schedule[round] = RotateLeft(first, 1);
-        schedule[round + 1] = RotateLeft(second, 1);
-    }
-}
-
-// Rounds 0..79, fully unrolled in both retail compressors (same body).
-// Ch / Parity / Majority and the four K constants change on the phase edges.
-// Each round does ROL5(A), ROR2(B) as two ROR1, then A,B,C,D,E rotate.
-static void CompressSchedule(unsigned int* state, const unsigned int* schedule)
-{
-    unsigned int a = state[0];
-    unsigned int b = state[1];
-    unsigned int c = state[2];
-    unsigned int d = state[3];
-    unsigned int e = state[4];
-    unsigned int round;
-
-    for (round = 0; round < 20; round = round + 1)
-    {
-        unsigned int choice = (b & (c ^ d)) ^ d;
-        unsigned int sum = RotateLeft(a, 5) + choice + e + schedule[round] + 0x5A827999;
-        e = d;
-        d = c;
-        c = RotateRight(b, 2);
-        b = a;
-        a = sum;
-    }
-    for (round = 20; round < 40; round = round + 1)
-    {
-        unsigned int parity = b ^ c ^ d;
-        unsigned int sum = RotateLeft(a, 5) + parity + e + schedule[round] + 0x6ED9EBA1;
-        e = d;
-        d = c;
-        c = RotateRight(b, 2);
-        b = a;
-        a = sum;
-    }
-    for (round = 40; round < 60; round = round + 1)
-    {
-        unsigned int majority = (b & c) | ((b | c) & d);
-        unsigned int sum = RotateLeft(a, 5) + majority + e + schedule[round] + 0x8F1BBCDC;
-        e = d;
-        d = c;
-        c = RotateRight(b, 2);
-        b = a;
-        a = sum;
-    }
-    for (round = 60; round < 80; round = round + 1)
-    {
-        unsigned int parity = b ^ c ^ d;
-        unsigned int sum = RotateLeft(a, 5) + parity + e + schedule[round] + 0xCA62C1D6;
-        e = d;
-        d = c;
-        c = RotateRight(b, 2);
-        b = a;
-        a = sum;
+        return (value >> bits) | (value << (32 - bits));
     }
 
-    state[0] = state[0] + a;
-    state[1] = state[1] + b;
-    state[2] = state[2] + c;
-    state[3] = state[3] + d;
-    state[4] = state[4] + e;
-}
+    // 32 trips, two words each (06acb3b0 / 06acbf05):
+    // W[i] = ROL1(W[i-16] ^ W[i-14] ^ W[i-8] ^ W[i-3]), i = 16..79.
+    void ExpandSchedule(unsigned int* schedule)
+    {
+        unsigned int round;
+        for (round = 16; round < 80; round = round + 2)
+        {
+            unsigned int first = schedule[round - 16] ^ schedule[round - 14] ^ schedule[round - 8] ^ schedule[round - 3];
+            unsigned int second = schedule[round - 15] ^ schedule[round - 13] ^ schedule[round - 7] ^ schedule[round - 2];
+            schedule[round] = RotateLeft(first, 1);
+            schedule[round + 1] = RotateLeft(second, 1);
+        }
+    }
+
+    // Rounds 0..79, fully unrolled in both retail compressors (same body).
+    // Ch / Parity / Majority and the four K constants change on the phase edges.
+    // Each round does ROL5(A), ROR2(B) as two ROR1, then A,B,C,D,E rotate.
+    void CompressSchedule(unsigned int* state, const unsigned int* schedule)
+    {
+        unsigned int a = state[0];
+        unsigned int b = state[1];
+        unsigned int c = state[2];
+        unsigned int d = state[3];
+        unsigned int e = state[4];
+        unsigned int round;
+
+        for (round = 0; round < 20; round = round + 1)
+        {
+            unsigned int choice = (b & (c ^ d)) ^ d;
+            unsigned int sum = RotateLeft(a, 5) + choice + e + schedule[round] + 0x5A827999;
+            e = d;
+            d = c;
+            c = RotateRight(b, 2);
+            b = a;
+            a = sum;
+        }
+        for (round = 20; round < 40; round = round + 1)
+        {
+            unsigned int parity = b ^ c ^ d;
+            unsigned int sum = RotateLeft(a, 5) + parity + e + schedule[round] + 0x6ED9EBA1;
+            e = d;
+            d = c;
+            c = RotateRight(b, 2);
+            b = a;
+            a = sum;
+        }
+        for (round = 40; round < 60; round = round + 1)
+        {
+            unsigned int majority = (b & c) | ((b | c) & d);
+            unsigned int sum = RotateLeft(a, 5) + majority + e + schedule[round] + 0x8F1BBCDC;
+            e = d;
+            d = c;
+            c = RotateRight(b, 2);
+            b = a;
+            a = sum;
+        }
+        for (round = 60; round < 80; round = round + 1)
+        {
+            unsigned int parity = b ^ c ^ d;
+            unsigned int sum = RotateLeft(a, 5) + parity + e + schedule[round] + 0xCA62C1D6;
+            e = d;
+            d = c;
+            c = RotateRight(b, 2);
+            b = a;
+            a = sum;
+        }
+
+        state[0] = state[0] + a;
+        state[1] = state[1] + b;
+        state[2] = state[2] + c;
+        state[3] = state[3] + d;
+        state[4] = state[4] + e;
+    }
+} // namespace
 
 // 0x06acb360. RET 8.
 void __stdcall Sha1CompressSwapped(unsigned int* state, const unsigned int* block)
@@ -124,14 +128,18 @@ void __stdcall Sha1CompressUnswapped(unsigned int* state, const unsigned int* bl
     CompressSchedule(state, schedule);
 }
 
-// x86 MOV dword, including when the address is not 4-aligned.
-static void StoreWord(unsigned char* dest, unsigned int value)
+// Helpers local to this file.
+namespace
 {
-    dest[0] = (unsigned char)(value & 0xff);
-    dest[1] = (unsigned char)((value >> 8) & 0xff);
-    dest[2] = (unsigned char)((value >> 16) & 0xff);
-    dest[3] = (unsigned char)((value >> 24) & 0xff);
-}
+    // x86 MOV dword, including when the address is not 4-aligned.
+    void StoreWord(unsigned char* dest, unsigned int value)
+    {
+        dest[0] = (unsigned char)(value & 0xff);
+        dest[1] = (unsigned char)((value >> 8) & 0xff);
+        dest[2] = (unsigned char)((value >> 16) & 0xff);
+        dest[3] = (unsigned char)((value >> 24) & 0xff);
+    }
+} // namespace
 
 // 0x06ac9250. RET 4.
 void __stdcall Sha1Init(Sha1Context* context)

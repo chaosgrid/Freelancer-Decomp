@@ -14,6 +14,7 @@
 
 #include <windows.h>
 
+// Helpers local to this file.
 namespace
 {
     // Retail freelancer.exe frame-timer BSS. FUN_0042d770 is the tick, 0042d650..0042d6e0 the
@@ -90,7 +91,7 @@ namespace
                 g_NetworkStalled = true;
         }
     }
-}
+} // namespace
 
 void TickClientFrameTimer()
 {

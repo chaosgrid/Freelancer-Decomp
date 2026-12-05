@@ -19,6 +19,7 @@
 #include <cstring>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
+// Helpers local to this file.
 namespace
 {
     // DodgeMissileIdea::Update's two inline cross products (062d975d, 062d98cf):
@@ -31,7 +32,7 @@ namespace
         result.z = (float)((double)axis.y * dir.x - (double)dir.y * axis.x);
         return result;
     }
-}
+} // namespace
 
 // ----------------------------------------------------------------------------
 // DodgeMissileIdea -- see DodgeMissileIdea.h for the RTTI walk and size proof.

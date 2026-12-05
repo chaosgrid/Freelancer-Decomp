@@ -19,6 +19,7 @@
 #include <cstring> // _stricmp (retail: DACOM.DLL::stricmp)
 
 // Retail .text:06cfc650-06cffc97.
+// Helpers local to this file.
 namespace
 {
 

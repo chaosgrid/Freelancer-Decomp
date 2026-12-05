@@ -54,11 +54,12 @@
 #include <new>
 #include <vector>
 
+// Constants local to this file.
 namespace
 {
     // .rdata 0x005dd484, the FDUMP file argument.
     char const g_CliLauncherCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\CliLauncher.cpp";
-}
+} // namespace
 
 void CCliLauncherFX::FireProjectiles(Vector const* target)
 {
@@ -283,6 +284,7 @@ void CCliLauncherFX::PlayFireSound(Vector const* pos, int shotCount)
         m_FireVoice->SetStartOffset(0);
 }
 
+// Helpers local to this file.
 namespace
 {
     CObject* ResolvePlayerShipObject()
@@ -442,6 +444,7 @@ CCliLauncherFX::CCliLauncherFX()
     m_Companion.m_Light = nullptr;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The NN voice lines the launcher family's notifies queue when the player's own equipment
@@ -493,7 +496,7 @@ namespace
         CGameLight const* const light = companion->m_Light;
         return light != nullptr && light->m_Anim.m_Keys == nullptr;
     }
-}
+} // namespace
 
 CCliLauncherFX::~CCliLauncherFX()
 {
@@ -717,6 +720,7 @@ bool CCliGunFX::Update(float dt)
     return CCliLauncherFX::Update(dt);
 }
 
+// Constants local to this file.
 namespace
 {
     // DAT_00675448, seeded by the static initializer LAB_0052d550.

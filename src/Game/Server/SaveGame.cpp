@@ -14,10 +14,14 @@
 // string: four literal characters, no trailing newline.
 char const g_Server_FLS1Magic[5] = "FLS1";
 
-// .rdata:06d6b318. The encoder indexes it with `i & 3`, so only "Gene" is ever
-// reachable; the whole literal is kept as the real datum.
-static char const* const g_FLS1KeyString =
-    "Genesis - In the beginning Yahweh created the heavens and the ea";
+// Constants local to this file.
+namespace
+{
+    // .rdata:06d6b318. The encoder indexes it with `i & 3`, so only "Gene" is ever
+    // reachable; the whole literal is kept as the real datum.
+    char const* const g_FLS1KeyString =
+        "Genesis - In the beginning Yahweh created the heavens and the ea";
+} // namespace
 
 void Server_FLS1Transform(char* data, int length) {
     // Retail's length tests are signed, so a negative or zero length does nothing;

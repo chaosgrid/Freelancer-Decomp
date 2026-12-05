@@ -32,6 +32,7 @@
 // LAB_06f84280 (TU61 static init): 3500.0 (DAT_06fbc2c8) + 6000.0 (DAT_06fbc2b4).
 float g_RmVignetteOuterRadius = 3500.0f + 6000.0f;
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_06fd3c0c (.bss, 0): the cookie counter of FUN_06f8c460's function-local statics
@@ -90,7 +91,7 @@ namespace
     {
         return component->m_Objectives.m_Objectives[key];
     }
-}
+} // namespace
 
 // =======================================================================================
 // TU61 triggers

@@ -23,35 +23,39 @@
 // here next to its only users.
 HANDLE g_LogMutex = CreateMutexA(NULL, FALSE, NULL);
 
-// .data:00427d2c — the view ServerLogf writes to (set by the view ctor, cleared by its dtor).
-static CFLServerView* g_LogView = NULL;
-// .data:00427d28 — DACOM's FDUMP before the view replaced it.
-static void(__cdecl* g_PrevFdump)(int, const char*, ...) = NULL;
-// .data:00427920 — the formatted line. Retail's buffer is 0x400 bytes and the '\n' append can
-// store its terminator one byte past it (into .data:00427d20); the extra byte keeps that
-// store inside this object.
-static char g_LogBuffer[0x400 + 1];
-// .data:004258d4 — running line number of c:\fl-server-errors.log (starts at 1).
-static int g_ErrorLogLine = 1;
-
-// Text colours (COLORREF 0x00bbggrr).
-static const COLORREF COLOR_ERROR = 0x000000ff;     // .data:004258b8 levels 0 and 1
-static const COLORREF COLOR_DEFAULT = 0x0000ff00;   // .data:004258bc
-static const COLORREF COLOR_WARNING = 0x0000ffff;   // .data:004258c0 level 2
-static const COLORREF COLOR_PROMPT = 0x00ffff00;    // .data:004258cc lines with '>' at [5]
-static const COLORREF COLOR_TEXT = 0x00ffffff;      // .data:004258d0 OnInitialUpdate
-
-// The CHARFORMAT every call site builds on the stack: zeroed, cbSize = sizeof(CHARFORMATA)
-// (0x3c), dwMask = CFM_COLOR, crTextColor = Color.
-static void SetViewTextColor(CRichEditView* view, COLORREF color)
+// Helpers local to this file.
+namespace
 {
-	CHARFORMAT2 format;
-	memset(&format, 0, sizeof(format));
-	format.cbSize = sizeof(CHARFORMATA);
-	format.dwMask = CFM_COLOR;
-	format.crTextColor = color;
-	view->SetCharFormat(format);
-}
+    // .data:00427d2c — the view ServerLogf writes to (set by the view ctor, cleared by its dtor).
+    CFLServerView* g_LogView = NULL;
+    // .data:00427d28 — DACOM's FDUMP before the view replaced it.
+    void(__cdecl* g_PrevFdump)(int, const char*, ...) = NULL;
+    // .data:00427920 — the formatted line. Retail's buffer is 0x400 bytes and the '\n' append can
+    // store its terminator one byte past it (into .data:00427d20); the extra byte keeps that
+    // store inside this object.
+    char g_LogBuffer[0x400 + 1];
+    // .data:004258d4 — running line number of c:\fl-server-errors.log (starts at 1).
+    int g_ErrorLogLine = 1;
+
+    // Text colours (COLORREF 0x00bbggrr).
+    const COLORREF COLOR_ERROR = 0x000000ff;     // .data:004258b8 levels 0 and 1
+    const COLORREF COLOR_DEFAULT = 0x0000ff00;   // .data:004258bc
+    const COLORREF COLOR_WARNING = 0x0000ffff;   // .data:004258c0 level 2
+    const COLORREF COLOR_PROMPT = 0x00ffff00;    // .data:004258cc lines with '>' at [5]
+    const COLORREF COLOR_TEXT = 0x00ffffff;      // .data:004258d0 OnInitialUpdate
+
+    // The CHARFORMAT every call site builds on the stack: zeroed, cbSize = sizeof(CHARFORMATA)
+    // (0x3c), dwMask = CFM_COLOR, crTextColor = Color.
+    void SetViewTextColor(CRichEditView* view, COLORREF color)
+    {
+    	CHARFORMAT2 format;
+    	memset(&format, 0, sizeof(format));
+    	format.cbSize = sizeof(CHARFORMATA);
+    	format.dwMask = CFM_COLOR;
+    	format.crTextColor = color;
+    	view->SetCharFormat(format);
+    }
+} // namespace
 
 // IMPLEMENT_DYNCREATE(CFLServerView, CRichEditView): CRuntimeClass .rdata:0041d49c
 // {"CFLServerView", 0x188, 0xffff, CreateObject 0040dde0, _GetBaseClass 0040de90};

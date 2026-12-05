@@ -41,6 +41,7 @@
 #include <string>
 #include <vector>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0067ab20.
@@ -252,7 +253,7 @@ namespace
         CompareNameDesc,    CompareAddressDesc, CompareKnownDesc,  ComparePingDesc,
         ComparePlayersDesc, CompareVersionDesc, CompareLanDesc, CompareLockDesc};
 
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------------
 // ServerRowData

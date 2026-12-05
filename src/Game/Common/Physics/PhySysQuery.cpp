@@ -261,6 +261,7 @@ Vector __cdecl PhySys::GetCenterOfMass(CObject const* object)
     return result;
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_062842e0 (cdecl): the radius of Object's own body. False without a body. A body with
@@ -406,7 +407,7 @@ namespace
         }
         return maximum;
     }
-}
+} // namespace
 
 // FUN_06284370
 float __cdecl PhySys::GetRadiusR(CObject const* object, bool includeChildren, Vector& outCenter)
@@ -418,6 +419,7 @@ float __cdecl PhySys::GetRadiusR(CObject const* object, bool includeChildren, Ve
 // BeamR
 // ============================================================================
 
+// Helpers local to this file.
 namespace
 {
     // The object's Orientation (+0x08) and m_WorldPosition (+0x2c) as one 12-float transform,
@@ -537,7 +539,7 @@ namespace
             PhySys_BeamR_Children(childObject, childInstance, newXform, invXform, optimize);
         }
     }
-}
+} // namespace
 
 // FUN_06284e50
 void __cdecl PhySys::BeamR(CObject* object, Vector const& pos, Matrix const& orient, bool flag)
@@ -561,6 +563,7 @@ void __cdecl PhySys::BeamR(CObject* object, Vector const& pos, Matrix const& ori
     PhySys_BeamR_Children(object, object->m_EngineInstanceID, &newXform, &invXform, flag);
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06289c90 (cdecl): Template's ray against Object's body only; nearest hit first, at
@@ -612,7 +615,7 @@ namespace
         }
         return count;
     }
-}
+} // namespace
 
 int __cdecl PhySys::FindRayCollisions(unsigned systemID, Vector const& from, Vector const& to,
                                        RayHit* hits, int maxHits)

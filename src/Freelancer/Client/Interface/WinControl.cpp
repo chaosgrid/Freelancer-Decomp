@@ -21,6 +21,7 @@
 
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_005c7f68 -- 1/255 (0x3b808081).
@@ -45,7 +46,7 @@ namespace
         return control->m_MeshHolder.m_EngineInstance !=
                INVALID_INSTANCE_INDEX;
     }
-}
+} // namespace
 
 CWinControl::CWinControl()
 {

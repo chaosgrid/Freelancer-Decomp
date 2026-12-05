@@ -26,12 +26,14 @@
 #include "ThornSceneInternal.h"
 #include "Port/BitCast.h"
 
+// Variables local to this file.
 namespace
 {
     CI3DMathEngine* g_SpatialWriterMathEngine = nullptr; // DAT_06f61df0: retained, no Release.
-}
+} // namespace
 
 
+// Types and helpers local to this file.
 namespace
 {
     static const char* const g_EntityTypeNames[] = {
@@ -1343,7 +1345,7 @@ namespace
         buf->AppendLiteral("}");
         buf->AppendLiteral("}");
     }
-}
+} // namespace
 
 Genresult ThornScene::SaveToFileSystem(IFileSystem* fileSystem, IThornComContext* comContext,
                                        unsigned int savedDurationMs)

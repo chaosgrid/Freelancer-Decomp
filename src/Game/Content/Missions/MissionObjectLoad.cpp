@@ -28,6 +28,7 @@
 
 // ContentMathEngine() (DAT_06fd070c) is defined in Core/Content.cpp (ContentInternal.h).
 
+// Helpers local to this file.
 namespace
 {
     // The orientation keys of FUN_06f172f0 and FUN_06f18eb0: values read in the order 2, 1,
@@ -406,7 +407,7 @@ namespace
             }
         }
     }
-}
+} // namespace
 
 // The stack template in FUN_06f172f0.
 MissionLoot::MissionLoot()

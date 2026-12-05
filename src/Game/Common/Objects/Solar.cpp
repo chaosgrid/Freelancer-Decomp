@@ -563,6 +563,7 @@ CEquip* CSolar::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetyp
     return CEqObj::AllocEquip(equipID, arch, missionFlag);
 }
 
+// Helpers local to this file.
 namespace
 {
     // The VC6 vector<EquipDesc> assignment ReadObj inlines (`Parms.Equipment = Map->Items`);
@@ -607,7 +608,7 @@ namespace
         dst.m_End = out;
         dst.m_Cap = out;
     }
-}
+} // namespace
 
 bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, CreateParms& parms)
 {

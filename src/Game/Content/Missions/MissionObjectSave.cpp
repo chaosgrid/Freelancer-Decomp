@@ -41,6 +41,7 @@
 #include <map>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     // The 9 dwords of a rotation copied as one block.
@@ -145,7 +146,7 @@ namespace
         for (; it != directives->m_Items.end(); ++it)
             (*it)->Save(file);
     }
-}
+} // namespace
 
 // FUN_06f68360. Retail leaves both reputations unset before GetRep
 // (which writes its out-parameter on every path); the port starts them at 0.
@@ -799,6 +800,7 @@ void CMissionObject::SaveRandEncs(FILE* file)
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // The nine "orientation" floats (values 0..8) in memory order.
@@ -824,7 +826,7 @@ namespace
         text = value;
         return text == "END";
     }
-}
+} // namespace
 
 // FUN_06f106e0 (message 5). Retail never empties the [MetaBehavior] list inside the loop
 // (every later ship got the first entry's guide); the port empties it after each [MsnShipSave].

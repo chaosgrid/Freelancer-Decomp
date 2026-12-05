@@ -12,7 +12,7 @@
 #include <map>
 #include <utility>
 
-// Helpers local to this file.
+// Constants local to this file.
 namespace
 {
     const char g_SrcDx8VertexBuffer[] =

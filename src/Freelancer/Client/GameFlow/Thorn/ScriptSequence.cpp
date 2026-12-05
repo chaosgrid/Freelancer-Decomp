@@ -48,11 +48,12 @@
 
 CGFScriptManager g_GFScriptManager;
 
+// Variables local to this file.
 namespace
 {
     // DAT_0066d304.
     bool g_GFScriptSequenceSkipLatch = false;
-}
+} // namespace
 
 // LAB_004548f0 (the skip_transition_scripts option callback). Set when Value < 0.5
 // (DAT_005c75e8); the x87 compare treats a NaN as less, so a NaN sets it too.
@@ -69,6 +70,7 @@ bool GFScriptSequenceSkipLatch()
     return g_GFScriptSequenceSkipLatch;
 }
 
+// Constants local to this file.
 namespace
 {
     char const* const g_ScriptSequenceFile = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptSequence.cpp";
@@ -78,7 +80,7 @@ namespace
     float const SEQUENCE_DUCK_DB = -20.0f;
     float const SEQUENCE_DUCK_RATE = 2.5f;
     float const USE_DUCKING_CONFIG = 1.0e10f;
-}
+} // namespace
 
 // =========================================================================================
 // GFScriptEntry

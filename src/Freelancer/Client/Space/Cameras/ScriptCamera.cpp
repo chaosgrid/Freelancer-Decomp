@@ -26,6 +26,7 @@
 
 // ScriptCamera ctor 0x0051e100, dtor 0x0051dfc0, setup 0x0051e3b0.
 
+// Helpers local to this file.
 namespace
 {
     // The name literal at .rdata 0x005dc1e4, returned by slot 0x54.
@@ -121,7 +122,7 @@ namespace
         if (cam->m_ObjectTransform->m_Watched.Target() != nullptr)
             cam->m_ObjectTransform->m_Watched.Set(nullptr);
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------- the two transform sinks
 

@@ -34,6 +34,7 @@ bool ThornNameEqual(const char* left, const char* right)
     return _stricmp(left, right) == 0;
 }
 
+// Types and helpers local to this file.
 namespace
 {
     // Lua 3.2 process state: ThornLuaLoadParser.cpp (FUN_06f24c80 / FUN_06f24cb0).
@@ -273,7 +274,7 @@ namespace
         RegisterParamCurveComponents();
         RegisterSplinePathComponents();
     }
-}
+} // namespace
 
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
 {

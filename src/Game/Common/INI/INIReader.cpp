@@ -34,6 +34,7 @@ static_assert(sizeof(BINI_Block) == 4, "BINI_Block is 4");
 static_assert(sizeof(BINI_Value) == 3, "BINI_Value is 3");
 static_assert(sizeof(BiniParam) == 5, "BINI param is type + 4-byte payload");
 
+// Helpers local to this file.
 namespace
 {
     const char g_INISource[] = "E:\\FL\\Scratch\\Source\\Common\\Ini.cpp";
@@ -159,7 +160,7 @@ namespace
         memcpy(dest + used, src, add);
         dest[used + add] = '\0';
     }
-}
+} // namespace
 
 char const* __cdecl StringIndex(char const* text, unsigned int index)
 {

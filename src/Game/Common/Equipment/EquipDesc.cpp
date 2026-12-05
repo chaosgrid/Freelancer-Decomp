@@ -241,6 +241,7 @@ EquipDescVector& EquipDescVector::operator=(EquipDescVector const& other)
     return *this;
 }
 
+// Helpers local to this file.
 namespace
 {
     // Growth helper for append / ctor-from-list / add_equipment_item. Retail roughly doubles
@@ -269,7 +270,7 @@ namespace
         new (vec.m_End) EquipDesc(item);
         ++vec.m_End;
     }
-}
+} // namespace
 
 // FUN_06309e40
 EquipDescVector::EquipDescVector(EquipDescList const& other)

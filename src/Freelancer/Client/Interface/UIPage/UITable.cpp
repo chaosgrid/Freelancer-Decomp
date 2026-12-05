@@ -16,6 +16,7 @@
 
 #include <math.h>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0067da38 -- this TU's lazily acquired 3DMathEngine.
@@ -79,7 +80,7 @@ namespace
         }
         Win3DEnd();
     }
-}
+} // namespace
 
 // DAT_0067da00.
 CWinfactory<CUITable> g_UITableFactory("UITable");

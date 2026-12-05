@@ -24,6 +24,7 @@
                                             // {capacity, count, elems, inline buffer @+0xc}
                                             // list to 2*capacity+1
 
+// Types and helpers local to this file.
 namespace
 {
     // The two ledge lists FUN_0634e0b0 keeps on its stack: a 32-bit
@@ -168,7 +169,7 @@ namespace
             const_cast<IVP_Compact_Ledge*>(RootLedge), nullptr,
             const_cast<IVP_Compact_Ledge*>(OtherSingleLedge), &Result.List);
     }
-}
+} // namespace
 
 // FUN_06350560.
 FCollisionIndexTable::~FCollisionIndexTable()

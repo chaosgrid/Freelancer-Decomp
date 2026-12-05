@@ -56,6 +56,7 @@
 // TU47 -- the random mission object base (CRandomMissionObject, RandomMissionObject.h).
 // ---------------------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
     // DAT_06fd0c8c: live random mission objects. Retail never reads it.
@@ -89,7 +90,7 @@ namespace
         music.fadeBits = BitCast<unsigned int>(RM_MUSIC_FADE);
         return music;
     }
-}
+} // namespace
 
 // FUN_06f4b0d0. The TU38 base is FUN_06f0e3e0, the group ctor takes DAT_06fcf254. SetPlayer
 // (slot 18) and the TU38 GetOrCreatePlayer (slot 2, FUN_06f1b6d0) are called directly, not

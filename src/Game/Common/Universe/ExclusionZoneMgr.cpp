@@ -211,6 +211,7 @@ void NebulaExclusionZone::SetZoneShellName(const char* name)
 // Both managers hold a VC6 std::vector<Zone*> at +0x04 (allocator byte +0x04, first +0x08,
 // last +0x0c, end +0x10). The helpers below are the vector members retail calls or inlines,
 // on operator new / operator delete as VC6's allocator does.
+// Helpers local to this file.
 namespace
 {
     // vector<T*>::insert(last, 1, value) at .text:0628e250 (ICF-shared by every pointer vector),
@@ -415,7 +416,7 @@ namespace
         for (ZoneType** it = first + 16; it != last; ++it)
             ZoneUnguardedInsert(it, *it);
     }
-}
+} // namespace
 
 // --- AsteroidExclusionZoneMgr ---
 

@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 
+// Helpers local to this file.
 namespace
 {
     HANDLE g_StopEvent = nullptr;       // set by the console handler
@@ -48,7 +49,7 @@ namespace
         if (g_ConsoleModeSaved)
             SetConsoleMode(g_ConsoleInput, g_ConsoleInputMode);
     }
-}
+} // namespace
 
 int main(int argCount, char** args)
 {

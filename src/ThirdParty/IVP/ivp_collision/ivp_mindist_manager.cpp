@@ -83,6 +83,7 @@ void IVP_Mindist_Manager::DetachMindist(IVP_Ledge_Mindist* Mindist)
 // ---------------------------------------------------------------------------
 // IVP_Mindist_Manager::insert_exact_mindist -- FUN_0634e9f0, RET 4.
 // ---------------------------------------------------------------------------
+// Helpers local to this file.
 namespace
 {
     // Pushes a synapse onto the head of an object's synapse list (exact list
@@ -106,7 +107,7 @@ namespace
     {
         return &Mindist->synapse[1]; // mindist+0x34
     }
-}
+} // namespace
 
 void IVP_Mindist_Manager::insert_exact_mindist(IVP_Ledge_Mindist* Mindist)
 {
@@ -367,6 +368,7 @@ void IVP_Mindist_Manager::recalc_all_exact_mindists()
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_0634fd10 (thiscall on the mindist, RET 8), Ipion
@@ -431,7 +433,7 @@ namespace
         --Arena->State;
         Arena->reset_chunks(); // FUN_06344070
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------
 // FUN_0634f230 -- the library's recalc_all_exact_wheel_mindist, backward over

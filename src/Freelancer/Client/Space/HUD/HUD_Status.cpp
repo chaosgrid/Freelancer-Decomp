@@ -62,6 +62,7 @@
 #include <wchar.h>
 
 
+// Variables local to this file.
 namespace
 {
     // DAT_00674a9c -- HUD_Status.cpp's 3DMathEngine (FUN_005b73e0 on first use).
@@ -70,7 +71,7 @@ namespace
     // DAT_00674aa0 -- the one HUD_Status, set by its ctor and cleared by its dtor; others read
     // it through GetHUDStatus.
     CHUD_Status* g_HUDStatus = nullptr;
-}
+} // namespace
 
 
 CHUD_Status* GetHUDStatus()
@@ -93,6 +94,7 @@ bool HUDStatusIsRearView()
 // HUD_Status
 // ---------------------------------------------------------------------------------------------
 
+// Constants local to this file.
 namespace
 {
     // The 0x3b command ids the ctor registers on its handler, in order.
@@ -121,7 +123,7 @@ namespace
     // 31 00 32 00 33 00 00 00). Property 0x1d reads a
     // wchar_t*.
     wchar_t const g_StatusCountPlaceholder[] = L"123";
-}
+} // namespace
 
 HUDStatusCaption::HUDStatusCaption()
 {
@@ -868,6 +870,7 @@ intptr_t CHUD_Status::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return CHUDTargetBase::SetProperty(msg, a, b); // FUN_004e7950
 }
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00674aa5 / DAT_00674aa6 (.bss, 0 at load) -- the last IsMouseFlightUnlocked /
@@ -880,7 +883,7 @@ namespace
     // passed is DAT_006119f8.
     wchar_t* const g_StatusScratchFormat = g_NNTextScratchA; // DAT_0066dc60
     wchar_t* const g_StatusScratchLine = g_NNTextScratchB;   // DAT_0066fc60
-}
+} // namespace
 
 void CHUD_Status::Update()
 {
@@ -1384,6 +1387,7 @@ void CHUD_Status::ShowWeaponRows()
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00612700 (.data, 1 at load) / DAT_00674aa4 (.bss, 0) -- the auto-level and
@@ -1408,7 +1412,7 @@ namespace
                                                   (int)GetPlayerConnectionID());
         return true;
     }
-}
+} // namespace
 
 void CHUD_Status::FireSeekerGuns(int mode)
 {
@@ -1972,8 +1976,9 @@ bool CHUD_Status::OnEvent(unsigned msgID)
 // Factories
 // ---------------------------------------------------------------------------------------------
 
+// Variables local to this file.
 namespace
 {
     // Create FUN_004de840.
     CHudfactory<CHUD_Status> g_HUDStatusFactory("Status");
-}
+} // namespace

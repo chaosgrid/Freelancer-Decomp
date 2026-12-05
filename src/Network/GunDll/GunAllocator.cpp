@@ -9,11 +9,12 @@
 #include <cstring>
 #include <new>
 
+// Constants local to this file.
 namespace
 {
     // .data 0x1005152c: {AD27F0E2-CCB6-4A1D-B0C3-879DF73F8C0F}.
     const GUID GUN_ALLOCATOR_IID = {0xad27f0e2, 0xccb6, 0x4a1d, {0xb0, 0xc3, 0x87, 0x9d, 0xf7, 0x3f, 0x8c, 0x0f}};
-}
+} // namespace
 
 CGunAllocator* g_GunAllocator = nullptr;
 

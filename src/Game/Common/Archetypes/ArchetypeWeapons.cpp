@@ -29,6 +29,7 @@
 
 namespace Archetype
 {
+    // Helpers local to this file.
     namespace
     {
         unsigned LookupHPType(char const* name)
@@ -38,7 +39,7 @@ namespace Archetype
                 return value;
             return HP_TYPE_GUN;
         }
-    }
+    } // namespace
 
     // 0x062f6f90 (+0x7c).
     CEquipmentArchetype* CProjectileArchetype::GetLootAppearance()
@@ -221,6 +222,7 @@ namespace Archetype
         m_HPGunTypesCap = nullptr;
     }
 
+    // Helpers local to this file.
     namespace
     {
         // Common.dll.c 0x96550 hp_gun_type push. VC6 vector<unsigned> push_back: grow by
@@ -250,7 +252,7 @@ namespace Archetype
                 weapon.m_HPGunTypesEnd += 1;
             }
         }
-    }
+    } // namespace
 
     bool CGunArchetype::Read(INIReader& reader)
     {

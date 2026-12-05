@@ -29,6 +29,7 @@
 #include <new>
 #include <type_traits>
 
+// Helpers local to this file.
 namespace
 {
 
@@ -65,7 +66,7 @@ namespace
     {
         return (Feature->GetCompactTriangle()->TriInfo & 0x80000000u) != 0;
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------
 // IVP_Complex_Mindist

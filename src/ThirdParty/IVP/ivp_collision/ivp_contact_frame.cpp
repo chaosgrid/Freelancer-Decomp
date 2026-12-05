@@ -28,6 +28,7 @@
 #include <new>
 #include <type_traits>
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06356bc0 is IVP_Ledge_Mindist::try_to_generate_managed_friction (ivp_contact_point.cpp).
@@ -90,6 +91,7 @@ void IVP_Contact_Point::PopulateOwner(IVP_Impact_Solver_Long_Term* Owner)
     this->FrictionCoefficient = Manager->get_friction_factor(Owner);
 }
 
+// Helpers local to this file.
 namespace
 {
 

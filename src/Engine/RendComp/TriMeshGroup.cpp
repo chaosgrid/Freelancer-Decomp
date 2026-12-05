@@ -83,22 +83,26 @@ RpVertexSrcDesc* TriMeshDescNew()
     return new RpVertexSrcDesc{};
 }
 
-// FUN_06c29250 (cdecl; desc, channel bits): false when a requested channel has no index array
-// (1 position +0x10, 8 normal +0x24, 2 tex0 +0x4C, 4 tex1 +0x60, 0x10 diffuse +0x38).
-static bool TriMeshDescHasIndexArrays(const RpVertexSrcDesc* desc, unsigned char channels)
+// Helpers local to this file.
+namespace
 {
-    if ((channels & MESH_CHANNEL_POSITION) != 0 && desc->position.indexArray == nullptr)
-        return false;
-    if ((channels & MESH_CHANNEL_NORMAL) != 0 && desc->normal.indexArray == nullptr)
-        return false;
-    if ((channels & MESH_CHANNEL_TEX0) != 0 && desc->tex[0].indexArray == nullptr)
-        return false;
-    if ((channels & MESH_CHANNEL_TEX1) != 0 && desc->tex[1].indexArray == nullptr)
-        return false;
-    if ((channels & MESH_CHANNEL_DIFFUSE) != 0 && desc->diffuse.indexArray == nullptr)
-        return false;
-    return true;
-}
+    // FUN_06c29250 (cdecl; desc, channel bits): false when a requested channel has no index array
+    // (1 position +0x10, 8 normal +0x24, 2 tex0 +0x4C, 4 tex1 +0x60, 0x10 diffuse +0x38).
+    bool TriMeshDescHasIndexArrays(const RpVertexSrcDesc* desc, unsigned char channels)
+    {
+        if ((channels & MESH_CHANNEL_POSITION) != 0 && desc->position.indexArray == nullptr)
+            return false;
+        if ((channels & MESH_CHANNEL_NORMAL) != 0 && desc->normal.indexArray == nullptr)
+            return false;
+        if ((channels & MESH_CHANNEL_TEX0) != 0 && desc->tex[0].indexArray == nullptr)
+            return false;
+        if ((channels & MESH_CHANNEL_TEX1) != 0 && desc->tex[1].indexArray == nullptr)
+            return false;
+        if ((channels & MESH_CHANNEL_DIFFUSE) != 0 && desc->diffuse.indexArray == nullptr)
+            return false;
+        return true;
+    }
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // Face groups

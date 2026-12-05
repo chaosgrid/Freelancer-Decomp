@@ -7,6 +7,7 @@
 
 #include <vector>
 
+// Types and helpers local to this file.
 namespace
 {
     // A std::vector<unsigned>-shaped object (DAT_006728cc..d4) behind a leading flag byte
@@ -18,7 +19,7 @@ namespace
         std::vector<unsigned> items;
     };
     RetailU32QueueStub g_RetailU32Queue;
-}
+} // namespace
 
 // FUN_004c5680 -- clear() without releasing storage.
 void RetailU32QueueClear()

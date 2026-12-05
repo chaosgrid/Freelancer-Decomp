@@ -21,6 +21,7 @@
 #include <map>
 #include <utility>
 
+// Types and helpers local to this file.
 namespace
 {
     // LoadEquipment's equipment sections, in retail's is_header order. FactoryTypeId is the
@@ -434,7 +435,7 @@ namespace
             return;
         current->m_Companion->LOD(&reader);
     }
-}
+} // namespace
 
 int __cdecl Archetype::LoadEquipment(char const* path, bool reload, ICliObjFactory* factory)
 {

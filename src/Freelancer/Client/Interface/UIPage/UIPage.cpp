@@ -19,6 +19,7 @@
 #include <string.h>
 #include <utility>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0067d96c -- Instantiate's own lazily acquired 3DMathEngine.
@@ -27,13 +28,14 @@ namespace
     // .data 0x006155ec (-1e-08f), added to the depth of the top-left unproject in
     // MasterWin::Create.
     unsigned const MASTER_WIN_DEPTH_BIAS_BITS = 0xb22bcc77;
-}
+} // namespace
 
+// Variables local to this file.
 namespace
 {
     // DAT_0067dbc0.
     CI3DMathEngine* g_UIWidgetMathEngine = nullptr;
-}
+} // namespace
 
 CI3DMathEngine* UIWidgetMathEngine()
 {

@@ -84,11 +84,15 @@
 // and no new virtual, so every descriptor stays the same 0x2C object.
 class CBehaviorTypeDesc;
 
-// DAT_063fc8e0 -- the number of registered descriptors; DAT_063fc8e4 -- registry[id] =
-// &descriptor, a fixed 0x15-entry static. Retail's first initialiser 062d0b90 zeroes both;
-// static zero-initialisation does the same here, ahead of every dynamic initialiser in this TU.
-static int g_BehaviorCount;
-static CBehaviorTypeDesc* g_BehaviorRegistry[0x15];
+// Variables local to this file.
+namespace
+{
+    // DAT_063fc8e0 -- the number of registered descriptors; DAT_063fc8e4 -- registry[id] =
+    // &descriptor, a fixed 0x15-entry static. Retail's first initialiser 062d0b90 zeroes both;
+    // static zero-initialisation does the same here, ahead of every dynamic initialiser in this TU.
+    int g_BehaviorCount;
+    CBehaviorTypeDesc* g_BehaviorRegistry[0x15];
+} // namespace
 
 class CBehaviorTypeDesc
 {
@@ -137,28 +141,32 @@ public:
     }
 };
 
-// Retail id order; each line's comment is its static initialiser.
-static CBehaviorTypeDescImpl<CNullBehavior>             g_DescNull(BEHAVIOR_NULL, "NULL");                          // 062d0bb0
-static CBehaviorTypeDescImpl<CBuzzBehavior>             g_DescBuzz(BEHAVIOR_BUZZ, "Buzz");                          // 062d0c30
-static CBehaviorTypeDescImpl<CGotoBehavior>             g_DescGoto(BEHAVIOR_GOTO, "Goto");                          // 062d0cb0
-static CBehaviorTypeDescImpl<CTrailBehavior>            g_DescTrail(BEHAVIOR_TRAIL, "Trail");                       // 062d0d30
-static CBehaviorTypeDescImpl<CFleeBehavior>             g_DescFlee(BEHAVIOR_FLEE, "Flee");                          // 062d0db0
-static CBehaviorTypeDescImpl<CEvadeBehavior>            g_DescEvade(BEHAVIOR_EVADE, "Evade");                       // 062d0e30
-static CBehaviorTypeDescImpl<CIdleBehavior>             g_DescIdle(BEHAVIOR_IDLE, "Idle");                          // 062d0eb0
-static CBehaviorTypeDescImpl<CDockBehavior>             g_DescDock(BEHAVIOR_DOCK, "Dock");                          // 062d0f30
-static CBehaviorTypeDescImpl<CLaunchBehavior>           g_DescLaunch(BEHAVIOR_LAUNCH, "Launch");                    // 062d0fb0
-static CBehaviorTypeDescImpl<CInstantTradeLaneBehavior> g_DescItl(BEHAVIOR_INSTANT_TRADE_LANE, "InstantTradeLane"); // 062d1030
-static CBehaviorTypeDescImpl<CFormationBehavior>        g_DescFormation(BEHAVIOR_FORMATION, "Formation");           // 062d10b0
-static CBehaviorTypeDescImpl<CLargeShipBehavior>        g_DescLargeShip(BEHAVIOR_LARGE_SHIP, "Large Ship (move)");  // 062d1130
-static CBehaviorTypeDescImpl<CCruiseBehavior>           g_DescCruise(BEHAVIOR_CRUISE, "Cruise");                    // 062d11b0
-static CBehaviorTypeDescImpl<CStrafeBehavior>           g_DescStrafe(BEHAVIOR_STRAFE, "Strafe");                    // 062d1230
-static CBehaviorTypeDescImpl<CGuideBehavior>            g_DescGuide(BEHAVIOR_GUIDE, "Guide");                       // 062d12b0
-static CBehaviorTypeDescImpl<CFaceBehavior>             g_DescFace(BEHAVIOR_FACE, "Face");                          // 062d1330
-static CBehaviorTypeDescImpl<CLootBehavior>             g_DescLoot(BEHAVIOR_LOOT, "Loot");                          // 062d13b0
-static CBehaviorTypeDescImpl<CFollowBehavior>           g_DescFollow(BEHAVIOR_FOLLOW, "Follow");                    // 062d1430
-static CBehaviorTypeDescImpl<CDrasticEvadeBehavior>     g_DescDrasticEvade(BEHAVIOR_DRASTIC_EVADE, "DrasticEvade"); // 062d14b0
-static CBehaviorTypeDescImpl<CFreeFlightBehavior>       g_DescFreeFlight(BEHAVIOR_FREE_FLIGHT, "FreeFlight");       // 062d1530
-static CBehaviorTypeDescImpl<CDelayBehavior>            g_DescDelay(BEHAVIOR_DELAY, "Delay");                       // 062d15b0
+// Variables local to this file.
+namespace
+{
+    // Retail id order; each line's comment is its static initialiser.
+    CBehaviorTypeDescImpl<CNullBehavior>             g_DescNull(BEHAVIOR_NULL, "NULL");                          // 062d0bb0
+    CBehaviorTypeDescImpl<CBuzzBehavior>             g_DescBuzz(BEHAVIOR_BUZZ, "Buzz");                          // 062d0c30
+    CBehaviorTypeDescImpl<CGotoBehavior>             g_DescGoto(BEHAVIOR_GOTO, "Goto");                          // 062d0cb0
+    CBehaviorTypeDescImpl<CTrailBehavior>            g_DescTrail(BEHAVIOR_TRAIL, "Trail");                       // 062d0d30
+    CBehaviorTypeDescImpl<CFleeBehavior>             g_DescFlee(BEHAVIOR_FLEE, "Flee");                          // 062d0db0
+    CBehaviorTypeDescImpl<CEvadeBehavior>            g_DescEvade(BEHAVIOR_EVADE, "Evade");                       // 062d0e30
+    CBehaviorTypeDescImpl<CIdleBehavior>             g_DescIdle(BEHAVIOR_IDLE, "Idle");                          // 062d0eb0
+    CBehaviorTypeDescImpl<CDockBehavior>             g_DescDock(BEHAVIOR_DOCK, "Dock");                          // 062d0f30
+    CBehaviorTypeDescImpl<CLaunchBehavior>           g_DescLaunch(BEHAVIOR_LAUNCH, "Launch");                    // 062d0fb0
+    CBehaviorTypeDescImpl<CInstantTradeLaneBehavior> g_DescItl(BEHAVIOR_INSTANT_TRADE_LANE, "InstantTradeLane"); // 062d1030
+    CBehaviorTypeDescImpl<CFormationBehavior>        g_DescFormation(BEHAVIOR_FORMATION, "Formation");           // 062d10b0
+    CBehaviorTypeDescImpl<CLargeShipBehavior>        g_DescLargeShip(BEHAVIOR_LARGE_SHIP, "Large Ship (move)");  // 062d1130
+    CBehaviorTypeDescImpl<CCruiseBehavior>           g_DescCruise(BEHAVIOR_CRUISE, "Cruise");                    // 062d11b0
+    CBehaviorTypeDescImpl<CStrafeBehavior>           g_DescStrafe(BEHAVIOR_STRAFE, "Strafe");                    // 062d1230
+    CBehaviorTypeDescImpl<CGuideBehavior>            g_DescGuide(BEHAVIOR_GUIDE, "Guide");                       // 062d12b0
+    CBehaviorTypeDescImpl<CFaceBehavior>             g_DescFace(BEHAVIOR_FACE, "Face");                          // 062d1330
+    CBehaviorTypeDescImpl<CLootBehavior>             g_DescLoot(BEHAVIOR_LOOT, "Loot");                          // 062d13b0
+    CBehaviorTypeDescImpl<CFollowBehavior>           g_DescFollow(BEHAVIOR_FOLLOW, "Follow");                    // 062d1430
+    CBehaviorTypeDescImpl<CDrasticEvadeBehavior>     g_DescDrasticEvade(BEHAVIOR_DRASTIC_EVADE, "DrasticEvade"); // 062d14b0
+    CBehaviorTypeDescImpl<CFreeFlightBehavior>       g_DescFreeFlight(BEHAVIOR_FREE_FLIGHT, "FreeFlight");       // 062d1530
+    CBehaviorTypeDescImpl<CDelayBehavior>            g_DescDelay(BEHAVIOR_DELAY, "Delay");                       // 062d15b0
+} // namespace
 
 // The three lookups below index the registry by id with no range test, as retail does: every
 // id that reaches them is 0..20 (BehaviorManager's CREATE_BEHAVIOR loop) or -1 (handled by

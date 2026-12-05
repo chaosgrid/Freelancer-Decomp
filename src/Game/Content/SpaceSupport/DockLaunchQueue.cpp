@@ -24,6 +24,7 @@ CI3DMathEngine* GetSpaceMathEngine()
     return ContentMathEngine();
 }
 
+// Helpers local to this file.
 namespace
 {
     // PlaceLaunchedShip hands the math engine copies of its operands (the frame has a slot
@@ -144,7 +145,7 @@ namespace
         while (!queue->empty())
             queue->erase(queue->begin());
     }
-}
+} // namespace
 
 // FUN_06f60340 (the block's copy ctor is FUN_06ef7bd0).
 bool __cdecl QueueDockLaunch(CContentNpcShipParams const* params, unsigned int dockTarget,

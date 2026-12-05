@@ -24,8 +24,12 @@
 #include <new>
 #include <vector>
 
-static void NegateVec3(const Vector* source, Vector* dest);
-static void Transpose3X3(const Matrix* source, Matrix* dest);
+// Helpers local to this file.
+namespace
+{
+    void NegateVec3(const Vector* source, Vector* dest);
+    void Transpose3X3(const Matrix* source, Matrix* dest);
+} // namespace
 
 // FUN_065f6720. No test.
 void DeformPart::Construct()
@@ -198,85 +202,89 @@ unsigned char DeformPart::DrawLive(ICamera* camera, void* /*Unused*/)
     return 1;
 }
 
-// FUN_065f6ad0: out[i] = weight * matrix[i] (12 floats).
-static void ScaleBoneMatrix(Transform* out, const Transform* bone, float weight)
+// Helpers local to this file.
+namespace
 {
-    float* const outFloats = &out->rotation.e[0][0];
-    const float* const boneFloats = &bone->rotation.e[0][0];
-    int index = 0;
-    while (index < 12)
+    // FUN_065f6ad0: out[i] = weight * matrix[i] (12 floats).
+    void ScaleBoneMatrix(Transform* out, const Transform* bone, float weight)
     {
-        outFloats[index] = weight * boneFloats[index];
-        index += 1;
+        float* const outFloats = &out->rotation.e[0][0];
+        const float* const boneFloats = &bone->rotation.e[0][0];
+        int index = 0;
+        while (index < 12)
+        {
+            outFloats[index] = weight * boneFloats[index];
+            index += 1;
+        }
     }
-}
 
-// FUN_065f6b00: out[i] += weight * matrix[i], one float rounding per element.
-static void AccumulateBoneMatrix(Transform* out, const Transform* bone, float weight)
-{
-    float* const outFloats = &out->rotation.e[0][0];
-    const float* const boneFloats = &bone->rotation.e[0][0];
-    int index = 0;
-    while (index < 12)
+    // FUN_065f6b00: out[i] += weight * matrix[i], one float rounding per element.
+    void AccumulateBoneMatrix(Transform* out, const Transform* bone, float weight)
     {
-        outFloats[index] = (float)((double)weight * boneFloats[index] +
-                                        (double)outFloats[index]);
-        index += 1;
+        float* const outFloats = &out->rotation.e[0][0];
+        const float* const boneFloats = &bone->rotation.e[0][0];
+        int index = 0;
+        while (index < 12)
+        {
+            outFloats[index] = (float)((double)weight * boneFloats[index] +
+                                            (double)outFloats[index]);
+            index += 1;
+        }
     }
-}
 
-// FUN_065f6b30: out = M3x4 * point (translation m[9..11]).
-static void TransformPoint(float* out, const Transform* xform, const float* point)
-{
-    // Point is re-read per row, as retail does (matters only if Out aliases it).
-    out[0] = (float)((((double)xform->rotation.e[0][2] * point[2] +
-                                  (double)xform->rotation.e[0][1] * point[1]) +
-                                 (double)xform->rotation.e[0][0] * point[0]) +
-                                xform->translation.x);
-    out[1] = (float)((((double)xform->rotation.e[1][2] * point[2] +
-                                  (double)xform->rotation.e[1][0] * point[0]) +
-                                 (double)xform->rotation.e[1][1] * point[1]) +
-                                xform->translation.y);
-    out[2] = (float)((((double)xform->rotation.e[2][2] * point[2] +
-                                  (double)xform->rotation.e[2][0] * point[0]) +
-                                 (double)xform->rotation.e[2][1] * point[1]) +
-                                xform->translation.z);
-}
+    // FUN_065f6b30: out = M3x4 * point (translation m[9..11]).
+    void TransformPoint(float* out, const Transform* xform, const float* point)
+    {
+        // Point is re-read per row, as retail does (matters only if Out aliases it).
+        out[0] = (float)((((double)xform->rotation.e[0][2] * point[2] +
+                                      (double)xform->rotation.e[0][1] * point[1]) +
+                                     (double)xform->rotation.e[0][0] * point[0]) +
+                                    xform->translation.x);
+        out[1] = (float)((((double)xform->rotation.e[1][2] * point[2] +
+                                      (double)xform->rotation.e[1][0] * point[0]) +
+                                     (double)xform->rotation.e[1][1] * point[1]) +
+                                    xform->translation.y);
+        out[2] = (float)((((double)xform->rotation.e[2][2] * point[2] +
+                                      (double)xform->rotation.e[2][0] * point[0]) +
+                                     (double)xform->rotation.e[2][1] * point[1]) +
+                                    xform->translation.z);
+    }
 
-// FUN_065f6b90: out = M3x3 * direction; FUN_065f6b30 without the translation, same summation
-// order.
-static void TransformDirection(float* out, const Transform* xform, const float* direction)
-{
-    out[0] = (float)(((double)xform->rotation.e[0][2] * direction[2] +
-                                 (double)xform->rotation.e[0][1] * direction[1]) +
-                                (double)xform->rotation.e[0][0] * direction[0]);
-    out[1] = (float)(((double)xform->rotation.e[1][2] * direction[2] +
-                                 (double)xform->rotation.e[1][0] * direction[0]) +
-                                (double)xform->rotation.e[1][1] * direction[1]);
-    out[2] = (float)(((double)xform->rotation.e[2][2] * direction[2] +
-                                 (double)xform->rotation.e[2][0] * direction[0]) +
-                                (double)xform->rotation.e[2][1] * direction[1]);
-}
+    // FUN_065f6b90: out = M3x3 * direction; FUN_065f6b30 without the translation, same summation
+    // order.
+    void TransformDirection(float* out, const Transform* xform, const float* direction)
+    {
+        out[0] = (float)(((double)xform->rotation.e[0][2] * direction[2] +
+                                     (double)xform->rotation.e[0][1] * direction[1]) +
+                                    (double)xform->rotation.e[0][0] * direction[0]);
+        out[1] = (float)(((double)xform->rotation.e[1][2] * direction[2] +
+                                     (double)xform->rotation.e[1][0] * direction[0]) +
+                                    (double)xform->rotation.e[1][1] * direction[1]);
+        out[2] = (float)(((double)xform->rotation.e[2][2] * direction[2] +
+                                     (double)xform->rotation.e[2][0] * direction[0]) +
+                                    (double)xform->rotation.e[2][1] * direction[1]);
+    }
 
-static const char* const g_FdumpFileDeformablePart =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformablePart.cpp";
+    const char* const g_FdumpFileDeformablePart =
+        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformablePart.cpp";
 
-// Reuse a valid VB or recreate it at the descriptor capacity.
-static unsigned char EnsurePartVertexBuffer(DeformVBDesc* vb, IRPVertexBuffer* vertexBuffer,
-                                            unsigned long fvf, int /*Count*/)
-{
-    vb->listing.fvf = fvf;
-    vb->listing.baseVertex = 0;
-    if (vertexBuffer->IsVBValid(vb->listing.vertexBuffer) != 0)
-        return 1;
-    vertexBuffer->DestroyVB(&vb->listing.vertexBuffer);
-    return vertexBuffer->CreateVB((unsigned int)(vb->listing.fvf),
-                                  (unsigned int)vb->capacity,
-                                  (unsigned int**)(&vb->listing.vertexBuffer),
-                                  0) >= 0
-               ? 1
-               : 0;
-}
+    // Reuse a valid VB or recreate it at the descriptor capacity.
+    unsigned char EnsurePartVertexBuffer(DeformVBDesc* vb, IRPVertexBuffer* vertexBuffer,
+                                         unsigned long fvf, int /*Count*/)
+    {
+        vb->listing.fvf = fvf;
+        vb->listing.baseVertex = 0;
+        if (vertexBuffer->IsVBValid(vb->listing.vertexBuffer) != 0)
+            return 1;
+        vertexBuffer->DestroyVB(&vb->listing.vertexBuffer);
+        return vertexBuffer->CreateVB((unsigned int)(vb->listing.fvf),
+                                      (unsigned int)vb->capacity,
+                                      (unsigned int**)(&vb->listing.vertexBuffer),
+                                      0) >= 0
+                   ? 1
+                   : 0;
+    }
+} // namespace
 
 // LAB_065f6bf0, the DFM mesh's slot 3 (Holder, &part+0x14, bForce).
 unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigned char force)
@@ -415,29 +423,33 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
     return 1;
 }
 
-// FUN_065f70b0 (thiscall): dest = -this[0..2].
-static void NegateVec3(const Vector* source, Vector* dest)
+// Helpers local to this file.
+namespace
 {
-    dest->x = -source->x;
-    dest->y = -source->y;
-    dest->z = -source->z;
-}
+    // FUN_065f70b0 (thiscall): dest = -this[0..2].
+    void NegateVec3(const Vector* source, Vector* dest)
+    {
+        dest->x = -source->x;
+        dest->y = -source->y;
+        dest->z = -source->z;
+    }
 
-// FUN_065f70d0 (thiscall): 3x3 transpose. Retail loads every element before the first store,
-// so an in-place transpose works; the copy keeps that.
-static void Transpose3X3(const Matrix* source, Matrix* dest)
-{
-    Matrix copy = *source;
-    dest->e[0][0] = copy.e[0][0];
-    dest->e[0][1] = copy.e[1][0];
-    dest->e[0][2] = copy.e[2][0];
-    dest->e[1][0] = copy.e[0][1];
-    dest->e[1][1] = copy.e[1][1];
-    dest->e[1][2] = copy.e[2][1];
-    dest->e[2][0] = copy.e[0][2];
-    dest->e[2][1] = copy.e[1][2];
-    dest->e[2][2] = copy.e[2][2];
-}
+    // FUN_065f70d0 (thiscall): 3x3 transpose. Retail loads every element before the first store,
+    // so an in-place transpose works; the copy keeps that.
+    void Transpose3X3(const Matrix* source, Matrix* dest)
+    {
+        Matrix copy = *source;
+        dest->e[0][0] = copy.e[0][0];
+        dest->e[0][1] = copy.e[1][0];
+        dest->e[0][2] = copy.e[2][0];
+        dest->e[1][0] = copy.e[0][1];
+        dest->e[1][1] = copy.e[1][1];
+        dest->e[1][2] = copy.e[2][1];
+        dest->e[2][0] = copy.e[0][2];
+        dest->e[2][1] = copy.e[1][2];
+        dest->e[2][2] = copy.e[2][2];
+    }
+} // namespace
 
 // FUN_065f7120: math (DAT_066031a4) +0x38 into a temp, copied to Dest. No tests.
 void MathTransformVec3(Vector* dest, const Matrix* rotation, const Vector* in)
@@ -583,35 +595,39 @@ void BindUVBoneIDsToFaceGroups(CMeshArchetype* arch)
     }
 }
 
-static void RemapListPush(VertexRemapList* list, unsigned int pointIndex)
+// Helpers local to this file.
+namespace
 {
-    if (list == nullptr)
-        return;
-    int used = 0;
-    int cap = 0;
-    if (list->m_Start != nullptr && list->m_Finish != nullptr)
-        used = (int)(list->m_Finish - list->m_Start);
-    if (list->m_Start != nullptr && list->m_CapacityEnd != nullptr)
-        cap = (int)(list->m_CapacityEnd - list->m_Start);
-    if (used >= cap)
+    void RemapListPush(VertexRemapList* list, unsigned int pointIndex)
     {
-        int newCap = (cap <= 0) ? 4 : cap * 2;
-        unsigned int* newBuf = (unsigned int*)new (std::nothrow) unsigned char[(size_t)newCap * sizeof(unsigned int)];
-        if (newBuf == nullptr)
+        if (list == nullptr)
             return;
-        if (list->m_Start != nullptr && used > 0)
-            std::memcpy(newBuf, list->m_Start, (size_t)used * sizeof(unsigned int));
-        if (list->m_Start != nullptr)
-            delete[] (unsigned char*)list->m_Start;
-        list->m_Start = newBuf;
-        list->m_Finish = newBuf + used;
-        list->m_CapacityEnd = newBuf + newCap;
+        int used = 0;
+        int cap = 0;
+        if (list->m_Start != nullptr && list->m_Finish != nullptr)
+            used = (int)(list->m_Finish - list->m_Start);
+        if (list->m_Start != nullptr && list->m_CapacityEnd != nullptr)
+            cap = (int)(list->m_CapacityEnd - list->m_Start);
+        if (used >= cap)
+        {
+            int newCap = (cap <= 0) ? 4 : cap * 2;
+            unsigned int* newBuf = (unsigned int*)new (std::nothrow) unsigned char[(size_t)newCap * sizeof(unsigned int)];
+            if (newBuf == nullptr)
+                return;
+            if (list->m_Start != nullptr && used > 0)
+                std::memcpy(newBuf, list->m_Start, (size_t)used * sizeof(unsigned int));
+            if (list->m_Start != nullptr)
+                delete[] (unsigned char*)list->m_Start;
+            list->m_Start = newBuf;
+            list->m_Finish = newBuf + used;
+            list->m_CapacityEnd = newBuf + newCap;
+        }
+        if (list->m_Finish == nullptr)
+            return;
+        *list->m_Finish = pointIndex;
+        list->m_Finish += 1;
     }
-    if (list->m_Finish == nullptr)
-        return;
-    *list->m_Finish = pointIndex;
-    list->m_Finish += 1;
-}
+} // namespace
 
 // FUN_065f75f0: remap[PointIndices[i]].push(i). vector<uint> @ mesh+0x64.
 void BuildVertexRemap(CMeshArchetype* arch)

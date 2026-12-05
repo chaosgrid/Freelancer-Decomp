@@ -37,6 +37,7 @@
 
 using namespace CmnCequip;
 
+// Helpers local to this file.
 namespace
 {
 // Owner ship's world Transform (EngineObject Orientation @ +0x08 followed by m_WorldPosition @

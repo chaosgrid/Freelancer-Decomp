@@ -24,6 +24,7 @@
 #include <string.h>
 #include "LaneAction.h"
 
+// Helpers local to this file.
 namespace
 {
     // FUN_0628b070: Out = MatrixToQuaternion(In) through the 3D math engine (slot 0x50, no
@@ -34,7 +35,7 @@ namespace
         math->MatrixToQuaternion(out, in); // +0x50
         return &out;
     }
-}
+} // namespace
 
 // Retail re-derives the watched traveller (`head ? head - 8 : 0`) at every use; TradelaneObj() is
 // that expression, and nothing between two uses changes it.

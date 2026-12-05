@@ -30,6 +30,7 @@
 #include <string.h>
 #include <windows.h>
 
+// Types and helpers local to this file.
 namespace
 {
     CNNToolTipControl* g_ToolTipSingleton = nullptr; // DAT_0067244c
@@ -58,7 +59,7 @@ namespace
         }
         return point;
     }
-}
+} // namespace
 
 CNNToolTipControl::CNNToolTipControl()
     : m_Built(0)

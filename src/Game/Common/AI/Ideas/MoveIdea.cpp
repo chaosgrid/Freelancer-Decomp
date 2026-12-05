@@ -21,6 +21,7 @@
 #include <cstring>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
+// Helpers local to this file.
 namespace
 {
     // Retail's normalize-in-place tail, shared by FUN_062d5890 and FUN_062d58f0:
@@ -43,7 +44,7 @@ namespace
         return std::sqrt(((double)v.x * v.x + (double)v.z * v.z)
                          + (double)v.y * v.y);
     }
-}
+} // namespace
 
 // ----------------------------------------------------------------------------
 // MoveIdea

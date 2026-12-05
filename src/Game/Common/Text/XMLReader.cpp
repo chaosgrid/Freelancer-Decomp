@@ -35,21 +35,22 @@ struct RdlxNamedColor
     wchar_t const* name;
     unsigned long value; // COLORREF (0x00BBGGRR)
 };
-static const RdlxNamedColor g_RdlxNamedColors[8] = {
-    {L"gray", 0x00808080},   {L"blue", 0x00E04848},  {L"green", 0x001DBF3B},
-    {L"aqua", 0x00E0C387},   {L"red", 0x001D1DBF},    {L"fuchsia", 0x00C20088},
-    {L"yellow", 0x0052EAF5}, {L"white", 0x00FFFFFF},
-};
-
-// ============================================================================
-// RDLX tag-markup parser. The SAX-handler helpers are Common.dll-internal (not exported), so
-// they are file-local here.
-// ============================================================================
-
-// The MSXML SAX2 interfaces the RDLX parser talks to, hand-declared from Microsoft's public SAX2
-// IDL because sax2.h / msxml2.h are not available in this toolchain.
+// Types and helpers local to this file.
 namespace
 {
+    const RdlxNamedColor g_RdlxNamedColors[8] = {
+        {L"gray", 0x00808080},   {L"blue", 0x00E04848},  {L"green", 0x001DBF3B},
+        {L"aqua", 0x00E0C387},   {L"red", 0x001D1DBF},    {L"fuchsia", 0x00C20088},
+        {L"yellow", 0x0052EAF5}, {L"white", 0x00FFFFFF},
+    };
+
+    // ============================================================================
+    // RDLX tag-markup parser. The SAX-handler helpers are Common.dll-internal (not exported), so
+    // they are file-local here.
+    // ============================================================================
+
+    // The MSXML SAX2 interfaces the RDLX parser talks to, hand-declared from Microsoft's public SAX2
+    // IDL because sax2.h / msxml2.h are not available in this toolchain.
     // {079AA557-4A18-424A-8EEE-E39F0A8D41B9} CLSID_SAXXMLReader and
     // {A4F96ED0-F829-476E-81C0-CDC7BD2A0802} IID_ISAXXMLReader (DAT_063ed96c / DAT_063ed97c).
     const CLSID CLSID_SAXXMLReader_Rdlx =
@@ -134,7 +135,7 @@ namespace
         virtual HRESULT STDMETHODCALLTYPE parse(VARIANT varInput) = 0;
         virtual HRESULT STDMETHODCALLTYPE parseURL(const wchar_t* pwchUrl) = 0;
     };
-}
+} // namespace
 
 // The parser state retail's SAX sink carries behind its vtable (layout from XMLReader::
 // read_buffer's stack initialisation, .text:0632ac5a).
@@ -153,19 +154,23 @@ struct RdlxParseContext
 // passes the full SAX argument list; the port passes only the arguments that are read. Every
 // other sink slot is a no-op.
 
-// startElement: RDL returns at once; TRA, TEXT, PARA, POS, STYLE, JUST, PUSH and POP each append
-// one node to Ctx.Rdl; any other tag name does nothing.
-static void __cdecl ParseRdlxTag(RdlxParseContext& ctx, wchar_t const* tagName,
-                                 unsigned int tagNameLen, ISAXAttributesRdlx* attributes);
+// Helpers local to this file.
+namespace
+{
+    // startElement: RDL returns at once; TRA, TEXT, PARA, POS, STYLE, JUST, PUSH and POP each append
+    // one node to Ctx.Rdl; any other tag name does nothing.
+    void __cdecl ParseRdlxTag(RdlxParseContext& ctx, wchar_t const* tagName,
+                              unsigned int tagNameLen, ISAXAttributesRdlx* attributes);
 
-// endElement: only a "TEXT" end tag has an effect (clears Ctx.textNodeOpen).
-static void __cdecl ParseRdlxEndElement(RdlxParseContext& ctx, wchar_t const* tagName,
-                                        unsigned int tagNameLen);
+    // endElement: only a "TEXT" end tag has an effect (clears Ctx.textNodeOpen).
+    void __cdecl ParseRdlxEndElement(RdlxParseContext& ctx, wchar_t const* tagName,
+                                     unsigned int tagNameLen);
 
-// characters: appends the run to the last node of Ctx.Rdl when a TEXT tag is open and that node
-// is a TextNode (RDLNode slot +0x20).
-static void __cdecl ParseRdlxCharacters(RdlxParseContext& ctx, wchar_t const* text,
-                                        unsigned int len);
+    // characters: appends the run to the last node of Ctx.Rdl when a TEXT tag is open and that node
+    // is a TextNode (RDLNode slot +0x20).
+    void __cdecl ParseRdlxCharacters(RdlxParseContext& ctx, wchar_t const* text,
+                                     unsigned int len);
+} // namespace
 
 // ============================================================================
 // ParseRdlxTag (FUN_0632b020). PUSH/POP tags only build an AttribStackNode; the attribute
@@ -482,114 +487,114 @@ namespace
         CJustifyNode temp(mode);
         RdlxAppendNode(*rdl, temp);
     }
-}
 
-void __cdecl ParseRdlxTag(RdlxParseContext& ctx, wchar_t const* tagName, unsigned int tagNameLen,
-                          ISAXAttributesRdlx* attributes)
-{
-    if (wcsncmp(tagName, L"RDL", tagNameLen) == 0)
+    void __cdecl ParseRdlxTag(RdlxParseContext& ctx, wchar_t const* tagName, unsigned int tagNameLen,
+                              ISAXAttributesRdlx* attributes)
     {
-        return;
-    }
-
-    // Ctx.Rdl is dereferenced at each append without a test.
-    RenderDisplayList* rdl = ctx.rdl;
-
-    if (wcsncmp(tagName, L"TRA", tagNameLen) == 0)
-    {
-        ParseTraTag(rdl, attributes);
-        return;
-    }
-
-    if (wcsncmp(tagName, L"TEXT", tagNameLen) == 0)
-    {
-        // An EMPTY TextNode; ParseRdlxCharacters appends the text.
-        if (!ctx.textNodeOpen)
+        if (wcsncmp(tagName, L"RDL", tagNameLen) == 0)
         {
-            CTextNode temp;
-            RdlxAppendNode(*rdl, temp);
-            ctx.textNodeOpen = true;
+            return;
         }
-        return;
+
+        // Ctx.Rdl is dereferenced at each append without a test.
+        RenderDisplayList* rdl = ctx.rdl;
+
+        if (wcsncmp(tagName, L"TRA", tagNameLen) == 0)
+        {
+            ParseTraTag(rdl, attributes);
+            return;
+        }
+
+        if (wcsncmp(tagName, L"TEXT", tagNameLen) == 0)
+        {
+            // An EMPTY TextNode; ParseRdlxCharacters appends the text.
+            if (!ctx.textNodeOpen)
+            {
+                CTextNode temp;
+                RdlxAppendNode(*rdl, temp);
+                ctx.textNodeOpen = true;
+            }
+            return;
+        }
+
+        if (wcsncmp(tagName, L"PARA", tagNameLen) == 0)
+        {
+            CParagraphNode temp;
+            RdlxAppendNode(*rdl, temp);
+            return;
+        }
+
+        if (wcsncmp(tagName, L"POS", tagNameLen) == 0)
+        {
+            ParsePosTag(rdl, attributes);
+            return;
+        }
+
+        if (wcsncmp(tagName, L"STYLE", tagNameLen) == 0)
+        {
+            ParseStyleTag(rdl, attributes);
+            return;
+        }
+
+        if (wcsncmp(tagName, L"JUST", tagNameLen) == 0)
+        {
+            ParseJustTag(rdl, attributes);
+            return;
+        }
+
+        if (wcsncmp(tagName, L"PUSH", tagNameLen) == 0)
+        {
+            CAttribStackNode temp(CAttribStackNode::OP_PUSH);
+            RdlxAppendNode(*rdl, temp);
+            return;
+        }
+
+        if (wcsncmp(tagName, L"POP", tagNameLen) == 0)
+        {
+            CAttribStackNode temp(CAttribStackNode::OP_POP);
+            RdlxAppendNode(*rdl, temp);
+            return;
+        }
     }
 
-    if (wcsncmp(tagName, L"PARA", tagNameLen) == 0)
+    // ParseRdlxEndElement (LAB_0632bdd0). "RDL" and "TRA" are compared FIRST, which matters: wcsncmp
+    // over TagNameLen also matches prefixes, so a length of 0 or a name such as "T" stops at those
+    // probes and never clears the flag. The POS/PARA/STYLE probes after TEXT have no effect and are
+    // not reproduced.
+    void __cdecl ParseRdlxEndElement(RdlxParseContext& ctx, wchar_t const* tagName, unsigned int tagNameLen)
     {
-        CParagraphNode temp;
-        RdlxAppendNode(*rdl, temp);
-        return;
+        if (wcsncmp(tagName, L"RDL", tagNameLen) == 0)
+            return;
+        if (wcsncmp(tagName, L"TRA", tagNameLen) == 0)
+            return;
+        if (wcsncmp(tagName, L"TEXT", tagNameLen) == 0)
+        {
+            ctx.textNodeOpen = false;
+        }
     }
 
-    if (wcsncmp(tagName, L"POS", tagNameLen) == 0)
+    // ParseRdlxCharacters (LAB_0632be60).
+    void __cdecl ParseRdlxCharacters(RdlxParseContext& ctx, wchar_t const* text, unsigned int len)
     {
-        ParsePosTag(rdl, attributes);
-        return;
+        // Ctx.Rdl and the tail pointers are used without a test.
+        RenderDisplayList* rdl = ctx.rdl;
+        if (rdl->m_Count == 0 || !ctx.textNodeOpen)
+        {
+            return;
+        }
+
+        CRDLNode* lastNode = rdl->m_NodeList->prev->node;
+
+        CTextNode* asText = lastNode->operator CTextNode*();
+        if (asText == nullptr)
+        {
+            return;
+        }
+
+        // Retail inlines the wstring append here; TextNode::append_text does the same.
+        asText->AppendText(text, (int)len);
     }
-
-    if (wcsncmp(tagName, L"STYLE", tagNameLen) == 0)
-    {
-        ParseStyleTag(rdl, attributes);
-        return;
-    }
-
-    if (wcsncmp(tagName, L"JUST", tagNameLen) == 0)
-    {
-        ParseJustTag(rdl, attributes);
-        return;
-    }
-
-    if (wcsncmp(tagName, L"PUSH", tagNameLen) == 0)
-    {
-        CAttribStackNode temp(CAttribStackNode::OP_PUSH);
-        RdlxAppendNode(*rdl, temp);
-        return;
-    }
-
-    if (wcsncmp(tagName, L"POP", tagNameLen) == 0)
-    {
-        CAttribStackNode temp(CAttribStackNode::OP_POP);
-        RdlxAppendNode(*rdl, temp);
-        return;
-    }
-}
-
-// ParseRdlxEndElement (LAB_0632bdd0). "RDL" and "TRA" are compared FIRST, which matters: wcsncmp
-// over TagNameLen also matches prefixes, so a length of 0 or a name such as "T" stops at those
-// probes and never clears the flag. The POS/PARA/STYLE probes after TEXT have no effect and are
-// not reproduced.
-void __cdecl ParseRdlxEndElement(RdlxParseContext& ctx, wchar_t const* tagName, unsigned int tagNameLen)
-{
-    if (wcsncmp(tagName, L"RDL", tagNameLen) == 0)
-        return;
-    if (wcsncmp(tagName, L"TRA", tagNameLen) == 0)
-        return;
-    if (wcsncmp(tagName, L"TEXT", tagNameLen) == 0)
-    {
-        ctx.textNodeOpen = false;
-    }
-}
-
-// ParseRdlxCharacters (LAB_0632be60).
-void __cdecl ParseRdlxCharacters(RdlxParseContext& ctx, wchar_t const* text, unsigned int len)
-{
-    // Ctx.Rdl and the tail pointers are used without a test.
-    RenderDisplayList* rdl = ctx.rdl;
-    if (rdl->m_Count == 0 || !ctx.textNodeOpen)
-    {
-        return;
-    }
-
-    CRDLNode* lastNode = rdl->m_NodeList->prev->node;
-
-    CTextNode* asText = lastNode->operator CTextNode*();
-    if (asText == nullptr)
-    {
-        return;
-    }
-
-    // Retail inlines the wstring append here; TextNode::append_text does the same.
-    asText->AppendText(text, (int)len);
-}
+} // namespace
 
 // RVA 0xc5ea0
 CXMLReader::CXMLReader() {}
@@ -602,6 +607,7 @@ CXMLReader::CXMLReader(const CXMLReader&) {}
 // false, as in retail.
 // ============================================================================
 
+// Types and helpers local to this file.
 namespace
 {
     // Retail's base layer of the sink, RTTI .?AVContentHandler@@, vftable .rdata:063a4684 (15
@@ -678,7 +684,7 @@ namespace
             return S_OK;
         }
     };
-}
+} // namespace
 
 // 0x0632bf80. The sink is constructed FIRST and the reader is created straight into its +0x04;
 // only the sink's destructor releases it.

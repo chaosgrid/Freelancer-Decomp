@@ -506,6 +506,7 @@ void CNNInventory::SetMode(int newMode, bool propagate)
     }
 }
 
+// Types and helpers local to this file.
 namespace
 {
     // FUN_0047af30's 8-byte record: the item's EquipDesc id and its sort price.
@@ -514,7 +515,7 @@ namespace
         unsigned short id; // +0
         float price;       // +4
     };
-}
+} // namespace
 
 void CNNInventory::TransferEquipmentFromDealer()
 {
@@ -1350,29 +1351,33 @@ void CNNInventory::CreateControls()
     ShowQuantityControls(false); // FUN_004795f0(0)
 }
 
-// The quad block NN_Inventory's Draw inlines twice (0x00479a64 and 0x00479bd5): a shaded quad
-// in Bar's frame (Win3D +0x3c orientation, +0x60 + +0xa8 position) from x = X to x = -HalfX.
-static void NNInventoryDrawBarQuad(CWinControl const* bar, float x, float halfX, float halfY)
+// Helpers local to this file.
+namespace
 {
-    float frame[12];
-    float const* const barOrientation = &bar->GetOrientation().e[0][0];
-    for (int index = 0; index < 9; ++index)
-        frame[index] = barOrientation[index];
-    frame[9] = bar->m_Offset.x + bar->GetPosition().x;
-    frame[10] = bar->m_Offset.y + bar->GetPosition().y;
-    frame[11] = bar->m_Offset.z + bar->GetPosition().z;
-    Win3DBindModelview(nullptr, reinterpret_cast<Transform const*>(frame)); // FUN_00422690(0, &Transform)
-    Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
-    Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
-    Win3DSetBlendFunc(2, 4);                // FUN_004220c0
-    Win3DColor4Ub(0, 0, 0, 0x0a);           // FUN_00421b70
-    Win3DBegin(WIN3D_QUADS);                // FUN_00421670(8)
-    Win3DVertex3f(x, halfY, 0.001f);        // FUN_00421cc0
-    Win3DVertex3f(x, -halfY, 0.001f);
-    Win3DVertex3f(-halfX, -halfY, 0.001f);
-    Win3DVertex3f(-halfX, halfY, 0.001f);
-    Win3DEnd();                             // FUN_00421690
-}
+    // The quad block NN_Inventory's Draw inlines twice (0x00479a64 and 0x00479bd5): a shaded quad
+    // in Bar's frame (Win3D +0x3c orientation, +0x60 + +0xa8 position) from x = X to x = -HalfX.
+    void NNInventoryDrawBarQuad(CWinControl const* bar, float x, float halfX, float halfY)
+    {
+        float frame[12];
+        float const* const barOrientation = &bar->GetOrientation().e[0][0];
+        for (int index = 0; index < 9; ++index)
+            frame[index] = barOrientation[index];
+        frame[9] = bar->m_Offset.x + bar->GetPosition().x;
+        frame[10] = bar->m_Offset.y + bar->GetPosition().y;
+        frame[11] = bar->m_Offset.z + bar->GetPosition().z;
+        Win3DBindModelview(nullptr, reinterpret_cast<Transform const*>(frame)); // FUN_00422690(0, &Transform)
+        Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
+        Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
+        Win3DSetBlendFunc(2, 4);                // FUN_004220c0
+        Win3DColor4Ub(0, 0, 0, 0x0a);           // FUN_00421b70
+        Win3DBegin(WIN3D_QUADS);                // FUN_00421670(8)
+        Win3DVertex3f(x, halfY, 0.001f);        // FUN_00421cc0
+        Win3DVertex3f(x, -halfY, 0.001f);
+        Win3DVertex3f(-halfX, -halfY, 0.001f);
+        Win3DVertex3f(-halfX, halfY, 0.001f);
+        Win3DEnd();                             // FUN_00421690
+    }
+} // namespace
 
 void CNNInventory::Draw()
 {
@@ -1532,12 +1537,16 @@ void CNNInventory::Draw()
                            nullptr, nullptr);
 }
 
-// The byte several NN_Inventory methods compute before FUN_004c6a50 (e.g. 0x0047e112,
-// 0x0047f945): true unless the window sits next to a dealer in trade mode 1.
-static bool NNInventoryShowFlag(CNNDealer const* dealer)
+// Helpers local to this file.
+namespace
 {
-    return dealer == nullptr || dealer->m_TradeMode == TRADE_MODE_SHIP || dealer->m_TradeMode == TRADE_MODE_EQUIPMENT;
-}
+    // The byte several NN_Inventory methods compute before FUN_004c6a50 (e.g. 0x0047e112,
+    // 0x0047f945): true unless the window sits next to a dealer in trade mode 1.
+    bool NNInventoryShowFlag(CNNDealer const* dealer)
+    {
+        return dealer == nullptr || dealer->m_TradeMode == TRADE_MODE_SHIP || dealer->m_TradeMode == TRADE_MODE_EQUIPMENT;
+    }
+} // namespace
 
 intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
@@ -2242,32 +2251,36 @@ void CNNInventory::ToggleEquip(EquipDesc* item, int state)
     }
 }
 
-// PTR_s_Interface_NeuroNet_Inventory_INV_green_circle_00611a4c: the good-deal icons FUN_0047c740
-// indexes with the market verdict (0..2 selling to the dealer, 3..5 buying from it).
-static char const* const g_NNGoodDealIcons[6] = {
-    "Interface\\NeuroNet\\Inventory\\INV_green_circle.3db",   // 005d0c7c
-    "Interface\\NeuroNet\\Inventory\\INV_red_circle.3db",     // 005d0c4c
-    "Interface\\NeuroNet\\Inventory\\INV_yellow_circle.3db",  // 005d0c18
-    "Interface\\NeuroNet\\Inventory\\INV_green_square.3db",   // 005d0be4
-    "Interface\\NeuroNet\\Inventory\\INV_red_square.3db",     // 005d0bb4
-    "Interface\\NeuroNet\\Inventory\\INV_yellow_square.3db",  // 005d0b80
-};
-
-// Inlined in FUN_0047c740 (0x0047c939, byte table 0x0047d2bc): the class number (1..10) a
-// hardpoint type carries in the item name -- hp_gun_special_1..10 (0xf..0x18),
-// hp_turret_special_1..10 (0x19..0x22) and the three shield-special runs (0x25..0x42); 0 for
-// every other type.
-static int NNHPTypeClassNumber(int hpType)
+// Helpers local to this file.
+namespace
 {
-    unsigned const index = (unsigned)(hpType - HP_TYPE_GUN_SPECIAL1);
-    if (index > 0x33) // through HP_TYPE_FREIGHTER_SHIELD_SPECIAL10
-        return 0;
-    if (hpType == HP_TYPE_TORPEDO_SPECIAL2 || hpType == HP_TYPE_TORPEDO_SPECIAL1)
-        return 0;
-    if (hpType <= HP_TYPE_TURRET_SPECIAL10)
-        return (hpType - HP_TYPE_GUN_SPECIAL1) % 10 + 1;
-    return (hpType - HP_TYPE_FIGHTER_SHIELD_SPECIAL1) % 10 + 1;
-}
+    // PTR_s_Interface_NeuroNet_Inventory_INV_green_circle_00611a4c: the good-deal icons FUN_0047c740
+    // indexes with the market verdict (0..2 selling to the dealer, 3..5 buying from it).
+    char const* const g_NNGoodDealIcons[6] = {
+        "Interface\\NeuroNet\\Inventory\\INV_green_circle.3db",   // 005d0c7c
+        "Interface\\NeuroNet\\Inventory\\INV_red_circle.3db",     // 005d0c4c
+        "Interface\\NeuroNet\\Inventory\\INV_yellow_circle.3db",  // 005d0c18
+        "Interface\\NeuroNet\\Inventory\\INV_green_square.3db",   // 005d0be4
+        "Interface\\NeuroNet\\Inventory\\INV_red_square.3db",     // 005d0bb4
+        "Interface\\NeuroNet\\Inventory\\INV_yellow_square.3db",  // 005d0b80
+    };
+
+    // Inlined in FUN_0047c740 (0x0047c939, byte table 0x0047d2bc): the class number (1..10) a
+    // hardpoint type carries in the item name -- hp_gun_special_1..10 (0xf..0x18),
+    // hp_turret_special_1..10 (0x19..0x22) and the three shield-special runs (0x25..0x42); 0 for
+    // every other type.
+    int NNHPTypeClassNumber(int hpType)
+    {
+        unsigned const index = (unsigned)(hpType - HP_TYPE_GUN_SPECIAL1);
+        if (index > 0x33) // through HP_TYPE_FREIGHTER_SHIELD_SPECIAL10
+            return 0;
+        if (hpType == HP_TYPE_TORPEDO_SPECIAL2 || hpType == HP_TYPE_TORPEDO_SPECIAL1)
+            return 0;
+        if (hpType <= HP_TYPE_TURRET_SPECIAL10)
+            return (hpType - HP_TYPE_GUN_SPECIAL1) % 10 + 1;
+        return (hpType - HP_TYPE_FIGHTER_SHIELD_SPECIAL1) % 10 + 1;
+    }
+} // namespace
 
 bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, int count, int price,
                               int health, unsigned char showToggle, unsigned char equipped,
@@ -3192,31 +3205,35 @@ void CNNInventory::UpdateRowVisibility(int count)
     m_TradeRouteText->HideAndDeactivate();
 }
 
-// DAT_00611a24 -- the info-card text of an empty hardpoint row, by ShipViewHPEntry::Class
-// (read only at 0x0047e03e).
-static unsigned const g_NNHPClassInfoIDs[10] = {
-    0x38b, 0x38c, 0x394, 0x38f, 0x38d, 0x38e, 0x390, 0x391, 0x392, 0x393,
-};
-
-// The credits one unit of a used, non-combinable item changes hands for: SellSelected's formula
-// at an equipment dealer (the used unit price, P * 0.3 + 0.499999, kept unrounded and scaled by
-// health, truncated after the scaling: 0047ef6a..0047ef96) and NNLoadoutResaleValue's on a ship
-// dealer (the used unit price truncated first, then scaled by health: 004c701a..004c703e).
-// Retail's list (FUN_0047d2f0, 0x0047d70e) instead applies the rate and DAT_005d1910's
-// 0.49998999 to the health-scaled, truncated price, so it can show one credit more or less than
-// is paid; the port lists the price that is paid.
-static int UsedItemPrice(float marketPrice, float health, bool shipTrade)
+// Helpers local to this file.
+namespace
 {
-    if (shipTrade)
+    // DAT_00611a24 -- the info-card text of an empty hardpoint row, by ShipViewHPEntry::Class
+    // (read only at 0x0047e03e).
+    unsigned const g_NNHPClassInfoIDs[10] = {
+        0x38b, 0x38c, 0x394, 0x38f, 0x38d, 0x38e, 0x390, 0x391, 0x392, 0x393,
+    };
+
+    // The credits one unit of a used, non-combinable item changes hands for: SellSelected's formula
+    // at an equipment dealer (the used unit price, P * 0.3 + 0.499999, kept unrounded and scaled by
+    // health, truncated after the scaling: 0047ef6a..0047ef96) and NNLoadoutResaleValue's on a ship
+    // dealer (the used unit price truncated first, then scaled by health: 004c701a..004c703e).
+    // Retail's list (FUN_0047d2f0, 0x0047d70e) instead applies the rate and DAT_005d1910's
+    // 0.49998999 to the health-scaled, truncated price, so it can show one credit more or less than
+    // is paid; the port lists the price that is paid.
+    int UsedItemPrice(float marketPrice, float health, bool shipTrade)
     {
-        int const unit = (int)((double)marketPrice * 0.30000001192092896 +
-                                          0.4999989867210388);
-        return (int)((double)health * (double)unit);
+        if (shipTrade)
+        {
+            int const unit = (int)((double)marketPrice * 0.30000001192092896 +
+                                              0.4999989867210388);
+            return (int)((double)health * (double)unit);
+        }
+        double const unit =
+            (double)marketPrice * 0.30000001192092896 + 0.4999989867210388;
+        return (int)((double)health * unit);
     }
-    double const unit =
-        (double)marketPrice * 0.30000001192092896 + 0.4999989867210388;
-    return (int)((double)health * unit);
-}
+} // namespace
 
 void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned char resync)
 {

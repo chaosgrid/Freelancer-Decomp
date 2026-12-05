@@ -36,6 +36,7 @@ std::map<unsigned int, std::vector<RmBonusLootEntry>> g_RmBonusLoot;
 // DAT_06fd0d84.
 float g_RmBonusLootDropChance = 0.0f;
 
+// Types and helpers local to this file.
 namespace
 {
     // .rdata DAT_06fbb9b8 -- the faction key used for "all".
@@ -69,7 +70,7 @@ namespace
             candidates->push_back(candidate);
         }
     }
-}
+} // namespace
 
 // FUN_06f56150.
 float __cdecl GetRmBonusLootDropChance()

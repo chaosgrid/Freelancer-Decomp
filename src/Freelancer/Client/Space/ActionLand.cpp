@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstring>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00678b68 -- ship.cpp's 3DMathEngine, acquired on first use at every site.
@@ -38,7 +39,7 @@ namespace
     constexpr float LAND_ACCELERATION = 50.0f;
     // DAT_005ca230: the speed cap.
     constexpr float LAND_MAX_SPEED = 100.0f;
-}
+} // namespace
 
 CI3DMathEngine* GetShipMathEngine()
 {

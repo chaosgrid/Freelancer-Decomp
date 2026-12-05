@@ -25,6 +25,7 @@
 #pragma comment(lib, "dsound.lib")
 #pragma comment(lib, "winmm.lib")
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_06eeaf0c: initialised by every CSoundManager ctor, deleted by every dtor.
@@ -646,7 +647,7 @@ namespace
         IDirectSoundBuffer* m_Buffer;
         DSBUFFERDESC m_Desc;
     };
-}
+} // namespace
 
 // FUN_06ee5f00 (thiscall; node is the payload at node+8).
 unsigned char CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long hwUsed)

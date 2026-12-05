@@ -50,6 +50,7 @@
 // .data ships 1; nothing in the PE reads it.
 unsigned char g_SpaceCameraSwitched = 1;
 
+// Helpers local to this file.
 namespace
 {
     // The base ctor's literals.
@@ -138,7 +139,7 @@ namespace
         default:                      return nullptr;
         }
     }
-}
+} // namespace
 
 double SpaceCameraHorPlusScale(const CSpaceCamera* cam)
 {

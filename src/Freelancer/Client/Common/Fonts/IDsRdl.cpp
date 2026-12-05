@@ -10,6 +10,7 @@
 
 #include <stdlib.h>
 
+// Constants local to this file.
 namespace
 {
     // Retail's cell is 0x0C: {next, prev, RDLNode*}, circular through a sentinel whose [0] is
@@ -19,7 +20,7 @@ namespace
     // The single space at .rdata 0x005cef90, which retail substitutes for an EMPTY run before a
     // LF or a VT -- but never before a CR.
     const wchar_t g_EmptyLineText[] = L" ";
-}
+} // namespace
 
 void RdlAppendNode(RenderDisplayList& rdl, CRDLNode* node)
 {
@@ -113,6 +114,7 @@ bool RdlRemoveLastParagraph(RenderDisplayList& rdl)
     return false;
 }
 
+// Helpers local to this file.
 namespace
 {
     void EmitRun(RenderDisplayList& rdl, const wchar_t* start, const wchar_t* end,
@@ -147,7 +149,7 @@ namespace
         CParagraphNode node;
         RdlAppendNode(rdl, node.Clone());
     }
-}
+} // namespace
 
 void AppendTextMaybeXMLRdl(const wchar_t* text, unsigned int count, RenderDisplayList& rdl,
                            bool useTextPtr)
@@ -222,6 +224,7 @@ void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList&
     EmitRun(rdl, runStart, cursor, useTextPtr);
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_0057da40's two resource lookups. Retail's custom RDL type is 23.
@@ -277,7 +280,7 @@ namespace
         outCount = cursor[0];
         return reinterpret_cast<const wchar_t*>(cursor + 1);
     }
-}
+} // namespace
 
 bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl)
 {

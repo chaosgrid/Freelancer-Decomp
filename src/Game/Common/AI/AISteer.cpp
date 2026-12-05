@@ -23,6 +23,7 @@ using namespace CmnAiSteer;
 // BuildOrientationBasis (0x062e1f40) -- see AISteerInternal.h for the writeup.
 // ----------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
     // Defined next to ComputeBankedSteeringFrame: FUN_062c47a0's x87 dot and the
@@ -42,7 +43,7 @@ namespace
             return -1.0f;
         return d;
     }
-}
+} // namespace
 
 void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& forward, Vector const* upHint)
 {
@@ -339,6 +340,7 @@ Vector TransformVectorByMatrix(Matrix const& m, Vector const& v)
     return result;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The projection LimitAxisThrottleForTurn open-codes five times: FUN_062e1680 of the
@@ -376,7 +378,7 @@ namespace
             clamped = -1.0f;
         return (float)(std::acos((double)(clamped)));
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------
 // FUN_062e2c70.
@@ -558,6 +560,7 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
     return &out;
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_062c47a0, cdecl, result left in ST0.
@@ -579,7 +582,7 @@ namespace
         else
             v = Vector{ 0.0f, 0.0f, 0.0f };
     }
-}
+} // namespace
 
 // FUN_062e37e0. Every x87 sum, product, FSQRT / FCOS / FSIN and compare is kept in double;
 // a value is rounded to float only where retail stores a float.

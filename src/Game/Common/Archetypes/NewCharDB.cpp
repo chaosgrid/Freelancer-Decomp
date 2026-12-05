@@ -18,12 +18,13 @@ extern "C"
     __declspec(dllimport) extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
 }
 
+// Helpers local to this file.
 namespace
 {
     const char g_NewCharSource[] = "E:\\FL\\Scratch\\Source\\Common\\NewCharDB.cpp";
 
     NewChar::CDatabase g_NewCharDatabase;
-}
+} // namespace
 
 NewChar::IDatabase* NewChar::g_TheDB = &g_NewCharDatabase;
 

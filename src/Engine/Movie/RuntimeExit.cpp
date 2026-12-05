@@ -7,18 +7,22 @@
 
 #include <string.h>
 
-static int g_MovieStreamCount = 0;
+// Variables local to this file.
+namespace
+{
+    int g_MovieStreamCount = 0;
 
-static int g_MovieErrorMode = 0;
-static int g_MovieAppType = 0;
+    int g_MovieErrorMode = 0;
+    int g_MovieAppType = 0;
 
-static void (__cdecl* g_MovieRuntimeHook)() = nullptr;
-static int g_MovieExitInProgress = 0;
-static int g_MovieExitMarked = 0;
-static uint8_t g_MovieExitQuick = 0;
+    void (__cdecl* g_MovieRuntimeHook)() = nullptr;
+    int g_MovieExitInProgress = 0;
+    int g_MovieExitMarked = 0;
+    uint8_t g_MovieExitQuick = 0;
 
-static void (__cdecl** g_MovieOnexitBegin)() = nullptr;
-static void (__cdecl** g_MovieOnexitEnd)() = nullptr;
+    void (__cdecl** g_MovieOnexitBegin)() = nullptr;
+    void (__cdecl** g_MovieOnexitEnd)() = nullptr;
+} // namespace
 
 struct MovieRuntimeErrorEntry
 {
@@ -26,59 +30,63 @@ struct MovieRuntimeErrorEntry
     const char* text;
 };
 
-static const MovieRuntimeErrorEntry g_MovieRuntimeErrors[] = {
-    { 0x02, "R6002\r\n- floating point not loaded\r\n" },
-    { 0x08, "R6008\r\n- not enough space for arguments\r\n" },
-    { 0x09, "R6009\r\n- not enough space for environment\r\n" },
-    { 0x0A, "\r\nabnormal program termination\r\n" },
-    { 0x10, "R6016\r\n- not enough space for thread data\r\n" },
-    { 0x11, "R6017\r\n- unexpected multithread lock error\r\n" },
-    { 0x12, "R6018\r\n- unexpected heap error\r\n" },
-    { 0x13, "R6019\r\n- unable to open console device\r\n" },
-    { 0x18, "R6024\r\n- not enough space for _onexit/atexit table\r\n" },
-    { 0x19, "R6025\r\n- pure virtual function call\r\n" },
-    { 0x1A, "R6026\r\n- not enough space for stdio initialization\r\n" },
-    { 0x1B, "R6027\r\n- not enough space for lowio initialization\r\n" },
-    { 0x1C, "R6028\r\n- unable to initialize heap\r\n" },
-    { 0x78, "DOMAIN error\r\n" },
-    { 0x79, "SING error\r\n" },
-    { 0x7A, "TLOSS error\r\n" },
-    { 0xFC, "\r\n" },
-    { 0xFF, "runtime error " }
-};
-
-// FUN_06ad6790. Load user32 MessageBoxA / GetActiveWindow / GetLastActivePopup.
-static int MovieRuntimeMessageBox(const char* text, const char* caption, unsigned int flags)
+// Helpers local to this file.
+namespace
 {
-    static int (WINAPI* gMessageBoxA)(HWND, LPCSTR, LPCSTR, UINT) = nullptr;
-    static HWND (WINAPI* gGetActiveWindow)() = nullptr;
-    static HWND (WINAPI* gGetLastActivePopup)(HWND) = nullptr;
-    if (gMessageBoxA == nullptr)
+    const MovieRuntimeErrorEntry g_MovieRuntimeErrors[] = {
+        { 0x02, "R6002\r\n- floating point not loaded\r\n" },
+        { 0x08, "R6008\r\n- not enough space for arguments\r\n" },
+        { 0x09, "R6009\r\n- not enough space for environment\r\n" },
+        { 0x0A, "\r\nabnormal program termination\r\n" },
+        { 0x10, "R6016\r\n- not enough space for thread data\r\n" },
+        { 0x11, "R6017\r\n- unexpected multithread lock error\r\n" },
+        { 0x12, "R6018\r\n- unexpected heap error\r\n" },
+        { 0x13, "R6019\r\n- unable to open console device\r\n" },
+        { 0x18, "R6024\r\n- not enough space for _onexit/atexit table\r\n" },
+        { 0x19, "R6025\r\n- pure virtual function call\r\n" },
+        { 0x1A, "R6026\r\n- not enough space for stdio initialization\r\n" },
+        { 0x1B, "R6027\r\n- not enough space for lowio initialization\r\n" },
+        { 0x1C, "R6028\r\n- unable to initialize heap\r\n" },
+        { 0x78, "DOMAIN error\r\n" },
+        { 0x79, "SING error\r\n" },
+        { 0x7A, "TLOSS error\r\n" },
+        { 0xFC, "\r\n" },
+        { 0xFF, "runtime error " }
+    };
+
+    // FUN_06ad6790. Load user32 MessageBoxA / GetActiveWindow / GetLastActivePopup.
+    int MovieRuntimeMessageBox(const char* text, const char* caption, unsigned int flags)
     {
-        HMODULE user = LoadLibraryA("user32.dll");
-        if (user == nullptr)
-        {
-            return 0;
-        }
-        gMessageBoxA = (int (WINAPI*)(HWND, LPCSTR, LPCSTR, UINT))GetProcAddress(user, "MessageBoxA");
+        static int (WINAPI* gMessageBoxA)(HWND, LPCSTR, LPCSTR, UINT) = nullptr;
+        static HWND (WINAPI* gGetActiveWindow)() = nullptr;
+        static HWND (WINAPI* gGetLastActivePopup)(HWND) = nullptr;
         if (gMessageBoxA == nullptr)
         {
-            return 0;
+            HMODULE user = LoadLibraryA("user32.dll");
+            if (user == nullptr)
+            {
+                return 0;
+            }
+            gMessageBoxA = (int (WINAPI*)(HWND, LPCSTR, LPCSTR, UINT))GetProcAddress(user, "MessageBoxA");
+            if (gMessageBoxA == nullptr)
+            {
+                return 0;
+            }
+            gGetActiveWindow = (HWND (WINAPI*)())GetProcAddress(user, "GetActiveWindow");
+            gGetLastActivePopup = (HWND (WINAPI*)(HWND))GetProcAddress(user, "GetLastActivePopup");
         }
-        gGetActiveWindow = (HWND (WINAPI*)())GetProcAddress(user, "GetActiveWindow");
-        gGetLastActivePopup = (HWND (WINAPI*)(HWND))GetProcAddress(user, "GetLastActivePopup");
-    }
-    HWND owner = nullptr;
-    if (gGetActiveWindow != nullptr)
-    {
-        owner = gGetActiveWindow();
-        if (owner != nullptr && gGetLastActivePopup != nullptr)
+        HWND owner = nullptr;
+        if (gGetActiveWindow != nullptr)
         {
-            owner = gGetLastActivePopup(owner);
+            owner = gGetActiveWindow();
+            if (owner != nullptr && gGetLastActivePopup != nullptr)
+            {
+                owner = gGetLastActivePopup(owner);
+            }
         }
+        return gMessageBoxA(owner, text, caption, flags);
     }
-    return gMessageBoxA(owner, text, caption, flags);
-}
+} // namespace
 
 // FUN_06ad2df1. MessageBox, or WriteFile when the error mode asks for the console.
 void MovieRuntimeError(unsigned int code)
@@ -123,108 +131,112 @@ void MovieRuntimeError(unsigned int code)
     MovieRuntimeMessageBox(message, "Microsoft Visual C++ Runtime Library", 0x12010);
 }
 
-// FUN_06ad2db8. Extra report before the numbered message. Not taken while both
-// mode globals stay 0.
-static void MovieRuntimeErrorBanner()
+// Helpers local to this file.
+namespace
 {
-    if (!(g_MovieErrorMode == 1 || (g_MovieErrorMode == 0 && g_MovieAppType == 1)))
-        return;
-
-    MovieRuntimeError(0xFC);
-    if (g_MovieRuntimeHook != nullptr)
+    // FUN_06ad2db8. Extra report before the numbered message. Not taken while both
+    // mode globals stay 0.
+    void MovieRuntimeErrorBanner()
     {
-        g_MovieRuntimeHook();
-    }
-    MovieRuntimeError(0xFF);
-}
+        if (!(g_MovieErrorMode == 1 || (g_MovieErrorMode == 0 && g_MovieAppType == 1)))
+            return;
 
-// 06ad532e. SetUnhandledExceptionFilter(saved).
-static void MovieRestoreUnhandledFilter()
-{
-    SetUnhandledExceptionFilter(g_MovieSavedFilter);
-}
-
-// 06ad890c when DAT_06ae2440 <= 0: lock 2, unlock 2. The FILE walk is not taken.
-static void MovieFlushStreams()
-{
-    MovieLock(2);
-    if (g_MovieStreamCount > 0)
-    {
-        MovieUnlock(2);
-        return;
-    }
-    MovieUnlock(2);
-}
-
-// 06ad5c72. Called from the slow exit range, not from __exit (param_2 != 0).
-static void MovieCrtTermIo()
-{
-    MovieFlushStreams();
-    if (g_MovieExitQuick == 0)
-    {
-        return;
-    }
-}
-
-static void MovieCallInitterm(void (__cdecl** begin)(), void (__cdecl** end)())
-{
-    void (__cdecl** cursor)() = begin;
-    while (cursor < end)
-    {
-        if (*cursor != nullptr)
+        MovieRuntimeError(0xFC);
+        if (g_MovieRuntimeHook != nullptr)
         {
-            (*cursor)();
+            g_MovieRuntimeHook();
         }
-        cursor = cursor + 1;
+        MovieRuntimeError(0xFF);
     }
-}
 
-static void (__cdecl* g_MoviePreTerms[2])() = { nullptr, MovieCrtTermIo };
-static void (__cdecl* g_MovieTerms[2])() = { nullptr, MovieRestoreUnhandledFilter };
-
-// FUN_06ad14d5. __exit passes (code, 1, 0): skip the onexit walk, run the
-// second terminator, ExitProcess.
-static void MovieDoExit(unsigned int code, int skipOnexit, int quickFlag)
-{
-    MovieLockOnexit();
-    if (g_MovieExitInProgress == 1)
+    // 06ad532e. SetUnhandledExceptionFilter(saved).
+    void MovieRestoreUnhandledFilter()
     {
-        TerminateProcess(GetCurrentProcess(), code);
+        SetUnhandledExceptionFilter(g_MovieSavedFilter);
     }
-    g_MovieExitMarked = 1;
-    g_MovieExitQuick = (uint8_t)quickFlag;
-    if (skipOnexit == 0)
+
+    // 06ad890c when DAT_06ae2440 <= 0: lock 2, unlock 2. The FILE walk is not taken.
+    void MovieFlushStreams()
     {
-        if (g_MovieOnexitBegin != nullptr)
+        MovieLock(2);
+        if (g_MovieStreamCount > 0)
         {
-            void (__cdecl** cursor)() = g_MovieOnexitEnd - 1;
-            if (cursor >= g_MovieOnexitBegin)
+            MovieUnlock(2);
+            return;
+        }
+        MovieUnlock(2);
+    }
+
+    // 06ad5c72. Called from the slow exit range, not from __exit (param_2 != 0).
+    void MovieCrtTermIo()
+    {
+        MovieFlushStreams();
+        if (g_MovieExitQuick == 0)
+        {
+            return;
+        }
+    }
+
+    void MovieCallInitterm(void (__cdecl** begin)(), void (__cdecl** end)())
+    {
+        void (__cdecl** cursor)() = begin;
+        while (cursor < end)
+        {
+            if (*cursor != nullptr)
             {
-                for (;;)
+                (*cursor)();
+            }
+            cursor = cursor + 1;
+        }
+    }
+
+    void (__cdecl* g_MoviePreTerms[2])() = { nullptr, MovieCrtTermIo };
+    void (__cdecl* g_MovieTerms[2])() = { nullptr, MovieRestoreUnhandledFilter };
+
+    // FUN_06ad14d5. __exit passes (code, 1, 0): skip the onexit walk, run the
+    // second terminator, ExitProcess.
+    void MovieDoExit(unsigned int code, int skipOnexit, int quickFlag)
+    {
+        MovieLockOnexit();
+        if (g_MovieExitInProgress == 1)
+        {
+            TerminateProcess(GetCurrentProcess(), code);
+        }
+        g_MovieExitMarked = 1;
+        g_MovieExitQuick = (uint8_t)quickFlag;
+        if (skipOnexit == 0)
+        {
+            if (g_MovieOnexitBegin != nullptr)
+            {
+                void (__cdecl** cursor)() = g_MovieOnexitEnd - 1;
+                if (cursor >= g_MovieOnexitBegin)
                 {
-                    if (*cursor != nullptr)
+                    for (;;)
                     {
-                        (*cursor)();
+                        if (*cursor != nullptr)
+                        {
+                            (*cursor)();
+                        }
+                        if (cursor <= g_MovieOnexitBegin)
+                        {
+                            break;
+                        }
+                        cursor = cursor - 1;
                     }
-                    if (cursor <= g_MovieOnexitBegin)
-                    {
-                        break;
-                    }
-                    cursor = cursor - 1;
                 }
             }
+            MovieCallInitterm(&g_MoviePreTerms[0], &g_MoviePreTerms[2]);
         }
-        MovieCallInitterm(&g_MoviePreTerms[0], &g_MoviePreTerms[2]);
+        MovieCallInitterm(&g_MovieTerms[0], &g_MovieTerms[2]);
+        if (quickFlag != 0)
+        {
+            MovieUnlockOnexit();
+            return;
+        }
+        g_MovieExitInProgress = 1;
+        ExitProcess(code);
     }
-    MovieCallInitterm(&g_MovieTerms[0], &g_MovieTerms[2]);
-    if (quickFlag != 0)
-    {
-        MovieUnlockOnexit();
-        return;
-    }
-    g_MovieExitInProgress = 1;
-    ExitProcess(code);
-}
+} // namespace
 
 // 06ad14b5 __exit.
 void MovieExit(int code)
@@ -243,26 +255,30 @@ void MovieAmsgExit(int runtimeError)
     MovieExit(0xFF);
 }
 
-// LAB_06acf888. malloc(0x80). Failure is __amsg_exit(0x18).
-// Deviation: returns 0 explicitly. Retail leaves the nonzero g_MovieOnexitEnd in
-// EAX, which the UCRT would treat as a failed .CRT$XI initializer.
-static int __cdecl MovieInitOnexitTable()
+// Helpers local to this file.
+namespace
 {
-    MovieInitStaticLocks();
-    if (g_MovieCrtHeap == nullptr)
+    // LAB_06acf888. malloc(0x80). Failure is __amsg_exit(0x18).
+    // Deviation: returns 0 explicitly. Retail leaves the nonzero g_MovieOnexitEnd in
+    // EAX, which the UCRT would treat as a failed .CRT$XI initializer.
+    int __cdecl MovieInitOnexitTable()
     {
-        MovieHeapInit(1);
+        MovieInitStaticLocks();
+        if (g_MovieCrtHeap == nullptr)
+        {
+            MovieHeapInit(1);
+        }
+        void* block = MovieNhMalloc(0x80, 0);
+        g_MovieOnexitBegin = (void (__cdecl**)())block;
+        if (block == nullptr)
+        {
+            MovieAmsgExit(0x18);
+        }
+        g_MovieOnexitBegin[0] = nullptr;
+        g_MovieOnexitEnd = g_MovieOnexitBegin;
+        return 0;
     }
-    void* block = MovieNhMalloc(0x80, 0);
-    g_MovieOnexitBegin = (void (__cdecl**)())block;
-    if (block == nullptr)
-    {
-        MovieAmsgExit(0x18);
-    }
-    g_MovieOnexitBegin[0] = nullptr;
-    g_MovieOnexitEnd = g_MovieOnexitBegin;
-    return 0;
-}
+} // namespace
 
 #pragma section(".CRT$XIC", long, read)
 extern "C" __declspec(allocate(".CRT$XIC")) int (__cdecl* g_MovieOnexitCrtInit)() = MovieInitOnexitTable;

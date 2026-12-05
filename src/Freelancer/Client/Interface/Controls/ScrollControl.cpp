@@ -33,6 +33,7 @@ CWinfactory<CScrollControl> g_ScrollControlFactory("ScrollControl");
 
 unsigned char g_ScrollControlDragging = 0; // DAT_0067c4c4
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0067c4c0 -- this TU's 3DMathEngine, acquired on first use.
@@ -192,7 +193,7 @@ namespace
         GetClientSoftwareCursor(&x, &y, nullptr);
         return y;
     }
-}
+} // namespace
 
 CScrollControl::CScrollControl()
 {

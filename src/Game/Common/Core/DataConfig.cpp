@@ -24,6 +24,7 @@
 #include "DALib/DALib.h"             // DALib::g_Data
 #include "DACOM/DACOM.h"             // FDUMP
 
+// Helpers local to this file.
 namespace
 {
     const char g_DataConfigSource[] = "E:\\FL\\Scratch\\Source\\Common\\DataConfig.cpp";
@@ -166,7 +167,7 @@ namespace
             RtcSlider::Load(fullPath);
         }
     }
-}
+} // namespace
 
 int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* factory,
                                 CProgressCB* progress)

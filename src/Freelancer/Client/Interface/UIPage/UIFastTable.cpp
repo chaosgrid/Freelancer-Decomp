@@ -26,6 +26,7 @@
 #include <wchar.h>
 #include <windows.h>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0067d95c -- this TU's lazily acquired 3DMathEngine (FUN_005b73e0).
@@ -116,7 +117,7 @@ namespace
         self->m_ScaleKey = other->m_ScaleKey;
         self->m_MultiLine = other->m_MultiLine;
     }
-}
+} // namespace
 
 // DAT_0067d924.
 CWinfactory<CUIFastTable> g_UIFastTableFactory("UIFastTable");
@@ -486,6 +487,7 @@ bool UIFastTableEdges::SaveToRegistry(RegKeyStack* stack) const
     return true;
 }
 
+// Helpers local to this file.
 namespace
 {
     // One half of FUN_0058c470 ("Columns", then "Rows"): size query, _alloca((size + 3) & ~3),
@@ -521,7 +523,7 @@ namespace
         for (int index = 0; index < (int)count; ++index)
             edges[index] = values[index];
     }
-}
+} // namespace
 
 // FUN_0058c470.
 bool UIFastTableEdges::LoadFromRegistry(RegKeyStack* stack)

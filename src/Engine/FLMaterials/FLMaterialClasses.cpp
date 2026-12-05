@@ -13,7 +13,7 @@
 #include <cmath>
 #include <cstring>
 
-// Helpers local to this file.
+// Types and helpers local to this file.
 namespace
 {
 

@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
 	// The banner's text colour.
@@ -35,7 +36,7 @@ namespace
 		UpdateWindow(form->m_hWnd);
 		UpdateWindow(banner.m_hWnd);
 	}
-}
+} // namespace
 
 // IMPLEMENT_DYNCREATE(CFLSummaryForm, CFormView) spelled out, because retail's runtime class
 // name is "FLSummaryForm" (no C): CRuntimeClass .rdata:0041d69c, name .data:00425944, schema

@@ -28,6 +28,7 @@
 
 namespace Archetype
 {
+    // Types and helpers local to this file.
     namespace
     {
         // PTR_s_berth_063eca00, the 8-entry table EqObj::read's "docking_sphere" case consults.
@@ -74,8 +75,9 @@ namespace Archetype
             }
             return false;
         }
-    }
+    } // namespace
 
+    // Types and helpers local to this file.
     namespace
     {
         struct NamedType
@@ -223,7 +225,7 @@ namespace Archetype
                 return;
             }
         }
-    }
+    } // namespace
 
     // Retail 0xf8a0. Hardpoint.clear() stores the StringCache pool's shared empty string.
     DamageObjInfo::DamageObjInfo()

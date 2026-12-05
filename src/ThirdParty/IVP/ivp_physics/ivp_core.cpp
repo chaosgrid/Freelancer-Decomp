@@ -40,6 +40,7 @@
 // the node is the record's per-object link (IVP_Contact_Point +0x08 / +0x1c),
 // node+0 is the next node and the int16 at node+0x0c is record - node (Delta1 /
 // Delta2).
+// Helpers local to this file.
 namespace
 {
     // A .rdata float constant by its exact bits (some differ from the nearest
@@ -59,7 +60,7 @@ namespace
         Info->PackedState &= 0xfffffc00u;
         Info->Status = 0;
     }
-}
+} // namespace
 
 // ============================================================================
 // Helper Subroutines

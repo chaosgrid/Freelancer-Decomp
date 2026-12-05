@@ -69,6 +69,7 @@ namespace PhySys
     };
 }
 
+// Helpers local to this file.
 namespace
 {
     // The inlined part test: Owner->part_to_inst(Ledge's part id) != -1.
@@ -91,7 +92,7 @@ namespace
             --outList->Count;
         }
     }
-}
+} // namespace
 
 // The base query, then the filter.
 void PhySys::CPhySurfaceManager::get_all_ledges_within_radius(const float* center3, float radius, void* param3,
@@ -125,6 +126,7 @@ int PhySys::CRaySolverMaskedSurface::check_ray_against_compact_ledge_os(const IV
     return IVP_Ray_Solver_Os::check_ray_against_compact_ledge_os(ledge);
 }
 
+// Helpers local to this file.
 namespace
 {
     // The hasInertia block of the three template builders: an explicit inertia box replaces
@@ -244,7 +246,7 @@ namespace
             PhySys_BuildInstanceIVP_Real(recursionOwner, child, parms);
         }
     }
-}
+} // namespace
 
 // ============================================================================
 // PhySys::BuildIVP_Real
@@ -357,6 +359,7 @@ void __cdecl PhySys::BuildIVPSphere(CObject* object, float radius, CreateParms c
 //   FUN_06343700(ParentBody, ChildBody, -1.0f) -- IVP_Merge_Object_Into_Core (Attach / weld);
 //   FUN_06343940(Body, &Template)              -- IVP_Split_Object_From_Core.
 
+// Types and helpers local to this file.
 namespace
 {
     // The {object, desired collision state} records Attach / Detach save while they pull a
@@ -523,7 +526,7 @@ namespace
                 saved->m_CollisionStateMgr->EnableCollisions(saveList[index].second, true);
         }
     }
-}
+} // namespace
 
 // FUN_06284ca0. Child's subtree is pulled apart (collision states saved), Child is linked onto
 // Parent, then every other object hanging off Child's instance, and the saved collision states
@@ -618,13 +621,17 @@ void CmnPhySys::PhySys_DeleteBody(IVP_Real_Object* body)
     }
 }
 
-static void PhySys_ReleaseBody(CObject* object)
+// Helpers local to this file.
+namespace
 {
-    IVP_Real_Object* const body = object->m_BodyPtr;
-    object->m_BodyPtr = nullptr;
-    object->m_PhysicsSystemID = 0;
-    PhySys_DeleteBody(body);
-}
+    void PhySys_ReleaseBody(CObject* object)
+    {
+        IVP_Real_Object* const body = object->m_BodyPtr;
+        object->m_BodyPtr = nullptr;
+        object->m_PhysicsSystemID = 0;
+        PhySys_DeleteBody(body);
+    }
+} // namespace
 
 void __cdecl PhySys::DeactivatePhysics(CObject* object)
 {
@@ -656,28 +663,32 @@ void __cdecl PhySys::DeactivatePhysics(CObject* object)
     object->m_SurfaceManager = nullptr;
 }
 
-// FUN_06285490 (cdecl Object, Instance), the companion DeactivatePhysicsR calls when a child
-// instance belongs to Object itself.
-// A child object other than Object gets the inlined DeactivatePhysics body and is
-// recursed into with its own instance; a child that is Object itself is recursed into with the
-// raw child instance. Neither the engine nor the child object is tested.
-static void PhySys_DeactivatePhysicsSelfLoop(CObject* object, long instance)
+// Helpers local to this file.
+namespace
 {
-    for (long child = PhySys_RelatedInstance(instance, 1, -1); child != -1;
-         child = PhySys_RelatedInstance(instance, 1, child))
+    // FUN_06285490 (cdecl Object, Instance), the companion DeactivatePhysicsR calls when a child
+    // instance belongs to Object itself.
+    // A child object other than Object gets the inlined DeactivatePhysics body and is
+    // recursed into with its own instance; a child that is Object itself is recursed into with the
+    // raw child instance. Neither the engine nor the child object is tested.
+    void PhySys_DeactivatePhysicsSelfLoop(CObject* object, long instance)
     {
-        CObject* const childObject = PhySys_InstanceObject(child);
-        if (childObject != object)
+        for (long child = PhySys_RelatedInstance(instance, 1, -1); child != -1;
+             child = PhySys_RelatedInstance(instance, 1, child))
         {
-            PhySys::DeactivatePhysics(childObject);
-            PhySys_DeactivatePhysicsSelfLoop(childObject, childObject->m_EngineInstanceID);
-        }
-        else
-        {
-            PhySys_DeactivatePhysicsSelfLoop(childObject, child);
+            CObject* const childObject = PhySys_InstanceObject(child);
+            if (childObject != object)
+            {
+                PhySys::DeactivatePhysics(childObject);
+                PhySys_DeactivatePhysicsSelfLoop(childObject, childObject->m_EngineInstanceID);
+            }
+            else
+            {
+                PhySys_DeactivatePhysicsSelfLoop(childObject, child);
+            }
         }
     }
-}
+} // namespace
 
 // FUN_062853c0. The inlined DeactivatePhysics body on Object, then every child instance: a
 // child object other than Object goes through DeactivatePhysicsR, Object itself through
@@ -702,6 +713,7 @@ void __cdecl PhySys::DeactivatePhysicsR(CObject* object)
 // ReMakePhysicalR / UnMakePhysicalR
 // ============================================================================
 
+// Helpers local to this file.
 namespace
 {
     void PhySys_ReMakeInstance(CObject* owner, long instance, PhySys::CreateParms const& parms);
@@ -767,7 +779,7 @@ namespace
             PhySys_ReMakeInstance(owner, below, parms);
         }
     }
-}
+} // namespace
 
 // FUN_0628a4e0
 void __cdecl PhySys::ReMakePhysicalR(CObject* object, CreateParms const& parms, float radius)
@@ -777,34 +789,38 @@ void __cdecl PhySys::ReMakePhysicalR(CObject* object, CreateParms const& parms, 
         object->EnableCollisionsR(true);
 }
 
-// FUN_0628a8b0 (cdecl Owner, Instance): walks the instances below Instance that still resolve
-// to Owner (or to no CObject). An instance that resolves to a different CObject has that
-// object's body released, and the walk continues rooted at it. Nothing is tested but the user
-// data.
-static void PhySys_UnMakePhysicalWalk(CObject* owner, long instance)
+// Helpers local to this file.
+namespace
 {
-    CObject* const owning = PhySys_InstanceObject(instance);
-    if (owning == nullptr || owning == owner)
+    // FUN_0628a8b0 (cdecl Owner, Instance): walks the instances below Instance that still resolve
+    // to Owner (or to no CObject). An instance that resolves to a different CObject has that
+    // object's body released, and the walk continues rooted at it. Nothing is tested but the user
+    // data.
+    void PhySys_UnMakePhysicalWalk(CObject* owner, long instance)
     {
-        for (long child = PhySys_RelatedInstance(instance, 1, -1); child != -1;
-             child = PhySys_RelatedInstance(instance, 1, child))
+        CObject* const owning = PhySys_InstanceObject(instance);
+        if (owning == nullptr || owning == owner)
         {
-            PhySys_UnMakePhysicalWalk(owner, child);
+            for (long child = PhySys_RelatedInstance(instance, 1, -1); child != -1;
+                 child = PhySys_RelatedInstance(instance, 1, child))
+            {
+                PhySys_UnMakePhysicalWalk(owner, child);
+            }
+            return;
         }
-        return;
-    }
 
-    PhySys_ReleaseBody(owning);
+        PhySys_ReleaseBody(owning);
 
-    // Its own instance, re-read every step.
-    if (owning->m_EngineInstanceID == -1)
-        return;
-    for (long child = PhySys_RelatedInstance(owning->m_EngineInstanceID, 1, -1); child != -1;
-         child = PhySys_RelatedInstance(owning->m_EngineInstanceID, 1, child))
-    {
-        PhySys_UnMakePhysicalWalk(owning, child);
+        // Its own instance, re-read every step.
+        if (owning->m_EngineInstanceID == -1)
+            return;
+        for (long child = PhySys_RelatedInstance(owning->m_EngineInstanceID, 1, -1); child != -1;
+             child = PhySys_RelatedInstance(owning->m_EngineInstanceID, 1, child))
+        {
+            PhySys_UnMakePhysicalWalk(owning, child);
+        }
     }
-}
+} // namespace
 
 // FUN_0628a7d0. FUN_0628a990 is an instruction-identical copy, called for a child owned by
 // another object; the port recurses into this function instead. Object is not tested.
@@ -834,78 +850,82 @@ void __cdecl PhySys::UnMakePhysicalR(CObject* object)
     }
 }
 
-// FUN_0628a0c0 (cdecl): DetachInstance's sub-part branch. Instance becomes a new object of
-// Owner's archetype with a polygon body of its own part, takes along every part-map entry and
-// instance below it, and inherits Owner's velocity.
-static CObject* PhySys_SplitInstance(CObject* owner, long instance, PhySys::DetachParms const& parms)
+// Helpers local to this file.
+namespace
 {
-    IEngine* const engine = DALib::g_Engine;
-
-    CObject* const newObject = CObject::Alloc(CObject::CLASS_OBJECT);
-    engine->SetInstanceTransform(instance, newObject);
-    newObject->Open(owner->m_Archetype);
-
-    // The part of Instance, or the default part.
-    NameKey name;
-    engine->GetInstanceName(&name, instance);
-    PhyArch::Part const* part = owner->m_Archetype->GetPhyPart(name.crc);
-    if (part == nullptr)
-        part = PhyArch::GetDefaultPart();
-
-    // No surface test here (BuildPartIVP_Real has one).
-    newObject->m_PhyPart = part;
-    newObject->m_SurfaceManager = new PhySys::CPhySurfaceManager(part->m_Surface, newObject);
-    newObject->m_CollisionStateMgr = new PhySys::CPhyCollisionStateManager(newObject);
-
-    // Retail stores an unwritten stack float at +0x48 (and +0x30 with an inertia); the port
-    // keeps the constructor's values.
-    IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
-    vpRealObjectConstructionTemplate.FlagsHi = 0;                                          // +0x0c
-    vpRealObjectConstructionTemplate.MassInput = parms.mass;                               // +0x1c <- +0x18
-    vpRealObjectConstructionTemplate.SpeedDampInput = parms.linearDamping;                 // +0x38 <- +0x00
-    vpRealObjectConstructionTemplate.RotSpeedDampInputX = parms.angularDamping.x;          // +0x3c <- +0x04
-    vpRealObjectConstructionTemplate.RotSpeedDampInputY = parms.angularDamping.y;          // +0x40 <- +0x08
-    vpRealObjectConstructionTemplate.RotSpeedDampInputZ = parms.angularDamping.z;          // +0x44 <- +0x0c
-    vpRealObjectConstructionTemplate.set_short_name(parms.name);                           // +0x10
-    if (parms.hasInertia != 0)
-        PhySys_FillTemplateInertia(vpRealObjectConstructionTemplate, parms.inertia);       // +0x20..+0x34 <- +0x20..+0x28
-
-    // Owner's system; a miss is not tested (retail quirk, see PhySys_FindSystem).
-    PhySys_FindSystem(owner->m_PhysicsSystemID).CreatePolygonBody(newObject, &vpRealObjectConstructionTemplate);
-
-    PhySys_SetInstanceObject(instance, newObject);
-
-    // Every instance below Instance (relation 0) that Owner owned now belongs to New.
-    for (long below = PhySys_RelatedInstance(instance, 0, -1); below != -1;
-         below = PhySys_RelatedInstance(instance, 0, below))
+    // FUN_0628a0c0 (cdecl): DetachInstance's sub-part branch. Instance becomes a new object of
+    // Owner's archetype with a polygon body of its own part, takes along every part-map entry and
+    // instance below it, and inherits Owner's velocity.
+    CObject* PhySys_SplitInstance(CObject* owner, long instance, PhySys::DetachParms const& parms)
     {
-        if (PhySys_InstanceObject(below) == owner)
-            PhySys_SetInstanceObject(below, newObject);
-    }
+        IEngine* const engine = DALib::g_Engine;
 
-    // The part-map entries under Instance move to New, in order.
-    std::vector<PartMapEntry>::iterator entry = owner->m_PartMap.begin();
-    while (entry != owner->m_PartMap.end())
-    {
-        if (IsDescendant(instance, entry->engineInstanceID))
+        CObject* const newObject = CObject::Alloc(CObject::CLASS_OBJECT);
+        engine->SetInstanceTransform(instance, newObject);
+        newObject->Open(owner->m_Archetype);
+
+        // The part of Instance, or the default part.
+        NameKey name;
+        engine->GetInstanceName(&name, instance);
+        PhyArch::Part const* part = owner->m_Archetype->GetPhyPart(name.crc);
+        if (part == nullptr)
+            part = PhyArch::GetDefaultPart();
+
+        // No surface test here (BuildPartIVP_Real has one).
+        newObject->m_PhyPart = part;
+        newObject->m_SurfaceManager = new PhySys::CPhySurfaceManager(part->m_Surface, newObject);
+        newObject->m_CollisionStateMgr = new PhySys::CPhyCollisionStateManager(newObject);
+
+        // Retail stores an unwritten stack float at +0x48 (and +0x30 with an inertia); the port
+        // keeps the constructor's values.
+        IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
+        vpRealObjectConstructionTemplate.FlagsHi = 0;                                          // +0x0c
+        vpRealObjectConstructionTemplate.MassInput = parms.mass;                               // +0x1c <- +0x18
+        vpRealObjectConstructionTemplate.SpeedDampInput = parms.linearDamping;                 // +0x38 <- +0x00
+        vpRealObjectConstructionTemplate.RotSpeedDampInputX = parms.angularDamping.x;          // +0x3c <- +0x04
+        vpRealObjectConstructionTemplate.RotSpeedDampInputY = parms.angularDamping.y;          // +0x40 <- +0x08
+        vpRealObjectConstructionTemplate.RotSpeedDampInputZ = parms.angularDamping.z;          // +0x44 <- +0x0c
+        vpRealObjectConstructionTemplate.set_short_name(parms.name);                           // +0x10
+        if (parms.hasInertia != 0)
+            PhySys_FillTemplateInertia(vpRealObjectConstructionTemplate, parms.inertia);       // +0x20..+0x34 <- +0x20..+0x28
+
+        // Owner's system; a miss is not tested (retail quirk, see PhySys_FindSystem).
+        PhySys_FindSystem(owner->m_PhysicsSystemID).CreatePolygonBody(newObject, &vpRealObjectConstructionTemplate);
+
+        PhySys_SetInstanceObject(instance, newObject);
+
+        // Every instance below Instance (relation 0) that Owner owned now belongs to New.
+        for (long below = PhySys_RelatedInstance(instance, 0, -1); below != -1;
+             below = PhySys_RelatedInstance(instance, 0, below))
         {
-            newObject->m_PartMap.push_back(*entry);
-            entry = owner->m_PartMap.erase(entry);
+            if (PhySys_InstanceObject(below) == owner)
+                PhySys_SetInstanceObject(below, newObject);
         }
-        else
+
+        // The part-map entries under Instance move to New, in order.
+        std::vector<PartMapEntry>::iterator entry = owner->m_PartMap.begin();
+        while (entry != owner->m_PartMap.end())
         {
-            ++entry;
+            if (IsDescendant(instance, entry->engineInstanceID))
+            {
+                newObject->m_PartMap.push_back(*entry);
+                entry = owner->m_PartMap.erase(entry);
+            }
+            else
+            {
+                ++entry;
+            }
         }
+
+        PhySys_LinkAllDirectChildren(newObject, newObject);
+
+        if (PhySys::GetCollisionState(owner) && newObject->m_BodyPtr != nullptr)
+            newObject->m_CollisionStateMgr->EnableCollisions(true, true);
+
+        PhySys::AddToVelocity(newObject, PhySys::GetVelocity(owner));
+        return newObject;
     }
-
-    PhySys_LinkAllDirectChildren(newObject, newObject);
-
-    if (PhySys::GetCollisionState(owner) && newObject->m_BodyPtr != nullptr)
-        newObject->m_CollisionStateMgr->EnableCollisions(true, true);
-
-    PhySys::AddToVelocity(newObject, PhySys::GetVelocity(owner));
-    return newObject;
-}
+} // namespace
 
 // ---- Instance detach helpers ----
 // Callers: CNonPhysAttachment::Disconnect, CPhysAttachment::Disconnect, CArchGroup::Destroy.

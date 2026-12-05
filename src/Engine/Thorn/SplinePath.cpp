@@ -32,15 +32,16 @@
 // (inner vtable+0x08). CSplinePath's IMotionPath overrides branch on m_Orientation (retail: two
 // vptrs, one per class).
 
-static const int MATH_MUL_QUAT_SLOT = 0x18 / 4;
-static const int MATH_SLERP_SLOT = 0x58 / 4;
-static const int MATH_QUAT_TO_MATRIX_SLOT = 0x54 / 4;
-static const int CR_SAMPLES = 16;              // inner +0x8
-static const float CR_STEP = 0.0625f;          // inner +0xC = 0x3d800000
-static const int SAMPLES_PER_SEGMENT = CR_SAMPLES + 1;
-
+// Helpers local to this file.
 namespace
 {
+    const int MATH_MUL_QUAT_SLOT = 0x18 / 4;
+    const int MATH_SLERP_SLOT = 0x58 / 4;
+    const int MATH_QUAT_TO_MATRIX_SLOT = 0x54 / 4;
+    const int CR_SAMPLES = 16;              // inner +0x8
+    const float CR_STEP = 0.0625f;          // inner +0xC = 0x3d800000
+    const int SAMPLES_PER_SEGMENT = CR_SAMPLES + 1;
+
     // DAT_06f61e18: wrappers share this lazy cache; retail has no Release
     // consumer. The quaternion interpolation core uses DAT_06f61dd0.
     CI3DMathEngine* g_SplineMathEngine = nullptr;
@@ -79,6 +80,7 @@ void CoreQuatSlerp(Quaternion& dst, const Quaternion& a, const Quaternion& b, co
     CoreQuatSlerpWithMath(math, dst, a, b, t);
 }
 
+// Types and helpers local to this file.
 namespace
 {
     // LAB_06f34420, 06f34440..345e8. The ordinary C++ candidate differs
@@ -1535,7 +1537,7 @@ namespace
             *outInnerUnknown = inner;
         return static_cast<ICRSpline*>(object);
     }
-}
+} // namespace
 
 IDAComponent* ThornCreateSplinePath(const char* factoryName, bool orientation, IDAComponent* outer,
                                     IDAComponent** outInnerUnknown)

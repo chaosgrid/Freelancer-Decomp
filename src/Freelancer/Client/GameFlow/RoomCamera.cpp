@@ -30,6 +30,7 @@ static_assert(offsetof(CRoomCamera, m_Pos) == 0x80, "room camera Pos +0x80");
 static_assert(offsetof(CRoomCamera, m_View) == 0x8c, "room camera View +0x8c");
 static_assert(sizeof(CRoomCamera) == 0xbc, "room camera operator_new(0xbc)");
 
+// Helpers local to this file.
 namespace
 {
     // .rdata 0x005c901c (0x3c0efa35) -- pi / 360, used on a DOUBLED half-angle.
@@ -79,7 +80,7 @@ namespace
         return WidescreenHorPlusScale((long long)camera->m_Viewport[2] -
                                       camera->m_Viewport[0] + 1);
     }
-}
+} // namespace
 
 // DAT_006799bc (RoomCamera.h).
 CI3DMathEngine* g_LightsCameraMath = nullptr;

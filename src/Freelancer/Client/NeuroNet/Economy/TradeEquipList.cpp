@@ -23,6 +23,7 @@
 char g_TradeWidgetName[0x400];       // DAT_006724b8
 int g_TradeWidgetNameCounter = 0;    // DAT_006728b8 (.bss)
 
+// Helpers local to this file.
 namespace
 {
     // PTR_DAT_005d0ec4 -- L"%d".
@@ -81,7 +82,7 @@ namespace
             ++it;
         return it;
     }
-}
+} // namespace
 
 void FormatTradeWidgetName(char const* base)
 {

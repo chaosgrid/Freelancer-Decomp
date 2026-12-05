@@ -29,6 +29,7 @@
 
 // Retail in-flight controller + 0x1b0, vtable .rdata 0x005dbb14.
 
+// Helpers local to this file.
 namespace
 {
     // .rdata 0x005c77f4, the float the loader multiplies both angles by.
@@ -167,7 +168,7 @@ namespace
     {
         return GameCameraWatchedShip(cam);
     }
-}
+} // namespace
 
 Matrix* CockpitMulMatrix(Matrix* out9, const Matrix* a9, const Matrix* b9)
 {

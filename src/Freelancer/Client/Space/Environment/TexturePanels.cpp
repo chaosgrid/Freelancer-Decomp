@@ -37,6 +37,7 @@
 #include <cstring>
 #include <new>
 
+// Types and helpers local to this file.
 namespace
 {
     float const COLOR_SCALE = 1.0f / 255.0f; // DAT_005c7f68 = 0x3b808081
@@ -328,6 +329,7 @@ int CTexturePanels::SetupPipeline()
     return 1;
 }
 
+// Helpers local to this file.
 namespace
 {
 
@@ -361,6 +363,7 @@ void CTexturePanels::PushCloudsNode(NebulaClouds* clouds)
     m_ListCount += 1;
 }
 
+// Helpers local to this file.
 namespace
 {
 
@@ -557,13 +560,14 @@ int CTexturePanels::GetPieceCount()
     return m_PieceCount;
 }
 
+// Constants local to this file.
 namespace
 {
     char const g_PlanetRingCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\PlanetRing.cpp"; // 005db2e4
     char const g_PieceOutOfRange[] = "piece num specified in plantary ring is out of range";   // 005db318
     char const g_ShapeNotFoundForRings[] =
         "%s(%d) : *** ERROR: shape \"%s\" not found for planet rings"; // 005db2a8
-}
+} // namespace
 
 // -------------------------------------------------------------------- slot7 LAB_0050bce0
 
@@ -609,6 +613,7 @@ void CTexturePanels::ApplyDetail(float detail)
         n->clouds->ApplyDetail(detail);
 }
 
+// Helpers local to this file.
 namespace
 {
     CI3DMathEngine* AcquirePanelsMath()

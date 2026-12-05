@@ -12,12 +12,13 @@
 #include "FLServerApp.h"
 #include "Server/PlayerDB.h"
 
+// Constants local to this file.
 namespace
 {
 	// Character rows store their distance below the account row (1, 2, ...); account rows
 	// store the CAccount pointer. Retail tells them apart with an unsigned `<= 0x80`.
 	const DWORD_PTR MAX_CHARACTER_ROW_DATA = 0x80;
-}
+} // namespace
 
 // .text:00412aa0
 CAccountsDlg::CAccountsDlg(CWnd* parent)

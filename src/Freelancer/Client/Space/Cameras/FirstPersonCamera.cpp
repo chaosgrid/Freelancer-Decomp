@@ -42,6 +42,7 @@ float g_CockpitHeadTurnY = 25.0f;   // DAT_006135a4
 // DAT_00675220: this file's own lazily-filled math engine cache (FUN_005b73e0).
 CI3DMathEngine* g_FirstPersonMathEngine = nullptr;
 
+// Helpers local to this file.
 namespace
 {
     const float  DEGREES_TO_RADIANS = 0.01745329238474369f;   // .rdata 0x005c77f4
@@ -96,7 +97,7 @@ namespace
         m[4] = 1.0f;
         m[8] = 1.0f;
     }
-}
+} // namespace
 
 void CFirstPersonCamera::Construct()
 {

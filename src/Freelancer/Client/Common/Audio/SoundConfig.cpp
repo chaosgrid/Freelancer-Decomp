@@ -17,6 +17,7 @@
 #include <string.h>
 #include <windows.h>
 
+// Types and helpers local to this file.
 namespace
 {
     // Defaults are the initialized .data values in retail (see docs/re/audio.md);
@@ -50,7 +51,7 @@ namespace
 
     AudioFade g_AudioFade = {0.f, 0.f, 0.f, 0.f, 0};
 
-}
+} // namespace
 
 void LoadClientSoundCfgINI(char const* fullPath)
 {

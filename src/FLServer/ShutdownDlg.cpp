@@ -9,11 +9,12 @@
 #include "ShutdownDlg.h"
 #include "FLServerApp.h"
 
+// Constants local to this file.
 namespace
 {
 	// SetTimer id used by OnInitDialog and tested by OnTimer.
 	const UINT_PTR SHUTDOWN_POLL_TIMER_ID = 0x3001;
-}
+} // namespace
 
 // .text:00415e40
 CShutdownDlg::CShutdownDlg(CWnd* parent)

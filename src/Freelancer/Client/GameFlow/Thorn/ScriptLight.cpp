@@ -19,13 +19,14 @@
 #include <cstdint>
 #include <cstring>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0066d130 / DAT_0066d230.
     const int GF_LIGHT_REGISTRY_SIZE = 0x40;
     GFLightWrapper* g_GFLightRegistry[GF_LIGHT_REGISTRY_SIZE] = {};
     unsigned char g_GFLightEnabled[GF_LIGHT_REGISTRY_SIZE] = {};
-}
+} // namespace
 
 int GFLightRegistryCount()
 {
@@ -225,6 +226,7 @@ void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex 
     EngineLightApplyList(lights, (unsigned)selected, camera, nullptr);
 }
 
+// Helpers local to this file.
 namespace
 {
     char const* const g_ScriptLightFile = "E:\\FL\\Scratch\\Source\\Client\\GF\\ScriptLight.cpp";
@@ -261,7 +263,7 @@ namespace
         if (light != nullptr)
             light->SetOrientation(&lookOrient.e[0][0]);
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // Thorn_Light

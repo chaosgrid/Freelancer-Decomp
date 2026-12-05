@@ -5,13 +5,17 @@
 
 #include "RuntimeInternal.h"
 
-static const int MOVIE_LOCK_COUNT = 0x30;
-static CRITICAL_SECTION* g_MovieLockTable[MOVIE_LOCK_COUNT];
-static CRITICAL_SECTION g_MovieLockIo;
-static CRITICAL_SECTION g_MovieLockHeap;
-static CRITICAL_SECTION g_MovieLockOnexit;
-static CRITICAL_SECTION g_MovieLockAlloc;
-static int g_MovieLocksReady = 0;
+// Helpers local to this file.
+namespace
+{
+    const int MOVIE_LOCK_COUNT = 0x30;
+    CRITICAL_SECTION* g_MovieLockTable[MOVIE_LOCK_COUNT];
+    CRITICAL_SECTION g_MovieLockIo;
+    CRITICAL_SECTION g_MovieLockHeap;
+    CRITICAL_SECTION g_MovieLockOnexit;
+    CRITICAL_SECTION g_MovieLockAlloc;
+    int g_MovieLocksReady = 0;
+} // namespace
 
 // FUN_06ad22e5. InitializeCriticalSection on the four static lock objects.
 // Table 06add57c..06add63c. Slots: 1, 9, 0xD, 0x11.

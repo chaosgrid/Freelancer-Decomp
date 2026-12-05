@@ -28,14 +28,18 @@ static_assert(MCIWNDM_OPENA == 0x499 && MCI_PLAY == 0x806 && MCI_STOP == 0x808 &
 
 uint8_t g_MovieAtexitGuard;
 
-// DAT_06ada238 is four zero bytes. MCIWndCreateA reads it as an empty C string.
-static const char g_Approach2EmptyFile[4] = { 0, 0, 0, 0 };
-
-// PTR_LAB_06ada20c slots after the scalar delete. Retail stores one __amsg_exit address in every slot.
-static void Approach2BaseAbort()
+// Helpers local to this file.
+namespace
 {
-    MovieAbortRuntime();
-}
+    // DAT_06ada238 is four zero bytes. MCIWndCreateA reads it as an empty C string.
+    const char g_Approach2EmptyFile[4] = { 0, 0, 0, 0 };
+
+    // PTR_LAB_06ada20c slots after the scalar delete. Retail stores one __amsg_exit address in every slot.
+    void Approach2BaseAbort()
+    {
+        MovieAbortRuntime();
+    }
+} // namespace
 
 CApproach2Base* CApproach2Base::ScalarDelete(uint8_t flags)
 {
@@ -61,18 +65,22 @@ void CApproach2Base::Nop28() { Approach2BaseAbort(); }
 void CApproach2Player::Nop24() {}
 void CApproach2Player::Nop28() {}
 
-// 0x06ac15a9. Catch of the string grow. pType of HandlerType_06adb3a8 is null (catch-all).
-// Replaces the rounded capacity with the requested size and allocates that size plus 2.
-static uint8_t* Approach2StringGrowOnAllocFailure(uint32_t size, uint32_t* capacity)
+// Helpers local to this file.
+namespace
 {
-    *capacity = size;
-    uint32_t allocBytes = size + 2;
-    if ((int32_t)allocBytes < 0)
+    // 0x06ac15a9. Catch of the string grow. pType of HandlerType_06adb3a8 is null (catch-all).
+    // Replaces the rounded capacity with the requested size and allocates that size plus 2.
+    uint8_t* Approach2StringGrowOnAllocFailure(uint32_t size, uint32_t* capacity)
     {
-        allocBytes = 0;
+        *capacity = size;
+        uint32_t allocBytes = size + 2;
+        if ((int32_t)allocBytes < 0)
+        {
+            allocBytes = 0;
+        }
+        return (uint8_t*)MovieOperatorNew(allocBytes);
     }
-    return (uint8_t*)MovieOperatorNew(allocBytes);
-}
+} // namespace
 
 // 0x06ac1000. WNDPROC of MPMCIParent.
 LRESULT __stdcall Approach2ParentWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)

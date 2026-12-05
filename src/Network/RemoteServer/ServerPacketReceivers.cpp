@@ -30,11 +30,12 @@
 #include <cstring>
 #include <cwchar>
 
+// Variables local to this file.
 namespace
 {
     IClient* g_GameClient = static_cast<IClient*>(&g_Client);
     IChatClient* g_GameChatClient = static_cast<IChatClient*>(&g_Client);
-}
+} // namespace
 
 struct CRPCLocalCostumeHint final : public CCostumeHint
 {
@@ -42,35 +43,39 @@ struct CRPCLocalCostumeHint final : public CCostumeHint
 
 // ----- 0x03 CHARACTERINFO receiver -----
 
-// RS 06bd4750 (exported; identical to rpclocal 06d84490). The packet is dereferenced
-// untested. The packet's list is deep-copied into a local list; per copy a new(0x2dc) record
-// whose null result skips the conversion but is still appended to the set, and the copy is then
-// freed on the spot while its node keeps the dangling pointer. Retail destroys the set before
-// the local list's nodes; the reverse order here only changes the order of frees. `this` is
-// never read, so case 03 and the exported member share this body.
-static bool RPCServerHandleCharacterInfo(const CDAPacket* packet, IClient* client,
-    unsigned int clientID) {
-    const CDAPCharacterInfo* typed =
-        static_cast<const CDAPCharacterInfo*>(packet);
-    CharacterSet set;
-    std::list<RPCServerCharacterRecord*> local;
-    typed->CopyRecordsTo(local);
-    for (std::list<RPCServerCharacterRecord*>::iterator it = local.begin(); it != local.end();
-         ++it) {
-        const RPCServerCharacterRecord* source = *it;                      // untested
-        CharacterSet::CharacterInfo* info = new (std::nothrow) CharacterSet::CharacterInfo();
-        if (info != nullptr) {
-            source->FillInfo(info);
+// Helpers local to this file.
+namespace
+{
+    // RS 06bd4750 (exported; identical to rpclocal 06d84490). The packet is dereferenced
+    // untested. The packet's list is deep-copied into a local list; per copy a new(0x2dc) record
+    // whose null result skips the conversion but is still appended to the set, and the copy is then
+    // freed on the spot while its node keeps the dangling pointer. Retail destroys the set before
+    // the local list's nodes; the reverse order here only changes the order of frees. `this` is
+    // never read, so case 03 and the exported member share this body.
+    bool RPCServerHandleCharacterInfo(const CDAPacket* packet, IClient* client,
+        unsigned int clientID) {
+        const CDAPCharacterInfo* typed =
+            static_cast<const CDAPCharacterInfo*>(packet);
+        CharacterSet set;
+        std::list<RPCServerCharacterRecord*> local;
+        typed->CopyRecordsTo(local);
+        for (std::list<RPCServerCharacterRecord*>::iterator it = local.begin(); it != local.end();
+             ++it) {
+            const RPCServerCharacterRecord* source = *it;                      // untested
+            CharacterSet::CharacterInfo* info = new (std::nothrow) CharacterSet::CharacterInfo();
+            if (info != nullptr) {
+                source->FillInfo(info);
+            }
+            set.characters.Append(info);
+            if (*it != nullptr) {
+                delete *it;
+            }
         }
-        set.characters.Append(info);
-        if (*it != nullptr) {
-            delete *it;
-        }
+        set.saveFailureCount = typed->m_SaveFailureCount;
+        client->SendServerCharacterInfo(clientID, set);
+        return true;
     }
-    set.saveFailureCount = typed->m_SaveFailureCount;
-    client->SendServerCharacterInfo(clientID, set);
-    return true;
-}
+} // namespace
 
 bool IServerImpl::HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client, unsigned int clientID) {
     return RPCServerHandleCharacterInfo(reinterpret_cast<const CDAPacket*>(packet), client, clientID);
@@ -91,10 +96,12 @@ bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client
     return true;
 }
 
+// Helpers local to this file.
+namespace {
 // ----- 0x29 / 0x2b relation array (inline in cases 06bd159c and 06bd1706) -----
 // new(list size * 8) with no null test; every non-null relation is copied at a 16-bit index
 // and then freed. The list keeps its (now dangling) values; only its nodes are freed later.
-static ::Reputation::Relation* RPCServerRelationArrayFromList(
+::Reputation::Relation* RPCServerRelationArrayFromList(
     std::list< ::Reputation::Relation*>& local) {
     ::Reputation::Relation* array = static_cast< ::Reputation::Relation*>(::operator new(
         (unsigned int)local.size() * sizeof(::Reputation::Relation), std::nothrow));
@@ -111,8 +118,6 @@ static ::Reputation::Relation* RPCServerRelationArrayFromList(
 }
 // ----- end relation array -----
 
-// Helpers local to this file.
-namespace {
 
 void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* client)
 {

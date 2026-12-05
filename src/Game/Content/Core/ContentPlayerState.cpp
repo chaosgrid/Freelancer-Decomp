@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <memory>
 
+// Types and helpers local to this file.
 namespace
 {
     // Retail DAT_06fd0bbc: map<PlayerId, player state*> (static init LAB_06f49a00). The
@@ -43,7 +44,7 @@ namespace
 
     // Retail DAT_06fd0c20: "FP7_system", re-read by FUN_06f478d0 on every call.
     unsigned int g_Fp7SystemID = 0;
-}
+} // namespace
 
 // FUN_06eb6be0 (06eb6be0-06eb6bf6).
 CContentPlayerStateBase::CContentPlayerStateBase()
@@ -285,6 +286,7 @@ void CContentPlayerState::Save(FILE* file)
     m_Stats.Save(file);
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06f49210 / FUN_06f49270 / FUN_06f492d0 body: map::find, value or 0.
@@ -295,7 +297,7 @@ namespace
             return 0;
         return entry->second;
     }
-}
+} // namespace
 
 // FUN_06f49210 (06f49210-06f49261): player +0x5c map.
 int CContentPlayerState::GetRandomMissionsCompleted(unsigned char missionType) const
@@ -673,6 +675,7 @@ unsigned int CContentPlayerState::GetLiveMission() const
     return m_LiveMissionID;
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06f48a20's leave-mission step for one state (inlined twice: per group member and
@@ -685,7 +688,7 @@ namespace
         pub::Controller::_SendMessage(noController, pub::Controller::Message::PLAYER_MISSION_CHANGED, &message);
         pub::Player::SetMsnID(state->m_PlayerID, state->m_LiveMissionID, state->m_PlayerID, false, 0);
     }
-}
+} // namespace
 
 // FUN_06f48a20 (06f48a20-06f48b93, RET 0xc). The first argument is never read.
 void CContentPlayerState::EndLiveMission(unsigned int unused, int vnpcState, bool group)

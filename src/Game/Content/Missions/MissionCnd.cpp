@@ -23,6 +23,7 @@
 #include <cstdlib>
 #include <string.h>
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_06fb4448 (raw 00 00 00 38) = 2^-15: rand() scale in Cnd_Timer::Parse.
@@ -211,7 +212,7 @@ namespace
             return true;
         return first == '-';
     }
-}
+} // namespace
 
 // Inlined in FUN_06ebb850 and the Cnd_* ctors.
 CCnd::CCnd(CMissionScript* inMission)

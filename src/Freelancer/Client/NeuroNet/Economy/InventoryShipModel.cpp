@@ -371,6 +371,7 @@ bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, int mode)
     return true;
 }
 
+// Types and helpers local to this file.
 namespace
 {
     // FUN_004c6b80's 0x90-byte sort record.
@@ -384,7 +385,7 @@ namespace
         unsigned char hasName;            // +0x0d
         wchar_t name[0x40];                // +0x0e
     };
-}
+} // namespace
 
 void InventoryShipModel::SortFrom(EquipDescList const* source)
 {

@@ -35,6 +35,7 @@ struct IVP_Hash_Elem
 };
 static_assert(sizeof(IVP_Hash_Elem) == 0x8, "IVP_Hash_Elem key bytes start at +0x08");
 
+// Helpers local to this file.
 namespace
 {
     // Inlined in Find and Add: CRC-32 over Length key bytes from 0xffffffff,
@@ -48,7 +49,7 @@ namespace
         }
         return Crc;
     }
-}
+} // namespace
 
 // FUN_06356a40. Buckets = calloc (FUN_06343f80) of BucketCount pointers.
 IVP_Hash::IVP_Hash(int32_t Size, int32_t KeySize, unsigned NotFoundValue)

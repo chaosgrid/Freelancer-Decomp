@@ -22,6 +22,7 @@
 #include <string.h>
 #include <windows.h>
 
+// Helpers local to this file.
 namespace
 {
     static const int UI_SOUND_TABLE_COUNT = 0x2d;
@@ -78,7 +79,7 @@ namespace
     // DAT_0067a4a8 -- cached SoundArch pointers.
     Archetype::ISound* g_UISoundTable[UI_SOUND_TABLE_COUNT] = {};
 
-}
+} // namespace
 
 void InitUISoundTable()
 {

@@ -13,6 +13,7 @@
 // ivp_cluster_manager.h): CRC-32 (table DAT_063edcdc) over the four bytes of
 // the key, OR 0x80000000.
 
+// Helpers local to this file.
 namespace
 {
     unsigned HashObjectKey(IVP_Real_Object* Object)
@@ -35,7 +36,7 @@ namespace
             }
         }
     }
-}
+} // namespace
 
 // ============================================================================
 // The callback-table hashes.

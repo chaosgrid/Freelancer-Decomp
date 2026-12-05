@@ -28,6 +28,7 @@ using CmnReputation::Group;
 using CmnReputation::FindGroupConst;
 using CmnReputation::g_StoryFactionIDs;
 
+// Helpers local to this file.
 namespace
 {
     const char g_ReputationSource[] = "E:\\FL\\Scratch\\Source\\Common\\Reputation.cpp";
@@ -47,7 +48,7 @@ namespace
     };
 
     std::map<unsigned, Group> g_Groups;
-}
+} // namespace
 
 namespace CmnReputation
 {
@@ -76,6 +77,7 @@ namespace CmnReputation
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     void ClearTString(FixedString<16>& dest)
@@ -154,7 +156,7 @@ namespace
         // Startup reads no `rep` values: feelings come from Reputation::LoadFeelings (the
         // server's load of the initial world / save game) and Reputation::set.
     }
-}
+} // namespace
 
 bool __cdecl Reputation::Startup(char const* path)
 {

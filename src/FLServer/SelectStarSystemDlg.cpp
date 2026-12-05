@@ -11,11 +11,12 @@
 #include "ChatSystemDlg.h"
 #include "StarSystemList.h"
 
+// Constants local to this file.
 namespace
 {
 	// Control id of the list box (ServerResources.dll dialog 150).
 	const int SYSTEM_LIST_ID = 1040;
-}
+} // namespace
 
 // .text:004061e0 (static initializer: ctor with a null parent, then atexit(00406200)).
 CSelectStarSystemDlg g_SelectStarSystemDlg;

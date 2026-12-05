@@ -28,6 +28,7 @@
 // FUN_004748f0; atexit LAB_004724f0 -> FUN_00579380).
 CWinfactory<CNNError> g_NNErrorFactory("NN_Error");
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0066dc04 -- zeroed by every NN_Error dismiss path and read by FUN_00473e00. Nothing
@@ -35,7 +36,7 @@ namespace
     int g_NNErrorPending = 0;
 
     char const g_ErrorFrameMesh[] = "Interface\\NeuroNet\\errorexplanation.cmp"; // 005d076c
-}
+} // namespace
 
 CNNError::CNNError()
 {
@@ -167,6 +168,7 @@ bool CNNError::OnEvent(unsigned msgID)
     return true;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The head FUN_00473c00 and FUN_00473cb0 share.
@@ -186,7 +188,7 @@ namespace
             dialog->m_Text->SetProperty(TEXT_PROP_SET_IDS, ids, 0);
         dialog->CaptureMouse();
     }
-}
+} // namespace
 
 void NNErrorOpen(unsigned ids, CWin3D* parent)
 {

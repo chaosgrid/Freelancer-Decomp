@@ -36,6 +36,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     // 0x005cc32c -- the file name every FDUMP of this unit passes.
@@ -54,7 +55,7 @@ namespace
         object->SetOrientation(orient);
     }
 
-}
+} // namespace
 
 // FUN_0044ed90. A "priority" the RtcSlider does not enable skips the entity (its entry stays
 // null). The initial writes in the last pass are skipped for a background sound (slot 22) and

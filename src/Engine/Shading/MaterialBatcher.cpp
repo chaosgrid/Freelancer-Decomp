@@ -130,68 +130,72 @@ struct BatchTriangle
     unsigned short indices[3];
 };
 
-static int CompareBatchKeys(float a, float b, bool ascending)
+// Helpers local to this file.
+namespace
 {
-    // -1 only for ordered less (ascending) / greater (descending), 0 for equal,
-    // +1 otherwise, including unordered.
-    if (ascending ? a < b : a > b)
-        return -1;
-    return a == b ? 0 : 1;
-}
-
-static int __cdecl CompareBatchDispatchAscending(const void* a, const void* b)
-{
-    return CompareBatchKeys((static_cast<const BatchDispatch*>(a))->key,
-                            (static_cast<const BatchDispatch*>(b))->key, true);
-}
-
-static int __cdecl CompareBatchDispatchDescending(const void* a, const void* b)
-{
-    return CompareBatchKeys((static_cast<const BatchDispatch*>(a))->key,
-                            (static_cast<const BatchDispatch*>(b))->key, false);
-}
-
-static int __cdecl CompareBatchTriangleAscending(const void* a, const void* b)
-{
-    return CompareBatchKeys((static_cast<const BatchTriangle*>(a))->key,
-                            (static_cast<const BatchTriangle*>(b))->key, true);
-}
-
-static int __cdecl CompareBatchTriangleDescending(const void* a, const void* b)
-{
-    return CompareBatchKeys((static_cast<const BatchTriangle*>(a))->key,
-                            (static_cast<const BatchTriangle*>(b))->key, false);
-}
-
-static double ComputeBatchPositionDepth(const BatchRecord& record, const float* position)
-{
-    // Summed Z, Y, X, then translation, all in double.
-    double depth = (double)record.combined.rotation.e[2][2] * position[2];
-    depth += (double)record.combined.rotation.e[1][2] * position[1];
-    depth += (double)record.combined.rotation.e[0][2] * position[0];
-    depth += record.combined.translation.z;
-    return depth;
-}
-
-static float ComputeBatchDepth(const BatchRecord& record)
-{
-    if ((record.flags & MATERIAL_SUBMIT_SORT_DEPTH) != 0)
+    int CompareBatchKeys(float a, float b, bool ascending)
     {
-        const float depth = BitCast<float>((unsigned long)record.sortDepth);
-        return -depth;
+        // -1 only for ordered less (ascending) / greater (descending), 0 for equal,
+        // +1 otherwise, including unordered.
+        if (ascending ? a < b : a > b)
+            return -1;
+        return a == b ? 0 : 1;
     }
-    const RpVertexSrcDesc& source = *record.context.sourceVertices;
-    const unsigned char* cursor = source.position.base;
-    const uintptr_t end = (uintptr_t)cursor +
-                          source.position.count * source.position.stride;
-    double sum = 0.0;
-    while ((uintptr_t)cursor != end)
+
+    int __cdecl CompareBatchDispatchAscending(const void* a, const void* b)
     {
-        sum = ComputeBatchPositionDepth(record, (const float*)cursor) + sum;
-        cursor += source.position.stride;
+        return CompareBatchKeys((static_cast<const BatchDispatch*>(a))->key,
+                                (static_cast<const BatchDispatch*>(b))->key, true);
     }
-    return (float)(sum / (double)source.position.count);
-}
+
+    int __cdecl CompareBatchDispatchDescending(const void* a, const void* b)
+    {
+        return CompareBatchKeys((static_cast<const BatchDispatch*>(a))->key,
+                                (static_cast<const BatchDispatch*>(b))->key, false);
+    }
+
+    int __cdecl CompareBatchTriangleAscending(const void* a, const void* b)
+    {
+        return CompareBatchKeys((static_cast<const BatchTriangle*>(a))->key,
+                                (static_cast<const BatchTriangle*>(b))->key, true);
+    }
+
+    int __cdecl CompareBatchTriangleDescending(const void* a, const void* b)
+    {
+        return CompareBatchKeys((static_cast<const BatchTriangle*>(a))->key,
+                                (static_cast<const BatchTriangle*>(b))->key, false);
+    }
+
+    double ComputeBatchPositionDepth(const BatchRecord& record, const float* position)
+    {
+        // Summed Z, Y, X, then translation, all in double.
+        double depth = (double)record.combined.rotation.e[2][2] * position[2];
+        depth += (double)record.combined.rotation.e[1][2] * position[1];
+        depth += (double)record.combined.rotation.e[0][2] * position[0];
+        depth += record.combined.translation.z;
+        return depth;
+    }
+
+    float ComputeBatchDepth(const BatchRecord& record)
+    {
+        if ((record.flags & MATERIAL_SUBMIT_SORT_DEPTH) != 0)
+        {
+            const float depth = BitCast<float>((unsigned long)record.sortDepth);
+            return -depth;
+        }
+        const RpVertexSrcDesc& source = *record.context.sourceVertices;
+        const unsigned char* cursor = source.position.base;
+        const uintptr_t end = (uintptr_t)cursor +
+                              source.position.count * source.position.stride;
+        double sum = 0.0;
+        while ((uintptr_t)cursor != end)
+        {
+            sum = ComputeBatchPositionDepth(record, (const float*)cursor) + sum;
+            cursor += source.position.stride;
+        }
+        return (float)(sum / (double)source.position.count);
+    }
+} // namespace
 
 void CMaterialBatcher::BuildBatchDispatch(BatchBin* bin, BatchDispatch* dispatch)
 {
@@ -333,60 +337,64 @@ Genresult CMaterialBatcher::InitializeFromDescriptor(const AggDesc14* desc)
     return GR_OK;
 }
 
-// The two inlined keyed readers in LAB_06ec85d0 share retail DAT_06ed5860.
-static char g_BatcherProfileValue[0x400];
-
-static unsigned long ReadBatcherProfileUnsigned(ICOManager* manager, IProfileParser* initialParser,
-                                               const char* key, unsigned long defaultValue)
+// Helpers local to this file.
+namespace
 {
-    IProfileParser* parser = initialParser;
-    if (parser != nullptr)
-        parser->AddRef();
-    else
+    // The two inlined keyed readers in LAB_06ec85d0 share retail DAT_06ed5860.
+    char g_BatcherProfileValue[0x400];
+
+    unsigned long ReadBatcherProfileUnsigned(ICOManager* manager, IProfileParser* initialParser,
+                                            const char* key, unsigned long defaultValue)
     {
-        parser = nullptr;
-        const Genresult result = manager->QueryInterface(Iids::g_ProfileParser, (void**)&parser);
-        // The fallback tests exact zero, unlike the initial startup QI.
-        if (result != 0)
+        IProfileParser* parser = initialParser;
+        if (parser != nullptr)
+            parser->AddRef();
+        else
         {
-            const unsigned long value = (unsigned long)(uintptr_t)parser;
-            if (parser != nullptr)
-                parser->Release();
-            return value;
-        }
-    }
-    unsigned long value = defaultValue;
-    void* section = parser->OpenSection("MaterialBatcher", 3);
-    if (section != nullptr)
-    {
-        if (parser->GetString(section, key, g_BatcherProfileValue, sizeof(g_BatcherProfileValue)) != 0)
-        {
-            // DAT_06ed4bb4.
-            const size_t span = std::strspn(g_BatcherProfileValue,
-                "0123456789truefalsynoxTRUEFALSYNOX+-");
-            if (span != 0)
-                g_BatcherProfileValue[span] = '\0';
-            if (_stricmp(g_BatcherProfileValue, "true") == 0 ||
-                _stricmp(g_BatcherProfileValue, "yes") == 0)
-                value = 1;
-            else if (_stricmp(g_BatcherProfileValue, "false") == 0 ||
-                     _stricmp(g_BatcherProfileValue, "no") == 0)
-                value = 0;
-            else if (std::strchr(g_BatcherProfileValue, 'x') != nullptr ||
-                     std::strchr(g_BatcherProfileValue, 'X') != nullptr)
-                value = std::strtoul(g_BatcherProfileValue, nullptr, 16);
-            else
+            parser = nullptr;
+            const Genresult result = manager->QueryInterface(Iids::g_ProfileParser, (void**)&parser);
+            // The fallback tests exact zero, unlike the initial startup QI.
+            if (result != 0)
             {
-                // Retail calls strspn("0123456789+-") but ignores its result.
-                std::strspn(g_BatcherProfileValue, "0123456789+-");
-                value = (unsigned long)MsvcrtAtoi(g_BatcherProfileValue);
+                const unsigned long value = (unsigned long)(uintptr_t)parser;
+                if (parser != nullptr)
+                    parser->Release();
+                return value;
             }
         }
-        parser->CloseSection(section);
+        unsigned long value = defaultValue;
+        void* section = parser->OpenSection("MaterialBatcher", 3);
+        if (section != nullptr)
+        {
+            if (parser->GetString(section, key, g_BatcherProfileValue, sizeof(g_BatcherProfileValue)) != 0)
+            {
+                // DAT_06ed4bb4.
+                const size_t span = std::strspn(g_BatcherProfileValue,
+                    "0123456789truefalsynoxTRUEFALSYNOX+-");
+                if (span != 0)
+                    g_BatcherProfileValue[span] = '\0';
+                if (_stricmp(g_BatcherProfileValue, "true") == 0 ||
+                    _stricmp(g_BatcherProfileValue, "yes") == 0)
+                    value = 1;
+                else if (_stricmp(g_BatcherProfileValue, "false") == 0 ||
+                         _stricmp(g_BatcherProfileValue, "no") == 0)
+                    value = 0;
+                else if (std::strchr(g_BatcherProfileValue, 'x') != nullptr ||
+                         std::strchr(g_BatcherProfileValue, 'X') != nullptr)
+                    value = std::strtoul(g_BatcherProfileValue, nullptr, 16);
+                else
+                {
+                    // Retail calls strspn("0123456789+-") but ignores its result.
+                    std::strspn(g_BatcherProfileValue, "0123456789+-");
+                    value = (unsigned long)MsvcrtAtoi(g_BatcherProfileValue);
+                }
+            }
+            parser->CloseSection(section);
+        }
+        parser->Release();
+        return value;
     }
-    parser->Release();
-    return value;
-}
+} // namespace
 
 Genresult CMaterialBatcher::StartupFromOuter()
 {
@@ -524,19 +532,23 @@ void CMaterialBatcher::ClearBin(BatchBin* bin)
     bin->recordCount = 0;
 }
 
-static void WarnUnsupportedBatchSort()
+// Helpers local to this file.
+namespace
 {
-    // FUN_06eca370: the bin is not processed.
-    g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialBatcher.cpp", 0x5d2, "IMB_SO_PRIM_BACK_TO_FRONT/FRONT_TO_BACK sort order unimplemented, contact pbleisch\n");
-}
+    void WarnUnsupportedBatchSort()
+    {
+        // FUN_06eca370: the bin is not processed.
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
+            "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialBatcher.cpp", 0x5d2, "IMB_SO_PRIM_BACK_TO_FRONT/FRONT_TO_BACK sort order unimplemented, contact pbleisch\n");
+    }
 
-static void WarnMalformedBatchSort()
-{
-    // FUN_06eca3a0: the typo is retail's.
-    g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialBatcher.cpp", 0x5d9, "MaterialBatcher: sort statte not well implemented, contact stravis\n");
-}
+    void WarnMalformedBatchSort()
+    {
+        // FUN_06eca3a0: the typo is retail's.
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
+            "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Shading\\Materials\\MaterialBatcher.cpp", 0x5d9, "MaterialBatcher: sort statte not well implemented, contact stravis\n");
+    }
+} // namespace
 
 void CMaterialBatcher::FlushOne(BatchBin* bin, unsigned char clear)
 {

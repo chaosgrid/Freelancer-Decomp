@@ -18,6 +18,7 @@
 #include <map>
 #include <new>
 
+// Types and helpers local to this file.
 namespace
 {
     const char* const g_FlmFile = "E:\\FL\\Scratch\\Source\\FLMaterials\\FLMaterials.cpp";
@@ -1189,7 +1190,7 @@ namespace
         FlmVisibleCounterCopy((unsigned long*)c);
         return GR_OK;
     }
-}
+} // namespace
 
 IEngine* g_FlmEngineOuter = nullptr;
 

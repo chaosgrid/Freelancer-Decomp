@@ -27,6 +27,7 @@ using CmnReputation::Group;
 using CmnReputation::FindGroupConst;
 using CmnReputation::g_StoryFactionIDs;
 
+// Types and helpers local to this file.
 namespace
 {
     // Reputation::Vibe keeps its records in two stores (see the note on Reputation::Vibe in
@@ -279,7 +280,7 @@ namespace
             }
         }
     }
-}
+} // namespace
 
 // FUN_0631fdd0 (thiscall on the entry): the player-only auto-affiliation pass that ends
 // Vibe::Set and Vibe::SetGroupFeelingsTowards. A player who still likes the current
@@ -815,6 +816,7 @@ int __cdecl Reputation::Vibe::Set(int const& groupID, unsigned affiliation, unsi
     return 0;
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_0631ff70, the attitude-blend core of FUN_063217e0.
@@ -905,7 +907,7 @@ namespace
             return (float)((double)(long)((v + halfStep) * step) / step + epsilon);
         return 0.0f;
     }
-}
+} // namespace
 
 // FUN_0631ff30, called only by AdjustAttitude: the same m_GroupFeelings (+0x7c) override
 // lookup BlendAttitudeRaw inlines.
@@ -922,6 +924,7 @@ float Reputation::Vibe::VibeValue::FindGroupFeelingOverride(unsigned sourceAffil
     return 0.0f;
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_063217e0, the body of AttitudeTowards (null Out2) and AttitudeTowardsSymmetrical. Out2
@@ -943,7 +946,7 @@ namespace
         *out2 = QuantizeAttitude(ClampAttitude(BlendAttitudeRaw(*to, *from, fromGroupID)));
         return 0;
     }
-}
+} // namespace
 
 int __cdecl Reputation::Vibe::AttitudeTowards(int const& fromGroupID, int const& toGroupID, float& out)
 {

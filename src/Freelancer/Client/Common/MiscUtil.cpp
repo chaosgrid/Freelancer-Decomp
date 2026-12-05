@@ -31,11 +31,12 @@
 #include <string.h>
 #include <wchar.h>
 
+// Constants local to this file.
 namespace
 {
     char const* const g_MiscUtilCpp = "E:\\FL\\Scratch\\Source\\Client\\cmn\\MiscUtil.cpp";
     char const* const g_FailedToLoadIDs = "%s(%d) : *** WARNING: Failed to load ids: %u";
-}
+} // namespace
 
 FmtStr::Val const* FmtStr::FindVal(unsigned char index, unsigned short code) const
 {
@@ -530,12 +531,13 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* /*Data*/
     return instance;
 }
 
+// Variables local to this file.
 namespace
 {
     // DAT_00616720 -- this file's 3DMathEngine, acquired (FUN_005b73e0) by FUN_0041c8d0 on first
     // use.
     CI3DMathEngine* g_MiscUtilMath = nullptr;
-}
+} // namespace
 
 // FUN_0041c8d0.
 bool MiscUtilSphereInView(ICamera* camera, Vector const* center, float radius)

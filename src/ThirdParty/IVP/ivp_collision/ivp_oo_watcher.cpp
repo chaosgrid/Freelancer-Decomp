@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdlib>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_063a58cc, bits 0x60ad78ec: the library's P_FLOAT_MAX (1e20f). Added
@@ -27,7 +28,7 @@ namespace
         const double Elapsed = (((double)(TimeHi) - Hull.LastEditTimeHi) + TimeLo) - Hull.LastEditTimeLo;
         return (float)(Elapsed * Hull.OuterGradient + Hull.OuterValueAtLastEdit + Bias);
     }
-}
+} // namespace
 
 // ============================================================================
 // IVP_Synapse_OO

@@ -21,6 +21,7 @@
 // MissionNNPath (mission +0x21c)
 // ---------------------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
     // The timer block FUN_06f1be20 inlines five times (ids from DAT_06fce76c).
@@ -34,7 +35,7 @@ namespace
         timer.param2 = 0;
         pub::SetTimer(path->m_Mission->m_ControllerID, timer, 1.0f);
     }
-}
+} // namespace
 
 // FUN_06f1be20 (GetLabelObjectID inlined twice). The cases that fall through rebuild, resend
 // and restart the timer.

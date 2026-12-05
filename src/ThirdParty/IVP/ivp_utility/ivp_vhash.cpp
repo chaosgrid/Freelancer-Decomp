@@ -14,6 +14,7 @@
 // No load-time reader exists.
 // ============================================================================
 
+// Helpers local to this file.
 namespace
 {
     unsigned IVP_InitCrc32Table(unsigned (&table)[256])
@@ -29,14 +30,15 @@ namespace
         }
         return 0;
     }
-}
+} // namespace
 
 unsigned g_IVP_Crc32Table[256];
 
+// Variables local to this file.
 namespace
 {
     unsigned g_IVP_Crc32TableInit = IVP_InitCrc32Table(g_IVP_Crc32Table);
-}
+} // namespace
 
 // ============================================================================
 // IVP_VHash: a Robin Hood value set. Unlike IVP_VHash_Store it stores one
@@ -54,6 +56,7 @@ namespace
 // contract-violation crash, reproduced). FindElem returns null instead.
 // ============================================================================
 
+// Helpers local to this file.
 namespace
 {
     // Retail's "replace the low 24 bits, keep the flag byte" idiom
@@ -62,7 +65,7 @@ namespace
     {
         return ((dwordWithFlags ^ newLow24) & 0xffffffu) ^ dwordWithFlags;
     }
-}
+} // namespace
 
 // FUN_06352320: grows to exactly NewSize buckets and re-inserts every entry
 // through AddElem (which bumps the count), then restores the pre-rehash count

@@ -72,6 +72,7 @@
 // FUN_06d4a5d0's head and MP-only front (.text:06d4a652 .. .text:06d4aa85) are
 // PlayerData::SelectCharacter (PlayerData.cpp); its tail is
 // PlayerData::LoadSelectedCharacter below.
+// Helpers local to this file.
 namespace {
 
 // .rdata:06d6b280 -- the __FILE__ every FDUMP in this family passes.
@@ -96,6 +97,7 @@ unsigned int CopyBoundedString(char* dst, unsigned int size, char const* src) {
 
 } // namespace
 
+// Types and helpers local to this file.
 namespace {
 
 // The {Costume*, CostumeDescriptions const*} pair FUN_06d47120 keeps on its frame for
@@ -750,88 +752,92 @@ namespace GlobalReputation = ::Reputation;
 // format strings and source fields are taken from the listing at the address in each comment.
 // ===========================================================================
 
-// Server_WriteCostume -- retail FUN_06d46930, cdecl (writer, prefix, costume). Writes one
-// "<prefix><part>" key per body part via find_bodypart + get_name; a zero part id, a
-// missed part or a null name skips the line. Note the body/head slot swap below. The
-// prefix is "" for the worn costume and "com_" (.rdata:06d6b12c) for the comm costume;
-// Server.dll has no literal "com_body". The writer is SaveGame_Writer (WriteString is
-// vtable +0x14).
-static void Server_WriteCostume(ISave& save, char const* prefix, Costume const& cost) {
-    CostumeDescriptions const* descriptions = GetCostumeDescriptions();
-    if (descriptions == nullptr)
-        return;
+// Helpers local to this file.
+namespace
+{
+    // Server_WriteCostume -- retail FUN_06d46930, cdecl (writer, prefix, costume). Writes one
+    // "<prefix><part>" key per body part via find_bodypart + get_name; a zero part id, a
+    // missed part or a null name skips the line. Note the body/head slot swap below. The
+    // prefix is "" for the worn costume and "com_" (.rdata:06d6b12c) for the comm costume;
+    // Server.dll has no literal "com_body". The writer is SaveGame_Writer (WriteString is
+    // vtable +0x14).
+    void Server_WriteCostume(ISave& save, char const* prefix, Costume const& cost) {
+        CostumeDescriptions const* descriptions = GetCostumeDescriptions();
+        if (descriptions == nullptr)
+            return;
 
-    struct CostumePart {
-        int typeID;
-        int partSlot;
-        char const* format;
-    };
-    static const CostumePart parts[4] = {
-        { 0, 1, "%sbody" },
-        { 1, 0, "%shead" },
-        { 2, 2, "%slefthand" },
-        { 3, 3, "%srighthand" },
-    };
+        struct CostumePart {
+            int typeID;
+            int partSlot;
+            char const* format;
+        };
+        static const CostumePart parts[4] = {
+            { 0, 1, "%sbody" },
+            { 1, 0, "%shead" },
+            { 2, 2, "%slefthand" },
+            { 3, 3, "%srighthand" },
+        };
 
-    for (int i = 0; i < 4; ++i) {
-        unsigned int const partID = cost.m_PartIDs[parts[i].partSlot];
-        if (partID == 0)
-            continue;
-        char const* partName = descriptions->GetPartName(parts[i].typeID, partID);
-        if (partName == nullptr)
-            continue;
-        char key[128];
-        sprintf_s(key, parts[i].format, prefix);
-        save.WriteString(key, partName);
-    }
-}
-
-// Server_FormatMissionLogEntry -- retail FUN_06d4cc20, the recursive formatter for one
-// FmtStr `log =` line: "id, count" then ", data, tag, flags" per Val. Retail also passes
-// an ECX that is only handed to the recursive call, never read; the port drops it.
-// The output was checked against saved character files: a nested FmtStr (tag 0x21)
-// follows a bare ',' with no space (`..., 33, 0,327682, 2, ...`).
-// The destination is FUN_06d4ccd0's 0x1000-byte stack buffer. Retail checks neither
-// its size, nor a null subtree on a 0x21 node, nor the chain against the count taken
-// first; the port does the same.
-static void Server_FormatMissionLogEntry(char* out, FmtStr const& entry) {
-    int count = 0;
-    for (FmtStr::Val const* node = entry.m_Head; node != nullptr; node = node->m_Next)
-        ++count;
-
-    sprintf(out, "%u, %u", entry.m_MadLibID, count);
-
-    // Runs Count times, following Val::Next unchecked.
-    FmtStr::Val const* node = entry.m_Head;
-    for (int remaining = count; remaining > 0; --remaining) {
-        sprintf(out + strlen(out), ", %u, %u, %u",
-                node->value,   // the raw payload dword, whatever the tag
-                (unsigned int)node->m_TypeTag,
-                (unsigned int)node->m_Flags);
-
-        // TAG_FMT_STR = nested FmtStr (FmtStr.h): bare ',' then recurse after it.
-        if (node->m_TypeTag == FmtStr::TAG_FMT_STR) {
-            char* const tail = out + strlen(out);
-            *tail = ',';
-            Server_FormatMissionLogEntry(tail + 1, *node->subtree);
+        for (int i = 0; i < 4; ++i) {
+            unsigned int const partID = cost.m_PartIDs[parts[i].partSlot];
+            if (partID == 0)
+                continue;
+            char const* partName = descriptions->GetPartName(parts[i].typeID, partID);
+            if (partName == nullptr)
+                continue;
+            char key[128];
+            sprintf_s(key, parts[i].format, prefix);
+            save.WriteString(key, partName);
         }
-        node = node->m_Next;
     }
-}
 
-// Server_CopyCostumeCounted -- the Costume copy the MP record refresh in FUN_06d4ccd0
-// inlines twice (.text:06d4e63c, .text:06d4e6f6): only `count` accessory ids, under a
-// signed loop. Slots past the count keep what the destination held.
-static void Server_CopyCostumeCounted(Costume& dst, Costume const& src) {
-    dst.m_PartIDs[0] = src.m_PartIDs[0];
-    dst.m_PartIDs[1] = src.m_PartIDs[1];
-    dst.m_PartIDs[2] = src.m_PartIDs[2];
-    dst.m_PartIDs[3] = src.m_PartIDs[3];
-    dst.m_AccessoryCount = src.m_AccessoryCount;
-    int const count = (int)src.m_AccessoryCount;
-    for (int i = 0; i < count; ++i)
-        dst.m_AccessoryIDs[i] = src.m_AccessoryIDs[i];
-}
+    // Server_FormatMissionLogEntry -- retail FUN_06d4cc20, the recursive formatter for one
+    // FmtStr `log =` line: "id, count" then ", data, tag, flags" per Val. Retail also passes
+    // an ECX that is only handed to the recursive call, never read; the port drops it.
+    // The output was checked against saved character files: a nested FmtStr (tag 0x21)
+    // follows a bare ',' with no space (`..., 33, 0,327682, 2, ...`).
+    // The destination is FUN_06d4ccd0's 0x1000-byte stack buffer. Retail checks neither
+    // its size, nor a null subtree on a 0x21 node, nor the chain against the count taken
+    // first; the port does the same.
+    void Server_FormatMissionLogEntry(char* out, FmtStr const& entry) {
+        int count = 0;
+        for (FmtStr::Val const* node = entry.m_Head; node != nullptr; node = node->m_Next)
+            ++count;
+
+        sprintf(out, "%u, %u", entry.m_MadLibID, count);
+
+        // Runs Count times, following Val::Next unchecked.
+        FmtStr::Val const* node = entry.m_Head;
+        for (int remaining = count; remaining > 0; --remaining) {
+            sprintf(out + strlen(out), ", %u, %u, %u",
+                    node->value,   // the raw payload dword, whatever the tag
+                    (unsigned int)node->m_TypeTag,
+                    (unsigned int)node->m_Flags);
+
+            // TAG_FMT_STR = nested FmtStr (FmtStr.h): bare ',' then recurse after it.
+            if (node->m_TypeTag == FmtStr::TAG_FMT_STR) {
+                char* const tail = out + strlen(out);
+                *tail = ',';
+                Server_FormatMissionLogEntry(tail + 1, *node->subtree);
+            }
+            node = node->m_Next;
+        }
+    }
+
+    // Server_CopyCostumeCounted -- the Costume copy the MP record refresh in FUN_06d4ccd0
+    // inlines twice (.text:06d4e63c, .text:06d4e6f6): only `count` accessory ids, under a
+    // signed loop. Slots past the count keep what the destination held.
+    void Server_CopyCostumeCounted(Costume& dst, Costume const& src) {
+        dst.m_PartIDs[0] = src.m_PartIDs[0];
+        dst.m_PartIDs[1] = src.m_PartIDs[1];
+        dst.m_PartIDs[2] = src.m_PartIDs[2];
+        dst.m_PartIDs[3] = src.m_PartIDs[3];
+        dst.m_AccessoryCount = src.m_AccessoryCount;
+        int const count = (int)src.m_AccessoryCount;
+        for (int i = 0; i < count; ++i)
+            dst.m_AccessoryIDs[i] = src.m_AccessoryIDs[i];
+    }
+} // namespace
 
 // PlayerData::SerializeToFile -- retail FUN_06d4ccd0 (.text:06d4ccd0 .. .text:06d4ea4f).
 //
@@ -1645,6 +1651,7 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
 // <account dir>\<name hash>.fl from (MP)NewCharacter.fl with the %%...%% placeholders
 // substituted from NewChar::TheDB.
 // ===========================================================================
+// Helpers local to this file.
 namespace {
 
 // FUN_06d464f0: <accounts root>\<account dir> for an account name (the FUN_06d46370

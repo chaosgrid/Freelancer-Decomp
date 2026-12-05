@@ -28,6 +28,7 @@
 #include <stdint.h>
 #include <string.h>
 
+// Types and helpers local to this file.
 namespace
 {
     // .rdata 0x005cbc74 -- the source path ObjectProp.cpp hands FDUMP.
@@ -61,7 +62,7 @@ namespace
             return GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0 && GetGameOption(GAME_OPT_SHIPS) != 0;
         return GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0;
     }
-}
+} // namespace
 
 PropData::PropData()
     : type(-1)

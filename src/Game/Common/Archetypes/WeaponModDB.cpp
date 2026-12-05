@@ -23,6 +23,7 @@ extern "C"
     __declspec(dllimport) extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
 }
 
+// Helpers local to this file.
 namespace
 {
     const char g_WeaponModSource[] = "E:\\FL\\Scratch\\Source\\Common\\WeaponModDB.cpp";
@@ -30,7 +31,7 @@ namespace
     const float DEFAULT_SHIELD_MOD = 1.0f;
 
     std::map<unsigned, WeaponType> g_WeaponTypes;
-}
+} // namespace
 
 // FUN_06341790 (called from DataConfig::startup with the resolved path). The path is opened as
 // given. Each [m_WeaponType] starts with no current type;

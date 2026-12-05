@@ -69,6 +69,7 @@
 // outside the anonymous namespace (declared in LoginMgr.h).
 bool g_CommandLineG = false;
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_0067e670 -- the application name FUN_005a5910 hands Dr. Watson (0x80 wchar, the last
@@ -614,7 +615,7 @@ namespace
         ReleaseClientIMEFocus(); // FUN_005641d0: delete DAT_0067a4a4
         CoUninitialize();
     }
-}
+} // namespace
 
 // FUN_005b33f0.
 ClientCommandLine::ClientCommandLine()
@@ -695,31 +696,35 @@ void SetFpuExceptionTrap(bool enable)
     }
 }
 
-// Port-only: [Developer] allow_multiple_instances of freelancer.ini, false when the file, the
-// section or the key is absent. Retail has no such key: it tests its single-instance mutex at
-// the very start of WinMain; the port tests right after WinMain's change of directory.
-// The other [Developer] keys of the client are read by LoadDeveloperSwitches.
-static bool ClientAllowsMultipleInstances(const char* iniPath)
+// Helpers local to this file.
+namespace
 {
-    bool allowed = false;
-    INIReader reader;
-    if (!reader.Open(iniPath, false))
-        return false;
-    if (!reader.ReadHeader())
-        return false;
-    do
+    // Port-only: [Developer] allow_multiple_instances of freelancer.ini, false when the file, the
+    // section or the key is absent. Retail has no such key: it tests its single-instance mutex at
+    // the very start of WinMain; the port tests right after WinMain's change of directory.
+    // The other [Developer] keys of the client are read by LoadDeveloperSwitches.
+    bool ClientAllowsMultipleInstances(const char* iniPath)
     {
-        if (reader.IsHeader("Developer"))
+        bool allowed = false;
+        INIReader reader;
+        if (!reader.Open(iniPath, false))
+            return false;
+        if (!reader.ReadHeader())
+            return false;
+        do
         {
-            while (reader.ReadValue())
+            if (reader.IsHeader("Developer"))
             {
-                if (reader.IsValue("allow_multiple_instances"))
-                    allowed = reader.GetValueBool(0);
+                while (reader.ReadValue())
+                {
+                    if (reader.IsValue("allow_multiple_instances"))
+                        allowed = reader.GetValueBool(0);
+                }
             }
-        }
-    } while (reader.ReadHeader());
-    return allowed;
-}
+        } while (reader.ReadHeader());
+        return allowed;
+    }
+} // namespace
 
 // FUN_005b2800.
 void OpenSpewLog()

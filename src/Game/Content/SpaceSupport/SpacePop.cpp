@@ -37,6 +37,7 @@
 // atexit FUN_06f5a510).
 std::vector<SpacePopExclusionSphere> g_SpacePopExclusionSpheres;
 
+// Variables local to this file.
 namespace
 {
     // Retail DAT_06fce769, initialized to 01h in .data.
@@ -47,7 +48,7 @@ namespace
     unsigned char g_SpacePopHostileClamp = 1;
     // Retail DAT_06fce76b, initialized to 01h in .data (FUN_06f5a7c0 / FUN_06f5a7e0).
     unsigned char g_SpacePopSolarDetection = 1;
-}
+} // namespace
 
 // Retail DAT_06fd0e64: SpacePop's controller ID, written by the ctor and compared by
 // FUN_06f5a5d0 and TU43 FUN_06f33e80.
@@ -101,6 +102,7 @@ Vector SpaceObjPlacement::TransformPoint(Vector const* point) const
     return out;
 }
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_06fd0e4c: static init LAB_06f5a5b0 = float(DAT_06fbbb34 -0.6f + double 0.01
@@ -572,7 +574,7 @@ namespace
             break;
         }
     }
-}
+} // namespace
 
 // FUN_06f5a5d0.
 void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,

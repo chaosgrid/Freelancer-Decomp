@@ -326,6 +326,7 @@ unsigned int FmtStr::Val::GetFlattenedSize() const
     return total + 3;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The tail link every append_* inlines: walk to the last node and store the new one there,
@@ -353,7 +354,7 @@ namespace
         node->m_TypeTag = tag;
         LinkFmtStrTail(str, node);
     }
-}
+} // namespace
 
 // FUN_0630de20 (operator= and the (id, list) ctor): free this chain, then copy src node by
 // node. Tag 0x4E gets a fresh block filled without a null test, tag 0x21 a new FmtStr (null

@@ -10,6 +10,7 @@
 
 #include "DACOM/DACOM.h"        // FDUMP
 
+// Helpers local to this file.
 namespace
 {
     char const g_HotspotCpp[] = "E:\\FL\\Scratch\\Source\\Client\\supt\\Hotspot.cpp";
@@ -22,7 +23,7 @@ namespace
     // registers LAB_00555d50 with atexit, which frees every node (not the hotspots) and the
     // head. The std::list's own construction and destruction are that pair.
     std::list<CHotspot*> g_Hotspots;
-}
+} // namespace
 
 CHotspot::CHotspot()
     : m_Owner(nullptr)

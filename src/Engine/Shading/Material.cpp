@@ -18,195 +18,199 @@
 #include <cstring>
 #include <string>
 
-// Retail Shading.dll state tables: 0-terminated {state, value} pairs (render-state or
-// texture-stage-state); the name suffix is the DAT_ address.
-static const unsigned long g_DetailTable_06ed188c[] = {
-    D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
-static const unsigned long g_DetailTable_06ed18ac[] = {
-    D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
-    D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
-static const unsigned long g_DetailTable_06ed18dc[] = {
-    D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-static const unsigned long g_DetailTable_06ed1914[] = {
-    D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-static const unsigned long g_DetailTable_06ed194c[] = {
-    D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-static const unsigned long g_DetailTable_06ed1e7c[] = {
-    D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
-static const unsigned long g_DetailTable_06ed1e9c[] = {
-    D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
-    D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
-static const unsigned long g_DetailTable_06ed1ecc[] = {
-    D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-static const unsigned long g_DetailTable_06ed1f04[] = {
-    D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-static const unsigned long g_DetailTable_06ed1f3c[] = {
-    D3DTSS_COLOROP, D3DTOP_SELECTARG1, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-static const unsigned long g_DetailTable_06ed1f74[] = {
-    D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-static const unsigned long g_DetailTable_06ed220c[] = {
-    D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
-static const unsigned long g_DetailTable_06ed222c[] = {
-    D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
-    D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
-static const unsigned long g_DetailTable_06ed225c[] = {
-    D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-static const unsigned long g_DetailTable_06ed2294[] = {
-    D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-static const unsigned long g_DetailTable_06ed22cc[] = {
-    D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-
-// LAB_06eb81e0.
-static const unsigned long g_DetailMapTable_06ed1a9c[] = {
-    D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
-static const unsigned long g_DetailMapTable_06ed1abc[] = {
-    D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-static const unsigned long g_DetailMapTable_06ed1af4[] = {
-    D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-static const unsigned long g_DetailMapTable_06ed1b2c[] = {
-    D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-
-// State tables for the material Bind callbacks.
-static const unsigned long g_BindTable_06ed209c[] = {
-    D3DRS_COLORVERTEX, FALSE, 0, 0};
-static const unsigned long g_BindTable_06ed20ac[] = {
-    D3DTSS_COLOROP, D3DTOP_SELECTARG1, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-static const unsigned long g_BindTable_06ed20e4[] = {
-    D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-static const unsigned long g_BindTable_06ed206c[] = {
-    D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
-    D3DRS_SRCBLEND, D3DBLEND_DESTCOLOR, D3DRS_DESTBLEND, D3DBLEND_ZERO, 0, 0};
-
-static const unsigned long g_BindTable_06ed26dc[] = {
-    D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-static const unsigned long g_BindTable_06ed2714[] = {
-    D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-static const unsigned long g_BindTable_06ed26ac[] = {
-    D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
-    D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
-static const unsigned long g_BindTable_06ed268c[] = {
-    D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
-
-static const unsigned long g_BindTable_06ed1484[] = {
-    D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
-static const unsigned long g_BindTable_06ed14a4[] = {
-    D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-static const unsigned long g_BindTable_06ed14dc[] = {
-    D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-static const unsigned long g_BindTable_06ed1514[] = {
-    D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-
-static const unsigned long g_BindTable_06ed16cc[] = {
-    D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
-static const unsigned long g_BindTable_06ed16ec[] = {
-    D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-static const unsigned long g_BindTable_06ed1724[] = {
-    D3DTSS_COLOROP, D3DTOP_ADD, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-static const unsigned long g_BindTable_06ed175c[] = {
-    D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-
-static const unsigned long g_BindTable_06ed1c84[] = {
-    D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-static const unsigned long g_BindTable_06ed1cbc[] = {
-    D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-static const unsigned long g_BindTable_06ed1c54[] = {
-    D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
-    D3DRS_SRCBLEND, D3DBLEND_ONE, D3DRS_DESTBLEND, D3DBLEND_ONE, 0, 0};
-
-// FUN_06eb7120: one texture block, four calls in the original order.
-static void BindDetailTexture(IRenderPipeline* pipeline, const TexBlock& block,
-                              unsigned long stage)
+// Helpers local to this file.
+namespace
 {
-    pipeline->SetTextureStageTexture((int)stage,
-                                    (void*)(block.handle));
-    pipeline->SetTextureStageState((int)stage, D3DTSS_TEXCOORDINDEX,
-                                  block.flags >= 4 ? block.flags - 4 : 0);
-    pipeline->SetTextureStageState((int)stage, D3DTSS_ADDRESSU, block.addressU + 1);
-    pipeline->SetTextureStageState((int)stage, D3DTSS_ADDRESSV, block.addressV + 1);
-}
+    // Retail Shading.dll state tables: 0-terminated {state, value} pairs (render-state or
+    // texture-stage-state); the name suffix is the DAT_ address.
+    const unsigned long g_DetailTable_06ed188c[] = {
+        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
+    const unsigned long g_DetailTable_06ed18ac[] = {
+        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
+        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
+    const unsigned long g_DetailTable_06ed18dc[] = {
+        D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
+    const unsigned long g_DetailTable_06ed1914[] = {
+        D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
+    const unsigned long g_DetailTable_06ed194c[] = {
+        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
+    const unsigned long g_DetailTable_06ed1e7c[] = {
+        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
+    const unsigned long g_DetailTable_06ed1e9c[] = {
+        D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
+        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
+    const unsigned long g_DetailTable_06ed1ecc[] = {
+        D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
+    const unsigned long g_DetailTable_06ed1f04[] = {
+        D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
+    const unsigned long g_DetailTable_06ed1f3c[] = {
+        D3DTSS_COLOROP, D3DTOP_SELECTARG1, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
+    const unsigned long g_DetailTable_06ed1f74[] = {
+        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
+    const unsigned long g_DetailTable_06ed220c[] = {
+        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
+    const unsigned long g_DetailTable_06ed222c[] = {
+        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
+        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
+    const unsigned long g_DetailTable_06ed225c[] = {
+        D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
+    const unsigned long g_DetailTable_06ed2294[] = {
+        D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
+    const unsigned long g_DetailTable_06ed22cc[] = {
+        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
 
-static void ApplyDetailTable(IRenderPipeline* pipeline, const unsigned long* table,
-                             bool textureStage, unsigned long stage)
-{
-    for (unsigned long index = 0; table[index] != 0; index += 2)
+    // LAB_06eb81e0.
+    const unsigned long g_DetailMapTable_06ed1a9c[] = {
+        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
+    const unsigned long g_DetailMapTable_06ed1abc[] = {
+        D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
+    const unsigned long g_DetailMapTable_06ed1af4[] = {
+        D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
+    const unsigned long g_DetailMapTable_06ed1b2c[] = {
+        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
+
+    // State tables for the material Bind callbacks.
+    const unsigned long g_BindTable_06ed209c[] = {
+        D3DRS_COLORVERTEX, FALSE, 0, 0};
+    const unsigned long g_BindTable_06ed20ac[] = {
+        D3DTSS_COLOROP, D3DTOP_SELECTARG1, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
+    const unsigned long g_BindTable_06ed20e4[] = {
+        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
+    const unsigned long g_BindTable_06ed206c[] = {
+        D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
+        D3DRS_SRCBLEND, D3DBLEND_DESTCOLOR, D3DRS_DESTBLEND, D3DBLEND_ZERO, 0, 0};
+
+    const unsigned long g_BindTable_06ed26dc[] = {
+        D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
+    const unsigned long g_BindTable_06ed2714[] = {
+        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
+    const unsigned long g_BindTable_06ed26ac[] = {
+        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
+        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
+    const unsigned long g_BindTable_06ed268c[] = {
+        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
+
+    const unsigned long g_BindTable_06ed1484[] = {
+        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
+    const unsigned long g_BindTable_06ed14a4[] = {
+        D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
+    const unsigned long g_BindTable_06ed14dc[] = {
+        D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
+    const unsigned long g_BindTable_06ed1514[] = {
+        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
+
+    const unsigned long g_BindTable_06ed16cc[] = {
+        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
+    const unsigned long g_BindTable_06ed16ec[] = {
+        D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
+    const unsigned long g_BindTable_06ed1724[] = {
+        D3DTSS_COLOROP, D3DTOP_ADD, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
+    const unsigned long g_BindTable_06ed175c[] = {
+        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
+
+    const unsigned long g_BindTable_06ed1c84[] = {
+        D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
+    const unsigned long g_BindTable_06ed1cbc[] = {
+        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
+    const unsigned long g_BindTable_06ed1c54[] = {
+        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
+        D3DRS_SRCBLEND, D3DBLEND_ONE, D3DRS_DESTBLEND, D3DBLEND_ONE, 0, 0};
+
+    // FUN_06eb7120: one texture block, four calls in the original order.
+    void BindDetailTexture(IRenderPipeline* pipeline, const TexBlock& block,
+                           unsigned long stage)
     {
-        if (textureStage)
-            pipeline->SetTextureStageState((int)stage, table[index], table[index + 1]);
-        else
-            pipeline->SetRenderState((D3DRENDERSTATETYPE)table[index], table[index + 1]);
+        pipeline->SetTextureStageTexture((int)stage,
+                                        (void*)(block.handle));
+        pipeline->SetTextureStageState((int)stage, D3DTSS_TEXCOORDINDEX,
+                                      block.flags >= 4 ? block.flags - 4 : 0);
+        pipeline->SetTextureStageState((int)stage, D3DTSS_ADDRESSU, block.addressU + 1);
+        pipeline->SetTextureStageState((int)stage, D3DTSS_ADDRESSV, block.addressV + 1);
     }
-}
 
-static void BindMaterialAndContext(IRenderPipeline* pipeline, const float* material,
-                                   MaterialSubmitContext* context)
-{
-    SetMaterialBlock(pipeline, material);
-    if (context != nullptr)
+    void ApplyDetailTable(IRenderPipeline* pipeline, const unsigned long* table,
+                          bool textureStage, unsigned long stage)
     {
-        const RpVertexSrcDesc* source = (context)->sourceVertices;
-        if (source != nullptr && source->diffuse.base != nullptr)
-            pipeline->SetRenderState(D3DRS_COLORVERTEX, TRUE);
+        for (unsigned long index = 0; table[index] != 0; index += 2)
+        {
+            if (textureStage)
+                pipeline->SetTextureStageState((int)stage, table[index], table[index + 1]);
+            else
+                pipeline->SetRenderState((D3DRENDERSTATETYPE)table[index], table[index + 1]);
+        }
     }
-}
 
-static void SetDetailTileTransform(IRenderPipeline* pipeline, float tileRate)
-{
-    // Only elements 0 and 5 are written after the sixteen-dword zero fill.
-    float matrix[16] = {};
-    matrix[0] = tileRate;
-    matrix[5] = tileRate;
-    pipeline->SetTextureStageTransform(1, matrix);
-}
+    void BindMaterialAndContext(IRenderPipeline* pipeline, const float* material,
+                                MaterialSubmitContext* context)
+    {
+        SetMaterialBlock(pipeline, material);
+        if (context != nullptr)
+        {
+            const RpVertexSrcDesc* source = (context)->sourceVertices;
+            if (source != nullptr && source->diffuse.base != nullptr)
+                pipeline->SetRenderState(D3DRS_COLORVERTEX, TRUE);
+        }
+    }
+
+    void SetDetailTileTransform(IRenderPipeline* pipeline, float tileRate)
+    {
+        // Only elements 0 and 5 are written after the sixteen-dword zero fill.
+        float matrix[16] = {};
+        matrix[0] = tileRate;
+        matrix[5] = tileRate;
+        pipeline->SetTextureStageTransform(1, matrix);
+    }
+} // namespace
 
 bool CDetailMap2PassMaterial::ApplyDetailPassState(unsigned long pass)
 {
@@ -319,22 +323,26 @@ bool CMasked2DetailMapMaterial::ApplyMaskedDetailPassState(unsigned long pass)
     return true;
 }
 
-// Raw retail tables at 06ed1140/1178 and 06ed23fc/2434 are identical.
-static const unsigned long g_AtmosphereNebulaTss0[] = {
-    D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
-static const unsigned long g_AtmosphereNebulaTss1[] = {
-    D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-    D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-    D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
-// Raw retail RS tables 06ed1100 and 06ed23cc.
-static const unsigned long g_AtmosphereRs[] = {
-    D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
-    D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
-static const unsigned long g_NebulaRs[] = {
-    D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
-    D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_ONE, 0, 0};
+// Constants local to this file.
+namespace
+{
+    // Raw retail tables at 06ed1140/1178 and 06ed23fc/2434 are identical.
+    const unsigned long g_AtmosphereNebulaTss0[] = {
+        D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0, 0};
+    const unsigned long g_AtmosphereNebulaTss1[] = {
+        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
+        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
+    // Raw retail RS tables 06ed1100 and 06ed23cc.
+    const unsigned long g_AtmosphereRs[] = {
+        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
+        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
+    const unsigned long g_NebulaRs[] = {
+        D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
+        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_ONE, 0, 0};
+} // namespace
 
 // FUN_06eb2a60 clears only metadata, tags and first payload words.
 ShadingPropertyRecord* ShadingPropertyRecord::Construct()
@@ -352,6 +360,7 @@ ShadingPropertyRecord* ShadingPropertyRecord::Construct()
     return this;
 }
 
+// Helpers local to this file.
 namespace
 {
 // Shared contiguous property schemas; lazy initialization publishes the guard first.
@@ -1248,11 +1257,15 @@ CMaterial::~CMaterial() noexcept(false)
     m_InstanceName = nullptr;
 }
 
-static CI3DMathEngine* g_MathEngine = nullptr;
+// Helpers local to this file.
+namespace
+{
+    CI3DMathEngine* g_MathEngine = nullptr;
 
-static const float ATMOSPHERE_ONE = 1.0f;
-static const float ATMOSPHERE_HALF = 0.5f;
-static const unsigned long ATMOSPHERE_EPS_BITS = 0x33D6BF95;
+    const float ATMOSPHERE_ONE = 1.0f;
+    const float ATMOSPHERE_HALF = 0.5f;
+    const unsigned long ATMOSPHERE_EPS_BITS = 0x33D6BF95;
+} // namespace
 
 static_assert(offsetof(CMaterial, m_Pipeline) == 0x04, "Pipeline +4");
 static_assert(offsetof(CMaterial, m_TexLib) == 0x08, "TexLib +8");
@@ -1324,6 +1337,7 @@ Genresult CMaterial::InitializeOwnedSchema()
     return GR_OK;
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06eb3450 / FUN_06eb3510: scalar output is committed only on full success.
@@ -1351,8 +1365,9 @@ namespace
         fileSystem->CloseFile(handle);
         return success ? GR_OK : GR_GENERIC;
     }
-}
+} // namespace
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06eb35d0: vector reads write directly; optional count is in float elements.
@@ -1378,8 +1393,9 @@ namespace
         fileSystem->CloseFile(handle);
         return success ? GR_OK : GR_GENERIC;
     }
-}
+} // namespace
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06eb36b0 publishes allocation before Read, including on a failed read.
@@ -1405,7 +1421,7 @@ namespace
         fileSystem->CloseFile(handle);
         return success ? GR_OK : GR_GENERIC;
     }
-}
+} // namespace
 
 Genresult CMaterial::LoadDeclaredSchema(IFileSystem* fileSystem)
 {
@@ -1482,6 +1498,7 @@ Genresult DACOM_API CMaterial::LoadFromFileSystem(IFileSystem* fileSystem)
     return LoadDeclaredSchema(fileSystem);
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06eb3780 (word), 3840 (float elements), 3900 (bytes).
@@ -1503,7 +1520,7 @@ namespace
         fileSystem->CloseFile(handle);
         return success ? GR_OK : (Genresult)0x80004005;
     }
-}
+} // namespace
 
 Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
 {
@@ -2106,46 +2123,50 @@ Genresult DACOM_API CDetailMapMaterial::Teardown(MaterialSubmitContext* /*Contex
     return GR_OK;
 }
 
-static float AtmosphereEps()
+// Helpers local to this file.
+namespace
 {
-    return BitCast<float>(ATMOSPHERE_EPS_BITS);
-}
-
-static void NegateTwoPassNormals(const RpVertexSrcDesc* source, unsigned long start,
-                                 unsigned long count, void* vertices, unsigned long destStride,
-                                 unsigned long destPosSize)
-{
-    // LAB_06ebe1ff: read original source normals, not the copied destination.
-    uintptr_t destination = (uintptr_t)vertices + destPosSize;
-    if ((source->flags & RP_VERTEX_SRC_INDEXED) != 0)
+    float AtmosphereEps()
     {
-        const unsigned long* indices = source->normal.indexArray + start;
+        return BitCast<float>(ATMOSPHERE_EPS_BITS);
+    }
+
+    void NegateTwoPassNormals(const RpVertexSrcDesc* source, unsigned long start,
+                              unsigned long count, void* vertices, unsigned long destStride,
+                              unsigned long destPosSize)
+    {
+        // LAB_06ebe1ff: read original source normals, not the copied destination.
+        uintptr_t destination = (uintptr_t)vertices + destPosSize;
+        if ((source->flags & RP_VERTEX_SRC_INDEXED) != 0)
+        {
+            const unsigned long* indices = source->normal.indexArray + start;
+            for (unsigned long index = 0; index < count; ++index)
+            {
+                const float* normal = (const float*)(
+                    (uintptr_t)(source->normal.base) + indices[index] * source->normal.stride);
+                float* out = (float*)destination;
+                out[0] = -normal[0];
+                out[1] = -normal[1];
+                out[2] = -normal[2];
+                destination += destStride;
+            }
+            return;
+        }
+        const unsigned long sourceStride = FvfPositionSize(source->srcFvf) + FvfNormalSize(source->srcFvf) +
+                                           FvfColorSize(source->srcFvf) + FvfTexSize(source->srcFvf);
+        uintptr_t normalAddress = (uintptr_t)(source->normal.base) + sourceStride * start;
         for (unsigned long index = 0; index < count; ++index)
         {
-            const float* normal = (const float*)(
-                (uintptr_t)(source->normal.base) + indices[index] * source->normal.stride);
+            const float* normal = (const float*)normalAddress;
             float* out = (float*)destination;
             out[0] = -normal[0];
             out[1] = -normal[1];
             out[2] = -normal[2];
+            normalAddress += sourceStride;
             destination += destStride;
         }
-        return;
     }
-    const unsigned long sourceStride = FvfPositionSize(source->srcFvf) + FvfNormalSize(source->srcFvf) +
-                                       FvfColorSize(source->srcFvf) + FvfTexSize(source->srcFvf);
-    uintptr_t normalAddress = (uintptr_t)(source->normal.base) + sourceStride * start;
-    for (unsigned long index = 0; index < count; ++index)
-    {
-        const float* normal = (const float*)normalAddress;
-        float* out = (float*)destination;
-        out[0] = -normal[0];
-        out[1] = -normal[1];
-        out[2] = -normal[2];
-        normalAddress += sourceStride;
-        destination += destStride;
-    }
-}
+} // namespace
 
 Genresult CSinglePassTwoMaterial::SubmitSecondPass(MaterialSubmitContext* submitContext, unsigned long primType, unsigned long start,
                                             unsigned long count, unsigned long ibStart, unsigned long indexSpan)
@@ -2179,12 +2200,16 @@ Genresult CSinglePassTwoMaterial::SubmitSecondPass(MaterialSubmitContext* submit
     return result;
 }
 
-// Each two-sided class has its own {-, 1, 3, 2} cull lookup indexed by D3DCULL (1..3). Word
-// zero is whatever precedes the table in .rdata: DAT_06ed44cc aliases the "Ec" string,
-// DAT_06ed46a8 the tail of another name, DAT_06ed4824 a zero.
-static const unsigned long g_BtDetailTwoCullFlip[4] = {0x00006345, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
-static const unsigned long g_EcEtTwoCullFlip[4] = {0x00656d61, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
-static const unsigned long g_NebulaTwoCullFlip[4] = {0, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
+// Constants local to this file.
+namespace
+{
+    // Each two-sided class has its own {-, 1, 3, 2} cull lookup indexed by D3DCULL (1..3). Word
+    // zero is whatever precedes the table in .rdata: DAT_06ed44cc aliases the "Ec" string,
+    // DAT_06ed46a8 the tail of another name, DAT_06ed4824 a zero.
+    const unsigned long g_BtDetailTwoCullFlip[4] = {0x00006345, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
+    const unsigned long g_EcEtTwoCullFlip[4] = {0x00656d61, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
+    const unsigned long g_NebulaTwoCullFlip[4] = {0, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
+} // namespace
 
 Genresult CMaterial::SubmitBackFacePass(MaterialSubmitContext* submitContext, unsigned long primType, unsigned long start,
                                        unsigned long count, unsigned long ibStart,
@@ -3040,19 +3065,23 @@ Genresult __thiscall CMaterial::Setup()
     return GR_OK;
 }
 
-static bool IsShadingPropertyValueWithinRange(unsigned long valueBits, unsigned long minimumBits,
-                                              unsigned long maximumBits)
+// Helpers local to this file.
+namespace
 {
-    // Compare widened bounds against the stored float without rounding the bounds.
-    static const unsigned long RANGE_EPSILON_BITS = 0x34000000;
-    const double value = BitCast<float>(valueBits);
-    const double epsilon = BitCast<float>(RANGE_EPSILON_BITS);
-    const double upper = (double)(BitCast<float>(maximumBits)) + epsilon;
-    if (upper <= value)
-        return false;
-    const double lower = (double)(BitCast<float>(minimumBits)) - epsilon;
-    return !(lower >= value);
-}
+    bool IsShadingPropertyValueWithinRange(unsigned long valueBits, unsigned long minimumBits,
+                                           unsigned long maximumBits)
+    {
+        // Compare widened bounds against the stored float without rounding the bounds.
+        static const unsigned long RANGE_EPSILON_BITS = 0x34000000;
+        const double value = BitCast<float>(valueBits);
+        const double epsilon = BitCast<float>(RANGE_EPSILON_BITS);
+        const double upper = (double)(BitCast<float>(maximumBits)) + epsilon;
+        if (upper <= value)
+            return false;
+        const double lower = (double)(BitCast<float>(minimumBits)) - epsilon;
+        return !(lower >= value);
+    }
+} // namespace
 
 bool __thiscall CMaterial::ValueWithinDeclaredRange(unsigned long index, void* entry, void* value)
 {

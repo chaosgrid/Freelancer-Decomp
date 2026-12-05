@@ -6,6 +6,7 @@
 
 #include <cstdlib>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_063edcc8, initial value 1: stamped into every new element and incremented, so
@@ -31,7 +32,7 @@ namespace
     {
         return static_cast<IVP_U_Min_Hash_Elem**>(std::calloc(Count, sizeof(IVP_U_Min_Hash_Elem*)));
     }
-}
+} // namespace
 
 // FUN_0634d210. Retail first runs a power-of-two search loop over size whose result is never
 // used; it is not reproduced.

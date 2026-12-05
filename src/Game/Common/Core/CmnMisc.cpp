@@ -114,6 +114,7 @@ void __cdecl MallocWstrfree(wchar_t** str)
 // Client/server run-permission handshake
 // ============================================================================
 
+// Helpers local to this file.
 namespace
 {
     // Both events come from CRT static initialisers, client first (LAB_0631d970 / LAB_0631d990):
@@ -125,7 +126,7 @@ namespace
 
     unsigned long const CLIENT_RUN_TIMEOUT_MS = 0x1388;   // 5000
     unsigned long const SERVER_RUN_TIMEOUT_MS = 0x1f4;    // 500
-}
+} // namespace
 
 void __cdecl WaitForClientRunPermission()
 {
@@ -184,6 +185,7 @@ unsigned long __cdecl SafeWaitForSingleObject(HANDLE handle, unsigned long timeo
 // Hex <-> wide-string and GUID text parsing
 // ============================================================================
 
+// Helpers local to this file.
 namespace
 {
     // Retail inlines this test three times inside ParseGUID, on the raw signed char.
@@ -215,13 +217,14 @@ namespace
     }
 
     char const g_NullGUIDText[] = "{00000000-0000-0000-0000-000000000000}";
-}
+} // namespace
 
+// Variables local to this file.
 namespace
 {
     // DAT_063fcc78 -- one shared static that every filetime_to_wstring call overwrites.
     wchar_t g_FileTimeText[0x100];
-}
+} // namespace
 
 wchar_t const* __cdecl FiletimeToWstring(_FILETIME const& time)
 {
@@ -405,6 +408,7 @@ unsigned const SMM_TIMEOUT = CStateMachineMessage::GenerateUniqueMessageType(); 
 
 // Constants shared by the random_* family (values read from the retail .rdata).
 // Values that stay on the x87 stack in retail are held as double here.
+// Helpers local to this file.
 namespace
 {
 float const RAND_UNIT_SCALE = 3.0517578125e-05f;      // DAT_063997d0 (float, 1/32768)
@@ -757,6 +761,7 @@ void __cdecl DebugPrint(char const* format, ...)
 // CleanUpDatabases and DllMain (retail 0x06302df0..0x06304880).
 // ============================================================================
 
+// Helpers local to this file.
 namespace
 {
     const char g_CmnMiscSource[] = "E:\\FL\\Scratch\\Source\\Common\\CmnMisc.cpp";
@@ -799,7 +804,7 @@ namespace
         }
         return true;
     }
-}
+} // namespace
 
 // DAT_063ed17c, initialised to 1. True = single-player.
 bool g_SinglePlayer = true;
@@ -1089,6 +1094,7 @@ long __cdecl GetProjectedBoundingBox(ICamera* camera, Vector const& center, floa
 // reuse). GetInstanceRelative returns the joint block, whose Type
 // the first branch tests and whose two vectors it rotates.
 // The math engine is cached in DAT_063fc2e4. Neither engine pointer is tested.
+// Helpers local to this file.
 namespace
 {
     // Inlined three times. Only an ordered-equal zero length is skipped (NaN normalises).
@@ -1106,7 +1112,7 @@ namespace
         v.y = (float)(inv * v.y);
         v.z = (float)(inv * v.z);
     }
-}
+} // namespace
 
 void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vector& outAngular1, Vector& outAngular2)
 {

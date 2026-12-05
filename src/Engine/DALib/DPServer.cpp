@@ -15,6 +15,7 @@ CDPServer* CDPServer::s_Server = nullptr;
 // .data:065ca254, seeded with timeGetTime() at DLL load by the static initializer LAB_065c4630.
 unsigned long CDPServer::s_LastMsgReceivedTime = timeGetTime();
 
+// Types and helpers local to this file.
 namespace
 {
     enum MsgType : unsigned long
@@ -36,7 +37,7 @@ namespace
         ClientProxyRegistryInit() { InitializeCriticalSection(&g_ClientProxiesCs); }
         ~ClientProxyRegistryInit() { DeleteCriticalSection(&g_ClientProxiesCs); }
     } g_ClientProxyRegistryInit;
-}
+} // namespace
 
 // Retail DALib.dll.c CDPServer::CDPServer(void) @ 0x4bf0.
 CDPServer::CDPServer()

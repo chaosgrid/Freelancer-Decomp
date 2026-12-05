@@ -6,6 +6,7 @@
 
 #include "GunDll/Protocol.h"
 
+// Helpers local to this file.
 namespace
 {
     int AlphabetIndex(char character)
@@ -27,7 +28,7 @@ namespace
     {
         return (byte & 0xc0) == 0x80;
     }
-}
+} // namespace
 
 bool IsUTF8(const char* text, size_t length)
 {

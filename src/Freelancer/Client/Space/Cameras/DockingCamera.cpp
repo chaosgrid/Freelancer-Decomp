@@ -21,6 +21,7 @@
 // Slots FUN_0051eaa0 (0x58), LAB_0051ea50 (0x64), FUN_0051ea80 (0x68), LAB_0051eae0 (0x6c), and
 // the non-virtual arm FUN_0051ebd0.
 
+// Helpers local to this file.
 namespace
 {
     // The same third of a second every cinematic camera uses.
@@ -38,7 +39,7 @@ namespace
 
     // Vtable PTR_LAB_005dc2d4: the GameCamera table with slot 0x60 = FUN_0044fd00 (the shared
     // "never finished" `XOR AL,AL / RET`). Slot 0x54 stays GameCamera's (LAB_0051b3b0).
-}
+} // namespace
 
 void CDockingCamera::Construct()
 {

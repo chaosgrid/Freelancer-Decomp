@@ -30,6 +30,7 @@
 #include <cstdlib>
 #include <cstring>
 
+// Variables local to this file.
 namespace
 {
     // DAT_00674ccc — the Common.dll Heap pool for 0x84-byte effects, {m_ElementSize 0x84,
@@ -41,7 +42,7 @@ namespace
     // DAT_00674cbc — a second {0x84, 0, -1, 0} Heap set up by the static initializer
     // LAB_004f6ff0. Nothing in the exe allocates from it; kept because FUN_004f7140 shrinks it.
     Heap g_EffectHeapSecond(0x84, -1);
-}
+} // namespace
 
 void EffectSystemShutdown()
 {
@@ -174,6 +175,7 @@ IObjRW* CEffectBase::WatchedObject() const
     return reinterpret_cast<IObjRW*>(const_cast<unsigned char*>(held - 8));
 }
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00674f50, lazily filled at every use site.

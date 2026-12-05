@@ -26,6 +26,7 @@
 // DAT_0067294c; static init LAB_004c3bd0 (FUN_004c59a0, the empty map), teardown LAB_004c3c00.
 std::map<unsigned, BestPath> g_BestPaths;
 
+// Helpers local to this file.
 namespace
 {
     // DAT_006728d8 -- the docking solar of the last base a record named (static init
@@ -110,7 +111,7 @@ namespace
             return ClientObjDB_FindEqObjByVibeID(data, 0);
         return ResolveBaseObject(data);
     }
-}
+} // namespace
 
 int BestPathGetWaypointCount()
 {

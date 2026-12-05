@@ -24,6 +24,7 @@
 #include <cstdlib>
 #include <cstring>
 
+// Helpers local to this file.
 namespace
 {
     char const* const g_ScriptSoundFile = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptSound.cpp";
@@ -32,7 +33,7 @@ namespace
     {
         memcpy(dst, src, sizeof(float));
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // Thorn_Sound

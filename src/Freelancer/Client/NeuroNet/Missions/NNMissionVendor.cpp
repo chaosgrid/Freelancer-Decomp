@@ -47,6 +47,7 @@ CWinfactory<CNNMissionVendor> g_NNMissionVendorFactory("NN_MissionVendor");
 
 int g_MissionVendorNoMissionsReason = 0; // DAT_00672038 (.data, zero)
 
+// Helpers local to this file.
 namespace
 {
     char const g_MissionVendorCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_MissionVendor.cpp";
@@ -110,7 +111,7 @@ namespace
         pane->AppendContent(text);     // FUN_0057b3e0
         pane->SetScrollOrigin(0, 0);   // FUN_005798b0
     }
-}
+} // namespace
 
 CNNMissionVendor::CNNMissionVendor()
     : m_ResultCallback(nullptr)

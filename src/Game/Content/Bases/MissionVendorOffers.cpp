@@ -54,6 +54,7 @@ bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayer
     return result == 0;
 }
 
+// Types and helpers local to this file.
 namespace
 {
     // {[BaseFaction] faction, its weight}: the 8-byte candidate of FUN_06f042d0 /
@@ -232,7 +233,7 @@ namespace
             return 0;
         return result;
     }
-}
+} // namespace
 
 // FUN_06f04ab0 (06f04ab0-06f04b03, thiscall; runs after the three FmtStr default ctors).
 void MissionVendorOfferDescription::Init()

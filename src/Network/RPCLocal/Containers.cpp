@@ -46,40 +46,44 @@
 // operator new call is not (a failure faults on the next store, in retail and here alike).
 // ===========================================================================
 
-// Retail's inline strlen (06d8d04f), with no null test in front.
-static unsigned int RPCContainerStringLength(const char* text) {
-    unsigned int length = 0;
-    while (text[length] != '\0') {
-        ++length;
+// Helpers local to this file.
+namespace
+{
+    // Retail's inline strlen (06d8d04f), with no null test in front.
+    unsigned int RPCContainerStringLength(const char* text) {
+        unsigned int length = 0;
+        while (text[length] != '\0') {
+            ++length;
+        }
+        return length;
     }
-    return length;
-}
 
-// Untested new(sizeWithNul), then retail's byte loop (06d8d070, 06d91503), bounded by the
-// terminator, not by the size it allocated.
-static char* RPCContainerCopyString(const char* text, unsigned int sizeWithNul) {
-    char* block = static_cast<char*>(::operator new(sizeWithNul, std::nothrow));
-    char* out = block;
-    char byte;
-    do {
-        byte = *text;
-        ++text;
-        *out = byte;
-        ++out;
-    } while (byte != '\0');
-    return block;
-}
+    // Untested new(sizeWithNul), then retail's byte loop (06d8d070, 06d91503), bounded by the
+    // terminator, not by the size it allocated.
+    char* RPCContainerCopyString(const char* text, unsigned int sizeWithNul) {
+        char* block = static_cast<char*>(::operator new(sizeWithNul, std::nothrow));
+        char* out = block;
+        char byte;
+        do {
+            byte = *text;
+            ++text;
+            *out = byte;
+            ++out;
+        } while (byte != '\0');
+        return block;
+    }
 
-static void RPCContainerFreeRecord(RPCEquipWireRecord* record) {
-    // FUN_06d91340 at 06d9135b. The hardpointSize field is NOT consulted.
-    if (record == nullptr) {
-        return;
+    void RPCContainerFreeRecord(RPCEquipWireRecord* record) {
+        // FUN_06d91340 at 06d9135b. The hardpointSize field is NOT consulted.
+        if (record == nullptr) {
+            return;
+        }
+        if (record->hardpoint != nullptr) {
+            ::operator delete(record->hardpoint);
+        }
+        ::operator delete(record);
     }
-    if (record->hardpoint != nullptr) {
-        ::operator delete(record->hardpoint);
-    }
-    ::operator delete(record);
-}
+} // namespace
 
 // ===========================================================================
 // FUN_06d913e0
@@ -116,25 +120,29 @@ RPCEquipWireListHeader* RPCEquipWireHandle::BuildList() {
     return header;
 }
 
-// The common half of push_back (06d915ec), which the deep copy also inlines (06d9150d). The
-// node's allocation is untested.
-static void RPCEquipHandleLinkBack(RPCEquipWireListHeader* header, RPCEquipWireRecord* record) {
-    RPCEquipWireNode* dummy = header->head;
-    RPCEquipWireNode* tail = dummy->prev;
-    RPCEquipWireNode* node =
-        static_cast<RPCEquipWireNode*>(::operator new(sizeof(RPCEquipWireNode), std::nothrow));
-    node->next = dummy;
-    // Retail 06d915ff: when the dummy's prev is still null the new node becomes its own
-    // predecessor. The dummy is always self-linked, so this never fires; reproduced anyway.
-    if (tail == nullptr) {
-        tail = node;
+// Helpers local to this file.
+namespace
+{
+    // The common half of push_back (06d915ec), which the deep copy also inlines (06d9150d). The
+    // node's allocation is untested.
+    void RPCEquipHandleLinkBack(RPCEquipWireListHeader* header, RPCEquipWireRecord* record) {
+        RPCEquipWireNode* dummy = header->head;
+        RPCEquipWireNode* tail = dummy->prev;
+        RPCEquipWireNode* node =
+            static_cast<RPCEquipWireNode*>(::operator new(sizeof(RPCEquipWireNode), std::nothrow));
+        node->next = dummy;
+        // Retail 06d915ff: when the dummy's prev is still null the new node becomes its own
+        // predecessor. The dummy is always self-linked, so this never fires; reproduced anyway.
+        if (tail == nullptr) {
+            tail = node;
+        }
+        node->prev = tail;
+        dummy->prev = node;
+        node->prev->next = node;
+        node->value = record;
+        ++header->size;
     }
-    node->prev = tail;
-    dummy->prev = node;
-    node->prev->next = node;
-    node->value = record;
-    ++header->size;
-}
+} // namespace
 
 void RPCEquipWireHandle::PushBack(RPCEquipWireRecord* record) {
     if (m_List == nullptr && BuildList() == nullptr) {
@@ -617,14 +625,18 @@ __declspec(dllexport) const RPCMissionObjectiveRecord* RPCMissionObjectiveListAt
 // the declarations in Containers.h.
 // ===========================================================================
 
-// One CollisionGroupDesc as retail's node copy moves it: two dwords, the first holding the
-// ushort id and the struct's two padding bytes.
-static void RPCCollisionGroupDescDecode(CollisionGroupDesc& desc, unsigned int idWord,
-                                        unsigned int healthBits) {
-    desc.id = (unsigned short)(idWord & 0xffff);
-    desc.Pad02 = (unsigned short)(idWord >> 16);
-    std::memcpy(&desc.health, &healthBits, sizeof(healthBits));
-}
+// Helpers local to this file.
+namespace
+{
+    // One CollisionGroupDesc as retail's node copy moves it: two dwords, the first holding the
+    // ushort id and the struct's two padding bytes.
+    void RPCCollisionGroupDescDecode(CollisionGroupDesc& desc, unsigned int idWord,
+                                     unsigned int healthBits) {
+        desc.id = (unsigned short)(idWord & 0xffff);
+        desc.Pad02 = (unsigned short)(idWord >> 16);
+        std::memcpy(&desc.health, &healthBits, sizeof(healthBits));
+    }
+} // namespace
 
 // 06d8505c: std::list assignment. The receiver's static has been cleared since the previous
 // packet, so in practice only the append runs.
@@ -647,85 +659,89 @@ __declspec(dllexport) void RPCCollisionGroupListFromWire(std::list<CollisionGrou
     }
 }
 
-// 06d8c8e2, inlined in FUN_06d8c830: one 0x18 wire record per EquipDesc, with NO m_Equipped
-// filter (this is not FUN_06d8c750's cargo path). health goes through x87; the same field map
-// and is_internal() gate as RPCEquipHandleFromList.
-static void RPCEquipHandleFromEquipDescVector(RPCEquipWireHandle* handle,
-                                              const EquipDescVector& source) {
-    for (const EquipDesc* item = source.m_Begin; item != source.m_End; ++item) {
-        // The null test skips only the zeroing; the stores go through the result either way.
-        RPCEquipWireRecord* record =
-            static_cast<RPCEquipWireRecord*>(::operator new(sizeof(RPCEquipWireRecord),
-                                                             std::nothrow));
-        if (record != nullptr) {
-            RPCContainerInitRecord(record);
+// Helpers local to this file.
+namespace
+{
+    // 06d8c8e2, inlined in FUN_06d8c830: one 0x18 wire record per EquipDesc, with NO m_Equipped
+    // filter (this is not FUN_06d8c750's cargo path). health goes through x87; the same field map
+    // and is_internal() gate as RPCEquipHandleFromList.
+    void RPCEquipHandleFromEquipDescVector(RPCEquipWireHandle* handle,
+                                           const EquipDescVector& source) {
+        for (const EquipDesc* item = source.m_Begin; item != source.m_End; ++item) {
+            // The null test skips only the zeroing; the stores go through the result either way.
+            RPCEquipWireRecord* record =
+                static_cast<RPCEquipWireRecord*>(::operator new(sizeof(RPCEquipWireRecord),
+                                                                 std::nothrow));
+            if (record != nullptr) {
+                RPCContainerInitRecord(record);
+            }
+            record->archID = item->m_ArchID;
+            record->count = item->m_Count;
+            record->health = item->m_Health;
+            record->id = item->m_ID;
+            record->equipped = item->m_Equipped;
+            // The size is stored before the allocation it sizes.
+            if (!item->IsInternal()) {
+                record->hardpointSize =
+                    (unsigned short)(RPCContainerStringLength(item->m_Hardpoint) + 1);
+                record->hardpoint = RPCContainerCopyString(item->m_Hardpoint, record->hardpointSize);
+            }
+            handle->PushBack(record);
         }
-        record->archID = item->m_ArchID;
-        record->count = item->m_Count;
-        record->health = item->m_Health;
-        record->id = item->m_ID;
-        record->equipped = item->m_Equipped;
-        // The size is stored before the allocation it sizes.
-        if (!item->IsInternal()) {
-            record->hardpointSize =
-                (unsigned short)(RPCContainerStringLength(item->m_Hardpoint) + 1);
-            record->hardpoint = RPCContainerCopyString(item->m_Hardpoint, record->hardpointSize);
-        }
-        handle->PushBack(record);
     }
-}
 
-// Retail appends through COMMON.DLL::std::vector<EquipDesc>::insert(end, 1, value)
-// (06d84fc8); VC6 grows that by doubling. The block comes from ::operator new because
-// ~EquipDescVector (Common 0x06269110) releases it with ::operator delete.
-static void RPCEquipDescVectorPushBack(EquipDescVector& vector, const EquipDesc& item) {
-    if (vector.m_End == vector.m_Cap) {
-        const unsigned int count = (unsigned int)(vector.m_End - vector.m_Begin);
-        const unsigned int newCap = (count == 0) ? 1u : count * 2;
-        // VC6 allocator<EquipDesc>::allocate: a bare operator new, no test.
-        EquipDesc* block = static_cast<EquipDesc*>(
-            ::operator new(sizeof(EquipDesc) * newCap, std::nothrow));
-        for (unsigned int index = 0; index < count; ++index) {
-            new (&block[index]) EquipDesc(vector.m_Begin[index]);
+    // Retail appends through COMMON.DLL::std::vector<EquipDesc>::insert(end, 1, value)
+    // (06d84fc8); VC6 grows that by doubling. The block comes from ::operator new because
+    // ~EquipDescVector (Common 0x06269110) releases it with ::operator delete.
+    void RPCEquipDescVectorPushBack(EquipDescVector& vector, const EquipDesc& item) {
+        if (vector.m_End == vector.m_Cap) {
+            const unsigned int count = (unsigned int)(vector.m_End - vector.m_Begin);
+            const unsigned int newCap = (count == 0) ? 1u : count * 2;
+            // VC6 allocator<EquipDesc>::allocate: a bare operator new, no test.
+            EquipDesc* block = static_cast<EquipDesc*>(
+                ::operator new(sizeof(EquipDesc) * newCap, std::nothrow));
+            for (unsigned int index = 0; index < count; ++index) {
+                new (&block[index]) EquipDesc(vector.m_Begin[index]);
+            }
+            ::operator delete(vector.m_Begin);
+            vector.m_Begin = block;
+            vector.m_End = block + count;
+            vector.m_Cap = block + newCap;
         }
-        ::operator delete(vector.m_Begin);
-        vector.m_Begin = block;
-        vector.m_End = block + count;
-        vector.m_Cap = block + newCap;
+        new (vector.m_End) EquipDesc(item);
+        ++vector.m_End;
     }
-    new (vector.m_End) EquipDesc(item);
-    ++vector.m_End;
-}
 
-// 06d84f86, inlined in FUN_06d84ed0. Per node a default EquipDesc is APPENDED to the record's
-// vector and the setters run on it in this order (note set_status last), then set_hardpoint
-// (interned) or make_internal. Unlike FUN_06d84d60 there is no null-record test here.
-static void RPCEquipDescVectorAppendFromHandle(EquipDescVector& dest,
-                                               const RPCEquipWireHandle* source) {
-    const RPCEquipWireListHeader* header = source->GetList();
-    if (header == nullptr) {
-        return;
-    }
-    const RPCEquipWireNode* dummy = header->head;
-    for (const RPCEquipWireNode* node = dummy->next; node != dummy; node = node->next) {
-        const RPCEquipWireRecord* record = node->value;
-        EquipDesc blank;
-        RPCEquipDescVectorPushBack(dest, blank);
-        EquipDesc& slot = *(dest.m_End - 1);
-        slot.SetArchID(record->archID);
-        slot.SetCount(record->count);
-        slot.SetID(record->id);
-        slot.SetEquipped(record->equipped);
-        slot.SetStatus(record->health);
-        if (record->hardpointSize != 0) {
-            CacheString hardpoint;
-            hardpoint.m_Value = StringAlloc(record->hardpoint, false);
-            slot.SetHardpoint(hardpoint);
-        } else {
-            slot.MakeInternal();
+    // 06d84f86, inlined in FUN_06d84ed0. Per node a default EquipDesc is APPENDED to the record's
+    // vector and the setters run on it in this order (note set_status last), then set_hardpoint
+    // (interned) or make_internal. Unlike FUN_06d84d60 there is no null-record test here.
+    void RPCEquipDescVectorAppendFromHandle(EquipDescVector& dest,
+                                            const RPCEquipWireHandle* source) {
+        const RPCEquipWireListHeader* header = source->GetList();
+        if (header == nullptr) {
+            return;
+        }
+        const RPCEquipWireNode* dummy = header->head;
+        for (const RPCEquipWireNode* node = dummy->next; node != dummy; node = node->next) {
+            const RPCEquipWireRecord* record = node->value;
+            EquipDesc blank;
+            RPCEquipDescVectorPushBack(dest, blank);
+            EquipDesc& slot = *(dest.m_End - 1);
+            slot.SetArchID(record->archID);
+            slot.SetCount(record->count);
+            slot.SetID(record->id);
+            slot.SetEquipped(record->equipped);
+            slot.SetStatus(record->health);
+            if (record->hardpointSize != 0) {
+                CacheString hardpoint;
+                hardpoint.m_Value = StringAlloc(record->hardpoint, false);
+                slot.SetHardpoint(hardpoint);
+            } else {
+                slot.MakeInternal();
+            }
         }
     }
-}
+} // namespace
 
 // ===========================================================================
 // The create-object header (ch2 0x04 CREATESHIP, 0x42 CREATESOLAR)
@@ -866,66 +882,70 @@ __declspec(dllexport) void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest,
 // 0x06d84490. The layout derivation is in Containers.h.
 // ===========================================================================
 
-// 06d89b30 (comCostume; baseCostume is the same run at 06d89c25); 06d84782 back the other way. The
-// inline block is a Costume (CharacterSet.h).
-static void RPCIDBlockToWire(RPCCostumeWire** out, const Costume& source) {
-    // new(0x18); the null test only skips the zero stores -- the pointer is stored and
-    // written through either way.
-    RPCCostumeWire* block = static_cast<RPCCostumeWire*>(
-        ::operator new(sizeof(RPCCostumeWire), std::nothrow));
-    if (block != nullptr) {
-        block->m_IDs = nullptr;
-        block->m_Count = 0;
-        block->m_RightHand = 0;
-        block->m_LeftHand = 0;
-        block->m_Body = 0;
-        block->m_Head = 0;
+// Helpers local to this file.
+namespace
+{
+    // 06d89b30 (comCostume; baseCostume is the same run at 06d89c25); 06d84782 back the other way. The
+    // inline block is a Costume (CharacterSet.h).
+    void RPCIDBlockToWire(RPCCostumeWire** out, const Costume& source) {
+        // new(0x18); the null test only skips the zero stores -- the pointer is stored and
+        // written through either way.
+        RPCCostumeWire* block = static_cast<RPCCostumeWire*>(
+            ::operator new(sizeof(RPCCostumeWire), std::nothrow));
+        if (block != nullptr) {
+            block->m_IDs = nullptr;
+            block->m_Count = 0;
+            block->m_RightHand = 0;
+            block->m_LeftHand = 0;
+            block->m_Body = 0;
+            block->m_Head = 0;
+        }
+        *out = block;
+        block->m_Body = source.m_PartIDs[1];            // <- src+0x278
+        block->m_Head = source.m_PartIDs[0];            // <- src+0x274
+        block->m_LeftHand = source.m_PartIDs[2];
+        block->m_RightHand = source.m_PartIDs[3];
+        block->m_Count = (int)source.m_AccessoryCount;   // <- src+0x2a4
+        // The count is UNSIGNED and the copy is not bounded by the eight-slot array -- it walks
+        // on from src+0x284.
+        if ((unsigned int)block->m_Count == 0)
+            return;
+        block->m_IDs = static_cast<unsigned int*>(
+            ::operator new((unsigned int)block->m_Count << 2, std::nothrow));
+        const unsigned int* sourceIDs = &source.m_AccessoryIDs[0];
+        for (unsigned int i = 0; i < (unsigned int)block->m_Count; ++i) {
+            block->m_IDs[i] = sourceIDs[i];
+        }
     }
-    *out = block;
-    block->m_Body = source.m_PartIDs[1];            // <- src+0x278
-    block->m_Head = source.m_PartIDs[0];            // <- src+0x274
-    block->m_LeftHand = source.m_PartIDs[2];
-    block->m_RightHand = source.m_PartIDs[3];
-    block->m_Count = (int)source.m_AccessoryCount;   // <- src+0x2a4
-    // The count is UNSIGNED and the copy is not bounded by the eight-slot array -- it walks
-    // on from src+0x284.
-    if ((unsigned int)block->m_Count == 0)
-        return;
-    block->m_IDs = static_cast<unsigned int*>(
-        ::operator new((unsigned int)block->m_Count << 2, std::nothrow));
-    const unsigned int* sourceIDs = &source.m_AccessoryIDs[0];
-    for (unsigned int i = 0; i < (unsigned int)block->m_Count; ++i) {
-        block->m_IDs[i] = sourceIDs[i];
-    }
-}
 
-static void RPCIDBlockFromWire(Costume& dest, const RPCCostumeWire* block) {
-    // FUN_06d84bf0, the record constructor's block init: +0x00..+0x0c and the count at +0x30.
-    // Deviation: retail leaves the eight ids as heap garbage; the port zeroes them.
-    dest.m_PartIDs[0] = 0;
-    dest.m_PartIDs[1] = 0;
-    dest.m_PartIDs[2] = 0;
-    dest.m_PartIDs[3] = 0;
-    dest.m_AccessoryCount = 0;
-    for (unsigned int i = 0; i < 8; ++i) {
-        dest.m_AccessoryIDs[i] = 0;
+    void RPCIDBlockFromWire(Costume& dest, const RPCCostumeWire* block) {
+        // FUN_06d84bf0, the record constructor's block init: +0x00..+0x0c and the count at +0x30.
+        // Deviation: retail leaves the eight ids as heap garbage; the port zeroes them.
+        dest.m_PartIDs[0] = 0;
+        dest.m_PartIDs[1] = 0;
+        dest.m_PartIDs[2] = 0;
+        dest.m_PartIDs[3] = 0;
+        dest.m_AccessoryCount = 0;
+        for (unsigned int i = 0; i < 8; ++i) {
+            dest.m_AccessoryIDs[i] = 0;
+        }
+        if (block == nullptr) {
+            // A null block pointer skips the whole group.
+            return;
+        }
+        dest.m_PartIDs[1] = block->m_Body;
+        dest.m_PartIDs[0] = block->m_Head;
+        dest.m_PartIDs[3] = block->m_RightHand;
+        dest.m_PartIDs[2] = block->m_LeftHand;
+        dest.m_AccessoryCount = (unsigned int)block->m_Count;
+        // Unsigned count, no bound against the eight slots, and the wire array is not tested --
+        // the sender's loop mirrored.
+        unsigned int* destIDs = &dest.m_AccessoryIDs[0];
+        for (unsigned int i = 0; i < (unsigned int)block->m_Count; ++i) {
+            destIDs[i] = block->m_IDs[i];
+        }
     }
-    if (block == nullptr) {
-        // A null block pointer skips the whole group.
-        return;
-    }
-    dest.m_PartIDs[1] = block->m_Body;
-    dest.m_PartIDs[0] = block->m_Head;
-    dest.m_PartIDs[3] = block->m_RightHand;
-    dest.m_PartIDs[2] = block->m_LeftHand;
-    dest.m_AccessoryCount = (unsigned int)block->m_Count;
-    // Unsigned count, no bound against the eight slots, and the wire array is not tested --
-    // the sender's loop mirrored.
-    unsigned int* destIDs = &dest.m_AccessoryIDs[0];
-    for (unsigned int i = 0; i < (unsigned int)block->m_Count; ++i) {
-        destIDs[i] = block->m_IDs[i];
-    }
-}
+} // namespace
 
 // FUN_06d95b60 -- the wire id block's destructor. Called by the CHARACTERINFO packet
 // destructor FUN_06d93350; retail also reaches it from three EH unwind funclets, which the
@@ -936,14 +956,18 @@ void RPCCostumeWire::Destroy() {
     }
 }
 
-// FUN_06d84c10 -- the scalar deleting destructor: FUN_06d95b60's body, then the block.
-static void RPCIDBlockWireFree(RPCCostumeWire* block) {
-    if (block == nullptr) {
-        return;
+// Helpers local to this file.
+namespace
+{
+    // FUN_06d84c10 -- the scalar deleting destructor: FUN_06d95b60's body, then the block.
+    void RPCIDBlockWireFree(RPCCostumeWire* block) {
+        if (block == nullptr) {
+            return;
+        }
+        block->Destroy();
+        ::operator delete(block);
     }
-    block->Destroy();
-    ::operator delete(block);
-}
+} // namespace
 
 void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
                                   const CharacterSet::CharacterInfo* source) {
@@ -1164,37 +1188,41 @@ void RPCCharacterInfoWireList::Release() {
     m_Size = 0;
 }
 
-// FUN_06d94460's id-block copy (06d94692 for +0x274, 06d94770 for +0x278). The null test only
-// skips the zero stores; for an UNSIGNED non-zero count an untested new(count * 4) and a copy
-// whose bound re-reads the DESTINATION's count.
-static void RPCIDBlockWireCopy(RPCCostumeWire** out, const RPCCostumeWire* source) {
-    if (source == nullptr) {
-        return;
+// Helpers local to this file.
+namespace
+{
+    // FUN_06d94460's id-block copy (06d94692 for +0x274, 06d94770 for +0x278). The null test only
+    // skips the zero stores; for an UNSIGNED non-zero count an untested new(count * 4) and a copy
+    // whose bound re-reads the DESTINATION's count.
+    void RPCIDBlockWireCopy(RPCCostumeWire** out, const RPCCostumeWire* source) {
+        if (source == nullptr) {
+            return;
+        }
+        RPCCostumeWire* block = static_cast<RPCCostumeWire*>(
+            ::operator new(sizeof(RPCCostumeWire), std::nothrow));
+        if (block != nullptr) {
+            block->m_IDs = nullptr;
+            block->m_Count = 0;
+            block->m_RightHand = 0;
+            block->m_LeftHand = 0;
+            block->m_Body = 0;
+            block->m_Head = 0;
+        }
+        *out = block;
+        block->m_Body = source->m_Body;
+        block->m_Head = source->m_Head;
+        block->m_RightHand = source->m_RightHand;
+        block->m_LeftHand = source->m_LeftHand;
+        block->m_Count = source->m_Count;
+        if ((unsigned int)block->m_Count == 0)
+            return;
+        block->m_IDs = static_cast<unsigned int*>(
+            ::operator new((unsigned int)block->m_Count << 2, std::nothrow));
+        for (unsigned int i = 0; i < (unsigned int)block->m_Count; ++i) {
+            block->m_IDs[i] = source->m_IDs[i];
+        }
     }
-    RPCCostumeWire* block = static_cast<RPCCostumeWire*>(
-        ::operator new(sizeof(RPCCostumeWire), std::nothrow));
-    if (block != nullptr) {
-        block->m_IDs = nullptr;
-        block->m_Count = 0;
-        block->m_RightHand = 0;
-        block->m_LeftHand = 0;
-        block->m_Body = 0;
-        block->m_Head = 0;
-    }
-    *out = block;
-    block->m_Body = source->m_Body;
-    block->m_Head = source->m_Head;
-    block->m_RightHand = source->m_RightHand;
-    block->m_LeftHand = source->m_LeftHand;
-    block->m_Count = source->m_Count;
-    if ((unsigned int)block->m_Count == 0)
-        return;
-    block->m_IDs = static_cast<unsigned int*>(
-        ::operator new((unsigned int)block->m_Count << 2, std::nothrow));
-    for (unsigned int i = 0; i < (unsigned int)block->m_Count; ++i) {
-        block->m_IDs[i] = source->m_IDs[i];
-    }
-}
+} // namespace
 
 // IServerImpl::HandleCharacterInfo 06d849fe. Same members, same order as the packet
 // destructor's pass 1, but with the id blocks going through FUN_06d84c10 (destroy + free).

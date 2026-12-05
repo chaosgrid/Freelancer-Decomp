@@ -15,6 +15,7 @@
 // three-float constructor) is stored as float; values that stay on the x87 stack (chord
 // components, sums of squares, the final sum of calculate_spline_vector) are double.
 
+// Helpers local to this file.
 namespace
 {
     // One component of calculate_spline_vector (FUN_063327f0), in retail's term order:
@@ -30,7 +31,7 @@ namespace
         float const rest = linear + (quadratic + cubic);
         return (float)(((double)twoP1 + rest) * 0.5);
     }
-}
+} // namespace
 
 Vector ICRSplineSegment::CalculateSplineVector(float t)
 {

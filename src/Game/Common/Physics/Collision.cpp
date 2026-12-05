@@ -7,13 +7,14 @@
 #include "PhySysInternal.h"
 #include "Common/Constants.h"
 
+// Variables local to this file.
 namespace
 {
     // DAT_063fcc58, a std::map<unsigned, float> (not multi): DecodeType(name) -> damage.
     std::map<unsigned, float> g_CollisionDamage;
     // DAT_063ed178; written only by Collision::Load.
     float g_CollisionMaxImpactSpeed = 250.0f;
-}
+} // namespace
 
 // FUN_06302940. Not [CollisionConsts] -> false. A repeated "damage" type keeps its first
 // value (map insert semantics). Returns true.

@@ -24,6 +24,7 @@
 // Vibe::Verify gate can pass.
 // ============================================================================
 
+// Helpers local to this file.
 namespace
 {
     // FUN_062b8ab0 (cdecl). Returns the vibe handle, which is the nickname id; Vibe::Alloc does
@@ -114,7 +115,7 @@ namespace
             return -1;
         return AllocObjectVibe(&nick, idsName, &group, infocard, arch);
     }
-}
+} // namespace
 
 int __cdecl SolarReps::FindSolarRep(IDString const& id)
 {

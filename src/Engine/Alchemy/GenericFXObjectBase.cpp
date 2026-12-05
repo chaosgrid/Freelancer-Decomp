@@ -21,6 +21,7 @@ namespace AlchemyImpl
     const char g_ImpFXNodeCppPath[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ALIL\\ImpFxNode.cpp";
 
+    // Types and helpers local to this file.
     namespace
     {
         CI3DMathEngine* NodeTransformMath()

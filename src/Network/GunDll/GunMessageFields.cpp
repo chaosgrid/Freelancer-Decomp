@@ -16,6 +16,7 @@
 #include <string.h>
 #include <wchar.h>
 
+// Types and helpers local to this file.
 namespace
 {
     const wchar_t g_FormatBlob[] = L"<%hs %hs=\"%hs\"/>";     // 0x100514f8
@@ -89,7 +90,7 @@ namespace
         context->buffer += written;
         return true;
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------------
 // Binary values

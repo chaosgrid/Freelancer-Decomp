@@ -12,11 +12,12 @@
 #include "FLServerApp.h"          // LockServer / UnlockServer
 #include "Server/PlayerDB.h"   // Players, CAccount, CaseInsensitiveWString
 
+// Constants local to this file.
 namespace
 {
 	// Control id of the list box (ServerResources.dll dialog 151).
 	const int PLAYER_LIST_ID = 1057;
-}
+} // namespace
 
 // .text:004037d0 (static initializer: ctor with a null parent, then atexit(004037f0)).
 CChoosePlayerDlg g_ChoosePlayerDlg;

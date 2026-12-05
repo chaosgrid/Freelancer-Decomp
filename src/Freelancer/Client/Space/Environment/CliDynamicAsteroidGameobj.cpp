@@ -46,6 +46,7 @@
 #include <cstdlib>
 #include <float.h>
 
+// Helpers local to this file.
 namespace
 {
     // .rdata:005dc47c -- CliAsteroid.cpp's FDUMP file argument.
@@ -77,7 +78,7 @@ namespace
             table += 2;
         } while (state != 0);
     }
-}
+} // namespace
 
 // ===========================================================================
 // DynamicAsteroid (the gameobj)

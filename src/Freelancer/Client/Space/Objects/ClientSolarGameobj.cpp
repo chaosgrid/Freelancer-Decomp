@@ -45,7 +45,7 @@
 #include <string>
 #include <windows.h>
 
-// Helpers local to this file.
+// Variables local to this file.
 namespace
 {
     // DAT_00678b88 -- solar.cpp's 3DMathEngine, acquired on first use by the radius slot.

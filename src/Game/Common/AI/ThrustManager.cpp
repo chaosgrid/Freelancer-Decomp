@@ -318,12 +318,16 @@ void ThrustManager::SetNudgeDirection(Vector const& worldDir)
 
 // FUN_062e8e60.
 
-// .data:063ec6ac: in .data, but only ever read (three times, all here) -- a fixed tuning
-// constant.
-static float const NUDGE_BLEND_SCALE = 1.5f;
+// Constants local to this file.
+namespace
+{
+    // .data:063ec6ac: in .data, but only ever read (three times, all here) -- a fixed tuning
+    // constant.
+    float const NUDGE_BLEND_SCALE = 1.5f;
 
-// .rdata:0639e6cc
-static float const NUDGE_ALIGNMENT_THRESHOLD = 0.99f;
+    // .rdata:0639e6cc
+    float const NUDGE_ALIGNMENT_THRESHOLD = 0.99f;
+} // namespace
 
 void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
 {

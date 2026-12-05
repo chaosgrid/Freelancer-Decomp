@@ -53,6 +53,7 @@
 // LAB_0043d6d0 -> FUN_00579380).
 CWinfactory<CNavBar> g_NavBarFactory("NavBar");
 
+// Helpers local to this file.
 namespace
 {
     char const g_NavBarCpp[] = "E:\\FL\\Scratch\\Source\\Client\\GF\\NavBar.cpp"; // 0x005cb860
@@ -246,7 +247,7 @@ namespace
         return type == HOTSPOT_NEWS_VENDOR || type == HOTSPOT_MISSION_VENDOR ||
                type == HOTSPOT_START_SHIP_DEALER || type == HOTSPOT_REPAIR;
     }
-}
+} // namespace
 
 NavBarButton::NavBarButton()
     : disabled(0)

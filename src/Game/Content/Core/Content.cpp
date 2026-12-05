@@ -21,11 +21,12 @@ HMODULE g_ContentModule = nullptr;
 // Retail DAT_06fce76c.
 unsigned int g_ContentNextUniqueID = 1;
 
+// Variables local to this file.
 namespace
 {
     // Retail DAT_06fce368 starts at 01h and stores the inverse of GCS clamp.
     unsigned char g_ContentGcsClampDisabled = 1;
-}
+} // namespace
 
 void __cdecl ContentSetGcsClampEnabled(unsigned char enabledByte)
 {
@@ -73,6 +74,7 @@ IDLL::~IDLL()
 {
 }
 
+// Types and helpers local to this file.
 namespace
 {
     typedef IDLL* (*PCreateFactoryFn)(char const* name, unsigned int controllerID,
@@ -118,7 +120,7 @@ namespace
 
     int const FACTORY_COUNT = sizeof(g_Factories) / sizeof(g_Factories[0]);
     static_assert(FACTORY_COUNT == 23, "retail CreateInstance has 23 names");
-}
+} // namespace
 
 IDLL* __cdecl CreateInstance(unsigned int controllerID, char const* name, void const* parms)
 {

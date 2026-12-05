@@ -37,6 +37,7 @@
 using CmnCobject::GetObjectDBSystemID;
 using CmnCobject::RotateWorldToObjectSpace;
 
+// Helpers local to this file.
 namespace
 {
     const char g_CShipSource[] = "E:\\FL\\Scratch\\Source\\Common\\CShip.cpp";
@@ -46,7 +47,7 @@ namespace
                                    EQUIP_TYPE_SCANNER | EQUIP_TYPE_TRACTOR | EQUIP_TYPE_REPAIR_DROID |
                                    EQUIP_TYPE_INTERNAL_FX | EQUIP_TYPE_TRADE_LANE | EQUIP_TYPE_ARMOR;
     static_assert(INTERNAL_EQUIP_MASK == 0x1ff0000, "the 0x1ff0000 traverser mask");
-}
+} // namespace
 
 
 CShip::CShip()
@@ -1153,6 +1154,7 @@ void CShip::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_C
     (void)coreList;
 }
 
+// Helpers local to this file.
 namespace
 {
 // Inlined at the head of every CShip angular query (CObject::get_moment_of_inertia).
@@ -1166,7 +1168,7 @@ Vector ShipMomentOfInertia(CShip const* ship)
     zero.z = 0.0f;
     return zero;
 }
-}
+} // namespace
 
 float CShip::GetTimeToAccelerate(float throttle, float fromSpeed, float toSpeed,
                                     ThrustEquipType thrustType) const
@@ -2009,6 +2011,7 @@ void CShip::RecalculateFormationSpeed()
     m_FormationSpeed = minSpeed;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The raw Watchable* a CEScanner::Scans entry watches.
@@ -2057,7 +2060,7 @@ namespace
         double const dz = (double)(to.z) - from.z;
         return sqrt((dx * dx + dz * dz) + dy * dy);
     }
-}
+} // namespace
 
 IObjRW* CShip::NextEnemy()
 {

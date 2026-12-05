@@ -26,6 +26,7 @@
 #include <map>
 #include <utility>
 
+// Helpers local to this file.
 namespace
 {
     char const g_DebrisSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Debris.cpp";
@@ -54,7 +55,7 @@ namespace
             return nullptr;
         return obj;
     }
-}
+} // namespace
 
 // ===========================================================================
 // The [Debris] table

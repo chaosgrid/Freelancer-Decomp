@@ -18,6 +18,7 @@
 
 std::vector<VoiceLine> g_VoiceLines;
 
+// Helpers local to this file.
 namespace
 {
     // The ordering inlined in FUN_06f67840's sort (06f67b3d) and FUN_06f67780's search
@@ -30,7 +31,7 @@ namespace
             return false;
         return left.msgID < right.msgID;
     }
-}
+} // namespace
 
 // FUN_06f67840.
 int __cdecl LoadVoiceLines(INIReader* reader)

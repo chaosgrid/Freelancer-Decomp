@@ -62,6 +62,7 @@ CNNTrade* g_NNTrade = nullptr; // DAT_006724b4
 // FUN_004c3810; atexit LAB_004be690 -> FUN_00579380).
 CWinfactory<CNNTrade> g_NNTradeFactory("NN_Trade");
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00672458 (static init LAB_004be6a0), read by SetMode.
@@ -217,7 +218,7 @@ namespace
     {
         return ClientObjDB_FindObject(objectID, 1);
     }
-}
+} // namespace
 
 bool NNTradeIsOpen()
 {

@@ -29,6 +29,7 @@
 
 using namespace CmnAiSteer;
 
+// Helpers local to this file.
 namespace
 {
     // DAT_063fc9a0 / DAT_063fca14. A 25-dword all-zero .data table that FUN_062de490 shuffles
@@ -46,7 +47,7 @@ namespace
 
     // DAT_063ec6a8, a writable .data float (2.0f), read once by FUN_062de490.
     float g_AvoidTurnGain = 2.0f;
-}
+} // namespace
 
 // ============================================================================
 // ObstacleAvoidance -- construction and owner bind (PathfindManager+0x268)
@@ -613,6 +614,7 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
 // Ship heading-blend classifier pair -- see AISteer.h for the field layout.
 // ----------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
     // The ship's current Transform via m_WatchablePtr - 8, shared by ClassifyShipObstaclePhase
@@ -624,7 +626,7 @@ namespace
         // Retail calls slot 4 (get_orientation), folded with get_transform.
         return &providerBase->GetTransform();
     }
-}
+} // namespace
 
 // FUN_062dc440, cdecl (Out, From, To, Angle). See AISteer.h for the algorithm and the
 // shapes of the two math-engine calls. 0.999 is double DAT_0639fd40; Axis x and y stay
@@ -659,6 +661,7 @@ Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle)
 }
 
 // FUN_062dbfb0. See AISteer.h for the algorithm and field shapes.
+// Helpers local to this file.
 namespace
 {
     // FUN_062dc3e0, cdecl, result left unrounded in ST0. Not the arithmetic of FUN_062df7f0
@@ -677,7 +680,7 @@ namespace
     {
         return ((double)v.z * v.z + (double)v.y * v.y) + (double)v.x * v.x;
     }
-}
+} // namespace
 
 int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector const& point,
                                        Transform const& obstacle, Vector* outPoint, bool extraCheck)

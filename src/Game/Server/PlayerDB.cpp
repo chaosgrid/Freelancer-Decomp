@@ -51,16 +51,20 @@
 // The writer (FUN_06d46930, FUN_06d4ccd0) is in CharacterFile.cpp.
 // ===========================================================================
 
-// Server_GetAccountsRoot -- retail FUN_06d460f0. Returns one static 0x104 buffer
-// (DAT_06d90158), so a caller can pass the result as _makepath's `dir` and reuse its
-// own locals. Declared in SaveGame.h (also used by CharacterFile.cpp).
-static char g_AccountsRoot[260];
+// Variables local to this file.
+namespace
+{
+    // Server_GetAccountsRoot -- retail FUN_06d460f0. Returns one static 0x104 buffer
+    // (DAT_06d90158), so a caller can pass the result as _makepath's `dir` and reuse its
+    // own locals. Declared in SaveGame.h (also used by CharacterFile.cpp).
+    char g_AccountsRoot[260];
 
-// g_CheatMessage / LoadCheatMessage -- retail .data:06d8d160 and FUN_06d46150, the last
-// thing PlayerDB::init does. MP only: <exe dir>\CheatMessage.txt is read as raw UTF-16
-// (at most 0x50 wchar) over the default L"Possible cheating detected: ". The consumer is
-// PlayerData::ReportCheat below.
-static wchar_t g_CheatMessage[0x50] = L"Possible cheating detected: ";
+    // g_CheatMessage / LoadCheatMessage -- retail .data:06d8d160 and FUN_06d46150, the last
+    // thing PlayerDB::init does. MP only: <exe dir>\CheatMessage.txt is read as raw UTF-16
+    // (at most 0x50 wchar) over the default L"Possible cheating detected: ". The consumer is
+    // PlayerData::ReportCheat below.
+    wchar_t g_CheatMessage[0x50] = L"Possible cheating detected: ";
+} // namespace
 
 // Retail DAT_06d902f8, see SaveGame.h.
 char g_ServerLastSavePath[0x104];
@@ -84,6 +88,7 @@ char const* Server_GetAccountsRoot() {
 // account hash is byteswap32(crc & 0x7fffffff). The input is the lowercased wide name,
 // 2 * wcslen bytes.
 
+// Helpers local to this file.
 namespace {
 
     const unsigned int ACCOUNT_CRC_WIDTH = 31;
@@ -182,40 +187,41 @@ void Server_AccountDirName(char* out, wchar_t const* accountName) {
 // The one PlayerDB, `?Players@@3VPlayerDB@@A` (ordinal 352, .data:06d90260, CRT initializer
 // 0x06d50b10), defined near the bottom of this file and declared in Pub.h.
 
-static void LoadCheatMessage() {
-    if (SinglePlayer()) {
-        return;
-    }
-
-    char modulePath[260];
-    GetModuleFileNameA(nullptr, modulePath, sizeof(modulePath));
-
-    char drive[4], dir[260];
-    _splitpath(modulePath, drive, dir, nullptr, nullptr);
-
-    char messagePath[260];
-    _makepath(messagePath, drive, dir, "CheatMessage", "txt");
-
-    FILE* file = fopen(messagePath, "rb");
-    if (file == nullptr) {
-        return;
-    }
-
-    wchar_t buffer[0x50];
-    size_t count = fread(buffer, 2, 0x50, file);
-    if (count != 0) {
-        memcpy(g_CheatMessage, buffer, count * sizeof(wchar_t));
-        if (count < 0x4f) {
-            g_CheatMessage[count] = 0;
-            fclose(file);
+// Helpers local to this file.
+namespace {
+    void LoadCheatMessage() {
+        if (SinglePlayer()) {
             return;
         }
-        g_CheatMessage[0x4f] = 0;
-    }
-    fclose(file);
-}
 
-namespace {
+        char modulePath[260];
+        GetModuleFileNameA(nullptr, modulePath, sizeof(modulePath));
+
+        char drive[4], dir[260];
+        _splitpath(modulePath, drive, dir, nullptr, nullptr);
+
+        char messagePath[260];
+        _makepath(messagePath, drive, dir, "CheatMessage", "txt");
+
+        FILE* file = fopen(messagePath, "rb");
+        if (file == nullptr) {
+            return;
+        }
+
+        wchar_t buffer[0x50];
+        size_t count = fread(buffer, 2, 0x50, file);
+        if (count != 0) {
+            memcpy(g_CheatMessage, buffer, count * sizeof(wchar_t));
+            if (count < 0x4f) {
+                g_CheatMessage[count] = 0;
+                fclose(file);
+                return;
+            }
+            g_CheatMessage[0x4f] = 0;
+        }
+        fclose(file);
+    }
+
 
     // .data:06d8d430, five entries, indexed by CheatReason.
     const char* const g_CheatReason[5] = {
@@ -341,11 +347,15 @@ void PlayerData::ReportCheat(CheatReason reason) {
     fclose(log);
 }
 
-// CaseInsensitiveWString and std::wstring differ only in their traits type, so the few helpers that
-// take a std::wstring get a copy.
-static std::wstring CiToWide(const CaseInsensitiveWString& str) {
-    return std::wstring(str.c_str(), str.size());
-}
+// Helpers local to this file.
+namespace
+{
+    // CaseInsensitiveWString and std::wstring differ only in their traits type, so the few helpers that
+    // take a std::wstring get a copy.
+    std::wstring CiToWide(const CaseInsensitiveWString& str) {
+        return std::wstring(str.c_str(), str.size());
+    }
+} // namespace
 
 // PlayerDB::PlayerDB -- retail RVA 0x70B10, ordinal 15. ServerID starts at ZERO.
 PlayerDB::PlayerDB() {
@@ -491,75 +501,79 @@ PlayerData::~PlayerData() {
     Teardown();
 }
 
-// Retail keeps the accounts root in the global char buffer at DAT_06d90158.
-static char g_AccountRootDir[260] = { 0 };
+// Helpers local to this file.
+namespace
+{
+    // Retail keeps the accounts root in the global char buffer at DAT_06d90158.
+    char g_AccountRootDir[260] = { 0 };
 
-// Server-account bootstrap, part of retail PlayerDB::init (0x06d510c0). Builds
-// <UserData>\Accts[\MultiPlayer], then for an MP server opens <root>\accounts.cfg,
-// creating it when missing: two random dwords, then the 0x24-byte account-name and
-// account-signature hashes of a fresh "SERVER" account. On read-back the server id is
-// re-derived by sscanf("%x") from the *signature* string (retail discards the dword it
-// wrote); a failing verify unlinks the file and retries.
-static void InitServerAccount(CPlayerAccount& serverAccount, unsigned int& outServerID) {
-    char userDataPath[260];
-    GetUserDataPath(userDataPath);
-    const char* subDir = IsMPServer() ? "Accts\\MultiPlayer" : "Accts";
-    _makepath_s(g_AccountRootDir, sizeof(g_AccountRootDir), nullptr, userDataPath, subDir, nullptr);
+    // Server-account bootstrap, part of retail PlayerDB::init (0x06d510c0). Builds
+    // <UserData>\Accts[\MultiPlayer], then for an MP server opens <root>\accounts.cfg,
+    // creating it when missing: two random dwords, then the 0x24-byte account-name and
+    // account-signature hashes of a fresh "SERVER" account. On read-back the server id is
+    // re-derived by sscanf("%x") from the *signature* string (retail discards the dword it
+    // wrote); a failing verify unlinks the file and retries.
+    void InitServerAccount(CPlayerAccount& serverAccount, unsigned int& outServerID) {
+        char userDataPath[260];
+        GetUserDataPath(userDataPath);
+        const char* subDir = IsMPServer() ? "Accts\\MultiPlayer" : "Accts";
+        _makepath_s(g_AccountRootDir, sizeof(g_AccountRootDir), nullptr, userDataPath, subDir, nullptr);
 
-    if (!IsMPServer()) {
-        return;
-    }
-
-    BuildDirectory(g_AccountRootDir);
-
-    char cfgPath[260];
-    _makepath_s(cfgPath, sizeof(cfgPath), nullptr, g_AccountRootDir, "accounts", "cfg");
-
-    // Deviation: retail loops forever here; the port bounds the retry count.
-    for (int attempt = 0; attempt < 4; ++attempt) {
-        FILE* file = nullptr;
-        if (fopen_s(&file, cfgPath, "rb") != 0 || file == nullptr) {
-            if (fopen_s(&file, cfgPath, "wb") != 0 || file == nullptr) {
-                return;
-            }
-            srand(timeGetTime());
-            unsigned int salt = ((unsigned int)rand() << 16) | ((unsigned int)rand() & 0xffff);
-            unsigned int idA = ((unsigned int)rand() << 16) | ((unsigned int)rand() & 0xffff);
-            unsigned int idB = ((unsigned int)rand() << 16) | ((unsigned int)rand() & 0xffff);
-            outServerID = idB ^ idA;
-            fwrite(&salt, 4, 1, file);
-            fwrite(&outServerID, 4, 1, file);
-            serverAccount.GenerateAccount("SERVER");
-            const char* nameHash = serverAccount.GetAccountNameChar();
-            const char* sigHash = serverAccount.GetAccountNameSigChar();
-            fwrite(nameHash, 0x24, 1, file);
-            fwrite(sigHash, 0x24, 1, file);
-            fclose(file);
-            continue;
-        }
-
-        unsigned int saltIn = 0;
-        unsigned int idIn = 0;
-        char nameHash[0x25];
-        char sigHash[0x25];
-        memset(nameHash, 0, sizeof(nameHash));
-        memset(sigHash, 0, sizeof(sigHash));
-        fread(&saltIn, 4, 1, file);
-        fread(&idIn, 4, 1, file);
-        fread(nameHash, 0x24, 1, file);
-        fread(sigHash, 0x24, 1, file);
-        fclose(file);
-
-        // The server id is the leading hex run of the signature hash, not the dword
-        // stored above.
-        sscanf_s(sigHash, "%x", &outServerID);
-        serverAccount.LoadAccountFromStrings(nameHash, sigHash);
-        if (serverAccount.VerifyAccount()) {
+        if (!IsMPServer()) {
             return;
         }
-        _unlink(cfgPath);
+
+        BuildDirectory(g_AccountRootDir);
+
+        char cfgPath[260];
+        _makepath_s(cfgPath, sizeof(cfgPath), nullptr, g_AccountRootDir, "accounts", "cfg");
+
+        // Deviation: retail loops forever here; the port bounds the retry count.
+        for (int attempt = 0; attempt < 4; ++attempt) {
+            FILE* file = nullptr;
+            if (fopen_s(&file, cfgPath, "rb") != 0 || file == nullptr) {
+                if (fopen_s(&file, cfgPath, "wb") != 0 || file == nullptr) {
+                    return;
+                }
+                srand(timeGetTime());
+                unsigned int salt = ((unsigned int)rand() << 16) | ((unsigned int)rand() & 0xffff);
+                unsigned int idA = ((unsigned int)rand() << 16) | ((unsigned int)rand() & 0xffff);
+                unsigned int idB = ((unsigned int)rand() << 16) | ((unsigned int)rand() & 0xffff);
+                outServerID = idB ^ idA;
+                fwrite(&salt, 4, 1, file);
+                fwrite(&outServerID, 4, 1, file);
+                serverAccount.GenerateAccount("SERVER");
+                const char* nameHash = serverAccount.GetAccountNameChar();
+                const char* sigHash = serverAccount.GetAccountNameSigChar();
+                fwrite(nameHash, 0x24, 1, file);
+                fwrite(sigHash, 0x24, 1, file);
+                fclose(file);
+                continue;
+            }
+
+            unsigned int saltIn = 0;
+            unsigned int idIn = 0;
+            char nameHash[0x25];
+            char sigHash[0x25];
+            memset(nameHash, 0, sizeof(nameHash));
+            memset(sigHash, 0, sizeof(sigHash));
+            fread(&saltIn, 4, 1, file);
+            fread(&idIn, 4, 1, file);
+            fread(nameHash, 0x24, 1, file);
+            fread(sigHash, 0x24, 1, file);
+            fclose(file);
+
+            // The server id is the leading hex run of the signature hash, not the dword
+            // stored above.
+            sscanf_s(sigHash, "%x", &outServerID);
+            serverAccount.LoadAccountFromStrings(nameHash, sigHash);
+            if (serverAccount.VerifyAccount()) {
+                return;
+            }
+            _unlink(cfgPath);
+        }
     }
-}
+} // namespace
 
 // PlayerDB::init -- retail 0x06d510c0. The account/character directory scan is inline,
 // as in retail, MP only: every "<root>\*" subdirectory (not starting with '.') becomes a
@@ -667,41 +681,45 @@ bool PlayerDB::MakeLocalUserPath(char* outPath, const char* fileName) {
 // Account management helpers (static, file-local)
 // ===========================================================================
 
-// <UserData>\Accts[\MultiPlayer]\<DirName>: in MP the "%02x-%08x" account-CRC hash of the
-// LOWER-CASED name (retail always runs _wcsdup + _wcslwr first), in SP wcstombs(name).
-static void BuildAccountDir(char* outPath, const wchar_t* accountName) {
-    char baseDir[260];
-    GetUserDataPath(baseDir);
-    char acctsDir[260];
-    if (!SinglePlayer()) {
-        std::wstring lowered(accountName);
-        for (unsigned int i = 0; i < lowered.size(); ++i) {
-            lowered[i] = (wchar_t)towlower(lowered[i]);
+// Helpers local to this file.
+namespace
+{
+    // <UserData>\Accts[\MultiPlayer]\<DirName>: in MP the "%02x-%08x" account-CRC hash of the
+    // LOWER-CASED name (retail always runs _wcsdup + _wcslwr first), in SP wcstombs(name).
+    void BuildAccountDir(char* outPath, const wchar_t* accountName) {
+        char baseDir[260];
+        GetUserDataPath(baseDir);
+        char acctsDir[260];
+        if (!SinglePlayer()) {
+            std::wstring lowered(accountName);
+            for (unsigned int i = 0; i < lowered.size(); ++i) {
+                lowered[i] = (wchar_t)towlower(lowered[i]);
+            }
+            accountName = lowered.c_str();
+            size_t nameLen = wcslen(accountName);
+            unsigned int hash = Server_AccountCRC(
+                reinterpret_cast<const unsigned char*>(accountName),
+                (unsigned int)(nameLen * sizeof(wchar_t)));
+            char hashedName[64];
+            sprintf_s(hashedName, sizeof(hashedName), "%02x-%08x", (unsigned int)nameLen, hash);
+            _makepath(acctsDir, nullptr, baseDir, "Accts\\MultiPlayer", nullptr);
+            _makepath(outPath, nullptr, acctsDir, hashedName, nullptr);
+        } else {
+            char narrowName[260];
+            wcstombs(narrowName, accountName, 260);
+            _makepath(acctsDir, nullptr, baseDir, "Accts", nullptr);
+            _makepath(outPath, nullptr, acctsDir, narrowName, nullptr);
         }
-        accountName = lowered.c_str();
-        size_t nameLen = wcslen(accountName);
-        unsigned int hash = Server_AccountCRC(
-            reinterpret_cast<const unsigned char*>(accountName),
-            (unsigned int)(nameLen * sizeof(wchar_t)));
-        char hashedName[64];
-        sprintf_s(hashedName, sizeof(hashedName), "%02x-%08x", (unsigned int)nameLen, hash);
-        _makepath(acctsDir, nullptr, baseDir, "Accts\\MultiPlayer", nullptr);
-        _makepath(outPath, nullptr, acctsDir, hashedName, nullptr);
-    } else {
-        char narrowName[260];
-        wcstombs(narrowName, accountName, 260);
-        _makepath(acctsDir, nullptr, baseDir, "Accts", nullptr);
-        _makepath(outPath, nullptr, acctsDir, narrowName, nullptr);
     }
-}
 
-static void XorEncodeWString(unsigned short* out, const wchar_t* in, unsigned short key) {
-    while (*in != L'\0') {
-        *out = (unsigned short)(*in ^ key);
-        ++in;
-        ++out;
+    void XorEncodeWString(unsigned short* out, const wchar_t* in, unsigned short key) {
+        while (*in != L'\0') {
+            *out = (unsigned short)(*in ^ key);
+            ++in;
+            ++out;
+        }
     }
-}
+} // namespace
 
 // PlayerDB::GetCharactersForAccount -- retail 0x719E0 (ordinal 171) returns true and reads
 // neither argument (ICF-folded with IServerImpl::SwapConnections).
@@ -858,10 +876,14 @@ void PlayerDB::DeleteAccount(CaseInsensitiveWString& accountName) {
 // retail's CRC engine DAT_06d8fd38 -- width 31, poly 0x8005, reflected, XorIn/XorOut 0 --
 // NOT the standard CRC-32, formatted "%02x-%08x" (length, hash).
 
-// The account "name" file is obfuscated with a CONSTANT key: the low 16 bits of the CRC of
-// the wide marker at .rdata:06d6ae80 (PlayerDB::CreateAccount, load_user_data,
-// CAccount::InitFromFolder). Unlike the password file, it is reversible.
-static const wchar_t* const g_AccountNameFileKeySource = L"AKL!8167fGBA0712";
+// Constants local to this file.
+namespace
+{
+    // The account "name" file is obfuscated with a CONSTANT key: the low 16 bits of the CRC of
+    // the wide marker at .rdata:06d6ae80 (PlayerDB::CreateAccount, load_user_data,
+    // CAccount::InitFromFolder). Unlike the password file, it is reversible.
+    const wchar_t* const g_AccountNameFileKeySource = L"AKL!8167fGBA0712";
+} // namespace
 
 unsigned short AccountNameFileXorKey() {
     return (unsigned short)Server_AccountCRC(
@@ -928,37 +950,41 @@ bool PlayerDB::GetAccountAdminRights(CaseInsensitiveWString& name) {
     return false;
 }
 
-// <UserDataPath>\Accts or \Accts\MultiPlayer.
-static void BuildAccountFolderPath(char* outPath, unsigned int outPathSize) {
-    char userDataPath[260];
-    GetUserDataPath(userDataPath);
-    const char* subDir = SinglePlayer() ? "Accts" : "Accts\\MultiPlayer";
-    _makepath_s(outPath, outPathSize, nullptr, userDataPath, subDir, nullptr);
-}
-
-// The account's directory: the hashed lower-case name in MP, the plain name in SP.
-static void BuildAccountFilePath(char* outPath, unsigned int outPathSize,
-                                 const std::wstring& accountName) {
-    char dirPath[260];
-    BuildAccountFolderPath(dirPath, sizeof(dirPath));
-    if (!SinglePlayer()) {
-        std::wstring lower = accountName;
-        for (std::wstring::size_type i = 0; i < lower.size(); ++i) {
-            lower[i] = (wchar_t)towlower(lower[i]);
-        }
-        unsigned int charLen = (unsigned int)lower.size();
-        unsigned int hash = Server_AccountCRC(
-            reinterpret_cast<const unsigned char*>(lower.c_str()),
-            charLen * (unsigned int)sizeof(wchar_t));
-        char hashBuf[32];
-        sprintf_s(hashBuf, sizeof(hashBuf), "%02x-%08x", charLen, hash);
-        _makepath_s(outPath, outPathSize, nullptr, dirPath, hashBuf, nullptr);
-    } else {
-        char nameBuf[260];
-        wcstombs(nameBuf, accountName.c_str(), sizeof(nameBuf));
-        _makepath_s(outPath, outPathSize, nullptr, dirPath, nameBuf, nullptr);
+// Helpers local to this file.
+namespace
+{
+    // <UserDataPath>\Accts or \Accts\MultiPlayer.
+    void BuildAccountFolderPath(char* outPath, unsigned int outPathSize) {
+        char userDataPath[260];
+        GetUserDataPath(userDataPath);
+        const char* subDir = SinglePlayer() ? "Accts" : "Accts\\MultiPlayer";
+        _makepath_s(outPath, outPathSize, nullptr, userDataPath, subDir, nullptr);
     }
-}
+
+    // The account's directory: the hashed lower-case name in MP, the plain name in SP.
+    void BuildAccountFilePath(char* outPath, unsigned int outPathSize,
+                              const std::wstring& accountName) {
+        char dirPath[260];
+        BuildAccountFolderPath(dirPath, sizeof(dirPath));
+        if (!SinglePlayer()) {
+            std::wstring lower = accountName;
+            for (std::wstring::size_type i = 0; i < lower.size(); ++i) {
+                lower[i] = (wchar_t)towlower(lower[i]);
+            }
+            unsigned int charLen = (unsigned int)lower.size();
+            unsigned int hash = Server_AccountCRC(
+                reinterpret_cast<const unsigned char*>(lower.c_str()),
+                charLen * (unsigned int)sizeof(wchar_t));
+            char hashBuf[32];
+            sprintf_s(hashBuf, sizeof(hashBuf), "%02x-%08x", charLen, hash);
+            _makepath_s(outPath, outPathSize, nullptr, dirPath, hashBuf, nullptr);
+        } else {
+            char nameBuf[260];
+            wcstombs(nameBuf, accountName.c_str(), sizeof(nameBuf));
+            _makepath_s(outPath, outPathSize, nullptr, dirPath, nameBuf, nullptr);
+        }
+    }
+} // namespace
 
 // SetAccountAdminRights -- RVA 0x72790, export 406: creates or unlinks the account's
 // "admin" marker file and sets CAccount+0x32.
@@ -1028,24 +1054,28 @@ void PlayerDB::UnlockAccountAccess(CaseInsensitiveWString& charName) {
     }
 }
 
-// The lower-cased wide name's raw bytes, account-CRC'd, as "%02x-%08x" (length, hash).
-static std::string ComputeHashedCharacterID(const std::wstring& charName) {
-    std::wstring lower = charName;
-    for (std::wstring::size_type i = 0; i < lower.size(); ++i) {
-        lower[i] = (wchar_t)towlower(lower[i]);
+// Helpers local to this file.
+namespace
+{
+    // The lower-cased wide name's raw bytes, account-CRC'd, as "%02x-%08x" (length, hash).
+    std::string ComputeHashedCharacterID(const std::wstring& charName) {
+        std::wstring lower = charName;
+        for (std::wstring::size_type i = 0; i < lower.size(); ++i) {
+            lower[i] = (wchar_t)towlower(lower[i]);
+        }
+        unsigned int charLen = (unsigned int)lower.size();
+        unsigned int hash = Server_AccountCRC(
+            reinterpret_cast<const unsigned char*>(lower.c_str()),
+            charLen * (unsigned int)sizeof(wchar_t));
+        char buf[32];
+        sprintf_s(buf, sizeof(buf), "%02x-%08x", charLen, hash);
+        return std::string(buf);
     }
-    unsigned int charLen = (unsigned int)lower.size();
-    unsigned int hash = Server_AccountCRC(
-        reinterpret_cast<const unsigned char*>(lower.c_str()),
-        charLen * (unsigned int)sizeof(wchar_t));
-    char buf[32];
-    sprintf_s(buf, sizeof(buf), "%02x-%08x", charLen, hash);
-    return std::string(buf);
-}
 
-static std::string ComputeHashedCharacterID(const CaseInsensitiveWString& charName) {
-    return ComputeHashedCharacterID(CiToWide(charName));
-}
+    std::string ComputeHashedCharacterID(const CaseInsensitiveWString& charName) {
+        return ComputeHashedCharacterID(CiToWide(charName));
+    }
+} // namespace
 
 // FindAccountFromCharacterID -- RVA 0x72AE0, export 125.
 CAccount* PlayerDB::FindAccountFromCharacterID(CaseInsensitiveString& charID) {
@@ -1263,12 +1293,16 @@ unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int session
 // to fprintf AS THE FORMAT, as in retail. A missing world file still rewrites, then
 // removes Restart.fl and fails.
 
-// Retail FUN_06d53b60: the FDUMP flags word ((Category << 4) with the level in the low
-// nibble).
-static int PlayerDB_MakeDumpFlags(int category, unsigned int level) {
-    unsigned int const high = (unsigned int)category << 4;
-    return (int)(((high ^ level) & 0xf) ^ high);
-}
+// Helpers local to this file.
+namespace
+{
+    // Retail FUN_06d53b60: the FDUMP flags word ((Category << 4) with the level in the low
+    // nibble).
+    int PlayerDB_MakeDumpFlags(int category, unsigned int level) {
+        unsigned int const high = (unsigned int)category << 4;
+        return (int)(((high ^ level) & 0xf) ^ high);
+    }
+} // namespace
 
 bool PlayerDB::CreateRestartFile(const char* accountDir) {
     static char const* const sourceFile = "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp";

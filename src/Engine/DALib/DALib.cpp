@@ -24,6 +24,7 @@
 #include <string.h>
 #include <unknwn.h>
 
+// Helpers local to this file.
 namespace
 {
     // Retail .text:065c15d0 (FUN_065c15d0) -- cdecl debug print: a NULL format does nothing;
@@ -43,11 +44,11 @@ namespace
 
     // Kept across calls for Shutdown's trailing-reference checks.
     unsigned long g_LastReleaseCount = 0;
-}
 
-// Retail .data:065ca2ac -- DALib's own module handle, stored by DllMain (.text:065c5d4c) and
-// passed to GetModuleFileNameA by Startup (.text:065c11b0).
-static HMODULE g_Module = nullptr;
+    // Retail .data:065ca2ac -- DALib's own module handle, stored by DllMain (.text:065c5d4c) and
+    // passed to GetModuleFileNameA by Startup (.text:065c11b0).
+    HMODULE g_Module = nullptr;
+} // namespace
 
 // Retail .data:065ca0b0 / 065ca0b4 -- both start NULL; the host installs its handlers before
 // DALib::Startup (freelancer.exe WinMain .text:005b30e8 / 005b30f4).
@@ -79,6 +80,7 @@ IFxEffectLibrary* DALib::g_FxEffectLibrary = nullptr;
 IMatAnimLibrary* DALib::g_MatAnimLibrary = nullptr;
 IVMeshLibrary* DALib::g_VMeshLibrary = nullptr;
 
+// Helpers local to this file.
 namespace
 {
     // One release block of DALib's teardown, inlined per global in retail. The count is stored
@@ -92,7 +94,7 @@ namespace
             global = nullptr;
         }
     }
-}
+} // namespace
 
 // Retail .text:065c1160 DALib::Startup(HWND, const char*).
 bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)

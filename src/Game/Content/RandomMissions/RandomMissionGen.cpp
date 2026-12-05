@@ -279,7 +279,11 @@ char CRmAllGroupsEnumerator::Execute(unsigned int groupID)
     return 1;
 }
 
-static CRmAllGroupsEnumerator g_RmAllGroupsInstance;   // DAT_06fd3cb8
+// Variables local to this file.
+namespace
+{
+    CRmAllGroupsEnumerator g_RmAllGroupsInstance;   // DAT_06fd3cb8
+} // namespace
 
 // =======================================================================================
 // TU63 -- generator root (DAT_06fd3c78)
@@ -888,30 +892,34 @@ CRmVignetteParams::~CRmVignetteParams()
 {
 }
 
-// "offer_group" / "hostile_group" of FUN_06f998c0: "all" enumerates every group once into
-// DAT_06fd3cb8.
-static void ParseRmReputationGroups(INIReader* reader, std::vector<unsigned int>* groups)
+// Helpers local to this file.
+namespace
 {
-    if (_stricmp(reader->GetValueString(0), "all") == 0)
+    // "offer_group" / "hostile_group" of FUN_06f998c0: "all" enumerates every group once into
+    // DAT_06fd3cb8.
+    void ParseRmReputationGroups(INIReader* reader, std::vector<unsigned int>* groups)
     {
-        CRmAllGroupsEnumerator* allGroups = g_RmAllGroups;
-        if (!allGroups->m_Enumerated)
+        if (_stricmp(reader->GetValueString(0), "all") == 0)
         {
-            pub::Reputation::EnumerateGroups(*allGroups);
-            allGroups->m_Enumerated = true;
+            CRmAllGroupsEnumerator* allGroups = g_RmAllGroups;
+            if (!allGroups->m_Enumerated)
+            {
+                pub::Reputation::EnumerateGroups(*allGroups);
+                allGroups->m_Enumerated = true;
+            }
+            *groups = allGroups->m_Groups;
+            return;
         }
-        *groups = allGroups->m_Groups;
-        return;
+        // One out-slot for every value; GetReputationGroup writes it on both paths (the id or
+        // -1), so its initial value is never read.
+        unsigned int groupID = 0;
+        for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
+        {
+            pub::Reputation::GetReputationGroup(groupID, reader->GetValueString(index));
+            AppendUnique(groups, groupID);
+        }
     }
-    // One out-slot for every value; GetReputationGroup writes it on both paths (the id or
-    // -1), so its initial value is never read.
-    unsigned int groupID = 0;
-    for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
-    {
-        pub::Reputation::GetReputationGroup(groupID, reader->GetValueString(index));
-        AppendUnique(groups, groupID);
-    }
-}
+} // namespace
 
 // FUN_06f998c0 (vtable slot 1): 1 when the key was one of this block's.
 char CRmVignetteParams::ParseKey(INIReader* reader)
@@ -1028,7 +1036,11 @@ bool CRmVignetteNode::ParseCommonKey(INIReader* reader)
     return false;
 }
 
-static CRandomMissionGenerator g_RandomMissionGeneratorInstance;   // DAT_06fd3c78
+// Variables local to this file.
+namespace
+{
+    CRandomMissionGenerator g_RandomMissionGeneratorInstance;   // DAT_06fd3c78
+} // namespace
 
 // =======================================================================================
 // TU63 -- offer request, tree path, path filters
@@ -1404,6 +1416,7 @@ bool CRmAssassinateFilter::SupportsTextParam(int param) const
 // TU63 -- offer node and tree path choice
 // =======================================================================================
 
+// Types and helpers local to this file.
 namespace
 {
     // {path, weight} entry of the tree path pick (8 bytes; a plain vector local in retail).
@@ -1412,7 +1425,7 @@ namespace
         CRmTreePath* path;
         float weight;
     };
-}
+} // namespace
 
 // FUN_06f9cb00. The candidates are a Common weighted_vector<unsigned int>; its Pick is
 // inlined in retail. The leaf lookup has no end check, as retail.
@@ -1595,6 +1608,7 @@ std::vector<VoiceProperties> g_VoiceProperties;   // DAT_06fd3d90
 // TU63 -- building the TU61 offer (RandomMissionOffer.h)
 // =======================================================================================
 
+// Types and helpers local to this file.
 namespace
 {
     // .rdata DAT_06fbcc58 (single player) and DAT_06fbcc7c (multiplayer), indexed by the
@@ -1652,7 +1666,7 @@ namespace
             rank = 1.0f;
         return rank;
     }
-}
+} // namespace
 
 // FUN_06f98780. The level flags (0x1a bytes) and the weight index (the count; at most 8 with
 // the eight values per rank of npcranktodiff.ini) have no bound check, as retail. The
@@ -1736,6 +1750,7 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
     out->count = 0;
 }
 
+// Variables local to this file.
 namespace
 {
     // DAT_06fd3d84: the counter of the "Vignette_ship_%X" nicknames (FUN_06f97580).
@@ -1743,7 +1758,7 @@ namespace
     // DAT_06fd3d20: the .data buffer FUN_06f97580 formats the nickname into (0x20 bytes; the
     // TU's static-ID globals follow at DAT_06fd3d40).
     char g_RmVignetteShipName[0x20];
-}
+} // namespace
 
 // FUN_06f97580. GetFactionProps (GetFormation FUN_06f4f3d0, result ignored) and FindFormation
 // (FUN_06efd1a0) are unchecked. The "D%d" / "D1" formats are DAT_06fbcd00 / DAT_06fbcd04.
@@ -2111,6 +2126,7 @@ bool CRmDestroySolarsFilter::FillSolarSpawns(RmOfferQuery const* query,
     return true;
 }
 
+// Helpers local to this file.
 namespace
 {
     // Helpers local to this file.
@@ -2296,6 +2312,7 @@ bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** out
     return success;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The inline block templates of FUN_06f9c100 / FUN_06f9c410.
@@ -2339,7 +2356,7 @@ namespace
             return 2;
         return flags[RM_ASN_DESTROY_LOOT] ? 1 : 0;
     }
-}
+} // namespace
 
 // FUN_06f9c100. Ring radii 6000.0 / 5500.0 are DAT_06fbcbcc / DAT_06fbd3e8, 1.5 is
 // DAT_06fb6058. The end trigger (component +0x50 / +0x54) is stored last.

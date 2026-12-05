@@ -38,6 +38,7 @@
 #include <cstring>
 #include <new>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00674f50, filled by FUN_005b73e0 on first use at each site.
@@ -641,6 +642,7 @@ CParticleEffect* ParticleTunnelCreate()
     return effect;
 }
 
+// Constants local to this file.
 namespace
 {
     // .rdata 0x005d9a74 (0.4f): the fade duration both halves pass, and the timer's seed twice.
@@ -743,6 +745,7 @@ CEffectBase* CameraParticlesCreate()
     return ::new (mem) CCameraParticles();
 }
 
+// Helpers local to this file.
 namespace
 {
     CGameLight* CreateEffectGameLight()
@@ -753,7 +756,7 @@ namespace
             return nullptr;
         return GameLightConstruct(static_cast<CGameLight*>(mem));
     }
-}
+} // namespace
 
 CEffectBase* CStandardCliEffectFactory::CreateParticle() const { return ParticleEffectCreate(); }
 ISoundSource* CStandardCliEffectFactory::CreateSound() const { return CreateClientSoundSource3D(); }

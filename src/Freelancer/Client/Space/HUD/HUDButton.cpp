@@ -25,6 +25,7 @@
 
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     // FUN_00421050 + FUN_00421070 on the holder: IEngine::SetInstanceMatrix(+0x04, Transform)
@@ -34,7 +35,7 @@ namespace
         DALib::g_Engine->SetInstanceMatrix(holder->m_EngineInstance, reinterpret_cast<const Transform*>(transform12));
         holder->Update();
     }
-}
+} // namespace
 
 // ============================================================================================
 // WinButton
@@ -344,8 +345,9 @@ CHUDItem* CHUD_ButtonFactory::Create(INIReader& reader)
     return button;
 }
 
+// Variables local to this file.
 namespace
 {
     // DAT_006733b0 -- XC entry LAB_004c8320: FUN_004c8ca0(this, "Button"); atexit LAB_004c8340.
     CHUD_ButtonFactory g_HUDButtonFactory("Button");
-}
+} // namespace

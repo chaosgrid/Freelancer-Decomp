@@ -668,6 +668,7 @@ bool EncounterParameters::Refresh(float time)
     return true;
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06ef4eb0: 0xe dwords of the plan into the guide description's +0x10..+0x47 block.
@@ -675,7 +676,7 @@ namespace
     {
         desc->m_Plan = *plan;
     }
-}
+} // namespace
 
 // FUN_06ef54e0.
 int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,

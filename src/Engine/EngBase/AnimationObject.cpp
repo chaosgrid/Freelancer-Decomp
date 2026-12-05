@@ -24,13 +24,17 @@ static_assert(offsetof(CAnimationObject, m_Controller) == 0x50, "Animation.Contr
 static_assert(offsetof(CAnimationObject, m_Inner) == 0x54, "Animation.Inner");
 static_assert(sizeof(CAnimationObject) == ANIMATION_OBJECT_SIZE, "Animation object size");
 
-static CAnimScript* AllocAnimScript()
+// Helpers local to this file.
+namespace
 {
-    return new (std::nothrow) CAnimScript();
-}
+    CAnimScript* AllocAnimScript()
+    {
+        return new (std::nothrow) CAnimScript();
+    }
 
-static CAnimScript* const g_InvalidAnimScript =
-    reinterpret_cast<CAnimScript*>((ptrdiff_t)(-1));
+    CAnimScript* const g_InvalidAnimScript =
+        reinterpret_cast<CAnimScript*>((ptrdiff_t)(-1));
+} // namespace
 
 void* DACOM_API CAnimationObject::OpenScript(IFileSystem* fileSystem)
 {
@@ -51,10 +55,14 @@ void* DACOM_API CAnimationObject::CreateEmptyScript()
     return AllocAnimScript();
 }
 
-static bool IsValidAnimScript(CAnimScript* script)
+// Helpers local to this file.
+namespace
 {
-    return script != g_InvalidAnimScript && script != nullptr;
-}
+    bool IsValidAnimScript(CAnimScript* script)
+    {
+        return script != g_InvalidAnimScript && script != nullptr;
+    }
+} // namespace
 
 unsigned long DACOM_API CAnimationObject::AddScriptNames(void* inScript, IFileSystem* fileSystem,
                                                        const char** names, int count)
@@ -69,10 +77,14 @@ unsigned long DACOM_API CAnimationObject::AddScriptNames(void* inScript, IFileSy
     return result;
 }
 
-static bool RemoveAnimNameByCRC(CAnimScript* script, unsigned long crc)
+// Helpers local to this file.
+namespace
 {
-    return script->m_Names.erase(crc) != 0;
-}
+    bool RemoveAnimNameByCRC(CAnimScript* script, unsigned long crc)
+    {
+        return script->m_Names.erase(crc) != 0;
+    }
+} // namespace
 
 unsigned long DACOM_API CAnimationObject::RemoveScriptNames(void* inScript, const char** names, int count)
 {
@@ -472,11 +484,15 @@ unsigned long DACOM_API CAnimationObject::FindObject(unsigned long playbackID, v
         playback->FindTypedByHeader(static_cast<const AnimBindOut*>(query)));
 }
 
-// .data:0662a208 (from the PE bytes): the __FILE__ that the
-// "Unknown data type!" sites of IChannel::CreateTyped (06615a5f, line 0x44D) and
-// CreateFromObject (06615c16, line 0x479) push.
-static const char* const g_FdumpFileAnimComponent =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Anim\\AnimComponent.cpp";
+// Constants local to this file.
+namespace
+{
+    // .data:0662a208 (from the PE bytes): the __FILE__ that the
+    // "Unknown data type!" sites of IChannel::CreateTyped (06615a5f, line 0x44D) and
+    // CreateFromObject (06615c16, line 0x479) push.
+    const char* const g_FdumpFileAnimComponent =
+        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\EngBase\\Anim\\AnimComponent.cpp";
+} // namespace
 
 // The shared tail of IChannel::CreateTyped and CreateFromObject.
 unsigned long CAnimationObject::BindAndInsertChannel(CTypedChannel* typed, void* bindA, void* bindB,
@@ -814,7 +830,11 @@ unsigned long DACOM_API CAnimationObject::Release()
 
 // Shared engine cache; g_Engine2 has its own QI output slot.
 CEngineObject* g_AnimEngine = nullptr;
-static CEngineObject* g_AnimEngine2 = nullptr;
+// Variables local to this file.
+namespace
+{
+    CEngineObject* g_AnimEngine2 = nullptr;
+} // namespace
 
 // LAB_06616d40 (IAggregateComponent slot 3): both queries go through the object's own QueryInterface slot.
 Genresult DACOM_API CAnimationObject::Initialize()
@@ -934,16 +954,20 @@ Genresult DACOM_API CAnimationFactory::CreateInstance(Aggdesc* desc, void** out)
     return GR_OK;
 }
 
-// Inner QI table @ 06629478 (PE bytes): {IAnimation2, 0}, {IAnimation, 0}, {IChannel, 8},
-// {IRootData, 0xC}, {IAggregateComponent, 4}, then a null iid.
-static const InterfaceEntry g_AnimationInnerIids[] = {
-    {Iids::g_Animation2, 0},
-    {Iids::g_Animation, 0},
-    {Iids::g_Channel, 0x08},
-    {Iids::g_RootData, 0x0C},
-    {Iids::g_AggregateComponent, 0x04},
-    {nullptr, 0},
-};
+// Constants local to this file.
+namespace
+{
+    // Inner QI table @ 06629478 (PE bytes): {IAnimation2, 0}, {IAnimation, 0}, {IChannel, 8},
+    // {IRootData, 0xC}, {IAggregateComponent, 4}, then a null iid.
+    const InterfaceEntry g_AnimationInnerIids[] = {
+        {Iids::g_Animation2, 0},
+        {Iids::g_Animation, 0},
+        {Iids::g_Channel, 0x08},
+        {Iids::g_RootData, 0x0C},
+        {Iids::g_AggregateComponent, 0x04},
+        {nullptr, 0},
+    };
+} // namespace
 
 // LAB_0661a880 (inner QI, RET 0xC) over 06629478, the table walk inlined; the facet offsets are
 // added to the object pointer at inner +8.

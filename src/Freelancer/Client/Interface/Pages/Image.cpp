@@ -29,6 +29,7 @@
 #include <new>
 #include <string>
 
+// Types and helpers local to this file.
 namespace
 {
     // The TGA header's image type (byte 2, low three bits).
@@ -206,7 +207,7 @@ namespace
         }
         return count;
     }
-}
+} // namespace
 
 IImage::~IImage()
 {
@@ -428,10 +429,11 @@ bool CUIImage::LoadTGA(char const* path)
     return result;
 }
 
+// Variables local to this file.
 namespace
 {
     int g_ImageWidescreenAlign = 0;
-}
+} // namespace
 
 void ImageSetWidescreenAlign(int side)
 {

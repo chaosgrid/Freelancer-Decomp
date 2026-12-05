@@ -16,6 +16,7 @@
 #include <map>
 #include <utility>
 
+// Types and helpers local to this file.
 namespace
 {
     typedef pub::AI::Personality Personality;
@@ -987,7 +988,7 @@ namespace
         if (!nickname.IsEmpty())
             g_Pilots.insert(std::make_pair(nickname.m_ID, refs));
     }
-}
+} // namespace
 
 // FUN_06f3d400
 bool __cdecl LoadPilotPersonalities(INIReader* reader)

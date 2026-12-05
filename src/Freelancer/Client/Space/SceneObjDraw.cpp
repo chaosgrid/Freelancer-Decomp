@@ -90,6 +90,7 @@
 // Data fields used by the draw path: +0x34/+0x38/+0x3c on CClientGameobj.
 // ============================================================================
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_006752f0.. — five growable pointer vectors.
@@ -270,7 +271,7 @@ namespace
         }
         ZItemQueuePushBucket2(node);
     }
-}
+} // namespace
 
 // FUN_0051b730 (thiscall on the camera) -- pick the field controller DAT_00675244 among the
 // StarSys nebulae; every other one is queued as a ZItemNebula in bucket 2 (FUN_0051f140),
@@ -382,11 +383,12 @@ void CGameCamera::SelectFieldControllers()
     }
 }
 
+// Variables local to this file.
 namespace
 {
     // DAT_006789d0 -- Gameobj.cpp's lazily acquired math engine (FUN_005b73e0 on first use).
     CI3DMathEngine* g_GameobjMathEngine = nullptr;
-}
+} // namespace
 
     // FUN_00533880 -- QI DALib::g_Engine (no null test) for IFLAppearance; a failed QI still
     // releases a non-null local. Then Slot3 with no null test on the interface. The local is a
@@ -422,6 +424,7 @@ namespace
         return ok;
     }
 
+// Helpers local to this file.
 namespace
 {
 
@@ -439,6 +442,7 @@ namespace
 
 } // namespace
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00674f3c -- the screen-quad list key the effects pass flushes; its static initializer
@@ -1408,7 +1412,7 @@ namespace
     // DAT_00675240 -- the lazily acquired 3DMathEngine (FUN_005b73e0) shared by FUN_0051ba20
     // and FUN_0051be10 only.
     CI3DMathEngine* g_PanelPieceMath = nullptr;
-}
+} // namespace
 
 // FUN_0051ba20 (thiscall on the camera; caller FUN_0051c200): every CliAsteroid field (FUN_005201d0's registry) becomes ZItemAsteroidField nodes. A one-piece
 // field is one node scored by its zone's exterior distance; a multi-piece field is one node
@@ -1549,10 +1553,11 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
         &ctx);
 }
 
+// Constants local to this file.
 namespace
 {
     char const g_GamecamCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gamecam.cpp"; // 005dbfe8
-}
+} // namespace
 
 // FUN_0051be10 (thiscall on the camera, called from FUN_0051c200): every TexturePanels
 // instance (FUN_00509f20's list) becomes draw nodes of kind PTR_LAB_005dc06c.
@@ -1713,6 +1718,7 @@ void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera,
     StarSysApplyObjectLighting(&pos3->x, radius, camera, nebulaBits, fogFactor, flag);
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_00504890 (thiscall on the Ship's +0x188 JumpShipEffect object): the gate tunnel at
@@ -1731,7 +1737,7 @@ namespace
     {
         return static_cast<JumpShipEffect*>(jumpFX)->m_Color;
     }
-}
+} // namespace
 
 void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
 {

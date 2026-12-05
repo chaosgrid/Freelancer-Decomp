@@ -5,9 +5,13 @@
 
 #include "MaterialAnimation.h"
 
-static CImaInstance* g_ImaHead = nullptr;
-static CImaInstance* g_ImaTail = nullptr;
-static unsigned long g_ImaCount = 0;
+// Variables local to this file.
+namespace
+{
+    CImaInstance* g_ImaHead = nullptr;
+    CImaInstance* g_ImaTail = nullptr;
+    unsigned long g_ImaCount = 0;
+} // namespace
 
 struct MatAnimLoadEntry
 {
@@ -20,99 +24,103 @@ struct MatAnimLoadGroup
     std::vector<MatAnimLoadEntry> entries;
 };
 
-static void LinkInstance(CImaInstance* inst)
+// Helpers local to this file.
+namespace
 {
-    inst->m_Next = nullptr;
-    inst->m_Prev = g_ImaTail;
-    if (g_ImaTail != nullptr)
-        g_ImaTail->m_Next = inst;
-    else
-        g_ImaHead = inst;
-    g_ImaTail = inst;
-    ++g_ImaCount;
-}
-
-static void UnlinkInstance(CImaInstance* inst)
-{
-    if (inst->m_Prev != nullptr)
-        inst->m_Prev->m_Next = inst->m_Next;
-    else
-        g_ImaHead = inst->m_Next;
-    if (inst->m_Next != nullptr)
-        inst->m_Next->m_Prev = inst->m_Prev;
-    else
-        g_ImaTail = inst->m_Prev;
-    // The dying instance's own links stay intact through Data->Release.
-    --g_ImaCount;
-}
-
-static void ParseMaKeys(IFileSystem* fs, MaKeyBlock* block)
-{
-    // FUN_06ec6a60: scalar reads commit only on success with four bytes;
-    // array reads retain their published allocation regardless of read result/size.
-    FileSystemDesc desc;
-    unsigned long bytesRead;
-    unsigned long scalar;
-    desc.Init("MACount", "FileSystem");
-    int handle = fs->OpenByDesc(&desc);
-    if (handle != -1)
+    void LinkInstance(CImaInstance* inst)
     {
-        const int readResult = fs->Read(handle, &scalar, 4, &bytesRead, 0);
-        if (readResult != 0 && bytesRead == 4)
-            block->count = scalar;
-        fs->CloseFile(handle);
-    }
-    if (block->count == 0)
-        return;
-
-    desc.Init("MAFlags", "FileSystem");
-    handle = fs->OpenByDesc(&desc);
-    if (handle != -1)
-    {
-        const int readResult = fs->Read(handle, &scalar, 4, &bytesRead, 0);
-        if (readResult != 0 && bytesRead == 4)
-            block->flags = scalar;
-        fs->CloseFile(handle);
+        inst->m_Next = nullptr;
+        inst->m_Prev = g_ImaTail;
+        if (g_ImaTail != nullptr)
+            g_ImaTail->m_Next = inst;
+        else
+            g_ImaHead = inst;
+        g_ImaTail = inst;
+        ++g_ImaCount;
     }
 
-    unsigned long deltaCount = block->count;
-    desc.Init("MADeltas", "FileSystem");
-    handle = fs->OpenByDesc(&desc);
-    if (handle != -1)
+    void UnlinkInstance(CImaInstance* inst)
     {
-        if (deltaCount == 0)
-            deltaCount = fs->GetSize(handle, 0) / 0x14;
-        const unsigned long deltaBytes = deltaCount * 0x14;
-        // The wrapped byte size may be smaller than a whole array of records.
-        MaDelta* deltas = static_cast<MaDelta*>(operator new(deltaBytes));
-        if (deltas != nullptr)
+        if (inst->m_Prev != nullptr)
+            inst->m_Prev->m_Next = inst->m_Next;
+        else
+            g_ImaHead = inst->m_Next;
+        if (inst->m_Next != nullptr)
+            inst->m_Next->m_Prev = inst->m_Prev;
+        else
+            g_ImaTail = inst->m_Prev;
+        // The dying instance's own links stay intact through Data->Release.
+        --g_ImaCount;
+    }
+
+    void ParseMaKeys(IFileSystem* fs, MaKeyBlock* block)
+    {
+        // FUN_06ec6a60: scalar reads commit only on success with four bytes;
+        // array reads retain their published allocation regardless of read result/size.
+        FileSystemDesc desc;
+        unsigned long bytesRead;
+        unsigned long scalar;
+        desc.Init("MACount", "FileSystem");
+        int handle = fs->OpenByDesc(&desc);
+        if (handle != -1)
         {
-            block->deltas = deltas;
-            fs->Read(handle, deltas, deltaBytes, &bytesRead, 0);
+            const int readResult = fs->Read(handle, &scalar, 4, &bytesRead, 0);
+            if (readResult != 0 && bytesRead == 4)
+                block->count = scalar;
+            fs->CloseFile(handle);
+        }
+        if (block->count == 0)
+            return;
+
+        desc.Init("MAFlags", "FileSystem");
+        handle = fs->OpenByDesc(&desc);
+        if (handle != -1)
+        {
+            const int readResult = fs->Read(handle, &scalar, 4, &bytesRead, 0);
+            if (readResult != 0 && bytesRead == 4)
+                block->flags = scalar;
+            fs->CloseFile(handle);
+        }
+
+        unsigned long deltaCount = block->count;
+        desc.Init("MADeltas", "FileSystem");
+        handle = fs->OpenByDesc(&desc);
+        if (handle != -1)
+        {
+            if (deltaCount == 0)
+                deltaCount = fs->GetSize(handle, 0) / 0x14;
+            const unsigned long deltaBytes = deltaCount * 0x14;
+            // The wrapped byte size may be smaller than a whole array of records.
+            MaDelta* deltas = static_cast<MaDelta*>(operator new(deltaBytes));
+            if (deltas != nullptr)
+            {
+                block->deltas = deltas;
+                fs->Read(handle, deltas, deltaBytes, &bytesRead, 0);
+            }
+            fs->CloseFile(handle);
+        }
+
+        // The MAKeys branch is independent of MADeltas open/allocation/read success.
+        if (block->count <= 1)
+            return;
+        unsigned long keyCount = block->count - 1;
+        desc.Init("MAKeys", "FileSystem");
+        handle = fs->OpenByDesc(&desc);
+        if (handle == -1)
+            return;
+
+        if (keyCount == 0)
+            keyCount = fs->GetSize(handle, 0) >> 4;
+        const unsigned long keyBytes = keyCount << 4;
+        MaKey* keys = static_cast<MaKey*>(operator new(keyBytes));
+        if (keys != nullptr)
+        {
+            block->keys = keys;
+            fs->Read(handle, keys, keyBytes, &bytesRead, 0);
         }
         fs->CloseFile(handle);
     }
-
-    // The MAKeys branch is independent of MADeltas open/allocation/read success.
-    if (block->count <= 1)
-        return;
-    unsigned long keyCount = block->count - 1;
-    desc.Init("MAKeys", "FileSystem");
-    handle = fs->OpenByDesc(&desc);
-    if (handle == -1)
-        return;
-
-    if (keyCount == 0)
-        keyCount = fs->GetSize(handle, 0) >> 4;
-    const unsigned long keyBytes = keyCount << 4;
-    MaKey* keys = static_cast<MaKey*>(operator new(keyBytes));
-    if (keys != nullptr)
-    {
-        block->keys = keys;
-        fs->Read(handle, keys, keyBytes, &bytesRead, 0);
-    }
-    fs->CloseFile(handle);
-}
+} // namespace
 
 CImaData::CImaData() : m_NameCRC(0), m_RefCount(1)
 {

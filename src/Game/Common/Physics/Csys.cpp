@@ -18,6 +18,7 @@
 #include <math.h>
 #include <stdlib.h>  // abs(int) -- retail truncates the dot product through it
 
+// Helpers local to this file.
 namespace
 {
     void CopyVector(Vector& dst, Vector const& src)
@@ -49,7 +50,7 @@ namespace
         }
     }
 
-}
+} // namespace
 
 void CsysFromPosOrient(Csys& out, Vector const& pos, Matrix const& orient)
 {

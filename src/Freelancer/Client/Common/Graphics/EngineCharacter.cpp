@@ -25,6 +25,7 @@ static_assert(offsetof(EngineCharacterBodyDesc, m_Entry) == 0x68, "BodyDesc entr
 static_assert(offsetof(EngineCharacterBodyDesc, m_Part) == 0x128, "BodyDesc paths at +0x128");
 static_assert(sizeof(EngineCharacterBodyDesc) == 0x5c8, "BodyDesc is 0x5c8");
 
+// Helpers local to this file.
 namespace
 {
     char const g_EngineCharacterH[] = "cmn\\EngineCharacter.h";
@@ -44,7 +45,7 @@ namespace
         name.length = 0;
         name.data[0] = '\0';
     }
-}
+} // namespace
 
 // ============================================================================================
 // EngineCharacterBodyDesc

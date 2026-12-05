@@ -21,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
 	// .data:00425978 — the status bar panes: the stretching message pane and the uptime pane
@@ -117,7 +118,7 @@ namespace
 	const UINT BANDWIDTH_SAMPLE_MS = 1000;
 	const UINT_PTR TIMER112_ID = 0x112;
 	const UINT TIMER112_MS = 11000;
-}
+} // namespace
 
 IMPLEMENT_DYNCREATE(CMainFrame, CFrameWnd)
 

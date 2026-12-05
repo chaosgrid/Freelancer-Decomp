@@ -20,6 +20,7 @@
 
 // Retail in-flight controller + 0x500, vtable .rdata 0x005dbe24.
 
+// Constants local to this file.
 namespace
 {
     const char g_CockpitCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
@@ -27,7 +28,7 @@ namespace
     // .rdata 0x005dbf48: (double)(float)pi -- the yaw the rear view turns the ship's
     // orientation by.
     const double REAR_VIEW_YAW = 3.1415927410125732;
-}
+} // namespace
 
 void CRearViewCamera::Construct()
 {

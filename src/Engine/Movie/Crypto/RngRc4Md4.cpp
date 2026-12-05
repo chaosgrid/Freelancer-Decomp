@@ -15,35 +15,39 @@
 
 static_assert(sizeof(Sha1Context) == 0x74, "sha context scrubbed as 29 dwords");
 
-// 0x06ada920 through 0x06ada95f. First byte 0x80, the other 63 bytes are 0.
-// Md4Final copies at most 0x40 of these.
-static const unsigned char g_Md4Padding[64] = { 0x80 };
-
-static unsigned int Md4F(unsigned int b, unsigned int c, unsigned int d)
+// Helpers local to this file.
+namespace
 {
-    return ((c ^ d) & b) ^ d;
-}
+    // 0x06ada920 through 0x06ada95f. First byte 0x80, the other 63 bytes are 0.
+    // Md4Final copies at most 0x40 of these.
+    const unsigned char g_Md4Padding[64] = { 0x80 };
 
-static unsigned int Md4G(unsigned int b, unsigned int c, unsigned int d)
-{
-    return ((b | c) & d) | (b & c);
-}
+    unsigned int Md4F(unsigned int b, unsigned int c, unsigned int d)
+    {
+        return ((c ^ d) & b) ^ d;
+    }
 
-static unsigned int Md4H(unsigned int b, unsigned int c, unsigned int d)
-{
-    return b ^ c ^ d;
-}
+    unsigned int Md4G(unsigned int b, unsigned int c, unsigned int d)
+    {
+        return ((b | c) & d) | (b & c);
+    }
 
-// One unrolled step. After it, A holds the previous D and B holds the rotated sum.
-static void Md4Step(unsigned int& a, unsigned int& b, unsigned int& c, unsigned int& d, unsigned int sum, unsigned int shift)
-{
-    unsigned int nextA = d;
-    unsigned int updated = RotateLeft(a + sum, shift);
-    d = c;
-    c = b;
-    b = updated;
-    a = nextA;
-}
+    unsigned int Md4H(unsigned int b, unsigned int c, unsigned int d)
+    {
+        return b ^ c ^ d;
+    }
+
+    // One unrolled step. After it, A holds the previous D and B holds the rotated sum.
+    void Md4Step(unsigned int& a, unsigned int& b, unsigned int& c, unsigned int& d, unsigned int sum, unsigned int shift)
+    {
+        unsigned int nextA = d;
+        unsigned int updated = RotateLeft(a + sum, shift);
+        d = c;
+        c = b;
+        b = updated;
+        a = nextA;
+    }
+} // namespace
 
 // 0x06acef00. Straight-line MD4 block (retail is fully unrolled). Round 1 has
 // no constant, round 2 adds 0x5A827999, round 3 adds 0x6ED9EBA1; the four state

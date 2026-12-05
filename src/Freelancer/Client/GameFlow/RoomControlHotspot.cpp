@@ -48,12 +48,13 @@ void CRoomButton::Set(unsigned inLocation, int inBehavior)
     m_Behavior = inBehavior;
 }
 
+// Constants local to this file.
 namespace
 {
     // .rdata 0x005cc01c -- the source path RoomControlHotspot.cpp hands FDUMP.
     char const g_RoomControlHotspotCpp[] =
         "E:\\FL\\Scratch\\Source\\Client\\Gf\\RoomControlHotspot.cpp";
-}
+} // namespace
 
 // FUN_0044ced0 (thiscall) -- one room button per RoomData hotspot (+0x40's vector at +0x194,
 // its size re-read every pass) by the hotspot's behavior, appended at +0x1134 with its location

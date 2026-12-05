@@ -31,6 +31,7 @@
 #include <new>
 #include <vector>
 
+// Types and helpers local to this file.
 namespace
 {
 
@@ -101,7 +102,7 @@ namespace
             index = RandomIndex(count);
         return ids[index];
     }
-}
+} // namespace
 
 // =======================================================================================
 // CRandomMissionData

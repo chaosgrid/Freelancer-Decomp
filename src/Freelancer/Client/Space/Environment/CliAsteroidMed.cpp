@@ -22,6 +22,7 @@
 #include <new>
 #include <utility>
 
+// Helpers local to this file.
 namespace
 {
     // .rdata:005dc47c -- CliAsteroid.cpp's FDUMP file argument.
@@ -30,7 +31,7 @@ namespace
     static_assert(sizeof(CliAsteroidCubeMap) <= sizeof(CliAsteroid::m_CubeMapStorage),
                   "the cube map must fit the retail 0x14 bytes at FCliAsteroid+0x08");
     static_assert(alignof(CliAsteroidCubeMap) <= 8, "FCliAsteroid+0x08 is 8-aligned");
-}
+} // namespace
 
 // ===========================================================================
 // MedAsteroid

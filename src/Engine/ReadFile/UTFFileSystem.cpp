@@ -9,7 +9,7 @@
 #include <io.h>
 #include <list>
 
-// Helpers local to this file.
+// Types and helpers local to this file.
 namespace
 {
     const unsigned long UTF_MAGIC = 0x20465455; // "UTF "

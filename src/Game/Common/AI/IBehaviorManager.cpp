@@ -30,6 +30,7 @@
 #include "DACOM/DACOM.h"
 #include "AISteerInternal.h"  // the free AI geometry functions
 
+// Types and helpers local to this file.
 namespace
 {
     // The one local with a destructor in IBehaviorManager::UpdateBehaviorTick (FuncInfo
@@ -53,7 +54,7 @@ namespace
 
         SystemManagerTimerTable* table;
     };
-}
+} // namespace
 
 #include <intrin.h> // __debugbreak -- UpdateBehaviorTick's retail INT3 (.text:062d32fd)
 #include <cmath>

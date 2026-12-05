@@ -29,12 +29,13 @@
 // FUN_00474a30; atexit LAB_004729f0 -> FUN_00579380).
 CWinfactory<CNNPrompt> g_NNPromptFactory("NN_Prompt");
 
+// Constants local to this file.
 namespace
 {
     char const g_PromptFrameMesh[] = "Interface\\NeuroNet\\errorexplanation.cmp";
     char const g_PromptExitMesh[] = "Interface\\NeuroNet\\Inventory\\X.3db"; // 005cf1f4
     wchar_t const g_PromptEditSeed[] = L" ";                                  // DAT_005d0514
-}
+} // namespace
 
 CNNPrompt::CNNPrompt()
     : m_Byte330(0)
@@ -338,6 +339,7 @@ void CNNPrompt::SetButtonRdl(int which, RenderDisplayList const* caption)
     captionWin->AppendContent(*caption);          // FUN_0057b3e0
 }
 
+// Helpers local to this file.
 namespace
 {
     // Port-only helper for the head the three entry points inline (e.g. 0x00473f7c). A prompt
@@ -380,7 +382,7 @@ namespace
         } while (Win3DFindByClassName("NN_Prompt") != nullptr);
         return true;
     }
-}
+} // namespace
 
 bool NNPromptRunTextEntry(unsigned ids, std::wstring* text, bool updateServer,
                           int okToolTipIDs)

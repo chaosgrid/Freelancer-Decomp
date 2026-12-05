@@ -17,18 +17,22 @@
 #include <string.h>
 #include <windows.h>
 
-// The multiplayer session test: whether a server record has a valid address and session.
-// FUN_005accb0 (cdecl): true when the server record's +0x28 and +0x98 are both non-zero. Sole
-// caller: FUN_005b20a0 with &DAT_0067e84c, the login manager's current server.
-static bool MenuMPSessionIsReady(ServerInfo const* server)
+// Helpers local to this file.
+namespace
 {
-    // FUN_005accb0. No null test on the argument.
-    if (server->addressValid == 0)
-        return false;
-    if (server->sessionValid == 0)
-        return false;
-    return true;
-}
+    // The multiplayer session test: whether a server record has a valid address and session.
+    // FUN_005accb0 (cdecl): true when the server record's +0x28 and +0x98 are both non-zero. Sole
+    // caller: FUN_005b20a0 with &DAT_0067e84c, the login manager's current server.
+    bool MenuMPSessionIsReady(ServerInfo const* server)
+    {
+        // FUN_005accb0. No null test on the argument.
+        if (server->addressValid == 0)
+            return false;
+        if (server->sessionValid == 0)
+            return false;
+        return true;
+    }
+} // namespace
 
 int ComputeInitialEnvironment()
 {

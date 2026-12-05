@@ -36,6 +36,7 @@
 #include <math.h>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     CHUDItemFactory* g_HUDFactoryHead = nullptr; // DAT_00673510
@@ -87,7 +88,7 @@ namespace
             return (int)g_RenderSurfaceHeight - cursorY;
         return cursorY;
     }
-}
+} // namespace
 
 void HUDVec3ScaleByInverse(Vector* out, Vector const* in, float length)
 {
@@ -720,8 +721,9 @@ CHUDItem* CHUD_SteerFactory::Create(INIReader& reader)
     return new CHUD_Steer(reader);
 }
 
+// Variables local to this file.
 namespace
 {
     // DAT_006733dc (XC entry LAB_004c82f0, atexit LAB_004c8310).
     CHUD_SteerFactory g_HUDSteerFactory("Steer");
-}
+} // namespace

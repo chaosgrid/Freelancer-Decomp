@@ -22,6 +22,7 @@
 
 #include <cstring>
 
+// Helpers local to this file.
 namespace
 {
     // The ships in m_SystemInfo::m_SpaceObjs are NPC ships (added by TU43 and TU53, both after
@@ -98,7 +99,7 @@ namespace
         if (_stricmp(kind, "goto_cruise") == 0)
             *cruise = 1;
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // Factory and loader
@@ -141,6 +142,7 @@ bool __cdecl CreateObjListDirective(int type, CObjListDirective** out)
     return directive != nullptr;
 }
 
+// Types and helpers local to this file.
 namespace
 {
     struct ObjListKey
@@ -176,7 +178,7 @@ namespace
         {"Trail", OBJLIST_TRAIL},
         {"WaitForPlayerManeuver", OBJLIST_WAIT_FOR_PLAYER_MANEUVER},
     };
-}
+} // namespace
 
 // FUN_06f25260. "system" and unknown keys are skipped. Name is clamped to 0xff. The list
 // holds the one reference left once the creation reference is released.
@@ -297,6 +299,7 @@ int CObjListIdle::GetType()
 // 3 GotoShip, 4 GotoSpline, 5 GotoVec
 // ---------------------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06f263a0, the Execute of GotoSpline and GotoVec. An object name that does not
@@ -318,7 +321,7 @@ namespace
         MuteNpcShip(ship);
         return ship->SubmitDirective(op);
     }
-}
+} // namespace
 
 // Inlined in factory case 3.
 CObjListGotoShip::CObjListGotoShip()
@@ -905,6 +908,7 @@ int CObjListSetPriority::GetType()
 // 0xd StayInRange, 0xe StayOutOfRange
 // ---------------------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
     // LAB_06f27cb0 / LAB_06f27fa0 (identical bodies). Mode 1 computes m_BoxMax - m_BoxMin
@@ -973,7 +977,7 @@ namespace
         if (!reader->IsValueEmpty(index) && !reader->GetValueBool(index))
             op->m_InvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_CLEAR_USER_ZONE;
     }
-}
+} // namespace
 
 // Inlined in factory case 0xd.
 CObjListStayInRange::CObjListStayInRange()

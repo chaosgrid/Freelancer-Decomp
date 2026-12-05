@@ -42,6 +42,7 @@ using namespace CmnCequip;
 // CEScanner -- scanner equipment
 // ============================================================
 
+// Helpers local to this file.
 namespace
 {
     const float SCANNER_ONE = 1.0f;
@@ -51,7 +52,7 @@ namespace
     {
         return obj;   // the IObjRW -> Watchable base conversion keeps null as null
     }
-}
+} // namespace
 
 // ============================================================
 // ScanList
@@ -202,6 +203,7 @@ int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned ty
     return added;
 }
 
+// Helpers local to this file.
 namespace
 {
     // Inlined twice: a static CSolar gets the restricted mask.
@@ -213,7 +215,7 @@ namespace
             return false;
         return !static_cast<CSolar const*>(owner)->m_Dynamic;
     }
-}
+} // namespace
 
 // FUN_0629f4e0
 CEScanner::CEScanner(CEqObj* ownerObj, unsigned short equipID, Archetype::CScannerArchetype const* archObj,

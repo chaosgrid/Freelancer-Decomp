@@ -19,6 +19,7 @@
 #include "ZoneInternal.h"
 #include "EngBase/EngBase.h"
 
+// Helpers local to this file.
 namespace
 {
     // The clip functions' shared tail (cylinder, ring, box): Start + (End - Start) * T. The x
@@ -424,7 +425,7 @@ namespace
         WriteClipPoint(segment, tBest, out);
         return true;
     }
-}
+} // namespace
 
 // Inlined in FUN_06337250 (the stack ZONE, .text:063375cd).
 CZone::CZone()

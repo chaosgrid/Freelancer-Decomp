@@ -51,11 +51,12 @@
 #include <stdio.h>
 #include <windows.h>
 
+// Variables local to this file.
 namespace
 {
     // DAT_0067ecb0 -- the IServer* the frame saw last. Only FUN_005b2890 touches it.
     IServer* g_FrameLastServer = nullptr;
-}
+} // namespace
 
 // FUN_005b2890, cdecl(double dt) -- WinMain passes FUN_0042d680 read before the message pump.
 // Every state (space LAB_0054b000, GF FUN_00558c10, IntroFocus FUN_00573eb0, MissionBriefing

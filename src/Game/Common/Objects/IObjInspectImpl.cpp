@@ -76,6 +76,7 @@ IObjInspectImpl& IObjInspectImpl::operator=(IObjInspectImpl const& other)
 
 // File-local helpers: retail inlines these class-mask tests and the gun lookup at each call
 // site and exports no GetSimple/GetShip/GetEqObj on IObjInspectImpl.
+// Helpers local to this file.
 namespace
 {
     CSimple* InspectSimple(CObject const* object)
@@ -120,7 +121,7 @@ namespace
         gun = static_cast<CEGun*>(found);
         return 0;
     }
-}
+} // namespace
 
 // ============================================================================
 // IObjInspectImpl — core identity
@@ -1340,6 +1341,7 @@ int IObjInspectImpl::IsUsingTradelane(bool* outUsing) const
     return 0;
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_062c2430 (cdecl), called only by get_lane_start. Self is the asking object, Ship the
@@ -1390,7 +1392,7 @@ namespace
         outDir = dir;
         return 0;
     }
-}
+} // namespace
 
 int IObjInspectImpl::GetLaneStart(IObjInspect const* self, IObjInspect const*& outLane,
                                      Vector& outStart, Vector& outEnd) const

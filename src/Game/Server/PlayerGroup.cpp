@@ -38,9 +38,13 @@ class IClient;
 // Retail reaches IServerImpl members through the exported `Server` object; this file takes
 // the same object from GetServerInterface() / GetChatServerInterface() (Server + 4).
 
-// .data:DAT_06d9042c -- the channel CPlayerGroup::DeliverChat stamps on every copy,
-// 0x00010003 (CRT initializer 0x06d5b190), the group chat channel.
-static const unsigned int DELIVER_CHAT_SOURCE_ID = 0x00010003;
+// Constants local to this file.
+namespace
+{
+    // .data:DAT_06d9042c -- the channel CPlayerGroup::DeliverChat stamps on every copy,
+    // 0x00010003 (CRT initializer 0x06d5b190), the group chat channel.
+    const unsigned int DELIVER_CHAT_SOURCE_ID = 0x00010003;
+} // namespace
 
 // ===========================================================================
 // CPlayerGroup class implementation

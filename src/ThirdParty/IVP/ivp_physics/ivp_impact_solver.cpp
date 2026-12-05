@@ -18,6 +18,7 @@
 // real_length_plus_normize (FUN_06347e90), in ivp_math.h.
 // ============================================================================
 
+// Helpers local to this file.
 namespace
 {
     // The solver's vectors are Freelancer Vector (x/y/z at +0/+4/+8); the
@@ -57,7 +58,7 @@ namespace
         return ((double)(N->z) * V->z + (double)(N->y) * V->y) +
                (double)(N->x) * V->x;
     }
-}
+} // namespace
 
 // FUN_06357400. Pushes the contact apart until the relative speed along
 // -PushVector reaches RescueSpeed. With bNormalDirection == 1 a positive
@@ -399,42 +400,46 @@ void IVP_Impact_Solver::ClampPushDirectionToFrictionCone(float Dot)
     PushDirection.z = (float)((double)(Tangent.k[2]) * Sin2F + PushDirection.z);
 }
 
-// FUN_06346340: point speed of A minus point speed of B, a fixed core counting
-// as 0. Only caller: FinalizeImpact.
-static void CalcRelativePointVelocity(IVP_Core* CoreA, IVP_Core* CoreB,
-                                       const Vector* ArmA, const Vector* ArmB,
-                                       const Vector* LinVelA, const Vector* AngVelA,
-                                       const Vector* LinVelB, const Vector* AngVelB,
-                                       Vector* Out)
+// Helpers local to this file.
+namespace
 {
-    Vector VelA;
-    if ((CoreA->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) == 0)
+    // FUN_06346340: point speed of A minus point speed of B, a fixed core counting
+    // as 0. Only caller: FinalizeImpact.
+    void CalcRelativePointVelocity(IVP_Core* CoreA, IVP_Core* CoreB,
+                                    const Vector* ArmA, const Vector* ArmB,
+                                    const Vector* LinVelA, const Vector* AngVelA,
+                                    const Vector* LinVelB, const Vector* AngVelB,
+                                    Vector* Out)
     {
-        CoreA->calc_point_speed_ws(ArmA, LinVelA, AngVelA, &VelA);
-    }
-    else
-    {
-        VelA.x = 0.0f;
-        VelA.y = 0.0f;
-        VelA.z = 0.0f;
-    }
+        Vector VelA;
+        if ((CoreA->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) == 0)
+        {
+            CoreA->calc_point_speed_ws(ArmA, LinVelA, AngVelA, &VelA);
+        }
+        else
+        {
+            VelA.x = 0.0f;
+            VelA.y = 0.0f;
+            VelA.z = 0.0f;
+        }
 
-    Vector VelB;
-    if ((CoreB->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) == 0)
-    {
-        CoreB->calc_point_speed_ws(ArmB, LinVelB, AngVelB, &VelB);
-    }
-    else
-    {
-        VelB.x = 0.0f;
-        VelB.y = 0.0f;
-        VelB.z = 0.0f;
-    }
+        Vector VelB;
+        if ((CoreB->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) == 0)
+        {
+            CoreB->calc_point_speed_ws(ArmB, LinVelB, AngVelB, &VelB);
+        }
+        else
+        {
+            VelB.x = 0.0f;
+            VelB.y = 0.0f;
+            VelB.z = 0.0f;
+        }
 
-    Out->x = VelA.x - VelB.x;
-    Out->y = VelA.y - VelB.y;
-    Out->z = VelA.z - VelB.z;
-}
+        Out->x = VelA.x - VelB.x;
+        Out->y = VelA.y - VelB.y;
+        Out->z = VelA.z - VelB.z;
+    }
+} // namespace
 
 // FUN_063582f0
 void IVP_Impact_Solver::ClearPendingCoreChanges()
@@ -547,69 +552,73 @@ void IVP_Impact_Solver::FinalizeImpact(IVP_Core* CoresOut[2])
     Cores[WinnerIdx]->PendingImpactCount = static_cast<int16_t>(Cores[WinnerIdx]->PendingImpactCount - 1);
 }
 
-// The velocity-sanity block retail inlines once per core in DoImpactSystem's
-// tail, on the solver's working velocities. SpinClipping (+0x4C) clamps per
-// axis; otherwise (unless AxisLock is set and MaxSurfaceDeviation is 0 or NaN) the
-// anomaly manager's slot 1 limits the angular speed. Slot 0 then always limits
-// the linear speed. Both limit calls also fire on unordered compares.
-static void ClampResolvedCoreVelocities(IVP_Core* Core, Vector* WorkingRotSpeed, Vector* WorkingSpeed)
+// Helpers local to this file.
+namespace
 {
-    IVP_Environment* Env = Core->Environment;
-    IVP_Anomaly_Limits* Limits = Env->anomaly_limits;
-
-    const Vector* PerAxisRotLimit = Core->SpinClipping;
-    if (PerAxisRotLimit != nullptr)
+    // The velocity-sanity block retail inlines once per core in DoImpactSystem's
+    // tail, on the solver's working velocities. SpinClipping (+0x4C) clamps per
+    // axis; otherwise (unless AxisLock is set and MaxSurfaceDeviation is 0 or NaN) the
+    // anomaly manager's slot 1 limits the angular speed. Slot 0 then always limits
+    // the linear speed. Both limit calls also fire on unordered compares.
+    void ClampResolvedCoreVelocities(IVP_Core* Core, Vector* WorkingRotSpeed, Vector* WorkingSpeed)
     {
-        if (WorkingRotSpeed->x > PerAxisRotLimit->x)
+        IVP_Environment* Env = Core->Environment;
+        IVP_Anomaly_Limits* Limits = Env->anomaly_limits;
+
+        const Vector* PerAxisRotLimit = Core->SpinClipping;
+        if (PerAxisRotLimit != nullptr)
         {
-            WorkingRotSpeed->x = PerAxisRotLimit->x;
+            if (WorkingRotSpeed->x > PerAxisRotLimit->x)
+            {
+                WorkingRotSpeed->x = PerAxisRotLimit->x;
+            }
+            else if (-PerAxisRotLimit->x > WorkingRotSpeed->x)
+            {
+                WorkingRotSpeed->x = -PerAxisRotLimit->x;
+            }
+
+            if (WorkingRotSpeed->y > PerAxisRotLimit->y)
+            {
+                WorkingRotSpeed->y = PerAxisRotLimit->y;
+            }
+            else if (-PerAxisRotLimit->y > WorkingRotSpeed->y)
+            {
+                WorkingRotSpeed->y = -PerAxisRotLimit->y;
+            }
+
+            if (WorkingRotSpeed->z > PerAxisRotLimit->z)
+            {
+                WorkingRotSpeed->z = PerAxisRotLimit->z;
+            }
+            else if (-PerAxisRotLimit->z > WorkingRotSpeed->z)
+            {
+                WorkingRotSpeed->z = -PerAxisRotLimit->z;
+            }
         }
-        else if (-PerAxisRotLimit->x > WorkingRotSpeed->x)
+        else if (Core->AxisLock == nullptr || Core->MaxSurfaceDeviation < 0.0f || Core->MaxSurfaceDeviation > 0.0f)
         {
-            WorkingRotSpeed->x = -PerAxisRotLimit->x;
+            const double MaxRotSpeed = (double)(Env->inv_delta_time) * Limits->MaxAngularVelocityPerPsi;
+            const double RotX = WorkingRotSpeed->x;
+            const double RotY = WorkingRotSpeed->y;
+            const double RotZ = WorkingRotSpeed->z;
+            const double RotMagSq = (RotZ * RotZ + RotY * RotY) + RotX * RotX;
+            if (!(MaxRotSpeed * MaxRotSpeed >= RotMagSq))
+            {
+                Env->anomaly_manager->MaxAngularVelocityExceeded(Limits, Core, WorkingRotSpeed);
+            }
         }
 
-        if (WorkingRotSpeed->y > PerAxisRotLimit->y)
+        const double MaxSpeed = Limits->MaxVelocity;
+        const double SpeedX = WorkingSpeed->x;
+        const double SpeedY = WorkingSpeed->y;
+        const double SpeedZ = WorkingSpeed->z;
+        const double SpeedMagSq = (SpeedX * SpeedX + SpeedY * SpeedY) + SpeedZ * SpeedZ; // FUN_062c4780
+        if (!(MaxSpeed * MaxSpeed >= SpeedMagSq))
         {
-            WorkingRotSpeed->y = PerAxisRotLimit->y;
-        }
-        else if (-PerAxisRotLimit->y > WorkingRotSpeed->y)
-        {
-            WorkingRotSpeed->y = -PerAxisRotLimit->y;
-        }
-
-        if (WorkingRotSpeed->z > PerAxisRotLimit->z)
-        {
-            WorkingRotSpeed->z = PerAxisRotLimit->z;
-        }
-        else if (-PerAxisRotLimit->z > WorkingRotSpeed->z)
-        {
-            WorkingRotSpeed->z = -PerAxisRotLimit->z;
+            Env->anomaly_manager->MaxVelocityExceeded(Limits, Core, WorkingSpeed);
         }
     }
-    else if (Core->AxisLock == nullptr || Core->MaxSurfaceDeviation < 0.0f || Core->MaxSurfaceDeviation > 0.0f)
-    {
-        const double MaxRotSpeed = (double)(Env->inv_delta_time) * Limits->MaxAngularVelocityPerPsi;
-        const double RotX = WorkingRotSpeed->x;
-        const double RotY = WorkingRotSpeed->y;
-        const double RotZ = WorkingRotSpeed->z;
-        const double RotMagSq = (RotZ * RotZ + RotY * RotY) + RotX * RotX;
-        if (!(MaxRotSpeed * MaxRotSpeed >= RotMagSq))
-        {
-            Env->anomaly_manager->MaxAngularVelocityExceeded(Limits, Core, WorkingRotSpeed);
-        }
-    }
-
-    const double MaxSpeed = Limits->MaxVelocity;
-    const double SpeedX = WorkingSpeed->x;
-    const double SpeedY = WorkingSpeed->y;
-    const double SpeedZ = WorkingSpeed->z;
-    const double SpeedMagSq = (SpeedX * SpeedX + SpeedY * SpeedY) + SpeedZ * SpeedZ; // FUN_062c4780
-    if (!(MaxSpeed * MaxSpeed >= SpeedMagSq))
-    {
-        Env->anomaly_manager->MaxVelocityExceeded(Limits, Core, WorkingSpeed);
-    }
-}
+} // namespace
 
 // FUN_063578a0. Only caller: do_impact_long_term FUN_06358d60. DAT_0658ab38 is
 // min_vertical_speed_at_collision, DAT_063a5668 = 1.2f, DAT_063a5464 = 0.1f,

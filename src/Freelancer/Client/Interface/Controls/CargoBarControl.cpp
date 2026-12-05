@@ -22,6 +22,7 @@
 
 CWinfactory<CCargoBarControl> g_CargoBarControlFactory("CargoBarControl");
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00679b4c -- SetOrientation's lazily acquired 3DMathEngine.
@@ -78,6 +79,7 @@ void ToolTipHoverInfo::Destroy()
     }
 }
 
+// Helpers local to this file.
 namespace
 {
 
@@ -93,7 +95,7 @@ namespace
         Win3DVertex3f(x0, y1, 0.0f);
         Win3DEnd();
     }
-}
+} // namespace
 
 CCargoBarControl::CCargoBarControl()
 {

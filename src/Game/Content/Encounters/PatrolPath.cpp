@@ -14,6 +14,7 @@
 #include "Core/IDLists.h"
 #include "Server/Pub.h"
 
+// Helpers local to this file.
 namespace
 {
     // FUN_06f0bb80 (cdecl): Out = A + B, each component stored as a float.
@@ -56,7 +57,7 @@ namespace
             ++it;
         return it;
     }
-}
+} // namespace
 
 // FUN_06f37110.
 PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,

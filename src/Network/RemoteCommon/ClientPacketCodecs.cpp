@@ -141,6 +141,7 @@ unsigned int CMissionResponsePacket::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
+// Helpers local to this file.
 namespace {
 template<typename T>
 bool RPCWireGetThenStore(RPCWireStream& stream, T& field) {
@@ -159,7 +160,7 @@ bool RPCWireGetVector(CDAPacket& packet, RPCWireStream& stream, Vector& value) {
     stream.CommitReadPointer(12);
     return true;
 }
-}
+} // namespace
 
 unsigned int CRequestCollisionGroupsPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {
@@ -804,44 +805,48 @@ unsigned int CCharacterIDPacketBase::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
-// These string helpers return an error without writing m_MarshalError. Their
-// strict capacity comparison and delayed pointer commit differ from scalar IO.
-static unsigned int RPCEncodeWideString(CDAPacket& packet, const wchar_t* value) {
-    unsigned char* destination = packet.MarshalBuffer();
-    packet.m_MarshalCursor += 2;
-    if (packet.m_MarshalCursor >= packet.m_MarshalLimit) return PACKET_ENCODE_OVERFLOW;
-    const unsigned short length = (unsigned short)std::wcslen(value);
-    std::memcpy(destination, &length, sizeof(length));
-    const unsigned int byteCount = (unsigned int)length * 2;
-    packet.m_MarshalCursor += byteCount;
-    destination += 2;
-    if (packet.m_MarshalCursor >= packet.m_MarshalLimit) return PACKET_ENCODE_OVERFLOW;
-    std::memcpy(destination, value, byteCount);
-    packet.SetMarshalBuffer(destination + byteCount);
-    return 0;
-}
-
-static unsigned int RPCDecodeWideString(CDAPacket& packet, wchar_t** value) {
-    unsigned char* source = packet.MarshalBuffer();
-    packet.m_MarshalCursor += 2;
-    if (packet.m_MarshalCursor >= packet.m_MarshalLimit) return PACKET_DECODE_OVERRUN;
-    unsigned short length;
-    std::memcpy(&length, source, sizeof(length));
-    source += 2;
-    const unsigned int byteCount = (unsigned int)length * 2;
-    packet.m_MarshalCursor += byteCount;
-    if (packet.m_MarshalCursor >= packet.m_MarshalLimit) return PACKET_DECODE_OVERRUN;
-    *value = nullptr;
-    // A zero-length value leaves the input pointer untouched.
-    if (length == 0)
+// Helpers local to this file.
+namespace
+{
+    // These string helpers return an error without writing m_MarshalError. Their
+    // strict capacity comparison and delayed pointer commit differ from scalar IO.
+    unsigned int RPCEncodeWideString(CDAPacket& packet, const wchar_t* value) {
+        unsigned char* destination = packet.MarshalBuffer();
+        packet.m_MarshalCursor += 2;
+        if (packet.m_MarshalCursor >= packet.m_MarshalLimit) return PACKET_ENCODE_OVERFLOW;
+        const unsigned short length = (unsigned short)std::wcslen(value);
+        std::memcpy(destination, &length, sizeof(length));
+        const unsigned int byteCount = (unsigned int)length * 2;
+        packet.m_MarshalCursor += byteCount;
+        destination += 2;
+        if (packet.m_MarshalCursor >= packet.m_MarshalLimit) return PACKET_ENCODE_OVERFLOW;
+        std::memcpy(destination, value, byteCount);
+        packet.SetMarshalBuffer(destination + byteCount);
         return 0;
-    *value = static_cast<wchar_t*>(::operator new(byteCount + 2, std::nothrow));
-    // Native has no OOM branch.
-    std::memcpy(*value, source, byteCount);
-    (*value)[length] = L'\0';
-    packet.SetMarshalBuffer(source + byteCount);
-    return 0;
-}
+    }
+
+    unsigned int RPCDecodeWideString(CDAPacket& packet, wchar_t** value) {
+        unsigned char* source = packet.MarshalBuffer();
+        packet.m_MarshalCursor += 2;
+        if (packet.m_MarshalCursor >= packet.m_MarshalLimit) return PACKET_DECODE_OVERRUN;
+        unsigned short length;
+        std::memcpy(&length, source, sizeof(length));
+        source += 2;
+        const unsigned int byteCount = (unsigned int)length * 2;
+        packet.m_MarshalCursor += byteCount;
+        if (packet.m_MarshalCursor >= packet.m_MarshalLimit) return PACKET_DECODE_OVERRUN;
+        *value = nullptr;
+        // A zero-length value leaves the input pointer untouched.
+        if (length == 0)
+            return 0;
+        *value = static_cast<wchar_t*>(::operator new(byteCount + 2, std::nothrow));
+        // Native has no OOM branch.
+        std::memcpy(*value, source, byteCount);
+        (*value)[length] = L'\0';
+        packet.SetMarshalBuffer(source + byteCount);
+        return 0;
+    }
+} // namespace
 
 unsigned int CCreateNewCharacterPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength) {

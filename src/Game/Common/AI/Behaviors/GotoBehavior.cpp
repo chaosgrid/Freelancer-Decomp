@@ -204,6 +204,7 @@ IObjRW const* CGotoBehavior::GetTarget()
 // FUN_062c2c70 speed cap in the tail.
 // ============================================================================
 
+// Helpers local to this file.
 namespace
 {
     // The negated third column of a frame's rotation, each component stored to float.
@@ -218,7 +219,7 @@ namespace
         return (static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y) +
                static_cast<double>(v.z) * v.z;
     }
-}
+} // namespace
 
 int CGotoBehavior::Update()
 {
@@ -688,15 +689,19 @@ bool CGotoBehavior::CopyGotoOp(pub::AI::CDirectiveGotoOp* out) const
     return ((m_StateFlags >> 1) & 1) != 0;
 }
 
-// Retail's clamp to [-1, 1] (062fea1a, again for +0x2dc): NaN becomes -1.0f.
-static float GotoClampUnit(float value)
+// Helpers local to this file.
+namespace
 {
-    if (!(value > -1.0f))
-        return -1.0f;
-    if (!(value < 1.0f))
-        return 1.0f;
-    return value;
-}
+    // Retail's clamp to [-1, 1] (062fea1a, again for +0x2dc): NaN becomes -1.0f.
+    float GotoClampUnit(float value)
+    {
+        if (!(value > -1.0f))
+            return -1.0f;
+        if (!(value < 1.0f))
+            return 1.0f;
+        return value;
+    }
+} // namespace
 
 // Slot 12, FUN_062fe970.
 void CGotoBehavior::SetDirection(Vector const& dir)

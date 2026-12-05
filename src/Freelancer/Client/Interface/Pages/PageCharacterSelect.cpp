@@ -44,6 +44,7 @@ CharacterID g_NoCharacterID;
 CharacterCreateSelection g_CharacterCreateSelection;
 // Retail clears all 0x11 dwords, the faction index included.
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_0067b180.
@@ -183,7 +184,7 @@ namespace
             button->m_Interactive = 0;
         }
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------------
 // CCharacterRowData

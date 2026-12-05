@@ -20,9 +20,10 @@
 
 namespace AlchemyImpl
 {
+    // Helpers local to this file.
     namespace
     {
-    }
+    } // namespace
 
     // ---- Shared helpers ---------------------------------------------------------------
 

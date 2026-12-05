@@ -255,100 +255,104 @@ void __stdcall Movie_AssignWindowSlot(unsigned int* first, unsigned int* second,
     state[0] = 0;
 }
 
-// NEG / SBB / NEG. Any nonzero EAX becomes 1.
-static long Movie_Flag(long value)
+// Helpers local to this file.
+namespace
 {
-    if (value != 0)
+    // NEG / SBB / NEG. Any nonzero EAX becomes 1.
+    long Movie_Flag(long value)
     {
-        return 1;
+        if (value != 0)
+        {
+            return 1;
+        }
+        return 0;
     }
-    return 0;
-}
 
-// 0x06ac7a3d. Kind 2/3 epilogue. The XOR runs even when the multiplies returned 0,
-// reading whatever the stack buffers hold.
-static long Movie_MixBinaryElements(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* fieldHolder, int* field, int count, unsigned int* tempA, unsigned int* tempB, unsigned int* tempC, int succeeded)
-{
-    int keep = 0;
-    unsigned int* fieldWords = (unsigned int*)field;
-    if (succeeded != 0 && Movie_MultiplyFieldLimbs(tempB, tempB, tempA, fieldWords) != 0)
+    // 0x06ac7a3d. Kind 2/3 epilogue. The XOR runs even when the multiplies returned 0,
+    // reading whatever the stack buffers hold.
+    long Movie_MixBinaryElements(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* fieldHolder, int* field, int count, unsigned int* tempA, unsigned int* tempB, unsigned int* tempC, int succeeded)
     {
-        keep = 1;
-    }
-    if (count != 0)
-    {
-        unsigned int* holderWords = ((MovieFieldRecord*)fieldHolder)->left;
+        int keep = 0;
+        unsigned int* fieldWords = (unsigned int*)field;
+        if (succeeded != 0 && Movie_MultiplyFieldLimbs(tempB, tempB, tempA, fieldWords) != 0)
+        {
+            keep = 1;
+        }
+        if (count != 0)
+        {
+            unsigned int* holderWords = ((MovieFieldRecord*)fieldHolder)->left;
+            int index = 0;
+            do
+            {
+                tempA[index] = tempA[index] ^ right[index] ^ holderWords[index] ^ tempB[index];
+                index = index + 1;
+            }
+            while (index != count);
+        }
+        if (keep != 0 && Movie_MultiplyFieldLimbs(tempB, tempA, tempC, fieldWords) != 0)
+        {
+            keep = 1;
+        }
+        else
+        {
+            keep = 0;
+        }
+        if (count == 0)
+        {
+            return keep;
+        }
+        unsigned int* leftHigh = left + count;
+        unsigned int* destHigh = dest + count;
         int index = 0;
         do
         {
-            tempA[index] = tempA[index] ^ right[index] ^ holderWords[index] ^ tempB[index];
+            unsigned int low = left[index] ^ tempA[index];
+            unsigned int high = leftHigh[index] ^ tempC[index] ^ low;
+            destHigh[index] = high;
+            dest[index] = low;
             index = index + 1;
         }
         while (index != count);
-    }
-    if (keep != 0 && Movie_MultiplyFieldLimbs(tempB, tempA, tempC, fieldWords) != 0)
-    {
-        keep = 1;
-    }
-    else
-    {
-        keep = 0;
-    }
-    if (count == 0)
-    {
         return keep;
     }
-    unsigned int* leftHigh = left + count;
-    unsigned int* destHigh = dest + count;
-    int index = 0;
-    do
-    {
-        unsigned int low = left[index] ^ tempA[index];
-        unsigned int high = leftHigh[index] ^ tempC[index] ^ low;
-        destHigh[index] = high;
-        dest[index] = low;
-        index = index + 1;
-    }
-    while (index != count);
-    return keep;
-}
 
-// 0x06ac7d67. Kind 1 tail after the common product is in TempB.
-static long Movie_FinishKind1Add(unsigned int* left, unsigned int* right, unsigned int* dest, int* field, int count, unsigned int* tempA, unsigned int* tempB, unsigned int* tempC)
-{
-    unsigned int* fieldWords = (unsigned int*)field;
-    unsigned int* leftHigh = left + count;
-    unsigned int* destHigh = dest + count;
-    if (Movie_MultiplyFieldLimbs(tempB, tempB, tempA, fieldWords) == 0)
+    // 0x06ac7d67. Kind 1 tail after the common product is in TempB.
+    long Movie_FinishKind1Add(unsigned int* left, unsigned int* right, unsigned int* dest, int* field, int count, unsigned int* tempA, unsigned int* tempB, unsigned int* tempC)
     {
-        return 0;
+        unsigned int* fieldWords = (unsigned int*)field;
+        unsigned int* leftHigh = left + count;
+        unsigned int* destHigh = dest + count;
+        if (Movie_MultiplyFieldLimbs(tempB, tempB, tempA, fieldWords) == 0)
+        {
+            return 0;
+        }
+        if (Movie_SubtractFieldLimbs(tempA, left, tempA, field) == 0)
+        {
+            return 0;
+        }
+        if (Movie_SubtractFieldLimbs(tempA, right, tempA, field) == 0)
+        {
+            return 0;
+        }
+        if (Movie_SubtractFieldLimbs(left, tempA, tempC, field) == 0)
+        {
+            return 0;
+        }
+        if (Movie_CopyFieldGroups(tempA, dest, 1, field) == 0)
+        {
+            return 0;
+        }
+        if (Movie_MultiplyFieldLimbs(tempB, tempC, tempA, fieldWords) == 0)
+        {
+            return 0;
+        }
+        if (Movie_SubtractFieldLimbs(tempA, leftHigh, destHigh, field) == 0)
+        {
+            return 0;
+        }
+        return 1;
     }
-    if (Movie_SubtractFieldLimbs(tempA, left, tempA, field) == 0)
-    {
-        return 0;
-    }
-    if (Movie_SubtractFieldLimbs(tempA, right, tempA, field) == 0)
-    {
-        return 0;
-    }
-    if (Movie_SubtractFieldLimbs(left, tempA, tempC, field) == 0)
-    {
-        return 0;
-    }
-    if (Movie_CopyFieldGroups(tempA, dest, 1, field) == 0)
-    {
-        return 0;
-    }
-    if (Movie_MultiplyFieldLimbs(tempB, tempC, tempA, fieldWords) == 0)
-    {
-        return 0;
-    }
-    if (Movie_SubtractFieldLimbs(tempA, leftHigh, destHigh, field) == 0)
-    {
-        return 0;
-    }
-    return 1;
-}
+} // namespace
 
 // 0x06ac78a0
 long __stdcall Movie_AddFieldElements(unsigned int* left, unsigned int* right, unsigned int* dest, int sign, unsigned int* fieldHolder)

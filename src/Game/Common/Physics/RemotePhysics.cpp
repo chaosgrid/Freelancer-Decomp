@@ -200,15 +200,19 @@ void __cdecl PhySys::RCEnd(CSimple* object)
 // doubles 1.0, 10.0, 0.002, 500.0, and the sync tolerances 2.0 / 0.5 below.
 // ============================================================================
 
-// .data:063eb390 / 063eb398, the sync tolerances CheckForSync scales by BlendScale. Retail has
-// only one read of each and no writer; if a writer ever turns up, these must become settable
-// globals.
-static double g_RemoteSyncPositionTolerance = 2.0;   // .data:063eb390
-static double g_RemoteSyncOrientTolerance   = 0.5;   // .data:063eb398
+// Variables local to this file.
+namespace
+{
+    // .data:063eb390 / 063eb398, the sync tolerances CheckForSync scales by BlendScale. Retail has
+    // only one read of each and no writer; if a writer ever turns up, these must become settable
+    // globals.
+    double g_RemoteSyncPositionTolerance = 2.0;   // .data:063eb390
+    double g_RemoteSyncOrientTolerance   = 0.5;   // .data:063eb398
 
-// DAT_063fc104: the c:\flservertrace.txt handle tracef keeps open for the life of the
-// process.
-static FILE* g_RemotePhysTraceFile = nullptr;
+    // DAT_063fc104: the c:\flservertrace.txt handle tracef keeps open for the life of the
+    // process.
+    FILE* g_RemotePhysTraceFile = nullptr;
+} // namespace
 
 // FUN_06291bb0 (ordinal 3754). __cdecl varargs, so `this` is the first stack argument. Not
 // called anywhere in retail or the port; it exists only as an export.

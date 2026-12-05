@@ -134,12 +134,13 @@ int GetGameOption(int index)
     return values[index];
 }
 
+// Variables local to this file.
 namespace
 {
     // .data:00612274. Initialised to 3 in the PE; the writers are FUN_004c8120 / FUN_004c8190
     // only.
     unsigned g_SessionFlags = SESSION_TARGET_PANEL_EXPANDED | SESSION_STATUS_PANEL_EXPANDED;
-}
+} // namespace
 
 void SetGameSessionFlags(unsigned mask, bool set)
 {

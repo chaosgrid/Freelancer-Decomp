@@ -45,12 +45,13 @@
 bool g_NNScreenUp = false;              // DAT_0067dcc8
 CNNMainButton* g_NNMainButton = nullptr; // DAT_0066d3f0
 
+// Constants local to this file.
 namespace
 {
     // DAT_0066d344 -- set by the static initializer LAB_0045a0e0 to
     // CreateID("click_on_characters_and_buttons"); only reader FUN_0045a270 (0x0045a37e).
     unsigned const NN_VOICE_CLICK_ON_CHARACTERS_ID = CreateID("click_on_characters_and_buttons");
-}
+} // namespace
 
 void NNMainButtonOnModalOpen()
 {

@@ -23,6 +23,7 @@
 
 #include <cmath>
 
+// Helpers local to this file.
 namespace
 {
     // SelectStrafePoint's inline normalize (062c991d, 062c9c16): (z*z + y*y) + x*x, the
@@ -50,7 +51,7 @@ namespace
     {
         return &sys->m_SelfTarget;
     }
-}
+} // namespace
 
 // ----------------------------------------------------------------------------
 // FUN_062c9540 (vtable 0639f9dc). MoveIdea +0x70, FaceIdea +0xe8, AfterburnerIdea +0x1a8

@@ -12,6 +12,7 @@
 #include "../ivp_collision/ivp_mindist.h"   // IVP_Ledge_Mindist / IVP_Synapse_Real
 #include "ivp_ov_element.h" // IVP_Mindist_Manager::RecheckOvElement
 
+// Helpers local to this file.
 namespace
 {
     // The mindist set holds IVP_Mindist_Base, IVP_Ledge_Mindist's base class;
@@ -32,7 +33,7 @@ namespace
         }
         return Other;
     }
-}
+} // namespace
 
 // FUN_06344710
 IVP_Controller_Phantom::IVP_Controller_Phantom(IVP_Real_Object* Object, const IVP_Template_Phantom* Template)

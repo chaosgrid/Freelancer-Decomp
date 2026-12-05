@@ -24,10 +24,11 @@
 
 using CmnGoods::PATH_CHARS;
 
+// Constants local to this file.
 namespace
 {
     const char g_BaseDataSource[] = "E:\\FL\\Scratch\\Source\\Common\\BaseData.cpp";
-}
+} // namespace
 
 // ---------------------------------------------------------------------------
 // Bases / markets
@@ -238,7 +239,11 @@ void BaseData::ReadFromINI(char const* relPath, unsigned newBaseID)
     }
 }
 
-static BaseDataList* g_BaseDataList = nullptr;
+// Variables local to this file.
+namespace
+{
+    BaseDataList* g_BaseDataList = nullptr;
+} // namespace
 
 // 06265450. Copy ctor / operator= are defaulted.
 BaseDataList::BaseDataList()

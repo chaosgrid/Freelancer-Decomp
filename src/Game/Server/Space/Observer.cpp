@@ -29,24 +29,28 @@
 #include <list>
 #include <vector>
 
-//   FUN_06cf53e0  Observer::update
-// Observer::update and StarSystem::DamageObject (FUN_06d0b800, in StarSystemObjects.cpp) are
-// the only two callers of the Observer entry points; the PlayerData helper FUN_06d4f430 that
-// DamageObject needs is in PlayerData.cpp.
-// ===========================================================================
-// The bandwidth governor. Every phase of the observer update re-asks
-// IClient::GetLinkSaturation (vt+0x50) and stops once the answer is >= 0.9
-// (six sites, all against the double 0.9 at .rdata:06d66990; compared in double
-// precision). rpclocal's IClient answers a constant 0.0 (.text:06d8f0b0), so
-// against the local transport the gate never trips.
-// ===========================================================================
-static double const BANDWIDTH_CEILING = 0.9;
-
-// g_ClientInterface (.data:DAT_06d8fb14) is called through without a null test.
-static bool HasBandwidth(unsigned int playerID)
+// Helpers local to this file.
+namespace
 {
-    return g_ClientInterface->GetLinkSaturation(playerID) < BANDWIDTH_CEILING;
-}
+    //   FUN_06cf53e0  Observer::update
+    // Observer::update and StarSystem::DamageObject (FUN_06d0b800, in StarSystemObjects.cpp) are
+    // the only two callers of the Observer entry points; the PlayerData helper FUN_06d4f430 that
+    // DamageObject needs is in PlayerData.cpp.
+    // ===========================================================================
+    // The bandwidth governor. Every phase of the observer update re-asks
+    // IClient::GetLinkSaturation (vt+0x50) and stops once the answer is >= 0.9
+    // (six sites, all against the double 0.9 at .rdata:06d66990; compared in double
+    // precision). rpclocal's IClient answers a constant 0.0 (.text:06d8f0b0), so
+    // against the local transport the gate never trips.
+    // ===========================================================================
+    double const BANDWIDTH_CEILING = 0.9;
+
+    // g_ClientInterface (.data:DAT_06d8fb14) is called through without a null test.
+    bool HasBandwidth(unsigned int playerID)
+    {
+        return g_ClientInterface->GetLinkSaturation(playerID) < BANDWIDTH_CEILING;
+    }
+} // namespace
 
 // ObserverTrackedList -- Observer+0x08, retail's std::list<SystemTrackedObject*>. See
 // StarSystem.h.
@@ -172,55 +176,59 @@ CObserver::~CObserver()
 //   and replaced by get_behavior_id() (vt+0x148) only for ships.
 // ---------------------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
-// .text:06cf58de .. .text:06cf5a20 -- what the CREATESHIP branch does after the create
-// packet: tell the client what the ship, then each of its guns, is aiming at.
-// ---------------------------------------------------------------------------
-static void SendShipTargets(unsigned int playerID, CShip* ship)
+// Helpers local to this file.
+namespace
 {
-    // No null test on the ship; the only caller passes an already narrowed, non-null one.
+    // ---------------------------------------------------------------------------
+    // .text:06cf58de .. .text:06cf5a20 -- what the CREATESHIP branch does after the create
+    // packet: tell the client what the ship, then each of its guns, is aiming at.
+    // ---------------------------------------------------------------------------
+    void SendShipTargets(unsigned int playerID, CShip* ship)
+    {
+        // No null test on the ship; the only caller passes an already narrowed, non-null one.
 
-    // The sub-target is read even when the target is null.
-    IObjRW* const target = ship->GetTarget();
-    unsigned short const subTarget = ship->GetSubTarget();
-    if (target != nullptr) {
-        SetTargetInfo msg;
-        msg.objectID = ship->m_ID;                 // CShip+0xb0
-        msg.subObjID = SUBOBJ_ID_NONE;
-        msg.Pad_0x06 = 0;
-        msg.targetObjectID = target->GetID();
-        msg.targetSubObjID = subTarget;
-        msg.Pad_0x0e = 0;
-        g_ClientInterface->SendCommonSetTarget(playerID, msg);
+        // The sub-target is read even when the target is null.
+        IObjRW* const target = ship->GetTarget();
+        unsigned short const subTarget = ship->GetSubTarget();
+        if (target != nullptr) {
+            SetTargetInfo msg;
+            msg.objectID = ship->m_ID;                 // CShip+0xb0
+            msg.subObjID = SUBOBJ_ID_NONE;
+            msg.Pad_0x06 = 0;
+            msg.targetObjectID = target->GetID();
+            msg.targetSubObjID = subTarget;
+            msg.Pad_0x0e = 0;
+            g_ClientInterface->SendCommonSetTarget(playerID, msg);
+        }
+
+        // The ship's CEquipManager (+0xe4) with mask 0x80. The loop ends on the first null
+        // CEGun::cast (end of traversal or a non-gun), it does not skip and keep walking.
+        EquipTraverser walk(EQUIP_TYPE_GUN);
+        for (;;) {
+            CEGun* const gun = CEGun::Cast(ship->m_EquipManager.Traverse(walk));
+            if (gun == nullptr)
+                break;
+
+            // The out-parameters are seeded before the call.
+            CSimple* gunTarget = nullptr;
+            unsigned short gunSub = SUBOBJ_ID_NONE;
+            gun->GetTarget(gunTarget, gunSub);
+            if (gunTarget == nullptr)
+                continue;
+
+            SetTargetInfo msg;
+            // Retail reads the CREATESHIP record's +0x04, which FUN_06d07690 fills from
+            // CShip+0xb0 -- the same ship id.
+            msg.objectID = ship->m_ID;
+            msg.subObjID = gun->m_ID;                  // CEquip+0x08
+            msg.Pad_0x06 = 0;
+            msg.targetObjectID = gunTarget->m_ID;
+            msg.targetSubObjID = gunSub;
+            msg.Pad_0x0e = 0;
+            g_ClientInterface->SendCommonSetTarget(playerID, msg);
+        }
     }
-
-    // The ship's CEquipManager (+0xe4) with mask 0x80. The loop ends on the first null
-    // CEGun::cast (end of traversal or a non-gun), it does not skip and keep walking.
-    EquipTraverser walk(EQUIP_TYPE_GUN);
-    for (;;) {
-        CEGun* const gun = CEGun::Cast(ship->m_EquipManager.Traverse(walk));
-        if (gun == nullptr)
-            break;
-
-        // The out-parameters are seeded before the call.
-        CSimple* gunTarget = nullptr;
-        unsigned short gunSub = SUBOBJ_ID_NONE;
-        gun->GetTarget(gunTarget, gunSub);
-        if (gunTarget == nullptr)
-            continue;
-
-        SetTargetInfo msg;
-        // Retail reads the CREATESHIP record's +0x04, which FUN_06d07690 fills from
-        // CShip+0xb0 -- the same ship id.
-        msg.objectID = ship->m_ID;
-        msg.subObjID = gun->m_ID;                  // CEquip+0x08
-        msg.Pad_0x06 = 0;
-        msg.targetObjectID = gunTarget->m_ID;
-        msg.targetSubObjID = gunSub;
-        msg.Pad_0x0e = 0;
-        g_ClientInterface->SendCommonSetTarget(playerID, msg);
-    }
-}
+} // namespace
 
 // ===========================================================================
 // FUN_06cf53e0 -- Observer::update(double Dt).
@@ -629,8 +637,12 @@ void CObserver::SendObjectUpdate(CommonUpdateObjectInfo const* rec)
 // not StarSys.cpp; RTTI .?AVObserver@@ names the class.
 // ===========================================================================
 
-static char const g_ObserverCppPath[] =
-    "E:\\FL\\Scratch\\Source\\Server\\space\\Observer.cpp";
+// Constants local to this file.
+namespace
+{
+    char const g_ObserverCppPath[] =
+        "E:\\FL\\Scratch\\Source\\Server\\space\\Observer.cpp";
+} // namespace
 
 // FUN_06cf6630 -- CREATESHIP. The odd one out: it does NOT consult ShouldBeVisible or set
 // createdOnClient, and sends only in SINGLE player (consistent, since AddTrackedObject
@@ -702,13 +714,17 @@ void CObserver::SendRemoteCargoUpdate(CSrvGameObject* obj)
     g_ClientInterface->SendServerRemoteObjectCargoUpdate(m_PlayerID, ship->m_ID, items, 1);
 }
 
-// The mask FUN_06cf6820's third exit tests GetTypeBits against: every OBJECT_TYPE bit
-// below 0x10000 except WAYPOINT (0x200), per Common.dll's DecodeType table
-// (.data:063ec810). So it reads "a solar, not a waypoint": static system furniture the
-// client builds from the system ini, which is why retail still sends the destroy for an
-// object never in this player's tracked list. Ships, projectiles, mines, loot and
-// asteroids stay silent.
-static unsigned int const SOLAR_TYPE_BITS = OBJ_SOLAR_NO_WAYPOINT_MASK;
+// Constants local to this file.
+namespace
+{
+    // The mask FUN_06cf6820's third exit tests GetTypeBits against: every OBJECT_TYPE bit
+    // below 0x10000 except WAYPOINT (0x200), per Common.dll's DecodeType table
+    // (.data:063ec810). So it reads "a solar, not a waypoint": static system furniture the
+    // client builds from the system ini, which is why retail still sends the destroy for an
+    // object never in this player's tracked list. Ships, projectiles, mines, loot and
+    // asteroids stay silent.
+    unsigned int const SOLAR_TYPE_BITS = OBJ_SOLAR_NO_WAYPOINT_MASK;
+} // namespace
 
 // FUN_06cf6820. Returns nothing in retail; the bool says whether the record was found and
 // dropped, which the callers ignore.
@@ -1119,12 +1135,16 @@ SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
 // StarSystem.h.
 // ===========================================================================
 
-// FUN_06cf7260's squared view radii: 2500^2, 5000^2 and 10000^2.
-static float const VIEW_RADIUS_SQ_UNOWNED = 6.25e6f;    // .rdata:06d66aec
+// Constants local to this file.
+namespace
+{
+    // FUN_06cf7260's squared view radii: 2500^2, 5000^2 and 10000^2.
+    float const VIEW_RADIUS_SQ_UNOWNED = 6.25e6f;    // .rdata:06d66aec
 
-static float const VIEW_RADIUS_SQ_STRANGER = 2.5e7f;    // .rdata:06d66af0
+    float const VIEW_RADIUS_SQ_STRANGER = 2.5e7f;    // .rdata:06d66af0
 
-static float const VIEW_RADIUS_SQ_GROUP_MATE = 1.0e8f;   // .rdata:06d66af4
+    float const VIEW_RADIUS_SQ_GROUP_MATE = 1.0e8f;   // .rdata:06d66af4
+} // namespace
 
 // FUN_06cf7260.
 bool CObserver::ShouldBeVisible(CSrvGameObject* obj)

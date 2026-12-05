@@ -23,6 +23,7 @@
 
 GunTransportClock g_GunTransportClock;
 
+// Types and helpers local to this file.
 namespace
 {
     // 0x10033290: the CRT static initialiser that runs GunClockInit when the library loads.
@@ -47,7 +48,7 @@ namespace
     {
         return (unsigned short)next > (unsigned short)offset;
     }
-}
+} // namespace
 
 // 0x10033230
 unsigned long __stdcall GunHandleTransportRecord(const unsigned char* record, CGunDP8Client* client,

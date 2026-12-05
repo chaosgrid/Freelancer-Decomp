@@ -8,6 +8,7 @@
 #include "DALib/Net.h"
 #include "DPNetCodec.h"
 
+// Constants local to this file.
 namespace
 {
     // SendMsgs packs queued messages into one block of at most this many bytes (.text:065c37c7).
@@ -17,7 +18,7 @@ namespace
     // From this size on a message is sent raw: the client inflates every block into 0x7fff bytes
     // (CDPClient::DispatchMsgs .text:065c1e8b).
     const unsigned long MAX_COMPRESSED_MSG_SIZE = 0x7fff;
-}
+} // namespace
 
 // Retail DALib.dll.c CDPClientProxy::CDPClientProxy(void) @ 0x36b0.
 CDPClientProxy::CDPClientProxy()

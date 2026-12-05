@@ -34,6 +34,7 @@
 // "StaticControl" + atexit LAB_00587e30 -> FUN_00579380); Create FUN_00589a20.
 CWinfactory<CNNStaticControl> g_StaticControlFactory("StaticControl");
 
+// Helpers local to this file.
 namespace
 {
     // s_E:\FL\Scratch\Source\Client\Interface\StaticControl.cpp_005e4ec0 (the viewport calls'
@@ -138,7 +139,7 @@ namespace
     {
         return (ini->GetValueFloat(0) != 0.0) ? 1 : 0;
     }
-}
+} // namespace
 
 CNNStaticControl::CNNStaticControl()
     : m_CurRoll(0.0f)

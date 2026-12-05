@@ -27,6 +27,7 @@
 #include <list>
 #include <new>
 
+// Helpers local to this file.
 namespace
 {
     // .rdata 0x005da80c.
@@ -50,7 +51,7 @@ namespace
             return nullptr;
         return static_cast<CSolar const*>(obj);
     }
-}
+} // namespace
 
 JumpFXCompanion::~JumpFXCompanion()
 {
@@ -565,6 +566,7 @@ double JumpShipEffect::ShakeAmplitude() const
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // The identity-rotation local transform the four state hooks build.
@@ -591,7 +593,7 @@ namespace
         if (fx.m_Light != nullptr)
             fx.m_Light->AttachLocalXform(index, &xform);
     }
-}
+} // namespace
 
 void JumpShipEffect::StartJumpOut()
 {

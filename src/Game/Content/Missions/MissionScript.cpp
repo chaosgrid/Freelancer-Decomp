@@ -48,17 +48,19 @@ unsigned char g_MissionScanClamp = 0;
 // DAT_06fcf018: stored 0 by the TU21 ctor; retail never reads it.
 unsigned int g_MissionScriptDat06Fcf018 = 0;
 
+// Constants local to this file.
 namespace
 {
     int const MISSION_STATE_FAIL_ALIAS = MISSION_STATE_FAIL;
     int const MISSION_STATE_SUCCEED_ALIAS = MISSION_STATE_SUCCEED;
     int const MISSION_STATE_NO_STATE_ALIAS = MISSION_STATE_NO_STATE;
-}
+} // namespace
 
 // =======================================================================================
 // Retail trigger engine (TU21). See MissionScript.h.
 // =======================================================================================
 
+// Types and helpers local to this file.
 namespace
 {
     template <class T>
@@ -230,7 +232,7 @@ namespace
         {"Act_StartDialog", &NewTriggerAction<CActStartDialog>},
         {"Act_StaticCam", &NewTriggerAction<CActStaticCam>},
     };
-}
+} // namespace
 
 // FUN_06ebb850. A second Cnd_* key replaces the condition without deleting the first (a leak,
 // as retail). An unknown InitState and "repeatable = false" leave the field.
@@ -518,6 +520,7 @@ void ActivateInitialMissionTriggers(CMissionScript* script)
         script->ActivateTrigger(&it->first);
 }
 
+// Helpers local to this file.
 namespace
 {
     // The script's +0x10 (Roles._First) passed as FindCharacter's role: the first role's
@@ -528,7 +531,7 @@ namespace
             return nullptr;
         return &script->m_Roles.front().role;
     }
-}
+} // namespace
 
 // FUN_06eba430.
 void CMissionScript::RemoveRTC(FixedString<0x80> const* path)

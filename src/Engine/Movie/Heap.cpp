@@ -9,92 +9,74 @@
 #include <string.h>
 
 HANDLE g_MovieCrtHeap = nullptr;
-static int g_MovieHeapKind = 0;
-
-static int (__cdecl* g_MovieNewHandler)(unsigned int) = nullptr;
-static int g_MovieNewMode = 0;
-
-// FUN_06ad52bc. DAT_06ae1090 starts 0, so this returns 0 until a handler is stored.
-static int MovieCallNewHandler(unsigned int size)
+// Helpers local to this file.
+namespace
 {
-    if (g_MovieNewHandler != nullptr && g_MovieNewHandler(size) != 0)
-    {
-        return 1;
-    }
-    return 0;
-}
+    int g_MovieHeapKind = 0;
 
-// FUN_06ad2b38. Byte at NT headers + 0x1A (MajorLinkerVersion).
-static void MovieReadLinkerVersion(uint8_t* out)
-{
-    *(uint32_t*)out = 0;
-    uint8_t* image = (uint8_t*)GetModuleHandleA(nullptr);
-    if (*(uint16_t*)image != 0x5A4D)
-    {
-        return;
-    }
-    int32_t lfaNew = *(int32_t*)(image + 0x3C);
-    if (lfaNew == 0)
-    {
-        return;
-    }
-    uint8_t* nt = image + lfaNew;
-    out[0] = nt[0x1A];
-    out[1] = nt[0x1B];
-}
+    int (__cdecl* g_MovieNewHandler)(unsigned int) = nullptr;
+    int g_MovieNewMode = 0;
 
-static void MovieUpperAscii(char* text)
-{
-    while (*text != 0)
+    // FUN_06ad52bc. DAT_06ae1090 starts 0, so this returns 0 until a handler is stored.
+    int MovieCallNewHandler(unsigned int size)
     {
-        if (*text >= 'a' && *text <= 'z')
-        {
-            *text = (char)(*text - 0x20);
-        }
-        text = text + 1;
-    }
-}
-
-// FUN_06ad2b65. NT major >= 5 returns 1. Else the environment override, else 2 or 3.
-static int MovieChooseHeapKind()
-{
-    OSVERSIONINFOEXA version;
-    memset(&version, 0, sizeof(version));
-    version.dwOSVersionInfoSize = 0x94;
-#pragma warning(suppress: 4996)
-    if (GetVersionExA((OSVERSIONINFOA*)&version) != 0)
-    {
-        if (version.dwPlatformId == 2 && version.dwMajorVersion >= 5)
+        if (g_MovieNewHandler != nullptr && g_MovieNewHandler(size) != 0)
         {
             return 1;
         }
+        return 0;
     }
 
-    char env[0x1090];
-    char module[MAX_PATH];
-    DWORD got = GetEnvironmentVariableA("__MSVCRT_HEAP_SELECT", env, 0x1090);
-    if (got == 0)
+    // FUN_06ad2b38. Byte at NT headers + 0x1A (MajorLinkerVersion).
+    void MovieReadLinkerVersion(uint8_t* out)
     {
-        uint8_t linker[4];
-        MovieReadLinkerVersion(linker);
-        if (linker[0] < 6)
+        *(uint32_t*)out = 0;
+        uint8_t* image = (uint8_t*)GetModuleHandleA(nullptr);
+        if (*(uint16_t*)image != 0x5A4D)
         {
-            return 2;
+            return;
         }
-        return 3;
+        int32_t lfaNew = *(int32_t*)(image + 0x3C);
+        if (lfaNew == 0)
+        {
+            return;
+        }
+        uint8_t* nt = image + lfaNew;
+        out[0] = nt[0x1A];
+        out[1] = nt[0x1B];
     }
-    MovieUpperAscii(env);
-    char* value = env;
-    if (strncmp(env, "__GLOBAL_HEAP_SELECTED", 0x16) != 0)
+
+    void MovieUpperAscii(char* text)
     {
-        memset(module, 0, sizeof(module));
-        GetModuleFileNameA(nullptr, module, MAX_PATH);
-        if (module[0] != 0)
+        while (*text != 0)
         {
-            MovieUpperAscii(module);
+            if (*text >= 'a' && *text <= 'z')
+            {
+                *text = (char)(*text - 0x20);
+            }
+            text = text + 1;
         }
-        value = strstr(env, module);
-        if (value == nullptr)
+    }
+
+    // FUN_06ad2b65. NT major >= 5 returns 1. Else the environment override, else 2 or 3.
+    int MovieChooseHeapKind()
+    {
+        OSVERSIONINFOEXA version;
+        memset(&version, 0, sizeof(version));
+        version.dwOSVersionInfoSize = 0x94;
+#pragma warning(suppress: 4996)
+        if (GetVersionExA((OSVERSIONINFOA*)&version) != 0)
+        {
+            if (version.dwPlatformId == 2 && version.dwMajorVersion >= 5)
+            {
+                return 1;
+            }
+        }
+
+        char env[0x1090];
+        char module[MAX_PATH];
+        DWORD got = GetEnvironmentVariableA("__MSVCRT_HEAP_SELECT", env, 0x1090);
+        if (got == 0)
         {
             uint8_t linker[4];
             MovieReadLinkerVersion(linker);
@@ -104,10 +86,55 @@ static int MovieChooseHeapKind()
             }
             return 3;
         }
-    }
-    char* comma = strchr(value, ',');
-    if (comma == nullptr)
-    {
+        MovieUpperAscii(env);
+        char* value = env;
+        if (strncmp(env, "__GLOBAL_HEAP_SELECTED", 0x16) != 0)
+        {
+            memset(module, 0, sizeof(module));
+            GetModuleFileNameA(nullptr, module, MAX_PATH);
+            if (module[0] != 0)
+            {
+                MovieUpperAscii(module);
+            }
+            value = strstr(env, module);
+            if (value == nullptr)
+            {
+                uint8_t linker[4];
+                MovieReadLinkerVersion(linker);
+                if (linker[0] < 6)
+                {
+                    return 2;
+                }
+                return 3;
+            }
+        }
+        char* comma = strchr(value, ',');
+        if (comma == nullptr)
+        {
+            uint8_t linker[4];
+            MovieReadLinkerVersion(linker);
+            if (linker[0] < 6)
+            {
+                return 2;
+            }
+            return 3;
+        }
+        char* number = comma + 1;
+        char* scan = number;
+        while (*scan != 0)
+        {
+            if (*scan == ';')
+            {
+                *scan = 0;
+                break;
+            }
+            scan = scan + 1;
+        }
+        int kind = MovieCrtStrtol(number, nullptr, 10);
+        if (kind == 1 || kind == 2 || kind == 3)
+        {
+            return kind;
+        }
         uint8_t linker[4];
         MovieReadLinkerVersion(linker);
         if (linker[0] < 6)
@@ -116,30 +143,7 @@ static int MovieChooseHeapKind()
         }
         return 3;
     }
-    char* number = comma + 1;
-    char* scan = number;
-    while (*scan != 0)
-    {
-        if (*scan == ';')
-        {
-            *scan = 0;
-            break;
-        }
-        scan = scan + 1;
-    }
-    int kind = MovieCrtStrtol(number, nullptr, 10);
-    if (kind == 1 || kind == 2 || kind == 3)
-    {
-        return kind;
-    }
-    uint8_t linker[4];
-    MovieReadLinkerVersion(linker);
-    if (linker[0] < 6)
-    {
-        return 2;
-    }
-    return 3;
-}
+} // namespace
 
 // FUN_06ad2cad. HeapCreate, then the small-block init when the kind is 2 or 3.
 int MovieHeapInit(int serializeFlag)
@@ -213,70 +217,74 @@ void MovieHeapShutdown()
     HeapDestroy(g_MovieCrtHeap);
 }
 
-static unsigned int MovieRoundHeapSize(unsigned int size)
+// Helpers local to this file.
+namespace
 {
-    if (size == 0)
+    unsigned int MovieRoundHeapSize(unsigned int size)
     {
-        size = 1;
-    }
-    size = size + 0x0F;
-    size = (size & 0xFFFFFF00) | (size & 0xF0);
-    return size;
-}
-
-// FUN_06ad0991. Mode 1 (NT >= 5) is HeapAlloc. Mode 3 uses the V6 heap.
-static void* MovieHeapAlloc(unsigned int size)
-{
-    if (g_MovieHeapKind == 3)
-    {
-        if (size <= g_MovieSbhThreshold)
+        if (size == 0)
         {
-            MovieLock(9);
-            void* block = nullptr;
-            __try
-            {
-                block = MovieSbhAlloc(size);
-            }
-            __finally
-            {
-                MovieUnlock(9);
-            }
-            if (block != nullptr)
-            {
-                return block;
-            }
+            size = 1;
         }
-    }
-    else if (g_MovieHeapKind == 2)
-    {
-        unsigned int rounded = 0x10;
-        if (size != 0)
-        {
-            rounded = (size + 0x0F) & 0xFFFFFFF0;
-        }
-        if (rounded <= 0x1E0)
-        {
-            MovieLock(9);
-            void* block = nullptr;
-            __try
-            {
-                block = MovieOldSbhAlloc(rounded >> 4);
-            }
-            __finally
-            {
-                MovieUnlock(9);
-            }
-            if (block != nullptr)
-            {
-                return block;
-            }
-        }
-        return HeapAlloc(g_MovieCrtHeap, 0, rounded);
+        size = size + 0x0F;
+        size = (size & 0xFFFFFF00) | (size & 0xF0);
+        return size;
     }
 
-    size = MovieRoundHeapSize(size);
-    return HeapAlloc(g_MovieCrtHeap, 0, size);
-}
+    // FUN_06ad0991. Mode 1 (NT >= 5) is HeapAlloc. Mode 3 uses the V6 heap.
+    void* MovieHeapAlloc(unsigned int size)
+    {
+        if (g_MovieHeapKind == 3)
+        {
+            if (size <= g_MovieSbhThreshold)
+            {
+                MovieLock(9);
+                void* block = nullptr;
+                __try
+                {
+                    block = MovieSbhAlloc(size);
+                }
+                __finally
+                {
+                    MovieUnlock(9);
+                }
+                if (block != nullptr)
+                {
+                    return block;
+                }
+            }
+        }
+        else if (g_MovieHeapKind == 2)
+        {
+            unsigned int rounded = 0x10;
+            if (size != 0)
+            {
+                rounded = (size + 0x0F) & 0xFFFFFFF0;
+            }
+            if (rounded <= 0x1E0)
+            {
+                MovieLock(9);
+                void* block = nullptr;
+                __try
+                {
+                    block = MovieOldSbhAlloc(rounded >> 4);
+                }
+                __finally
+                {
+                    MovieUnlock(9);
+                }
+                if (block != nullptr)
+                {
+                    return block;
+                }
+            }
+            return HeapAlloc(g_MovieCrtHeap, 0, rounded);
+        }
+
+        size = MovieRoundHeapSize(size);
+        return HeapAlloc(g_MovieCrtHeap, 0, size);
+    }
+} // namespace
 
 // FUN_06ad5414. calloc. Kind 3 and kind 2 are zeroed after the small-block alloc; the heap path uses flags 8.
 void* MovieCrtCalloc(unsigned int count, unsigned int size)
@@ -428,23 +436,27 @@ unsigned int MovieMsize(void* block)
     return (unsigned int)HeapSize(g_MovieCrtHeap, 0, block);
 }
 
-static unsigned int MovieHeapCopyLength(void* block, unsigned int size, int oldKind)
+// Helpers local to this file.
+namespace
 {
-    unsigned int have = 0;
-    if (oldKind == 3)
+    unsigned int MovieHeapCopyLength(void* block, unsigned int size, int oldKind)
     {
-        have = *(uint32_t*)((uint8_t*)block - 4) - 1;
+        unsigned int have = 0;
+        if (oldKind == 3)
+        {
+            have = *(uint32_t*)((uint8_t*)block - 4) - 1;
+        }
+        else
+        {
+            have = (unsigned int)(*(uint8_t*)block) << 4;
+        }
+        if (have > size)
+        {
+            have = size;
+        }
+        return have;
     }
-    else
-    {
-        have = (unsigned int)(*(uint8_t*)block) << 4;
-    }
-    if (have > size)
-    {
-        have = size;
-    }
-    return have;
-}
+} // namespace
 
 // FUN_06ad15a6. _realloc. Kind 1 is HeapReAlloc with flags 0 after the 16-byte round.
 void* MovieHeapRealloc(void* block, unsigned int size)

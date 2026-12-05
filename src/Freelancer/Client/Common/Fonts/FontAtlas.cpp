@@ -27,6 +27,7 @@
 // link-time optimisation keeps the store.
 volatile unsigned char g_AtlasSizeCheckFailed = 0;
 
+// Types and helpers local to this file.
 namespace
 {
 

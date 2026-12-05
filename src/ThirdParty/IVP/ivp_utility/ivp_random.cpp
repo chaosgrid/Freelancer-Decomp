@@ -4,11 +4,12 @@
 
 #include "ivp_random.h"
 
+// Variables local to this file.
 namespace
 {
     // DAT_063ee4dc: the generator's only state; never re-seeded.
     unsigned g_IVP_FastRandomSeed = 1;
-}
+} // namespace
 
 float IVP_FastRandomFloat()
 {

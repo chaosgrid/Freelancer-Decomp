@@ -6,6 +6,7 @@
 
 #include <string.h>
 
+// Types and helpers local to this file.
 namespace
 {
     bool IsSpace(char character)
@@ -118,7 +119,7 @@ namespace
             }
         }
     }
-}
+} // namespace
 
 bool NameEquals(const std::string& name, const char* other)
 {

@@ -313,11 +313,15 @@ CDeviceTRC& CDeviceTRC::operator=(const CDeviceTRC& other)
     return *this;
 }
 
-// The font table, retail DeviceTRC::mFont at .data:06401968: 32 styles x 8 bold/italic/
-// underline combinations of 0x7C-byte WinFont entries. A font index is (Style << 3) |
-// Combination, one byte of TextRenderAttributes::Packed.
-static const int MAX_FONT_INDICES = 32;
-static const int SUB_ENTRIES_PER_FONT = 8;
+// Constants local to this file.
+namespace
+{
+    // The font table, retail DeviceTRC::mFont at .data:06401968: 32 styles x 8 bold/italic/
+    // underline combinations of 0x7C-byte WinFont entries. A font index is (Style << 3) |
+    // Combination, one byte of TextRenderAttributes::Packed.
+    const int MAX_FONT_INDICES = 32;
+    const int SUB_ENTRIES_PER_FONT = 8;
+} // namespace
 CDeviceTRC::WinFont CDeviceTRC::s_Font[256];
 
 // The 32 standard styles, retail DAT_06409588. +0x00..+0x0B is the FontDesc SetStandardFont
@@ -328,32 +332,36 @@ struct StandardFontStyle : CTextRenderContext::FontDesc
 {
     char nameBuffer[0x80];      // +0x0C
 };
-static StandardFontStyle g_StandardFonts[MAX_FONT_INDICES];
-
-// RVA 0xC5F20 (LAB_06325f20), a static initializer (table DAT_063ea574) that gives all 32
-// styles retail's built-in plain defaults in a repeating 4-style cycle starting at pattern 2.
-static struct DefaultStandardFontsInit
+// Types and helpers local to this file.
+namespace
 {
-    DefaultStandardFontsInit()
+    StandardFontStyle g_StandardFonts[MAX_FONT_INDICES];
+
+    // RVA 0xC5F20 (LAB_06325f20), a static initializer (table DAT_063ea574) that gives all 32
+    // styles retail's built-in plain defaults in a repeating 4-style cycle starting at pattern 2.
+    struct DefaultStandardFontsInit
     {
-        static const char* const names[4] = {
-            "Vibrocentric", "Vibrocentric", "Arial Unicode MS", "Arial Unicode MS"
-        };
-        static const unsigned long sizes[4] = { 16, 18, 22, 26 };
-        for (int i = 0; i < MAX_FONT_INDICES; ++i)
+        DefaultStandardFontsInit()
         {
-            const int pattern = (i + 2) % 4;
-            StandardFontStyle& style = g_StandardFonts[i];
-            // FUN_06326250 (inlined for the first three).
-            style.name = style.nameBuffer;
-            SafeStrcpy(style.nameBuffer, 0x80, names[pattern]);
-            style.size = sizes[pattern];
-            style.bold = 0;
-            style.italic = 0;
-            style.underline = 0;
+            static const char* const names[4] = {
+                "Vibrocentric", "Vibrocentric", "Arial Unicode MS", "Arial Unicode MS"
+            };
+            static const unsigned long sizes[4] = { 16, 18, 22, 26 };
+            for (int i = 0; i < MAX_FONT_INDICES; ++i)
+            {
+                const int pattern = (i + 2) % 4;
+                StandardFontStyle& style = g_StandardFonts[i];
+                // FUN_06326250 (inlined for the first three).
+                style.name = style.nameBuffer;
+                SafeStrcpy(style.nameBuffer, 0x80, names[pattern]);
+                style.size = sizes[pattern];
+                style.bold = 0;
+                style.italic = 0;
+                style.underline = 0;
+            }
         }
-    }
-} g_DefaultStandardFontsInit;
+    } g_DefaultStandardFontsInit;
+} // namespace
 
 // DAT_063ed608: eight three-dword rows whose third dword packs {bold, italic, underline} as
 // bytes, indexed bold | italic<<1 | underline<<2.
@@ -363,18 +371,26 @@ struct RichFontCombination
     unsigned char italic;
     unsigned char underline;
 };
-static const RichFontCombination g_FontCombinations[SUB_ENTRIES_PER_FONT] = {
-    {0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {1, 1, 0}, {0, 0, 1}, {1, 0, 1}, {0, 1, 1}, {1, 1, 1},
-};
+// Helpers local to this file.
+namespace
+{
+    const RichFontCombination g_FontCombinations[SUB_ENTRIES_PER_FONT] = {
+        {0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {1, 1, 0}, {0, 0, 1}, {1, 0, 1}, {0, 1, 1}, {1, 1, 1},
+    };
 
-// DAT_063ed668 (font scale) / DAT_063ed66c (image scale), DAT_0640a708 / DAT_0640a709.
-static float g_RichTextFontScale = 1.0f;
+    // DAT_063ed668 (font scale) / DAT_063ed66c (image scale), DAT_0640a708 / DAT_0640a709.
+    float g_RichTextFontScale = 1.0f;
+} // namespace
 namespace CmnText
 {
     float g_RichTextImageScale = 1.0f; // declared in TextInternal.h (ImageNode reads it)
 }
-static bool g_RichTextInitialised = false;
-static bool g_RichTextOsAboveNt4 = false;
+// Variables local to this file.
+namespace
+{
+    bool g_RichTextInitialised = false;
+    bool g_RichTextOsAboveNt4 = false;
+} // namespace
 
 // LAB_063277b0 -- mFont's element constructor. +0x3C and the TEXTMETRICA are not touched.
 CDeviceTRC::WinFont::WinFont()
@@ -416,63 +432,67 @@ void CDeviceTRC::WinFont::BuildRichTextLogFont(CTextRenderContext::FontDesc cons
     m_LogFont.lfUnderline = desc.underline != 0 ? 1 : 0;
 }
 
-// The delete sweep over all 256 entries that InitializeRichText and ShutdownRichText inline.
-static void ReleaseAllRichTextFonts(CDeviceTRC::WinFont* fonts)
+// Helpers local to this file.
+namespace
 {
-    for (int index = 0; index < MAX_FONT_INDICES * SUB_ENTRIES_PER_FONT; ++index)
+    // The delete sweep over all 256 entries that InitializeRichText and ShutdownRichText inline.
+    void ReleaseAllRichTextFonts(CDeviceTRC::WinFont* fonts)
     {
-        CDeviceTRC::WinFont& entry = fonts[index];
-        if (entry.m_FontHandle != nullptr)
+        for (int index = 0; index < MAX_FONT_INDICES * SUB_ENTRIES_PER_FONT; ++index)
         {
-            DeleteObject(entry.m_FontHandle);
-            entry.m_FontHandle = nullptr;
+            CDeviceTRC::WinFont& entry = fonts[index];
+            if (entry.m_FontHandle != nullptr)
+            {
+                DeleteObject(entry.m_FontHandle);
+                entry.m_FontHandle = nullptr;
+            }
         }
     }
-}
 
-// One style's eight bold/italic/underline fonts. Retail inlines this loop in both
-// DeviceTRC::static_set_font and ReinitializeRichTextFonts; only each combination row's flag
-// bytes survive (name and size come from Base). The scratch DC is not null-checked.
-static void RebuildRichTextStyleFonts(CDeviceTRC::WinFont* styleFonts,
-                                      CTextRenderContext::FontDesc const& base, float scale)
-{
-    for (int sub = 0; sub < SUB_ENTRIES_PER_FONT; ++sub)
+    // One style's eight bold/italic/underline fonts. Retail inlines this loop in both
+    // DeviceTRC::static_set_font and ReinitializeRichTextFonts; only each combination row's flag
+    // bytes survive (name and size come from Base). The scratch DC is not null-checked.
+    void RebuildRichTextStyleFonts(CDeviceTRC::WinFont* styleFonts,
+                                   CTextRenderContext::FontDesc const& base, float scale)
     {
-        CTextRenderContext::FontDesc desc = {};
-        desc.name = base.name;
-        desc.size = base.size;
-        desc.bold = g_FontCombinations[sub].bold;
-        desc.italic = g_FontCombinations[sub].italic;
-        desc.underline = g_FontCombinations[sub].underline;
-
-        CDeviceTRC::WinFont& entry = styleFonts[sub];
-        entry.BuildRichTextLogFont(desc);
-
-        if (entry.m_FontHandle != nullptr)
+        for (int sub = 0; sub < SUB_ENTRIES_PER_FONT; ++sub)
         {
-            DeleteObject(entry.m_FontHandle);
-            entry.m_FontHandle = nullptr;
-        }
+            CTextRenderContext::FontDesc desc = {};
+            desc.name = base.name;
+            desc.size = base.size;
+            desc.bold = g_FontCombinations[sub].bold;
+            desc.italic = g_FontCombinations[sub].italic;
+            desc.underline = g_FontCombinations[sub].underline;
 
-        entry.m_LogFont.lfHeight = (LONG)((double)entry.m_UnscaledSize * (double)scale);
+            CDeviceTRC::WinFont& entry = styleFonts[sub];
+            entry.BuildRichTextLogFont(desc);
 
-        entry.m_FontHandle = CreateFontIndirectA(&entry.m_LogFont);
-        if (entry.m_FontHandle != nullptr)
-        {
-            HDC tempDC = CreateCompatibleDC(nullptr);
-            HGDIOBJ oldObj = SelectObject(tempDC, entry.m_FontHandle);
-            GetTextMetricsA(tempDC, &entry.m_Metrics);
-            SelectObject(tempDC, oldObj);
-            DeleteDC(tempDC);
-        }
-        if (entry.m_FontHandle == nullptr)
-        {
-            g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
-                  "E:\\FL\\Scratch\\Source\\Common\\RichDisplayList.cpp", 0x48e,
-                  "Failed to create font.\n");
+            if (entry.m_FontHandle != nullptr)
+            {
+                DeleteObject(entry.m_FontHandle);
+                entry.m_FontHandle = nullptr;
+            }
+
+            entry.m_LogFont.lfHeight = (LONG)((double)entry.m_UnscaledSize * (double)scale);
+
+            entry.m_FontHandle = CreateFontIndirectA(&entry.m_LogFont);
+            if (entry.m_FontHandle != nullptr)
+            {
+                HDC tempDC = CreateCompatibleDC(nullptr);
+                HGDIOBJ oldObj = SelectObject(tempDC, entry.m_FontHandle);
+                GetTextMetricsA(tempDC, &entry.m_Metrics);
+                SelectObject(tempDC, oldObj);
+                DeleteDC(tempDC);
+            }
+            if (entry.m_FontHandle == nullptr)
+            {
+                g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
+                      "E:\\FL\\Scratch\\Source\\Common\\RichDisplayList.cpp", 0x48e,
+                      "Failed to create font.\n");
+            }
         }
     }
-}
+} // namespace
 
 void __cdecl SetStandardFont(int styleIndex, CTextRenderContext::FontDesc const& desc)
 {
@@ -562,7 +582,11 @@ void __cdecl CDeviceTRC::StaticSetFont(int index, const FontDesc& desc, float sc
     RebuildRichTextStyleFonts(&s_Font[index * SUB_ENTRIES_PER_FONT], desc, scale);
 }
 
-static std::string g_ImageRoot;
+// Variables local to this file.
+namespace
+{
+    std::string g_ImageRoot;
+} // namespace
 
 void __cdecl CDeviceTRC::SetImageRoot(const char* path)
 {

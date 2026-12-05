@@ -27,6 +27,7 @@
 // DAT_0067a444 (static init LAB_005626e0, atexit LAB_00562700).
 CWinfactory<CServerFilterDialog> g_ServerFilterDialogFactory("ServerFilterDialog");
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0067a440 (static init LAB_00562710): -0.2f + 0.03f, the exact sum rounded once, as
@@ -64,7 +65,7 @@ namespace
     char const g_BackgroundMesh[] = "Interface\\intro\\objects\\MULTI_attentionreq'd.cmp"; // 005ce934
     char const g_CancelMesh[] = "Interface\\NeuroNet\\Inventory\\X.3db";                   // 005cf1f4
     char const g_SelectSound[] = "ui_select_item";                                         // 005ced30
-}
+} // namespace
 
 CServerFilterDialog::CServerFilterDialog()
     : m_OkButton(nullptr)

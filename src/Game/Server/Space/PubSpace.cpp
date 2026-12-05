@@ -44,15 +44,19 @@ namespace GlobalReputation = ::Reputation;
 // Retail's Dock / InstantDock / Launch / FormationResponse / LaneResponse follow the
 // lookup with __RTDynamicCast to Ship; here that is `dynamic_cast< ::Ship*>`.
 
-// The two file-static trees of SpaceObj.cpp, written by pub::SpaceObj::Create, erased by
-// pub::SpaceObj::Destroy, and referenced nowhere else in Server.dll:
-//   DAT_06d8d834 -- the ship ids Create made.
-//   DAT_06d8d820 -- ship id -> the ShipInfo's ControllerId; Create inserts {id, 0} and
-//     then stores the id into the mapped dword.
-// Retail uses VC6 _Tree (0x18-byte nodes); the port uses std containers (no retail ABI).
-static std::set<unsigned int> g_SpaceObjCreatedShips;                    // .data:DAT_06d8d834
+// Variables local to this file.
+namespace
+{
+    // The two file-static trees of SpaceObj.cpp, written by pub::SpaceObj::Create, erased by
+    // pub::SpaceObj::Destroy, and referenced nowhere else in Server.dll:
+    //   DAT_06d8d834 -- the ship ids Create made.
+    //   DAT_06d8d820 -- ship id -> the ShipInfo's ControllerId; Create inserts {id, 0} and
+    //     then stores the id into the mapped dword.
+    // Retail uses VC6 _Tree (0x18-byte nodes); the port uses std containers (no retail ABI).
+    std::set<unsigned int> g_SpaceObjCreatedShips;                    // .data:DAT_06d8d834
 
-static std::map<unsigned int, unsigned int> g_SpaceObjShipControllers;   // .data:DAT_06d8d820
+    std::map<unsigned int, unsigned int> g_SpaceObjShipControllers;   // .data:DAT_06d8d820
+} // namespace
 
 namespace pub {
 namespace SpaceObj {

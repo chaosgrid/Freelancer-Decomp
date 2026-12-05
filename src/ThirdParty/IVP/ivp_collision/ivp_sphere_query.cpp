@@ -18,6 +18,7 @@
 // Every distance test below keeps its differences, squares and sums on the x87 stack (double)
 // and only compares.
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0658ab48: the hit flag the ledge-tree walk sets (0635072b) and collect_objects_in_node
@@ -74,7 +75,7 @@ namespace
             ++ChildDepth;
         }
     }
-}
+} // namespace
 
 // FUN_06350740: copies the record, then walks the OV tree from the tree manager's
 // CurrentRoot (env+0x14 -> +0x178) with a cubic half-size of Radius.

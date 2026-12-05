@@ -25,6 +25,7 @@
 #include <new>
 #include <vector>
 
+// Types and helpers local to this file.
 namespace
 {
     // FUN_06eb2870: vtable 06fb454c (slot 0 FUN_06eb30d0, slot 1 FUN_06eb2940).
@@ -275,7 +276,7 @@ namespace
             m_PlayerNpcs.erase(found);                                        // FUN_06f30b60
         }
     }
-}
+} // namespace
 
 // FUN_06eb3390: true when the BasePop instance exists and tracks
 // room NPCs for this player.

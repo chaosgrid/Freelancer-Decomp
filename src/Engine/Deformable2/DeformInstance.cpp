@@ -21,11 +21,15 @@
 #include <new>
 #include <vector>
 
-static void AxisAngleToQuat(float* quat, const float* axis, float angle);
+// Helpers local to this file.
+namespace
+{
+    void AxisAngleToQuat(float* quat, const float* axis, float angle);
 
-// .data:06602570 and .data:066026dc: the __FILE__ and message FUN_065f5400 pushes at line 0x44D.
-static const char* const g_FdumpFileDeformableObject =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformableObject.cpp";
+    // .data:06602570 and .data:066026dc: the __FILE__ and message FUN_065f5400 pushes at line 0x44D.
+    const char* const g_FdumpFileDeformableObject =
+        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformableObject.cpp";
+} // namespace
 
 // Pair bone instances by hardpoint-name CRC for connection.
 struct HardpointInstancePair
@@ -40,38 +44,42 @@ struct HardpointConnectContext
     IHardpoint* hardpoint;
 };
 
-// LAB_065f3540 (cdecl: BoneInst, Name, Context).
-static void __cdecl HardpointConnectCallback(InstanceIndex boneInst, char const* name, void* context)
+// Helpers local to this file.
+namespace
 {
-    HardpointConnectContext* ctx = static_cast<HardpointConnectContext*>(context);
-    HardpointInstancePair unset;
-    unset.first = INVALID_INSTANCE_INDEX;
-    unset.second = INVALID_INSTANCE_INDEX;
-    std::pair<std::map<unsigned long, HardpointInstancePair>::iterator, bool> inserted =
-        ctx->pairs.insert(std::make_pair(DACOM_CRC::GetCRC32(name), unset));
-    HardpointInstancePair* pair = &inserted.first->second;
-    if (pair->first == INVALID_INSTANCE_INDEX)
+    // LAB_065f3540 (cdecl: BoneInst, Name, Context).
+    void __cdecl HardpointConnectCallback(InstanceIndex boneInst, char const* name, void* context)
     {
-        pair->first = boneInst;
-        return;
+        HardpointConnectContext* ctx = static_cast<HardpointConnectContext*>(context);
+        HardpointInstancePair unset;
+        unset.first = INVALID_INSTANCE_INDEX;
+        unset.second = INVALID_INSTANCE_INDEX;
+        std::pair<std::map<unsigned long, HardpointInstancePair>::iterator, bool> inserted =
+            ctx->pairs.insert(std::make_pair(DACOM_CRC::GetCRC32(name), unset));
+        HardpointInstancePair* pair = &inserted.first->second;
+        if (pair->first == INVALID_INSTANCE_INDEX)
+        {
+            pair->first = boneInst;
+            return;
+        }
+        pair->second = boneInst;
+        NameKey keyA;
+        keyA.name = name;
+        keyA.crc = DACOM_CRC::GetCRC32(name);
+        NameKey keyB;
+        keyB.name = name;
+        keyB.crc = DACOM_CRC::GetCRC32(name);
+        if (ctx->hardpoint->ConnectHardpoints(pair->first, &keyA, pair->second, &keyB) == 0)
+            return;
+
+        char message[0x2000];
+        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_FdumpFileDeformableObject, 0x53,
+              FormatFdumpText(message, "Deformable: create: cannot connect parts %s<->%s",
+                                  name, name));
     }
-    pair->second = boneInst;
-    NameKey keyA;
-    keyA.name = name;
-    keyA.crc = DACOM_CRC::GetCRC32(name);
-    NameKey keyB;
-    keyB.name = name;
-    keyB.crc = DACOM_CRC::GetCRC32(name);
-    if (ctx->hardpoint->ConnectHardpoints(pair->first, &keyA, pair->second, &keyB) == 0)
-        return;
 
-    char message[0x2000];
-    g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_FdumpFileDeformableObject, 0x53,
-          FormatFdumpText(message, "Deformable: create: cannot connect parts %s<->%s",
-                              name, name));
-}
-
-static const float RAND_TO_UNIT = 3.051851e-05f;
+    const float RAND_TO_UNIT = 3.051851e-05f;
+} // namespace
 
 // FUN_065f3650
 void CDeformInstance::ConstructBody()
@@ -91,23 +99,27 @@ void CDeformInstance::ConstructBody()
         m_RateCookie = g_DeformRate;
 }
 
-// Inlined in the skeleton ctor FUN_065f36c0: operator new(0x1e88). The per-bone ctor
-// FUN_065f3e70 is empty, so the matrices stay uninitialised until FUN_065f1100 copies them.
-static Skeleton* ConstructSkeleton()
+// Helpers local to this file.
+namespace
 {
-    Skeleton* skel = new Skeleton;
-    skel->m_Scale = 1.0f;
-    skel->m_BoneCount = 0;
-    int index = 0;
-    while (index < MAX_BONE_COUNT)
+    // Inlined in the skeleton ctor FUN_065f36c0: operator new(0x1e88). The per-bone ctor
+    // FUN_065f3e70 is empty, so the matrices stay uninitialised until FUN_065f1100 copies them.
+    Skeleton* ConstructSkeleton()
     {
-        skel->m_Bones[index].parent = -1;
-        index += 1;
+        Skeleton* skel = new Skeleton;
+        skel->m_Scale = 1.0f;
+        skel->m_BoneCount = 0;
+        int index = 0;
+        while (index < MAX_BONE_COUNT)
+        {
+            skel->m_Bones[index].parent = -1;
+            index += 1;
+        }
+        skel->m_EngineHandle = INVALID_ARCHETYPE_INDEX;
+        skel->m_RefCount = 1;
+        return skel;
     }
-    skel->m_EngineHandle = INVALID_ARCHETYPE_INDEX;
-    skel->m_RefCount = 1;
-    return skel;
-}
+} // namespace
 
 // FUN_065f36c0 (thiscall on the instance: Parts, Arg3, Arg4). Returns 1.
 bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg4)
@@ -327,18 +339,22 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg
     return true;
 }
 
-static void UnlinkListNode(CDeformInstance* instance, IkListNode* node)
+// Helpers local to this file.
+namespace
 {
-    if (node->prev == nullptr)
-        instance->m_ListHead = node->next;
-    else
-        node->prev->next = node->next;
-    if (node->next == nullptr)
-        instance->m_ListTail = node->prev;
-    else
-        node->next->prev = node->prev;
-    instance->m_ListCount -= 1;
-}
+    void UnlinkListNode(CDeformInstance* instance, IkListNode* node)
+    {
+        if (node->prev == nullptr)
+            instance->m_ListHead = node->next;
+        else
+            node->prev->next = node->next;
+        if (node->next == nullptr)
+            instance->m_ListTail = node->prev;
+        else
+            node->next->prev = node->prev;
+        instance->m_ListCount -= 1;
+    }
+} // namespace
 
 // FUN_065f3ed0 (thiscall on the instance).
 void CDeformInstance::Teardown()
@@ -446,18 +462,22 @@ void CDeformInstance::DrawParts(void* /*Unused*/, ICamera* camera, int* outLOD, 
 }
 
 
-static void LinkListNode(CDeformInstance* instance, IkListNode* node)
+// Helpers local to this file.
+namespace
 {
-    IkListNode* oldTail = instance->m_ListTail;
-    instance->m_ListTail = node;
-    if (oldTail == nullptr)
-        instance->m_ListHead = node;
-    else
-        oldTail->next = node;
-    node->prev = oldTail;
-    node->next = nullptr;
-    instance->m_ListCount += 1;
-}
+    void LinkListNode(CDeformInstance* instance, IkListNode* node)
+    {
+        IkListNode* oldTail = instance->m_ListTail;
+        instance->m_ListTail = node;
+        if (oldTail == nullptr)
+            instance->m_ListHead = node;
+        else
+            oldTail->next = node;
+        node->prev = oldTail;
+        node->next = nullptr;
+        instance->m_ListCount += 1;
+    }
+} // namespace
 
 // FUN_065f41d0 (thiscall on the instance, nine stack arguments).
 int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, void* argE,
@@ -572,19 +592,23 @@ void ScaleVec3(float* out, const float* in, float scale)
     out[2] = in[2] * scale;
 }
 
-// FUN_065f45d0 (thiscall on the quaternion {w,x,y,z}: Axis, Angle).
-static void AxisAngleToQuat(float* quat, const float* axis, float angle)
+// Helpers local to this file.
+namespace
 {
-    const double half = (double)angle * 0.5;
-    const double length = std::sqrt((double)axis[0] * axis[0] +
-                                    (double)axis[1] * axis[1] +
-                                    (double)axis[2] * axis[2]);
-    const float scale = (float)(std::sin(half) / length);
-    quat[0] = (float)(std::cos(half));
-    quat[1] = scale * axis[0];
-    quat[2] = scale * axis[1];
-    quat[3] = scale * axis[2];
-}
+    // FUN_065f45d0 (thiscall on the quaternion {w,x,y,z}: Axis, Angle).
+    void AxisAngleToQuat(float* quat, const float* axis, float angle)
+    {
+        const double half = (double)angle * 0.5;
+        const double length = std::sqrt((double)axis[0] * axis[0] +
+                                        (double)axis[1] * axis[1] +
+                                        (double)axis[2] * axis[2]);
+        const float scale = (float)(std::sin(half) / length);
+        quat[0] = (float)(std::cos(half));
+        quat[1] = scale * axis[0];
+        quat[2] = scale * axis[1];
+        quat[3] = scale * axis[2];
+    }
+} // namespace
 
 // FUN_065f4660 (thiscall: Name, Extra, Time, ArgD, ArgE, ArgF, ArgG, ArgH, Joint).
 int CDeformInstance::PlayAnimChain(void* name, void* extra, void* argC, void* argD, void* argE,
@@ -720,29 +744,33 @@ void SubVec3(float* out, const float* a, const float* b)
     out[2] = a[2] - b[2];
 }
 
-// The payload teardown every list walker inlines. An inactive node holds a script handle, which
-// goes to IAnimation2 +0x28 (DestroyScript) with no test.
-static void DestroyNodePayload(IkListNode* node)
+// Helpers local to this file.
+namespace
 {
-    if (node->active != 0)
+    // The payload teardown every list walker inlines. An inactive node holds a script handle, which
+    // goes to IAnimation2 +0x28 (DestroyScript) with no test.
+    void DestroyNodePayload(IkListNode* node)
     {
-        CIkEvent* event = node->event;
-        if (event != nullptr)
-            delete event;                                        // FUN_065fbf40 + operator delete
-        node->event = nullptr;
-        return;
+        if (node->active != 0)
+        {
+            CIkEvent* event = node->event;
+            if (event != nullptr)
+                delete event;                                        // FUN_065fbf40 + operator delete
+            node->event = nullptr;
+            return;
+        }
+        g_Animation->DestroyScript(node->event);
+        node->event = reinterpret_cast<CIkEvent*>(((ptrdiff_t)-1));
     }
-    g_Animation->DestroyScript(node->event);
-    node->event = reinterpret_cast<CIkEvent*>(((ptrdiff_t)-1));
-}
 
-// The payload teardown, then the inlined unlink and operator delete.
-static void DeleteListNode(CDeformInstance* instance, IkListNode* node)
-{
-    DestroyNodePayload(node);
-    UnlinkListNode(instance, node);
-    delete node;
-}
+    // The payload teardown, then the inlined unlink and operator delete.
+    void DeleteListNode(CDeformInstance* instance, IkListNode* node)
+    {
+        DestroyNodePayload(node);
+        UnlinkListNode(instance, node);
+        delete node;
+    }
+} // namespace
 
 // FUN_065f4c80. No test of the instance.
 void CDeformInstance::DestroyAllList()
@@ -904,7 +932,11 @@ void IkEulerRebuild(Matrix* out, float yaw, float pitch, float roll)
     out->e[2][2] = (float)(cosP * cosY);
 }
 
-static const char* const g_StartAimBlocked = "deform::start_aim(): instance blocked -- exiting";
+// Constants local to this file.
+namespace
+{
+    const char* const g_StartAimBlocked = "deform::start_aim(): instance blocked -- exiting";
+} // namespace
 
 void IkMathQuatToMatrix(Matrix* out, const Quaternion* quat)
 {
@@ -1110,13 +1142,17 @@ struct HardpointWalkCtx
     InstanceIndex boneInst;
 };
 
-// LAB_065f59b0 (cdecl): calls UserFn(bone instance, name, user data). The first argument is the
-// hardpoint's NAME, not a blob (HardpointEnumProc).
-static void __cdecl HardpointWalkThunk(char const* name, void* context)
+// Helpers local to this file.
+namespace
 {
-    HardpointWalkCtx* ctx = static_cast<HardpointWalkCtx*>(context);
-    ctx->userFn(ctx->boneInst, name, ctx->userData);
-}
+    // LAB_065f59b0 (cdecl): calls UserFn(bone instance, name, user data). The first argument is the
+    // hardpoint's NAME, not a blob (HardpointEnumProc).
+    void __cdecl HardpointWalkThunk(char const* name, void* context)
+    {
+        HardpointWalkCtx* ctx = static_cast<HardpointWalkCtx*>(context);
+        ctx->userFn(ctx->boneInst, name, ctx->userData);
+    }
+} // namespace
 
 // FUN_065f59d0 (thiscall on the instance: UserFn, UserData).
 unsigned char CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* userData)

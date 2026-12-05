@@ -46,6 +46,7 @@
 #include <stdio.h>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00674a58.
@@ -152,7 +153,7 @@ namespace
     {
         return HUDShipOfObjRw(player);
     }
-}
+} // namespace
 
 bool HUDNamedValue::Lookup(char const* name, int* outValue, unsigned count) const
 {
@@ -1099,7 +1100,8 @@ bool CHUD_Maneuvers::IsTargetTradeLaneDisrupted()
     return !((double)curShield > 0.0);
 }
 
+// Variables local to this file.
 namespace
 {
     CHudfactory<CHUD_Maneuvers> g_HUDManeuversFactory("Maneuvers");
-}
+} // namespace

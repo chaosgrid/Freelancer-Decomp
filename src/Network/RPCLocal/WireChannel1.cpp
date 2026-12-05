@@ -360,60 +360,64 @@ unsigned int CCommonPopUpDialogPacket::Decode(const unsigned char* buffer,
 // branches, so 0 reads nothing and 0xff reads 255 ids.
 // ===========================================================================
 
-// |v|, without <cmath>. Retail's FABS + FCOM agree on NaN: an unordered compare falls through
-// to the raw-float tier, which is what `!(NaN < limit)` does here too.
-static double RPCFireWeaponAbs(double value) {
-    return value < 0.0 ? -value : value;
-}
+// Helpers local to this file.
+namespace
+{
+    // |v|, without <cmath>. Retail's FABS + FCOM agree on NaN: an unordered compare falls through
+    // to the raw-float tier, which is what `!(NaN < limit)` does here too.
+    double RPCFireWeaponAbs(double value) {
+        return value < 0.0 ? -value : value;
+    }
 
-static const double FIRE_WEAPON_SMALL_LIMIT = 64.0;      // DAT_06db6130
-static const double FIRE_WEAPON_MEDIUM_LIMIT = 8192.0;   // DAT_06db6128
-// DAT_06db6124 * DAT_06db3fd8 and DAT_06db6120 * DAT_06db6118, folded (see above).
-static const double FIRE_WEAPON_SMALL_SCALE = 127.0 / 64.0;
-static const double FIRE_WEAPON_MEDIUM_SCALE = 32767.0 / 8192.0;
-static const double FIRE_WEAPON_SMALL_INV_SCALE = 64.0 / 127.0;      // DAT_06db6140
-static const double FIRE_WEAPON_MEDIUM_INV_SCALE = 8192.0 / 32767.0; // DAT_06db6138
+    const double FIRE_WEAPON_SMALL_LIMIT = 64.0;      // DAT_06db6130
+    const double FIRE_WEAPON_MEDIUM_LIMIT = 8192.0;   // DAT_06db6128
+    // DAT_06db6124 * DAT_06db3fd8 and DAT_06db6120 * DAT_06db6118, folded (see above).
+    const double FIRE_WEAPON_SMALL_SCALE = 127.0 / 64.0;
+    const double FIRE_WEAPON_MEDIUM_SCALE = 32767.0 / 8192.0;
+    const double FIRE_WEAPON_SMALL_INV_SCALE = 64.0 / 127.0;      // DAT_06db6140
+    const double FIRE_WEAPON_MEDIUM_INV_SCALE = 8192.0 / 32767.0; // DAT_06db6138
 
-// The per-component width decision (06da50e8). hasMediumTier is false for z.
-static unsigned char RPCFireWeaponPickTier(float value, unsigned char smallBit,
-                                           unsigned char mediumBit, bool hasMediumTier) {
-    const double abs = RPCFireWeaponAbs((double)value);
-    if (abs < FIRE_WEAPON_SMALL_LIMIT) {
-        return smallBit;
+    // The per-component width decision (06da50e8). hasMediumTier is false for z.
+    unsigned char RPCFireWeaponPickTier(float value, unsigned char smallBit,
+                                        unsigned char mediumBit, bool hasMediumTier) {
+        const double abs = RPCFireWeaponAbs((double)value);
+        if (abs < FIRE_WEAPON_SMALL_LIMIT) {
+            return smallBit;
+        }
+        if (hasMediumTier && abs < FIRE_WEAPON_MEDIUM_LIMIT) {
+            return mediumBit;
+        }
+        return 0;
     }
-    if (hasMediumTier && abs < FIRE_WEAPON_MEDIUM_LIMIT) {
-        return mediumBit;
-    }
-    return 0;
-}
 
-// 06da51b2 and its y and z copies (retail's three copies differ only in field and bits).
-static bool RPCFireWeaponPutComponent(RPCMarshalStream& stream, float value,
-                                      unsigned char flags, unsigned char smallBit,
-                                      unsigned char mediumBit) {
-    if ((flags & smallBit) != 0) {
-        return stream.PutQuantized(value, FIRE_WEAPON_SMALL_SCALE);
+    // 06da51b2 and its y and z copies (retail's three copies differ only in field and bits).
+    bool RPCFireWeaponPutComponent(RPCMarshalStream& stream, float value,
+                                   unsigned char flags, unsigned char smallBit,
+                                   unsigned char mediumBit) {
+        if ((flags & smallBit) != 0) {
+            return stream.PutQuantized(value, FIRE_WEAPON_SMALL_SCALE);
+        }
+        if ((flags & mediumBit) != 0) {
+            return stream.PutQuantizedWord(value, FIRE_WEAPON_MEDIUM_SCALE);
+        }
+        // The raw float through x87.
+        return stream.PutFloat(value);
     }
-    if ((flags & mediumBit) != 0) {
-        return stream.PutQuantizedWord(value, FIRE_WEAPON_MEDIUM_SCALE);
-    }
-    // The raw float through x87.
-    return stream.PutFloat(value);
-}
 
-// 06da5702 and its y and z copies.
-static bool RPCFireWeaponGetComponent(RPCMarshalStream& stream, float& outValue,
-                                      unsigned char flags, unsigned char smallBit,
-                                      unsigned char mediumBit) {
-    if ((flags & smallBit) != 0) {
-        return stream.GetQuantizedSigned(outValue, FIRE_WEAPON_SMALL_INV_SCALE);
+    // 06da5702 and its y and z copies.
+    bool RPCFireWeaponGetComponent(RPCMarshalStream& stream, float& outValue,
+                                   unsigned char flags, unsigned char smallBit,
+                                   unsigned char mediumBit) {
+        if ((flags & smallBit) != 0) {
+            return stream.GetQuantizedSigned(outValue, FIRE_WEAPON_SMALL_INV_SCALE);
+        }
+        if ((flags & mediumBit) != 0) {
+            return stream.GetQuantizedWordSigned(outValue, FIRE_WEAPON_MEDIUM_INV_SCALE);
+        }
+        // A dword move, not a conversion.
+        return stream.GetFloat(outValue);
     }
-    if ((flags & mediumBit) != 0) {
-        return stream.GetQuantizedWordSigned(outValue, FIRE_WEAPON_MEDIUM_INV_SCALE);
-    }
-    // A dword move, not a conversion.
-    return stream.GetFloat(outValue);
-}
+} // namespace
 
 // ===========================================================================
 // ch1 0x02 FLPACKET_COMMON_FIREWEAPON -- the adaptive-precision direction codec.

@@ -14,10 +14,11 @@
 #include <cmath>
 #include <cstring>
 
-static const float QUAT_SIN_EPS = 0.001f;
-
+// Helpers local to this file.
 namespace
 {
+    const float QUAT_SIN_EPS = 0.001f;
+
     // FUN_06f249c0: the foreign result is distinct, even if Dst aliases A/B.
     void CoreQuatMul(Quaternion& dst, const Quaternion& a, const Quaternion& b)
     {
@@ -184,6 +185,7 @@ void BuildLookAtFromTangent(const Vector& tangent, float* outXform)
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     void QuatAdd(Quaternion& dst, const Quaternion& a, const Quaternion& b)

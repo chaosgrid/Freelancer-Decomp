@@ -28,6 +28,7 @@
 
 #include "ThornSceneInternal.h"
 
+// Types and helpers local to this file.
 namespace
 {
     // The cleanup thunks 06f4a910 / 06f4a930 / 06f4a950: release a non-null interface and
@@ -97,7 +98,7 @@ namespace
         for (; offset < length; ++offset)
             destination[offset] = source[offset];
     }
-}
+} // namespace
 
 // Port-side string owner; retail used a VC6 std::string with a shared-buffer header.
 const char* CThornEntity::AssignMotionPathType(const char* source, bool constructionCopy)

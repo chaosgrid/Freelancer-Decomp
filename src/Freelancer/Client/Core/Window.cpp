@@ -24,6 +24,7 @@
 DisplaySettings g_Display = {};
 ClientGlobals g_Client = {};
 
+// Helpers local to this file.
 namespace
 {
     void ReleaseRenderDeviceForDeactivate()
@@ -104,7 +105,7 @@ namespace
         RequestClientQuitDialog();
         return true;
     }
-}
+} // namespace
 
 bool ClientPresentAllowed()
 {

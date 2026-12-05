@@ -14,6 +14,7 @@
 
 using CmnCobject::CopyMatrix9;
 
+// Helpers local to this file.
 namespace
 {
     // IEngine +0x6c, as update_tree calls it: no test on DALib::g_Engine.
@@ -21,7 +22,7 @@ namespace
     {
         DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
     }
-}
+} // namespace
 
 CEngineObject::CEngineObject()
 {

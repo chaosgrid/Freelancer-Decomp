@@ -10,11 +10,12 @@
 #include "Interface/WinControl.h"
 #include "MenuNavState.h"
 
+// Variables local to this file.
 namespace
 {
     // DAT_0067a7d0.
     CPageOptions g_PageOptions;
-}
+} // namespace
 
 CPageOptions::CPageOptions()
     : UIPage::CMasterWin(nullptr)

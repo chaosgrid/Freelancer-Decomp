@@ -486,8 +486,12 @@ CPacketFactory::~CPacketFactory() {
     }
 }
 
-// .data:DAT_06dbbe38 -- the packet factory singleton, written once and never cleared.
-static CPacketFactory* g_RPCPacketFactory = nullptr;
+// Variables local to this file.
+namespace
+{
+    // .data:DAT_06dbbe38 -- the packet factory singleton, written once and never cleared.
+    CPacketFactory* g_RPCPacketFactory = nullptr;
+} // namespace
 
 // FUN_06d95e50: return the cached singleton, else construct and publish it (null included,
 // since VC6 operator new returned null rather than throwing; nothrow new is the same

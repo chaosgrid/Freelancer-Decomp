@@ -14,6 +14,7 @@
 #include "../ivp_collision/ivp_ray_solver.h"
 #include "../ivp_utility/ivp_u_bigvector.h" // IVP_SurfaceManager_OutList::grow (FUN_0635d3e0)
 
+// Types and helpers local to this file.
 namespace
 {
     void IVP_SurManPolygonAppendLedge(IVP_SurfaceManager_OutList* OutList, const IVP_Compact_Ledge* Ledge)
@@ -93,7 +94,7 @@ namespace
             Node = Node->right_son();
         }
     }
-}
+} // namespace
 
 IVP_SurfaceManager_Polygon::IVP_SurfaceManager_Polygon(const IVP_Compact_Surface* CompactSurface)
     : compact_surface(CompactSurface)

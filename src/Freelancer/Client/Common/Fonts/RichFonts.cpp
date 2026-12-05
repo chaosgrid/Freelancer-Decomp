@@ -13,6 +13,7 @@
 #include <string.h>
 #include <windows.h>
 
+// Helpers local to this file.
 namespace
 {
     // The style id is a CRC-16/CCITT of the "name" value, seeded 0xffff, byte-wise, with no
@@ -43,7 +44,7 @@ namespace
         CJustifyNode node(mode);
         RdlAppendNode(styleList, node.Clone());
     }
-}
+} // namespace
 
 void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
 {

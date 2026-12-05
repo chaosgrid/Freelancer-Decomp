@@ -20,21 +20,25 @@
 #include <string.h>
 
 
-static const unsigned long AGG_DESC_SIZE = 0x14;
-static const unsigned long REGISTER_PRIORITY = 0x40000000;
-static const int LOAD_COMPONENTS_LINE = 0x123;
+// Constants local to this file.
+namespace
+{
+    const unsigned long AGG_DESC_SIZE = 0x14;
+    const unsigned long REGISTER_PRIORITY = 0x40000000;
+    const int LOAD_COMPONENTS_LINE = 0x123;
 
-static const char g_ComponentName[] = "SystemContainer";  // s_SystemContainer_06f13080
-static const char g_SystemSection[] = "System";            // s_System_06f13154
-static const char g_StatusOk[] = "[OK]";                   // DAT_06f13140
-static const char g_StatusFailed[] = "[FAILED]";           // s_[FAILED]_06f13148
-static const char g_EmptyExtra[] = "";                     // DAT_06f13190 (zero dword)
-static const char g_LoadFormat[] = "SystemContainer: LoadSystemComponents: Loading '%s' [%s] returned %s";
-static const char g_RetailSource[] =
-    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\System\\SysContainer.cpp";
-static const char g_FdumpPrefix[] = "%s(%d) : NOTICE:General:%s";
-static const unsigned int FDUMP_SCRATCH_SIZE = 0x2000; // FormatFdumpText's cap
-static const unsigned int LINE_BUFFER_SIZE = 0x100;    // ReadLine buffer @06f11246
+    const char g_ComponentName[] = "SystemContainer";  // s_SystemContainer_06f13080
+    const char g_SystemSection[] = "System";            // s_System_06f13154
+    const char g_StatusOk[] = "[OK]";                   // DAT_06f13140
+    const char g_StatusFailed[] = "[FAILED]";           // s_[FAILED]_06f13148
+    const char g_EmptyExtra[] = "";                     // DAT_06f13190 (zero dword)
+    const char g_LoadFormat[] = "SystemContainer: LoadSystemComponents: Loading '%s' [%s] returned %s";
+    const char g_RetailSource[] =
+        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\System\\SysContainer.cpp";
+    const char g_FdumpPrefix[] = "%s(%d) : NOTICE:General:%s";
+    const unsigned int FDUMP_SCRATCH_SIZE = 0x2000; // FormatFdumpText's cap
+    const unsigned int LINE_BUFFER_SIZE = 0x100;    // ReadLine buffer @06f11246
+} // namespace
 
 // Optional child lifecycle facet; cached pointers are borrowed after QI/Release.
 struct ISystemComponent : IDAComponent
@@ -117,32 +121,36 @@ public:
 ICOManager* g_Dacom = nullptr; // DAT_06f13194
 HMODULE g_Module = nullptr;    // DAT_06f13198
 
-// Smart-pointer release of node->Inner, inlined three times in retail.
-static void ReleaseNodeInner(ComponentNode* node)
+// Helpers local to this file.
+namespace
 {
-    if (node->inner != nullptr)
+    // Smart-pointer release of node->Inner, inlined three times in retail.
+    void ReleaseNodeInner(ComponentNode* node)
     {
-        node->inner->Release();
-        node->inner = nullptr;
+        if (node->inner != nullptr)
+        {
+            node->inner->Release();
+            node->inner = nullptr;
+        }
     }
-}
 
-static void LinkAndProbeNode(CSystemContainer* container, ComponentNode* node)
-{
-    if (container->m_Tail != nullptr)
-        container->m_Tail->next = node;
-    else
-        container->m_Head = node;
-    container->m_Tail = node;
+    void LinkAndProbeNode(CSystemContainer* container, ComponentNode* node)
+    {
+        if (container->m_Tail != nullptr)
+            container->m_Tail->next = node;
+        else
+            container->m_Head = node;
+        container->m_Tail = node;
 
-    if (node->inner->QueryInterface(Iids::g_SystemComponent,
-                                    reinterpret_cast<void**>(&node->systemComponent)) == GR_OK)
-        node->systemComponent->Release();
+        if (node->inner->QueryInterface(Iids::g_SystemComponent,
+                                        reinterpret_cast<void**>(&node->systemComponent)) == GR_OK)
+            node->systemComponent->Release();
 
-    if (node->inner->QueryInterface(Iids::g_AggregateComponent,
-                                    reinterpret_cast<void**>(&node->aggregate)) == GR_OK)
-        node->aggregate->Release();
-}
+        if (node->inner->QueryInterface(Iids::g_AggregateComponent,
+                                        reinterpret_cast<void**>(&node->aggregate)) == GR_OK)
+            node->aggregate->Release();
+    }
+} // namespace
 
 Genresult CSystemContainer::NonDelegatingQueryInterface(const char* iid, void** out)
 {
@@ -497,15 +505,19 @@ Genresult DACOM_API CSystemContainerFactory::CreateInstance(Aggdesc* desc, void*
     return result;
 }
 
-// FUN_06f117a0: operator_new(0xC) (silent return on null), register, drop the creation ref.
-static void RegisterSystemContainer(ICOManager* dacom)
+// Helpers local to this file.
+namespace
 {
-    CSystemContainerFactory* factory = new (std::nothrow) CSystemContainerFactory();
-    if (factory == nullptr)
-        return;
-    dacom->RegisterComponent(factory, g_ComponentName, reinterpret_cast<void*>(REGISTER_PRIORITY));
-    factory->Release();
-}
+    // FUN_06f117a0: operator_new(0xC) (silent return on null), register, drop the creation ref.
+    void RegisterSystemContainer(ICOManager* dacom)
+    {
+        CSystemContainerFactory* factory = new (std::nothrow) CSystemContainerFactory();
+        if (factory == nullptr)
+            return;
+        dacom->RegisterComponent(factory, g_ComponentName, reinterpret_cast<void*>(REGISTER_PRIORITY));
+        factory->Release();
+    }
+} // namespace
 
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID)
 {

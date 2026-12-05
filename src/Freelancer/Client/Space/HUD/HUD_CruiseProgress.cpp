@@ -186,8 +186,9 @@ void CHUD_CruiseProgress::Draw()
     text->Draw();
 }
 
+// Variables local to this file.
 namespace
 {
     // DAT_00674998; see the header for the factory's retail functions.
     CHudfactory<CHUD_CruiseProgress> g_HUDCruiseProgressFactory("CruiseProgress");
-}
+} // namespace

@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <cstring>
 
+// Helpers local to this file.
 namespace
 {
     // The slot defaults every writer of the pool uses (static init, Allocate, Free).
@@ -26,7 +27,7 @@ namespace
         slot.zNear = 0.25f;
         slot.zFar = 1000000.0f;
     }
-}
+} // namespace
 
 // Retail builds this object in LAB_00450370 from the _initterm table and resets it again in
 // LAB_00450440 at exit; a static object with a ctor and a dtor is that pair.
@@ -121,6 +122,7 @@ void GFCameraPool::Free(int slot)
     RoomCameraSetZFar(next.camera, next.zFar);
 }
 
+// Helpers local to this file.
 namespace
 {
     char const* const g_ScriptCameraFile = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptCamera.cpp";
@@ -175,7 +177,7 @@ namespace
         g_Fdump(FDUMP_ERROR, g_InvalidCameraReference, g_ScriptCameraFile, line, name);
         return THORN_REFERENCE_MISSING;
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // Thorn_Camera

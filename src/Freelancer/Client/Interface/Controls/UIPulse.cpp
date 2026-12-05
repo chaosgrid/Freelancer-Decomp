@@ -20,6 +20,7 @@ unsigned long g_NNPalettePink = 0xFFFD7EFF;      // DAT_00679b88, LAB_00561d40
 unsigned long g_NNPaletteWhite = 0xFFFFFFFF;     // DAT_00679b84, LAB_00561d60
 unsigned long g_NNPaletteViolet = 0xFFFF5ACE;    // DAT_00679b80, LAB_00561d80
 
+// Helpers local to this file.
 namespace
 {
     // DAT_0067dce8 / DAT_0067dce4 -- .bss, zero until the first FUN_0059d580 reset.
@@ -54,7 +55,7 @@ namespace
         unsigned long const a = BlendByte(fa, ta, t);
         return r | (g << 8) | (b << 16) | (a << 24);
     }
-}
+} // namespace
 
 void NNUIPulseReset()
 {

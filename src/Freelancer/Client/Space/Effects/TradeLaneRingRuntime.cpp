@@ -33,6 +33,7 @@
 #include <cstdint>
 #include <cstring>
 
+// Types and helpers local to this file.
 namespace
 {
     // .rdata 005db798 / 005dec60 -- the source paths the FDUMP lines carry.
@@ -221,6 +222,7 @@ namespace
 
 } // namespace
 
+// Helpers local to this file.
 namespace
 {
 
@@ -616,6 +618,7 @@ void TradeLaneRingRuntime::LeaveOneshot14F20(CClientGameobj* ship)
     shipGameobj->m_TradeLaneOneshotFlags |= 5u;
 }
 
+// Helpers local to this file.
 namespace
 {
 
@@ -786,6 +789,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
     return nearest;
 }
 
+// Helpers local to this file.
 namespace
 {
 
@@ -898,6 +902,7 @@ void TradeLaneRingRuntime::Destruct()
     m_ShipListCount = 0;
 }
 
+// Helpers local to this file.
 namespace
 {
 
@@ -949,7 +954,7 @@ namespace
             return nullptr;
         return static_cast<CShip*>(obj);
     }
-}
+} // namespace
 
 void TradeLaneRingMakeTranslationXform(Transform* out, Vector const* translation)
 {

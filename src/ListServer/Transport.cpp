@@ -22,6 +22,7 @@
 
 const GUID FREELANCER_APP_GUID = {0xa690f026, 0x26f0, 0x4e57, {0xac, 0xa0, 0xec, 0xf8, 0x68, 0xe4, 0x8d, 0x21}};
 
+// Types and helpers local to this file.
 namespace
 {
     const DWORD SESSION_NO_DPNSVR = 0x0040;     // DPNSESSION_NODPNSVR
@@ -108,7 +109,7 @@ namespace
         }
         return !text->empty();
     }
-}
+} // namespace
 
 Transport::Transport()
 {

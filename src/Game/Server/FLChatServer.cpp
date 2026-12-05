@@ -49,23 +49,27 @@ unsigned int MakeChatID(unsigned int id) { return id & 0xffff; }
 // g_pUniverseChatHook are declared in Pub.h and defined further down this
 // file.
 
-// ---------------------------------------------------------------------------
-// Chat ids. Each is a CHAT_ID global set by its own CRT initializer, which
-// writes the word and byte 2 and leaves byte 3 at its .data zero:
-//   LAB_06d18930  DAT_06d8f5f0  word 0, byte2 0   console / "nobody"
-//   LAB_06d18940  DAT_06d8f5ec  word 0, byte2 1   universe
-//   LAB_06d18960  DAT_06d8f5e8  word 1, byte2 1   system
-//   LAB_06d18980  DAT_06d8f5e4  word 2, byte2 1   local
-//   LAB_06d189a0  DAT_06d8f5e0  word 3, byte2 1   group
-//   LAB_06d189c0  DAT_06d8f5dc  word 4, byte2 1   group control
-// Byte 2 is the "channel" flag: a CHAT_ID whose byte 2 is zero names a player.
-// Every comparison in SubmitChat is a full-dword CMP against these.
-// ---------------------------------------------------------------------------
-static const unsigned int CHAT_ID_CONSOLE  = 0x00000000;
-static const unsigned int CHAT_ID_UNIVERSE = 0x00010000;
-static const unsigned int CHAT_ID_SYSTEM   = 0x00010001;
-static const unsigned int CHAT_ID_LOCAL    = 0x00010002;
-static const unsigned int CHAT_ID_GROUP    = 0x00010003;
+// Constants local to this file.
+namespace
+{
+    // ---------------------------------------------------------------------------
+    // Chat ids. Each is a CHAT_ID global set by its own CRT initializer, which
+    // writes the word and byte 2 and leaves byte 3 at its .data zero:
+    //   LAB_06d18930  DAT_06d8f5f0  word 0, byte2 0   console / "nobody"
+    //   LAB_06d18940  DAT_06d8f5ec  word 0, byte2 1   universe
+    //   LAB_06d18960  DAT_06d8f5e8  word 1, byte2 1   system
+    //   LAB_06d18980  DAT_06d8f5e4  word 2, byte2 1   local
+    //   LAB_06d189a0  DAT_06d8f5e0  word 3, byte2 1   group
+    //   LAB_06d189c0  DAT_06d8f5dc  word 4, byte2 1   group control
+    // Byte 2 is the "channel" flag: a CHAT_ID whose byte 2 is zero names a player.
+    // Every comparison in SubmitChat is a full-dword CMP against these.
+    // ---------------------------------------------------------------------------
+    const unsigned int CHAT_ID_CONSOLE  = 0x00000000;
+    const unsigned int CHAT_ID_UNIVERSE = 0x00010000;
+    const unsigned int CHAT_ID_SYSTEM   = 0x00010001;
+    const unsigned int CHAT_ID_LOCAL    = 0x00010002;
+    const unsigned int CHAT_ID_GROUP    = 0x00010003;
+} // namespace
 // PlayerGroup.cpp's CPlayerGroup senders use the same global, hence extern.
 extern const unsigned int GROUP_CHAT_SOURCE_ID = 0x00010004;
 
@@ -87,28 +91,32 @@ void Server_BroadcastGroupControl(unsigned int msgType, unsigned int param) {
     } while (slot != nullptr);
 }
 
-// ---------------------------------------------------------------------------
-// Buffers and codec objects.
-// ---------------------------------------------------------------------------
-static wchar_t g_ChatText[0x400];        // .data:06d8e9b0, decoded text (0x400 wchar)
-static char g_ChatSendBuffer[0x400];     // .data:06d8e5a8, the encoded outgoing message
-static char g_ChatCommandBuffer[0x400];  // .data:06d8f1b8, echo / channel re-encodes
-
-// Retail keeps the reader (.data:06d8f1b0) and the first writer (.data:06d8e9a8) as
-// function-local statics of SubmitChat (guard DAT_06d8f1b4); the second writer
-// (.data:06d8f5b8, CRT initializer LAB_06d18e90) is used only by the command handlers.
-// All three are plain file-scope objects here; their constructors only store the vptr.
-static CBinaryRDLReader g_ChatReader;
-static CBinaryRDLWriter g_ChatWriter;
-static CBinaryRDLWriter g_ChatCommandWriter;
-
-static const char* const g_ChatServerFile = "E:\\FL\\Scratch\\Source\\Server\\FLChatServer.cpp";
-
-// Every notice in this file has this shape, unconditionally.
-static void ChatNotice(int line, const char* message)
+// Helpers local to this file.
+namespace
 {
-    g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_ChatServerFile, line, message);
-}
+    // ---------------------------------------------------------------------------
+    // Buffers and codec objects.
+    // ---------------------------------------------------------------------------
+    wchar_t g_ChatText[0x400];        // .data:06d8e9b0, decoded text (0x400 wchar)
+    char g_ChatSendBuffer[0x400];     // .data:06d8e5a8, the encoded outgoing message
+    char g_ChatCommandBuffer[0x400];  // .data:06d8f1b8, echo / channel re-encodes
+
+    // Retail keeps the reader (.data:06d8f1b0) and the first writer (.data:06d8e9a8) as
+    // function-local statics of SubmitChat (guard DAT_06d8f1b4); the second writer
+    // (.data:06d8f5b8, CRT initializer LAB_06d18e90) is used only by the command handlers.
+    // All three are plain file-scope objects here; their constructors only store the vptr.
+    CBinaryRDLReader g_ChatReader;
+    CBinaryRDLWriter g_ChatWriter;
+    CBinaryRDLWriter g_ChatCommandWriter;
+
+    const char* const g_ChatServerFile = "E:\\FL\\Scratch\\Source\\Server\\FLChatServer.cpp";
+
+    // Every notice in this file has this shape, unconditionally.
+    void ChatNotice(int line, const char* message)
+    {
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_ChatServerFile, line, message);
+    }
+} // namespace
 
 // ---------------------------------------------------------------------------
 // The group verbs. Every reply goes to the client as an 8-byte control block
@@ -120,116 +128,120 @@ struct ChatGroupControl {
     unsigned int param;   // +0x04, a ushort zero-extended
 };
 
-static void ChatGroup_Send(unsigned int recipient, unsigned int type, unsigned int param)
+// Helpers local to this file.
+namespace
 {
-    ChatGroupControl payload;
-    payload.type = type;
-    payload.param = param & 0xffff;
-    g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(recipient)),
-                                              ChatID(GROUP_CHAT_SOURCE_ID), sizeof(payload), &payload);
-}
-
-// FUN_06d19f20 (cdecl): Inviter asks Invitee into his group. Name, when given, must match
-// the invitee's character name (_wcsicmp).
-static void ChatGroup_Invite(unsigned int inviter, unsigned int invitee, const wchar_t* name)
-{
-    // The inviter's slot is indexed unchecked.
-    PlayerData& inviterSlot = g_Players[inviter];
-
-    if (!g_Players.IsValid(invitee))
-        return;
-    PlayerData& inviteeSlot = g_Players[invitee];
-    if (!inviteeSlot.HasSelectedCharacter())
-        return;
-    if (name != nullptr &&
-        _wcsicmp(name, inviteeSlot.GetCharacterName()) != 0)
-        return;
-
-    // A groupless inviter founds one, joining it first.
-    CPlayerGroup* group = inviterSlot.GetGroup();
-    if (group == nullptr) {
-        group = new CPlayerGroup();                            // operator new(0x30)
-        group->AddMember(inviter);
+    void ChatGroup_Send(unsigned int recipient, unsigned int type, unsigned int param)
+    {
+        ChatGroupControl payload;
+        payload.type = type;
+        payload.param = param & 0xffff;
+        g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(recipient)),
+                                                  ChatID(GROUP_CHAT_SOURCE_ID), sizeof(payload), &payload);
     }
 
-    if (inviterSlot.GetClientID() == inviteeSlot.GetClientID()) {
-        ChatGroup_Send(inviter, BaseGroupMessage::CANNOT_INVITE_SELF, inviterSlot.GetClientID());  // inviting yourself
-        return;
-    }
-    if (inviteeSlot.GetGroupMissionID() != 0) {
-        ChatGroup_Send(inviterSlot.GetClientID(), BaseGroupMessage::JOIN_FAILED_MISSION, inviteeSlot.GetClientID());
-        return;
-    }
-    if (group->GetMemberCount() >= 8) {
-        ChatGroup_Send(inviter, BaseGroupMessage::GROUP_FULL, inviterSlot.GetClientID());  // group full
-        return;
-    }
-    if (group->IsMember(inviteeSlot.GetClientID())) {
-        ChatGroup_Send(inviter, BaseGroupMessage::ALREADY_IN_YOUR_GROUP, inviteeSlot.GetClientID());  // already a member
-        return;
-    }
-    // Retail re-reads the inviter's m_Group here rather than reusing the local.
-    inviterSlot.GetGroup()->AddInvite(inviteeSlot.GetClientID());
-    ChatGroup_Send(inviter, BaseGroupMessage::INVITE_SENT, inviteeSlot.GetClientID());
-    ChatGroup_Send(inviteeSlot.GetClientID(), BaseGroupMessage::INVITE_RECEIVED, inviter);
-}
+    // FUN_06d19f20 (cdecl): Inviter asks Invitee into his group. Name, when given, must match
+    // the invitee's character name (_wcsicmp).
+    void ChatGroup_Invite(unsigned int inviter, unsigned int invitee, const wchar_t* name)
+    {
+        // The inviter's slot is indexed unchecked.
+        PlayerData& inviterSlot = g_Players[inviter];
 
-// FUN_06d1a2e0 (cdecl): Joiner accepts Inviter's invitation.
-static void ChatGroup_Join(unsigned int joiner, unsigned int inviter, const wchar_t* name)
-{
-    PlayerData& joinerSlot = g_Players[joiner];                  // unchecked
+        if (!g_Players.IsValid(invitee))
+            return;
+        PlayerData& inviteeSlot = g_Players[invitee];
+        if (!inviteeSlot.HasSelectedCharacter())
+            return;
+        if (name != nullptr &&
+            _wcsicmp(name, inviteeSlot.GetCharacterName()) != 0)
+            return;
 
-    if (!g_Players.IsValid(inviter))
-        return;
-    PlayerData& inviterSlot = g_Players[inviter];
-    if (!inviterSlot.HasSelectedCharacter())
-        return;
-    if (name != nullptr &&
-        _wcsicmp(name, inviterSlot.GetCharacterName()) != 0)
-        return;
+        // A groupless inviter founds one, joining it first.
+        CPlayerGroup* group = inviterSlot.GetGroup();
+        if (group == nullptr) {
+            group = new CPlayerGroup();                            // operator new(0x30)
+            group->AddMember(inviter);
+        }
 
-    CPlayerGroup* const oldGroup = joinerSlot.GetGroup();
-    CPlayerGroup* const group = inviterSlot.GetGroup();
+        if (inviterSlot.GetClientID() == inviteeSlot.GetClientID()) {
+            ChatGroup_Send(inviter, BaseGroupMessage::CANNOT_INVITE_SELF, inviterSlot.GetClientID());  // inviting yourself
+            return;
+        }
+        if (inviteeSlot.GetGroupMissionID() != 0) {
+            ChatGroup_Send(inviterSlot.GetClientID(), BaseGroupMessage::JOIN_FAILED_MISSION, inviteeSlot.GetClientID());
+            return;
+        }
+        if (group->GetMemberCount() >= 8) {
+            ChatGroup_Send(inviter, BaseGroupMessage::GROUP_FULL, inviterSlot.GetClientID());  // group full
+            return;
+        }
+        if (group->IsMember(inviteeSlot.GetClientID())) {
+            ChatGroup_Send(inviter, BaseGroupMessage::ALREADY_IN_YOUR_GROUP, inviteeSlot.GetClientID());  // already a member
+            return;
+        }
+        // Retail re-reads the inviter's m_Group here rather than reusing the local.
+        inviterSlot.GetGroup()->AddInvite(inviteeSlot.GetClientID());
+        ChatGroup_Send(inviter, BaseGroupMessage::INVITE_SENT, inviteeSlot.GetClientID());
+        ChatGroup_Send(inviteeSlot.GetClientID(), BaseGroupMessage::INVITE_RECEIVED, inviter);
+    }
 
-    if (joinerSlot.GetClientID() == inviterSlot.GetClientID()) {
-        ChatGroup_Send(joiner, BaseGroupMessage::CANNOT_JOIN_OWN_GROUP, joinerSlot.GetClientID());
-        return;
-    }
-    if (group == nullptr || !group->IsInvited(joinerSlot.GetClientID())) {
-        ChatGroup_Send(joiner, BaseGroupMessage::NOT_INVITED, joinerSlot.GetClientID());
-        return;
-    }
-    if (group->IsMember(joinerSlot.GetClientID())) {
-        ChatGroup_Send(joiner, BaseGroupMessage::ALREADY_MEMBER, inviterSlot.GetClientID());
-        return;
-    }
-    if (joinerSlot.GetGroupMissionID() != 0) {
-        ChatGroup_Send(joinerSlot.GetClientID(), BaseGroupMessage::JOIN_FAILED_MISSION, joinerSlot.GetClientID());
-        return;
-    }
-    if (group->GetMemberCount() >= 8) {
-        ChatGroup_Send(joiner, BaseGroupMessage::GROUP_NOW_FULL, inviterSlot.GetClientID());
-        return;
-    }
-    if (oldGroup != nullptr)
-        oldGroup->DelMember(joinerSlot.GetClientID());
-    ChatGroup_Send(joinerSlot.GetClientID(), BaseGroupMessage::JOINED_GROUP, inviterSlot.GetClientID());
-    group->AddMember(joinerSlot.GetClientID());
-    group->DelInvite(joinerSlot.GetClientID());
-}
+    // FUN_06d1a2e0 (cdecl): Joiner accepts Inviter's invitation.
+    void ChatGroup_Join(unsigned int joiner, unsigned int inviter, const wchar_t* name)
+    {
+        PlayerData& joinerSlot = g_Players[joiner];                  // unchecked
 
-// FUN_06d1a6b0 (cdecl): Player leaves his group; a groupless player is told so with type
-// 0x12.
-static void ChatGroup_Leave(unsigned int player)
-{
-    PlayerData& slot = g_Players[player];                        // unchecked
-    CPlayerGroup* const group = slot.GetGroup();
-    if (group != nullptr) {
-        group->DelMember(slot.GetClientID());
-        return;
+        if (!g_Players.IsValid(inviter))
+            return;
+        PlayerData& inviterSlot = g_Players[inviter];
+        if (!inviterSlot.HasSelectedCharacter())
+            return;
+        if (name != nullptr &&
+            _wcsicmp(name, inviterSlot.GetCharacterName()) != 0)
+            return;
+
+        CPlayerGroup* const oldGroup = joinerSlot.GetGroup();
+        CPlayerGroup* const group = inviterSlot.GetGroup();
+
+        if (joinerSlot.GetClientID() == inviterSlot.GetClientID()) {
+            ChatGroup_Send(joiner, BaseGroupMessage::CANNOT_JOIN_OWN_GROUP, joinerSlot.GetClientID());
+            return;
+        }
+        if (group == nullptr || !group->IsInvited(joinerSlot.GetClientID())) {
+            ChatGroup_Send(joiner, BaseGroupMessage::NOT_INVITED, joinerSlot.GetClientID());
+            return;
+        }
+        if (group->IsMember(joinerSlot.GetClientID())) {
+            ChatGroup_Send(joiner, BaseGroupMessage::ALREADY_MEMBER, inviterSlot.GetClientID());
+            return;
+        }
+        if (joinerSlot.GetGroupMissionID() != 0) {
+            ChatGroup_Send(joinerSlot.GetClientID(), BaseGroupMessage::JOIN_FAILED_MISSION, joinerSlot.GetClientID());
+            return;
+        }
+        if (group->GetMemberCount() >= 8) {
+            ChatGroup_Send(joiner, BaseGroupMessage::GROUP_NOW_FULL, inviterSlot.GetClientID());
+            return;
+        }
+        if (oldGroup != nullptr)
+            oldGroup->DelMember(joinerSlot.GetClientID());
+        ChatGroup_Send(joinerSlot.GetClientID(), BaseGroupMessage::JOINED_GROUP, inviterSlot.GetClientID());
+        group->AddMember(joinerSlot.GetClientID());
+        group->DelInvite(joinerSlot.GetClientID());
     }
-    ChatGroup_Send(slot.GetClientID(), BaseGroupMessage::NOT_IN_GROUP, slot.GetClientID());
-}
+
+    // FUN_06d1a6b0 (cdecl): Player leaves his group; a groupless player is told so with type
+    // 0x12.
+    void ChatGroup_Leave(unsigned int player)
+    {
+        PlayerData& slot = g_Players[player];                        // unchecked
+        CPlayerGroup* const group = slot.GetGroup();
+        if (group != nullptr) {
+            group->DelMember(slot.GetClientID());
+            return;
+        }
+        ChatGroup_Send(slot.GetClientID(), BaseGroupMessage::NOT_IN_GROUP, slot.GetClientID());
+    }
+} // namespace
 
 // ---------------------------------------------------------------------------
 // The slash-command table.
@@ -265,39 +277,43 @@ void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node) {
     rdl.m_Count++;
 }
 
-// One list element, 8 bytes in retail: {rpattern*, callback}.
-//
-// DEVIATION (library substitution; docs/deviations.md, GRETA / std::wregex): retail's
-// pattern is a statically linked GRETA rpattern (ctor FUN_06d1be80, match FUN_06d1f300,
-// size 0x68) built with flags 0x8000 (C-string mode, case-sensitive, not multiline).
-// The std::wregex stand-in reproduces its semantics:
-// - `.` is spelled `[^\n]`: GRETA's dot (vtable PTR_06d6906c) fails only on NUL or '\n',
-//   while ECMAScript's also refuses '\r', U+2028 and U+2029.
-// - `^` is GRETA's beginning-of-STRING node (FUN_06d284c0); MSVC's `^` also matches after
-//   every '\n', so ChatCommand::match passes match_continuous (every pattern starts with
-//   `^`).
-// - `\s` is built by ChatCommand_SpaceClass: GRETA classifies code units <= 0xff with
-//   msvcrt _isctype on the "C" table (0x09-0x0D, 0x20; no retail module sets LC_CTYPE)
-//   and the rest with iswctype, i.e. GetStringTypeW C1_SPACE. UCRT's ctype<wchar_t> would
-//   also accept U+0085 and U+00A0, which retail rejects. None of the added characters is
-//   special inside a bracket expression.
-static std::wstring ChatCommand_SpaceClass()
+// Helpers local to this file.
+namespace
 {
-    std::wstring classObject;
-    classObject.push_back(L'[');
-    classObject.push_back((wchar_t)0x09);   // 0x09 .. 0x0D
-    classObject.push_back(L'-');
-    classObject.push_back((wchar_t)0x0d);
-    classObject.push_back((wchar_t)0x20);
-    for (unsigned int code = 0x100; code <= 0xffff; ++code) {
-        const wchar_t ch = (wchar_t)code;
-        WORD type = 0;
-        if (GetStringTypeW(CT_CTYPE1, &ch, 1, &type) != 0 && (type & C1_SPACE) != 0)
-            classObject.push_back(ch);
+    // One list element, 8 bytes in retail: {rpattern*, callback}.
+    //
+    // DEVIATION (library substitution; docs/deviations.md, GRETA / std::wregex): retail's
+    // pattern is a statically linked GRETA rpattern (ctor FUN_06d1be80, match FUN_06d1f300,
+    // size 0x68) built with flags 0x8000 (C-string mode, case-sensitive, not multiline).
+    // The std::wregex stand-in reproduces its semantics:
+    // - `.` is spelled `[^\n]`: GRETA's dot (vtable PTR_06d6906c) fails only on NUL or '\n',
+    //   while ECMAScript's also refuses '\r', U+2028 and U+2029.
+    // - `^` is GRETA's beginning-of-STRING node (FUN_06d284c0); MSVC's `^` also matches after
+    //   every '\n', so ChatCommand::match passes match_continuous (every pattern starts with
+    //   `^`).
+    // - `\s` is built by ChatCommand_SpaceClass: GRETA classifies code units <= 0xff with
+    //   msvcrt _isctype on the "C" table (0x09-0x0D, 0x20; no retail module sets LC_CTYPE)
+    //   and the rest with iswctype, i.e. GetStringTypeW C1_SPACE. UCRT's ctype<wchar_t> would
+    //   also accept U+0085 and U+00A0, which retail rejects. None of the added characters is
+    //   special inside a bracket expression.
+    std::wstring ChatCommand_SpaceClass()
+    {
+        std::wstring classObject;
+        classObject.push_back(L'[');
+        classObject.push_back((wchar_t)0x09);   // 0x09 .. 0x0D
+        classObject.push_back(L'-');
+        classObject.push_back((wchar_t)0x0d);
+        classObject.push_back((wchar_t)0x20);
+        for (unsigned int code = 0x100; code <= 0xffff; ++code) {
+            const wchar_t ch = (wchar_t)code;
+            WORD type = 0;
+            if (GetStringTypeW(CT_CTYPE1, &ch, 1, &type) != 0 && (type & C1_SPACE) != 0)
+                classObject.push_back(ch);
+        }
+        classObject.push_back(L']');
+        return classObject;
     }
-    classObject.push_back(L']');
-    return classObject;
-}
+} // namespace
 
 struct ChatCommand {
     std::wregex* m_Pattern;
@@ -307,22 +323,26 @@ struct ChatCommand {
     bool Match(ChatCommandContext* ctx, const wchar_t* text) const;
 };
 
-// .data:DAT_06d8f5bc (built by LAB_06d18a20). Its atexit FUN_06d18a60 frees the nodes but
-// never the patterns -- they are deliberately leaked here too.
-static std::list<ChatCommand> g_ChatCommands;
-static bool g_ChatCommandsBuilt = false;   // .data:DAT_06d8f610
-
-// FUN_06d18ac0 (thiscall). A failed allocation leaves Pattern null (VC6 operator new
-// returns null), hence the nothrow new.
-static ChatCommand ChatCommand_Make(const wchar_t* text, ChatCommandFn callback)
+// Helpers local to this file.
+namespace
 {
-    ChatCommand entry;
-    entry.m_Pattern = nullptr;
-    entry.m_Callback = callback;
-    if (text != nullptr)
-        entry.m_Pattern = new (std::nothrow) std::wregex(text, std::regex_constants::ECMAScript);
-    return entry;
-}
+    // .data:DAT_06d8f5bc (built by LAB_06d18a20). Its atexit FUN_06d18a60 frees the nodes but
+    // never the patterns -- they are deliberately leaked here too.
+    std::list<ChatCommand> g_ChatCommands;
+    bool g_ChatCommandsBuilt = false;   // .data:DAT_06d8f610
+
+    // FUN_06d18ac0 (thiscall). A failed allocation leaves Pattern null (VC6 operator new
+    // returns null), hence the nothrow new.
+    ChatCommand ChatCommand_Make(const wchar_t* text, ChatCommandFn callback)
+    {
+        ChatCommand entry;
+        entry.m_Pattern = nullptr;
+        entry.m_Callback = callback;
+        if (text != nullptr)
+            entry.m_Pattern = new (std::nothrow) std::wregex(text, std::regex_constants::ECMAScript);
+        return entry;
+    }
+} // namespace
 
 // FUN_06d18be0 (thiscall on the entry): true on any match, whatever the callback returns;
 // the callback gets one string per backref (0 = whole match).
@@ -372,158 +392,159 @@ void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
     }
 }
 
-// FUN_06d1aa70 (cdecl): rewrite the message for a channel command -- target := Channel,
-// payload := StyleNode(Style) + TextNode(Message) -- and ask SubmitChat to carry on with it.
-static void ChatCommand_Redirect(ChatCommandContext* ctx, const std::wstring& message,
-                                 unsigned int channel, unsigned short style)
-{
-    ctx->target = ChatID(channel);
-    RenderDisplayList rdl;
-    {
-        CStyleNode node(style);
-        Server_RdlAppend(rdl, node);
-    }
-    {
-        CTextNode node(message, -1);                            // basic_string overload
-        Server_RdlAppend(rdl, node);
-    }
-    unsigned int size = 0;
-    if (g_ChatCommandWriter.WriteBuffer(rdl, g_ChatCommandBuffer, 0x400, size)) {
-        ctx->data = g_ChatCommandBuffer;
-        ctx->size = size;
-        ctx->passThrough = true;
-    } else {
-        ChatNotice(0x21e, "Failed to re-encode chat message.\n");
-    }
-}
-
-// FUN_06d1a800: "/echo <text>" -- send the text back to the sender alone, styled 0x3ea8.
-// Swallows the message.
-static bool __cdecl ChatCommand_Echo(ChatCommandContext* ctx, std::vector<std::wstring>* args)
-{
-    RenderDisplayList rdl;
-    {
-        CStyleNode node(0x3ea8);
-        Server_RdlAppend(rdl, node);
-    }
-    if (args->size() == 2) {
-        CTextNode node((*args)[1], -1);                         // basic_string overload
-        Server_RdlAppend(rdl, node);
-    } else {
-        CTextNode node(L"invalid argument count", -1);
-        Server_RdlAppend(rdl, node);
-    }
-    unsigned int size = 0;
-    if (g_ChatCommandWriter.WriteBuffer(rdl, g_ChatCommandBuffer, 0x400, size)) {
-        g_ChatClientInterface->SendCommonChatMsg(ctx->sender, ctx->sender, size, g_ChatCommandBuffer);
-    } else {
-        ChatNotice(0x1ff, "Failed to encode echo message.\n");
-    }
-    return true;
-}
-
-// LAB_06d1a1a0: "/invite <name>", "/i <name>". Only players (byte 2 of the sender clear);
-// the name is looked up among account characters.
-static bool __cdecl ChatCommand_Invite(ChatCommandContext* ctx, std::vector<std::wstring>* args)
-{
-    if (((ctx->sender.m_ID >> 16) & 0xff) != 0)
-        return true;
-    if (args->size() < 3)
-        return false;
-    CaseInsensitiveWString name((*args)[2].c_str());
-    CAccount* const account = g_Players.FindAccountFromCharacterName(name);
-    if (account != nullptr && account->m_ClientID != 0)       // CAccount+0x34
-        ChatGroup_Invite(ctx->sender.GetPlayerID(), account->m_ClientID, (*args)[2].c_str());
-    return true;
-}
-
-// LAB_06d1a570: "/join <name>", "/j <name>" -- the invite handler's twin.
-static bool __cdecl ChatCommand_Join(ChatCommandContext* ctx, std::vector<std::wstring>* args)
-{
-    if (((ctx->sender.m_ID >> 16) & 0xff) != 0)
-        return true;
-    if (args->size() < 3)
-        return false;
-    CaseInsensitiveWString name((*args)[2].c_str());
-    CAccount* const account = g_Players.FindAccountFromCharacterName(name);
-    if (account != nullptr && account->m_ClientID != 0)
-        ChatGroup_Join(ctx->sender.GetPlayerID(), account->m_ClientID, (*args)[2].c_str());
-    return true;
-}
-
-// LAB_06d1a740: "/leave", "/lv" -- FUN_06d1a6b0 inlined on the sender.
-static bool __cdecl ChatCommand_Leave(ChatCommandContext* ctx, std::vector<std::wstring>* args)
-{
-    if (((ctx->sender.m_ID >> 16) & 0xff) != 0)
-        return true;
-    if (args->size() < 2)
-        return false;
-    ChatGroup_Leave(ctx->sender.GetPlayerID());
-    return true;
-}
-
-// LAB_06d1aa30 / LAB_06d1ac50 / LAB_06d1ac90 / LAB_06d1acd0: exactly three backrefs, else
-// nothing; always true.
-static bool __cdecl ChatCommand_Universe(ChatCommandContext* ctx, std::vector<std::wstring>* args)
-{
-    if (args->size() == 3)
-        ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_UNIVERSE, 0xd681);
-    return true;
-}
-
-static bool __cdecl ChatCommand_System(ChatCommandContext* ctx, std::vector<std::wstring>* args)
-{
-    if (args->size() == 3)
-        ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_SYSTEM, 0xd801);
-    return true;
-}
-
-static bool __cdecl ChatCommand_Local(ChatCommandContext* ctx, std::vector<std::wstring>* args)
-{
-    if (args->size() == 3)
-        ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_LOCAL, 0x1d9d);
-    return true;
-}
-
-static bool __cdecl ChatCommand_Group(ChatCommandContext* ctx, std::vector<std::wstring>* args)
-{
-    if (args->size() == 3)
-        ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_GROUP, 0xba28);
-    return true;
-}
-
-// True when Data holds whole binary RDL records (the layout BinaryRDLWriter::write_buffer gives
-// every chat message): an 8-byte header {type, length}, then length bytes; a text record (2)
-// holds a terminator within its length, a TRA (1), position (4) or style (6) record at least
-// its 8, 9 or 2 bytes of fields.
-static bool Server_IsWholeRdlBuffer(const void* data, unsigned long size)
-{
-    const unsigned char* cursor = static_cast<const unsigned char*>(data);
-    unsigned long left = size;
-    while (left != 0) {
-        if (left < 8)
-            return false;
-        int type;
-        unsigned int length;
-        memcpy(&type, cursor, sizeof(type));
-        memcpy(&length, cursor + 4, sizeof(length));
-        if (length > left - 8)
-            return false;
-        if (length != 0) {
-            if (type == 2 &&
-                wmemchr(reinterpret_cast<const wchar_t*>(cursor + 8), L'\0', length / 2) == nullptr)
-                return false;
-            if ((type == 1 && length < 8) || (type == 4 && length < 9) || (type == 6 && length < 2))
-                return false;
-        }
-        cursor += 8 + length;
-        left -= 8 + length;
-    }
-    return true;
-}
-
+// Helpers local to this file.
 namespace
 {
+    // FUN_06d1aa70 (cdecl): rewrite the message for a channel command -- target := Channel,
+    // payload := StyleNode(Style) + TextNode(Message) -- and ask SubmitChat to carry on with it.
+    void ChatCommand_Redirect(ChatCommandContext* ctx, const std::wstring& message,
+                              unsigned int channel, unsigned short style)
+    {
+        ctx->target = ChatID(channel);
+        RenderDisplayList rdl;
+        {
+            CStyleNode node(style);
+            Server_RdlAppend(rdl, node);
+        }
+        {
+            CTextNode node(message, -1);                            // basic_string overload
+            Server_RdlAppend(rdl, node);
+        }
+        unsigned int size = 0;
+        if (g_ChatCommandWriter.WriteBuffer(rdl, g_ChatCommandBuffer, 0x400, size)) {
+            ctx->data = g_ChatCommandBuffer;
+            ctx->size = size;
+            ctx->passThrough = true;
+        } else {
+            ChatNotice(0x21e, "Failed to re-encode chat message.\n");
+        }
+    }
+
+    // FUN_06d1a800: "/echo <text>" -- send the text back to the sender alone, styled 0x3ea8.
+    // Swallows the message.
+    bool __cdecl ChatCommand_Echo(ChatCommandContext* ctx, std::vector<std::wstring>* args)
+    {
+        RenderDisplayList rdl;
+        {
+            CStyleNode node(0x3ea8);
+            Server_RdlAppend(rdl, node);
+        }
+        if (args->size() == 2) {
+            CTextNode node((*args)[1], -1);                         // basic_string overload
+            Server_RdlAppend(rdl, node);
+        } else {
+            CTextNode node(L"invalid argument count", -1);
+            Server_RdlAppend(rdl, node);
+        }
+        unsigned int size = 0;
+        if (g_ChatCommandWriter.WriteBuffer(rdl, g_ChatCommandBuffer, 0x400, size)) {
+            g_ChatClientInterface->SendCommonChatMsg(ctx->sender, ctx->sender, size, g_ChatCommandBuffer);
+        } else {
+            ChatNotice(0x1ff, "Failed to encode echo message.\n");
+        }
+        return true;
+    }
+
+    // LAB_06d1a1a0: "/invite <name>", "/i <name>". Only players (byte 2 of the sender clear);
+    // the name is looked up among account characters.
+    bool __cdecl ChatCommand_Invite(ChatCommandContext* ctx, std::vector<std::wstring>* args)
+    {
+        if (((ctx->sender.m_ID >> 16) & 0xff) != 0)
+            return true;
+        if (args->size() < 3)
+            return false;
+        CaseInsensitiveWString name((*args)[2].c_str());
+        CAccount* const account = g_Players.FindAccountFromCharacterName(name);
+        if (account != nullptr && account->m_ClientID != 0)       // CAccount+0x34
+            ChatGroup_Invite(ctx->sender.GetPlayerID(), account->m_ClientID, (*args)[2].c_str());
+        return true;
+    }
+
+    // LAB_06d1a570: "/join <name>", "/j <name>" -- the invite handler's twin.
+    bool __cdecl ChatCommand_Join(ChatCommandContext* ctx, std::vector<std::wstring>* args)
+    {
+        if (((ctx->sender.m_ID >> 16) & 0xff) != 0)
+            return true;
+        if (args->size() < 3)
+            return false;
+        CaseInsensitiveWString name((*args)[2].c_str());
+        CAccount* const account = g_Players.FindAccountFromCharacterName(name);
+        if (account != nullptr && account->m_ClientID != 0)
+            ChatGroup_Join(ctx->sender.GetPlayerID(), account->m_ClientID, (*args)[2].c_str());
+        return true;
+    }
+
+    // LAB_06d1a740: "/leave", "/lv" -- FUN_06d1a6b0 inlined on the sender.
+    bool __cdecl ChatCommand_Leave(ChatCommandContext* ctx, std::vector<std::wstring>* args)
+    {
+        if (((ctx->sender.m_ID >> 16) & 0xff) != 0)
+            return true;
+        if (args->size() < 2)
+            return false;
+        ChatGroup_Leave(ctx->sender.GetPlayerID());
+        return true;
+    }
+
+    // LAB_06d1aa30 / LAB_06d1ac50 / LAB_06d1ac90 / LAB_06d1acd0: exactly three backrefs, else
+    // nothing; always true.
+    bool __cdecl ChatCommand_Universe(ChatCommandContext* ctx, std::vector<std::wstring>* args)
+    {
+        if (args->size() == 3)
+            ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_UNIVERSE, 0xd681);
+        return true;
+    }
+
+    bool __cdecl ChatCommand_System(ChatCommandContext* ctx, std::vector<std::wstring>* args)
+    {
+        if (args->size() == 3)
+            ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_SYSTEM, 0xd801);
+        return true;
+    }
+
+    bool __cdecl ChatCommand_Local(ChatCommandContext* ctx, std::vector<std::wstring>* args)
+    {
+        if (args->size() == 3)
+            ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_LOCAL, 0x1d9d);
+        return true;
+    }
+
+    bool __cdecl ChatCommand_Group(ChatCommandContext* ctx, std::vector<std::wstring>* args)
+    {
+        if (args->size() == 3)
+            ChatCommand_Redirect(ctx, (*args)[2], CHAT_ID_GROUP, 0xba28);
+        return true;
+    }
+
+    // True when Data holds whole binary RDL records (the layout BinaryRDLWriter::write_buffer gives
+    // every chat message): an 8-byte header {type, length}, then length bytes; a text record (2)
+    // holds a terminator within its length, a TRA (1), position (4) or style (6) record at least
+    // its 8, 9 or 2 bytes of fields.
+    bool Server_IsWholeRdlBuffer(const void* data, unsigned long size)
+    {
+        const unsigned char* cursor = static_cast<const unsigned char*>(data);
+        unsigned long left = size;
+        while (left != 0) {
+            if (left < 8)
+                return false;
+            int type;
+            unsigned int length;
+            memcpy(&type, cursor, sizeof(type));
+            memcpy(&length, cursor + 4, sizeof(length));
+            if (length > left - 8)
+                return false;
+            if (length != 0) {
+                if (type == 2 &&
+                    wmemchr(reinterpret_cast<const wchar_t*>(cursor + 8), L'\0', length / 2) == nullptr)
+                    return false;
+                if ((type == 1 && length < 8) || (type == 4 && length < 9) || (type == 6 && length < 2))
+                    return false;
+            }
+            cursor += 8 + length;
+            left -= 8 + length;
+        }
+        return true;
+    }
+
     // Helpers local to this file.
 
     // The routing steps of Server_SubmitChat (8-12), each sending g_ChatSendBuffer

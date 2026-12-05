@@ -12,6 +12,7 @@
 #include <new>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     // FUN_00555b90 (cdecl) -- the counting callback: ++*Context. The name is not read.
@@ -32,7 +33,7 @@ namespace
             DALib::g_Anim->GetNamedDuration(reinterpret_cast<void*>(set->m_LoadScript), name);
         ++set->m_FillCursor;
     }
-}
+} // namespace
 
 void AnimScriptSet::Init()
 {

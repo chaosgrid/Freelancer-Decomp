@@ -57,8 +57,12 @@
 // Nothing in rpclocal.dll calls slot +0x0c; retail's callers live in the network
 // transport.
 
-// DAT_06db3d88; every body below pushes this same pointer.
-static const char* const g_RPCDumpEol = "\n";
+// Constants local to this file.
+namespace
+{
+    // DAT_06db3d88; every body below pushes this same pointer.
+    const char* const g_RPCDumpEol = "\n";
+} // namespace
 
 // Packet vtable slot +0x0c: eleven bodies serving twelve types. See PacketDump.cpp.
 // ---------------------------------------------------------------------------

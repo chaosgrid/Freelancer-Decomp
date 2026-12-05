@@ -15,6 +15,7 @@
 #include <string.h>
 #include <wchar.h>
 
+// Types and helpers local to this file.
 namespace
 {
     // .bss 0x10075068: 0x101 classes, filled once by GunXMLInitCharClasses (flag 0x1007546e).
@@ -50,7 +51,7 @@ namespace
         {L"lt;", 3, L'<'},
         {L"gt;", 3, L'>'},
     };
-}
+} // namespace
 
 // The handler of parse events, vtable 0x1004a918. Holds the stack of open element names
 // (0x80 entries) and the document being built.

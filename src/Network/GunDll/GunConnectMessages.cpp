@@ -12,6 +12,7 @@
 #include "XMLWriter.h"
 #include "GunDll/Protocol.h"
 
+// Constants local to this file.
 namespace
 {
     // Formats of the leaf serialisers (wide strings 0x10050228..0x10050298).
@@ -28,7 +29,7 @@ namespace
     const char g_ElementConnectEv[] = "ConnectEv";
     const char g_ElementDisconnectEv[] = "DisconnectEv";
     const char g_ElementConnectFailedEv[] = "ConnectFailedEv";
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------------
 // 0x1100 Connect

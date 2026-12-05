@@ -55,42 +55,54 @@ IClient& IClient::operator=(const IClient& other) {
     return *this;
 }
 
-// ---------------------------------------------------------------------------
-// The argument-image conversions. Retail's senders read their arguments straight off their
-// own stack frame: a by-reference / pointer argument is the address in that slot, a float is
-// its bit pattern. The codecs consume exactly that image.
-// ---------------------------------------------------------------------------
-template<typename T>
-static unsigned int RPCArgAddress(const T& value) {
-    return (unsigned int)reinterpret_cast<uintptr_t>(&value);
-}
+// Helpers local to this file.
+namespace
+{
+    // ---------------------------------------------------------------------------
+    // The argument-image conversions. Retail's senders read their arguments straight off their
+    // own stack frame: a by-reference / pointer argument is the address in that slot, a float is
+    // its bit pattern. The codecs consume exactly that image.
+    // ---------------------------------------------------------------------------
+    template<typename T>
+    unsigned int RPCArgAddress(const T& value) {
+        return (unsigned int)reinterpret_cast<uintptr_t>(&value);
+    }
 
-static unsigned int RPCArgPointer(const void* value) {
-    return (unsigned int)reinterpret_cast<uintptr_t>(value);
-}
+    unsigned int RPCArgPointer(const void* value) {
+        return (unsigned int)reinterpret_cast<uintptr_t>(value);
+    }
+} // namespace
 
 // A Costume by value occupies thirteen argument dwords (0x06d88fc0 pops 0x5c bytes).
 static_assert(sizeof(Costume) == 13 * sizeof(unsigned int), "Costume is 13 dwords by value");
 
-// retail .data:0x06dbbd18 -- set by Update (slot 16) the first time it runs while connected,
-// cleared by DisconnectClient (slot 17, 06d8f072). Nothing else touches it.
-static bool g_ClientPumpStarted = false;
+// Variables local to this file.
+namespace
+{
+    // retail .data:0x06dbbd18 -- set by Update (slot 16) the first time it runs while connected,
+    // cleared by DisconnectClient (slot 17, 06d8f072). Nothing else touches it.
+    bool g_ClientPumpStarted = false;
+} // namespace
 // retail .data:0x06dbbd19 -- the connected byte, shared with IServerImpl; see Transport.h.
 bool g_RPCConnected = false;
 
-// retail .data:0x06dbbd0c / 0x06dbbd10 -- the interfaces Startup (slot 10, 0x06d8eed0) gets
-// from the real client module; Startup copies them into g_RealClient / g_RealChatClient
-// (.data:0x06dbbcd8 / 0x06dbbcd4) and Shutdown (slot 15, 0x06d8ef80) clears only these two.
-static IClient* g_CachedRealClient = nullptr;
-static IChatClient* g_CachedRealChatClient = nullptr;
-// retail .data:0x06dbbd14 -- the module handle from Startup's LoadLibraryA. A module global,
-// not a member: the Client object is exactly the two vptrs and the packet factory pointer.
-static HMODULE g_RealClientModule = nullptr;
-// retail .data:0x06dbbd1c -- the IClient proxy's copy of the CDAConnection pointer: written
-// only by Update (FUN_06d88280's answer once connected), read by Update and PushToClient.
-// Never cleared: after IServerImpl::Shutdown freed the object it dangles, as in retail (see
-// g_RPCConnection in Transport.h).
-static RPCConnection* g_ClientConnection = nullptr;
+// Variables local to this file.
+namespace
+{
+    // retail .data:0x06dbbd0c / 0x06dbbd10 -- the interfaces Startup (slot 10, 0x06d8eed0) gets
+    // from the real client module; Startup copies them into g_RealClient / g_RealChatClient
+    // (.data:0x06dbbcd8 / 0x06dbbcd4) and Shutdown (slot 15, 0x06d8ef80) clears only these two.
+    IClient* g_CachedRealClient = nullptr;
+    IChatClient* g_CachedRealChatClient = nullptr;
+    // retail .data:0x06dbbd14 -- the module handle from Startup's LoadLibraryA. A module global,
+    // not a member: the Client object is exactly the two vptrs and the packet factory pointer.
+    HMODULE g_RealClientModule = nullptr;
+    // retail .data:0x06dbbd1c -- the IClient proxy's copy of the CDAConnection pointer: written
+    // only by Update (FUN_06d88280's answer once connected), read by Update and PushToClient.
+    // Never cleared: after IServerImpl::Shutdown freed the object it dangles, as in retail (see
+    // g_RPCConnection in Transport.h).
+    RPCConnection* g_ClientConnection = nullptr;
+} // namespace
 
 // ===========================================================================
 // CLocalClientProxy -- retail .data:Client, one object with two vtables (IClient at +0x00,

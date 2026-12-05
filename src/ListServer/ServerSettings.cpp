@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Types and helpers local to this file.
 namespace
 {
     struct SettingDesc
@@ -112,7 +113,7 @@ namespace
         printf("usage: listserver [-port <udp port>] [-ini <settings file>]\n"
                "  Settings are read from listserver.ini beside the program unless -ini names another file.\n");
     }
-}
+} // namespace
 
 bool LoadSettings(int argCount, char** args, ServerSettings* settings)
 {

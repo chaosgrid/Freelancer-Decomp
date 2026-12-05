@@ -55,6 +55,7 @@
 #include <string.h>
 #include <wchar.h>
 
+// Types and helpers local to this file.
 namespace
 {
     // s_E:\FL\Scratch\Source\Client\nn\NN_NavMap.cpp -- the source file retail's viewport calls
@@ -200,7 +201,7 @@ namespace
     {
         holder->Render(camera, flags);
     }
-}
+} // namespace
 
 CI3DMathEngine* NavMapMath()
 {

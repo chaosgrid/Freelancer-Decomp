@@ -46,6 +46,7 @@
 // ===========================================================================
 
 namespace SrvAsteroid {
+// Types and helpers local to this file.
 namespace {
 
 // DAT_06d8d980 (static initializer LAB_06d03270, atexit FUN_06d032a0).
@@ -197,6 +198,7 @@ SrvAsteroidSystem& SrvAsteroidSystem::operator=(const SrvAsteroidSystem& other) 
     return *this;
 }
 
+// Helpers local to this file.
 namespace {
 
 // .rdata:06d6777c -- the __FILE__ of SrvAsteroidSystem::load's FDUMP.

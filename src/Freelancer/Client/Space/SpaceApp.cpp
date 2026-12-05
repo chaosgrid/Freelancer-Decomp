@@ -75,6 +75,7 @@
 #include <string.h>
 #include <windows.h>
 
+// Helpers local to this file.
 namespace
 {
     // DAT_00679778: the value the space frame returns -- the next client state, 0 to stay.
@@ -118,7 +119,7 @@ namespace
         sprintf_s(name, "%s%c", "HPDockCam", portIndex + 'A');
         return port->GetHardpoint(name, &csys->translation, &csys->rotation) == 0;
     }
-}
+} // namespace
 
 // FUN_0054b230
 void CSpaceApp::UpdateSpaceDocking()
@@ -352,6 +353,7 @@ void CSpaceApp::Resize(int width, int height)
     active->ApplyViewport(viewRect);
 }
 
+// Helpers local to this file.
 namespace
 {
     // The two-way tail LAB_0054a6b3 / LAB_0054a77b of the face's handler: back to "turret" when
@@ -371,7 +373,7 @@ namespace
         }
         GetHUDStatus()->UpdateSpecialModeCaptions();
     }
-}
+} // namespace
 
 bool CSpaceAppEventFace::OnEvent(unsigned msgID)
 {
@@ -653,6 +655,7 @@ void SetPendingJumpSystem(unsigned const* systemID, bool flag)
     g_PendingJumpFlag = flag ? 1u : 0u;
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_0054a940 (thiscall on the space state; `this` is never read). Called once per space
@@ -746,20 +749,21 @@ namespace
         g_SpaceNextState = CLIENT_STATE_BASE;
         g_PendingLandBase = 0;
     }
-}
 
-// The head of the space connect (FUN_0054ab40): loads the jump effect ini and the solar star
-// archetypes before the system enter. The system INI load itself is StarSys.cpp's
-// (FUN_005545a0 / FUN_00553740, StarSys.cpp).
-static bool LoadSpaceSceneSlice()
-{
-    // FUN_005020a0 -- the jump-gate FX INI (m_JumpGateEffect / JumpShipEffect sections).
-    JumpEffectINILoad();
-    LoadSolarStarArchINI(); // FUN_00510f90
-    RefreshLoadingProgress();
-    return true;
-}
+    // The head of the space connect (FUN_0054ab40): loads the jump effect ini and the solar star
+    // archetypes before the system enter. The system INI load itself is StarSys.cpp's
+    // (FUN_005545a0 / FUN_00553740, StarSys.cpp).
+    bool LoadSpaceSceneSlice()
+    {
+        // FUN_005020a0 -- the jump-gate FX INI (m_JumpGateEffect / JumpShipEffect sections).
+        JumpEffectINILoad();
+        LoadSolarStarArchINI(); // FUN_00510f90
+        RefreshLoadingProgress();
+        return true;
+    }
+} // namespace
 
+// Types and helpers local to this file.
 namespace
 {
     // A local of FUN_0054ab40: a pointer to a byte that is raised on construction and dropped
@@ -784,7 +788,7 @@ namespace
 
         unsigned char* flag;
     };
-}
+} // namespace
 
 // Slot 12: FUN_0054ab40.
 bool CSpaceApp::Init(int param)

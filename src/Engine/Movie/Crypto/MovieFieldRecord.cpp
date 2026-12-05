@@ -9,11 +9,15 @@
 
 #include <intrin.h>
 
-// Slot stride is 0x14f dwords (0x53c bytes). Work+0x53c0 is the scratch passed to the products.
-static unsigned int* Movie_ExponentSlot(unsigned int* work, unsigned int index)
+// Helpers local to this file.
+namespace
 {
-    return work + index * 0x14f;
-}
+    // Slot stride is 0x14f dwords (0x53c bytes). Work+0x53c0 is the scratch passed to the products.
+    unsigned int* Movie_ExponentSlot(unsigned int* work, unsigned int index)
+    {
+        return work + index * 0x14f;
+    }
+} // namespace
 
 // 0x06ac61a0. Walks Context[2] records of stride 0x410. The state dword is at
 // byte +0x881c and the 0x100-byte buffers start at +0xe958. A zero flag at

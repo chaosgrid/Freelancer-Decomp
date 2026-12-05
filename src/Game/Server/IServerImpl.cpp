@@ -57,11 +57,15 @@ IClient* g_ClientInterface = nullptr;
 // group/chat senders call its single slot (see PlayerGroup.cpp). Nothing in retail
 // writes it after Startup, so it outlives Shutdown with its stale value.
 IChatClient* g_ChatClientInterface = nullptr;
-// Retail's server clock is TWO doubles plus the Delta at .data:06d8f970: FUN_06d447b0
-// returns DAT_06d8fb28 + DAT_06d8fb20. g_ElapsedTimeAccum (DAT_06d8fb28) is the running sum
-// ElapseTime adds read_dt() into, never reset; g_ServerTimeBase (DAT_06d8fb20) is the base a
-// loaded game or world file sets (FUN_06d44810, FUN_06d44ca0) and Startup zeroes.
-static Timing::Delta g_TimingDelta;
+// Variables local to this file.
+namespace
+{
+    // Retail's server clock is TWO doubles plus the Delta at .data:06d8f970: FUN_06d447b0
+    // returns DAT_06d8fb28 + DAT_06d8fb20. g_ElapsedTimeAccum (DAT_06d8fb28) is the running sum
+    // ElapseTime adds read_dt() into, never reset; g_ServerTimeBase (DAT_06d8fb20) is the base a
+    // loaded game or world file sets (FUN_06d44810, FUN_06d44ca0) and Startup zeroes.
+    Timing::Delta g_TimingDelta;
+} // namespace
 double g_ElapsedTimeAccum = 0.0;
 double g_ServerTimeBase = 0.0;
 
@@ -107,8 +111,12 @@ ServerStats g_ServerStats = {};
 // PlayerDB::create_restart_file, hence external linkage.
 char g_InitialWorldPath[260] = {0};
 
-static void Server_ReadWorldINI(const char* configPath);
-static void Server_LoadWorldState();
+// Helpers local to this file.
+namespace
+{
+    void Server_ReadWorldINI(const char* configPath);
+    void Server_LoadWorldState();
+} // namespace
 
 // IServerImpl and the exported object `Server` (ordinal 524) are declared in
 // src/include/Server/IServerImpl.h; `Server` is defined at the end of this file.
@@ -698,60 +706,64 @@ void IServerImpl::GetServerStats(ServerStats& outStats) {
     outStats.playerCount = playerCount;
 }
 
-// FUN_06d448d0 -- reads [Freelancer] initial_world from freelancer.ini.
-static void Server_ReadWorldINI(const char* configPath) {
-    INIReader reader;
-    if (!reader.Open(configPath, false)) return;
-    while (reader.ReadHeader()) {
-        if (!reader.IsHeader("Freelancer"))
-            continue;
-        while (reader.ReadValue()) {
-            if (!reader.IsValue("initial_world"))
+// Helpers local to this file.
+namespace
+{
+    // FUN_06d448d0 -- reads [Freelancer] initial_world from freelancer.ini.
+    void Server_ReadWorldINI(const char* configPath) {
+        INIReader reader;
+        if (!reader.Open(configPath, false)) return;
+        while (reader.ReadHeader()) {
+            if (!reader.IsHeader("Freelancer"))
                 continue;
-            // No null test on the returned pointer. Retail's copy is unbounded;
-            // the port truncates at the buffer size. Retail stops reading once
-            // found.
-            const char* val = reader.GetValueString();
-            strncpy_s(g_InitialWorldPath, sizeof(g_InitialWorldPath), val, _TRUNCATE);
-            return;
+            while (reader.ReadValue()) {
+                if (!reader.IsValue("initial_world"))
+                    continue;
+                // No null test on the returned pointer. Retail's copy is unbounded;
+                // the port truncates at the buffer size. Retail stops reading once
+                // found.
+                const char* val = reader.GetValueString();
+                strncpy_s(g_InitialWorldPath, sizeof(g_InitialWorldPath), val, _TRUNCATE);
+                return;
+            }
         }
     }
-}
 
-// Server_LoadWorldState -- retail FUN_06d44ca0, called only from Startup in multiplayer.
-// The MP twin of Server_LoadSinglePlayerState over the initial_world file; the open result
-// is not tested.
-static void Server_LoadWorldState() {
-    // Retail builds the path in place (same buffer as dir and output); the
-    // modern CRT's _makepath may pre-fill its output in debug builds, so the
-    // dir half gets its own buffer. The resulting string is the same.
-    char dataPath[0x104];
-    DALib::g_Data->GetFileSysPath(dataPath, 0x104);
-    char worldPath[0x104];
-    _makepath(worldPath, nullptr, dataPath, g_InitialWorldPath, nullptr);
+    // Server_LoadWorldState -- retail FUN_06d44ca0, called only from Startup in multiplayer.
+    // The MP twin of Server_LoadSinglePlayerState over the initial_world file; the open result
+    // is not tested.
+    void Server_LoadWorldState() {
+        // Retail builds the path in place (same buffer as dir and output); the
+        // modern CRT's _makepath may pre-fill its output in debug builds, so the
+        // dir half gets its own buffer. The resulting string is the same.
+        char dataPath[0x104];
+        DALib::g_Data->GetFileSysPath(dataPath, 0x104);
+        char worldPath[0x104];
+        _makepath(worldPath, nullptr, dataPath, g_InitialWorldPath, nullptr);
 
-    INIReader reader;
-    reader.Open(worldPath, false);
+        INIReader reader;
+        reader.Open(worldPath, false);
 
-    INIReader::State saved;
-    reader.GetState(saved);
-    double time = 0.0;
-    if (reader.ReadHeader()) {
-        do {
-            if (!reader.IsHeader("Time"))
-                continue;
-            reader.ReadValue();
-            time = reader.GetValueFloat(0);
-            break;
-        } while (reader.ReadHeader());
+        INIReader::State saved;
+        reader.GetState(saved);
+        double time = 0.0;
+        if (reader.ReadHeader()) {
+            do {
+                if (!reader.IsHeader("Time"))
+                    continue;
+                reader.ReadValue();
+                time = reader.GetValueFloat(0);
+                break;
+            } while (reader.ReadHeader());
+        }
+        reader.SetState(saved);
+        g_ServerTimeBase = time;
+        g_TimingDelta.Start();
+        ::Reputation::FreeFeelings();
+        ::Reputation::LoadFeelings(reader);
+        Server_ControllerDispatch(0, pub::Controller::Message::LOAD_GAME, &reader);
     }
-    reader.SetState(saved);
-    g_ServerTimeBase = time;
-    g_TimingDelta.Start();
-    ::Reputation::FreeFeelings();
-    ::Reputation::LoadFeelings(reader);
-    Server_ControllerDispatch(0, pub::Controller::Message::LOAD_GAME, &reader);
-}
+} // namespace
 
 // DAT_06d88a80 -- see StarSystem.h. Initial value 1 (.data:06d88a80).
 unsigned char g_AllowPvp = 1;
@@ -792,7 +804,11 @@ extern "C" {
     }
 }
 
-static HMODULE g_Instance = nullptr;
+// Variables local to this file.
+namespace
+{
+    HMODULE g_Instance = nullptr;
+} // namespace
 
 BOOL WINAPI DllMain(HMODULE module, DWORD fdwReason, LPVOID reserved) {
     if (fdwReason == DLL_PROCESS_ATTACH) { g_Instance = module; DisableThreadLibraryCalls(module); }

@@ -31,6 +31,7 @@ ImmedBatcher g_ImmedBatchA = {nullptr, nullptr, nullptr, nullptr, nullptr, nullp
 ImmedBatcher g_ImmedBatchB = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
                                nullptr, 0, 0, 1, 0}; // DAT_0067dd68
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_006105b5 — default 1; forces texture stage states 0x10 / 0x11 on in the overlay prep.
@@ -106,7 +107,7 @@ namespace
         g_ImmedBatchB.Flush();
     }
 
-}
+} // namespace
 
 // FUN_005a2ee0 (thiscall).
 void ImmedBatcher::Flush()

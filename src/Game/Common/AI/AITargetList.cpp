@@ -106,6 +106,7 @@ float GetAITargetEffectiveRadius(AITarget* target)
     return (atmosphereRange > radius) ? atmosphereRange : radius;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The "-8 Watchable adjustment": a BaseWatcher stores its target's Watchable sub-object,
@@ -179,7 +180,7 @@ namespace
     unsigned const SHIP_TYPE_MASK = OBJ_SHIP_MASK;
     // .rdata:0x47C35000 -- SystemManagerTimerTable::FindClosestHostileTarget's seed distance.
     float const MAX_CONSIDERED_DISTANCE = 100000.0f;
-}
+} // namespace
 
 AITargetList* GetAITargetList(SystemManager* sys)
 {

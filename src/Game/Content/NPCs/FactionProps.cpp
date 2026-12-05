@@ -25,6 +25,7 @@ FactionPropsMap g_FactionProps;
 FactionNamesMap g_FactionNames;
 FactionEmpathyMap g_FactionEmpathy;
 
+// Types and helpers local to this file.
 namespace
 {
     // Three timer message ids drawn in this order (_initterm) from the module id generator
@@ -179,7 +180,7 @@ namespace
             return (float)upper;
         return sumF;
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------
 // CFactionProps

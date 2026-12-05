@@ -79,11 +79,12 @@
 #include <string>
 #include <windows.h>
 
+// Constants local to this file.
 namespace
 {
     // .rdata:005dff40 -- FUN_00543b40's FDUMP file argument.
     char const g_ShipSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\space\\ship.cpp";
-}
+} // namespace
 
 // ===========================================================================
 // Ship
@@ -185,6 +186,7 @@ CClientShipGameobj::~CClientShipGameobj()
     m_AtmosphereBurnCompanion.Clear();
 }
 
+// Types and helpers local to this file.
 namespace
 {
     char const g_CreateEffectSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\space\\createeffect.h";
@@ -317,7 +319,7 @@ namespace
 
         CreateEffectOnGameobj(go, &arch, engineIndex, &pose);
     }
-}
+} // namespace
 
 // The createeffect.h sequence the notify handlers inline (ship FUN_00545670, solar
 // FUN_005478f0 three times; the attach step is out of line as FUN_005480c0 in the solar
@@ -411,6 +413,7 @@ unsigned g_ShipVoiceWaitingToDockID = CreateID("waiting_to_dock");          // D
 unsigned g_ShipVoiceDockTooFarID = CreateID("nnv_dock_too_far");            // DAT_00678b1c, LAB_00542af0
 unsigned g_ShipVoiceFormationLostID = CreateID("nnv_formation_lost");       // DAT_00678b10, LAB_00542b50
 
+// Constants local to this file.
 namespace
 {
     // The collision group types of the engine nozzles.
@@ -420,7 +423,7 @@ namespace
         Archetype::CollisionGroup::GROUP_TYPE_STARBOARD_ENGINE |
         Archetype::CollisionGroup::GROUP_TYPE_TOP_ENGINE |
         Archetype::CollisionGroup::GROUP_TYPE_BOTTOM_ENGINE;
-}
+} // namespace
 
 void CClientShipGameobj::Notify(Event code, void* param)
 {
@@ -866,6 +869,7 @@ void CClientShipGameobj::UpdateDrawLighting(CSpaceCamera* camera)
     CClientGameobj::UpdateDrawLighting(camera);
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_005462d0 -- QI DALib::g_Engine for IFLAppearance into a smart-pointer local (EH frame
@@ -904,7 +908,7 @@ namespace
         if (ifl != nullptr)
             ifl->Release();
     }
-}
+} // namespace
 
 unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
                                       Transform const* xform, void* extra)

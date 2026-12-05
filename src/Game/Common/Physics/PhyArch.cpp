@@ -26,6 +26,7 @@
 #include "ivp_utility/ivp_malloc.h"
 #include "ivp_collision/ivp_compact_surface.h" // max_deviation_and_size (+0x1c)
 
+// Types and helpers local to this file.
 namespace
 {
     // .rdata:0639b81c
@@ -54,7 +55,7 @@ namespace
         if (filesys != nullptr)
             filesys->Release();
     }
-}
+} // namespace
 
 // FUN_0627f9b0
 PhyArch::Part::Part()

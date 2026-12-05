@@ -34,6 +34,7 @@
 #include <new>
 #include <vector>
 
+// Types and helpers local to this file.
 namespace
 {
     // Retail DAT_06fcf430: total time accumulated from GameSupport heartbeats.
@@ -704,13 +705,14 @@ namespace
             break;
         }
     }
-}
+} // namespace
 
+// Variables local to this file.
 namespace
 {
     // Retail DAT_06fcf42c (.data, zero at load): the last formation id handed out.
     unsigned int g_LastFormationID = 0;
-}
+} // namespace
 
 // FUN_06efeb00 (06efeb00-06efeb0b). Declared in ShipFormations.h.
 unsigned int __cdecl AllocateFormationID()

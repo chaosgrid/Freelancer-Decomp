@@ -54,6 +54,7 @@ unsigned int g_SpaceSupportControllerID = 0;
 // DAT_06fd1b9c (LAB_06f5cc60 / FUN_06f5cca0). See SpaceSupport.h.
 std::list<CContentNpcShip*> g_SpaceSupportGuidedShips;
 
+// Types and helpers local to this file.
 namespace
 {
     // Retail DAT_06fce770 (.data, only read): heartbeat period.
@@ -1049,7 +1050,7 @@ namespace
         EraseFirstTerminalOf(&g_DockTerminals, objectID);
         EraseFirstTerminalOf(&g_DockTerminalsApplied, objectID);
     }
-}
+} // namespace
 
 // FUN_06f616e0 (06f616e0-06f617f2). Per sphere: the offset and its squared length stay on the
 // x87 stack (z*z + y*y + x*x; double here); the length is the square times the 0x5f3759df

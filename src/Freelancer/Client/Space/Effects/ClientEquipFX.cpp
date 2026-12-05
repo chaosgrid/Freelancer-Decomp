@@ -61,6 +61,7 @@
 #include <windows.h>
 #include "Common/ColorRGB.h"
 
+// Types and helpers local to this file.
 namespace
 {
     struct CCliEquipGameLight;
@@ -194,6 +195,7 @@ bool CClientEquippedObj::LightFuse(unsigned sourceID, IDString const* inFuseID,
     return true;
 }
 
+// Types and helpers local to this file.
 namespace
 {
 
@@ -3014,7 +3016,7 @@ namespace
         }
     }
 
-}
+} // namespace
 
 void CClientGameobj::ClearEquipFX()
 {

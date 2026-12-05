@@ -25,6 +25,7 @@
 
 IFxMeshFactory* g_FLFXMeshFactory = nullptr;
 
+// Types and helpers local to this file.
 namespace
 {
     // Retail keeps DAT_00674cdc as a DACOM smart pointer: static initializer LAB_004f6f80 zeroes
@@ -289,7 +290,7 @@ namespace
         DALib::g_Engine->ReleaseHandle(loaded);
         return GR_OK;
     }
-}
+} // namespace
 
 bool FLFXMeshFactoryCreate(IFxMeshFactory** out)
 {

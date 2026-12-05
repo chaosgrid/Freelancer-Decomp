@@ -51,6 +51,7 @@ std::vector<unsigned int> g_RmObjectiveZones;
 // only advances the generator.
 unsigned int const DESTROY_MISSION_MESSAGE_TYPE = CStateMachineMessage::GenerateUniqueMessageType();
 
+// Helpers local to this file.
 namespace
 {
     // .rdata DAT_06fb75e4 (-1): the "any state" passed to the TU47 body.
@@ -73,7 +74,7 @@ namespace
         if (it != ids->end())
             ids->erase(it);
     }
-}
+} // namespace
 
 // FUN_06eef3d0. TU47 base FUN_06f4b0d0; +0x240 = the parms (AddRef when non-null), +0x244 =
 // the dest system, +0x248 objective list (vtable 06fb478c), +0x80 = the first offer's type

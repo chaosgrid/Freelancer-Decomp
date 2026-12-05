@@ -170,6 +170,7 @@ bool CEEngine::DisableController()
     return CPhysControllerEquip::DisableController();
 }
 
+// Helpers local to this file.
 namespace
 {
     // The ship cast retail inlines before every CShip call in this file; callers use the result
@@ -178,7 +179,7 @@ namespace
     {
         return ObjectCast<CShip>(owner, CObject::CLASS_SHIP);
     }
-}
+} // namespace
 
 bool CEEngine::Update(float dt, unsigned flags)
 {

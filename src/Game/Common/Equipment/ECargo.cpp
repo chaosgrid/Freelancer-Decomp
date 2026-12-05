@@ -35,10 +35,11 @@
 
 using namespace CmnCequip;
 
+// Constants local to this file.
 namespace
 {
     const char g_CECargoSource[] = "E:\\FL\\Scratch\\Source\\Common\\CECargo.cpp";
-}
+} // namespace
 
 CECargo::CECargo(CEqObj* ownerObj, unsigned short equipID, Archetype::CEquipmentArchetype const* archObj,
                  bool missionFlag)

@@ -21,6 +21,7 @@
 // The impact system. A value kept on the x87 stack is double here; a float
 // store rounds.
 
+// Helpers local to this file.
 namespace
 {
     const float GIvpEpsilon = 0x1.b7cdfep-34f;  // DAT_063a53d8 (0x2edbe6ff, 1e-10f)
@@ -43,7 +44,7 @@ namespace
                                    RotIx * Core->RotSpeed.x) * GIvpHalf;
         return Linear + Rotational;
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------
 // FUN_06358c00. cos(atan(t)) by its Taylor terms; c and t stay unrounded until

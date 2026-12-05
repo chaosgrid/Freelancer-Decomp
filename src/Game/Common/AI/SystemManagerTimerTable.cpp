@@ -204,6 +204,7 @@ void SystemManagerTimerTable::Construct()
     m_BestValueSoFar = 3.402823466e38f; // FLT_MAX
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_062d4c90, applied by IBehaviorManager's dtor to Timers+0xDC: a std::list whose node
@@ -227,7 +228,7 @@ namespace
         self->m_ListHeadNode = nullptr;
         self->m_ListCount = 0;
     }
-}
+} // namespace
 
 // FUN_062d2700
 SystemManagerTimerTable::~SystemManagerTimerTable()
@@ -594,6 +595,7 @@ using namespace CmnAiSteer;
 // ============================================================================
 
 
+// Helpers local to this file.
 namespace
 {
     // .data:DAT_063ec6b0 == 1.0f. Never written; read only by SystemManagerTimerTable::FindClosestObstacleToAvoid,
@@ -609,7 +611,7 @@ namespace
     {
         return &sys->m_SelfTarget;
     }
-}
+} // namespace
 
 // FUN_062e7a30. See AISteerInternal.h for the receiver identification, the inverted reject
 // tests and the swapped geometry arms.

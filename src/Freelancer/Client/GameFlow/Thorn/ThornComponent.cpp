@@ -16,6 +16,7 @@
 #include <cstring>
 #include <new>
 
+// Types and helpers local to this file.
 namespace
 {
     char const* const g_ScriptBaseFile = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptBase.cpp";
@@ -37,7 +38,7 @@ namespace
         {Iids::g_ReverbControl, 0x20},       {nullptr, 0},
     };
 
-}
+} // namespace
 
 // FUN_0044fbe0. Name is not cleared first: malloc_strcpy overwrites it.
 CThornComponent::CThornComponent(Csys const& scriptFrame, GFScript* inOwner,

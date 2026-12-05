@@ -41,6 +41,7 @@
 // DAT_0066d8f4 -- the static initializer runs FUN_0046bf90(&DAT_0066d8f4, "NN_GroupControl").
 CWinfactory<CNNGroupControl> g_NNGroupControlFactory("NN_GroupControl");
 
+// Types and helpers local to this file.
 namespace
 {
     const char g_NNChatCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_Chat.cpp";
@@ -107,7 +108,7 @@ namespace
     {
         return g_ChatChannelTable->FindName(ChatIDForPlayer(word & 0xffff));
     }
-}
+} // namespace
 
 void NNGroupSendWireMessage(unsigned opcode, ChatID player)
 {

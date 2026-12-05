@@ -28,7 +28,7 @@ static_assert(offsetof(_D3DXIMAGE_INFO, ImageFileFormat) == 0x18, "D3DXIMAGE_INF
 
 static_assert(D3DXIFF_DDS == 4 && D3DXIFF_DIB == 6, "D3DXIMAGE_FILEFORMAT ids 0..6 match D3DX8");
 
-// Helpers local to this file.
+// Types and helpers local to this file.
 namespace
 {
     const char g_SrcDx8Texture[] =
@@ -767,7 +767,7 @@ Genresult DACOM_API CDirectX9::PrintScreen(void* parentFileSystem, const char* f
     return GR_OK;
 }
 
-// Helpers local to this file.
+// Types and helpers local to this file.
 namespace
 {
     // The file mapping load_texture and load_cubemap open around the D3DX decode (the same

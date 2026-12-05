@@ -7,12 +7,13 @@
 
 #include "ServerInfoDlg.h"
 
+// Constants local to this file.
 namespace
 {
 	// SetTimer id and period used by OnCreate.
 	const UINT_PTR INFO_TIMER_ID = 0x2000;
 	const UINT INFO_TIMER_PERIOD = 2000;
-}
+} // namespace
 
 // .text:004074c0
 CServerInfoDlg::CServerInfoDlg(CWnd* parent)

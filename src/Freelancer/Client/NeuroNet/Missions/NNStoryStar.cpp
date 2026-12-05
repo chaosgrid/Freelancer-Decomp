@@ -67,6 +67,7 @@ FmtStr::Val const* FmtStrFindValue(FmtStr const* fmt, unsigned char index, unsig
     return nullptr;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The escape switch's "Override" term for 'I' and 'L'.
@@ -74,7 +75,7 @@ namespace
     {
         return override > 0 ? (unsigned int)override : 0;
     }
-}
+} // namespace
 
 int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool includeMission)
 {
@@ -322,6 +323,7 @@ CWinfactory<CMissionObjectiveWindow> g_MissionObjectiveWindowFactory("MissionObj
 CWinfactory<CMissionLogMoveToNNWindow> g_MissionLogMoveToNNWindowFactory("MissionLogMoveToNNWindow"); // DAT_00672368
 CWinfactory<CMissionLogMoveFromNNWindow> g_MissionLogMoveFromNNWindowFactory("MissionLogMoveFromNNWindow"); // DAT_0067233c
 
+// Helpers local to this file.
 namespace
 {
     char const g_StoryStarFrameMesh[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp"; // 005ce994
@@ -353,7 +355,7 @@ namespace
         g_Server->SetMissionLog(GetPlayerConnectionID(),
                                 reinterpret_cast<unsigned char*>(g_NNTextScratchB), size);
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------------
 // The cdecl data-model functions.

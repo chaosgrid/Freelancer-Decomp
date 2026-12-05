@@ -138,6 +138,7 @@ float g_EncounterDensityRadiusMP = (float)(850.0 + 850.0 + 7500.0);
 float g_EncounterRestrictionCone = 3750.0f;                                  // LAB_06ef8f70
 float g_EncounterPlacementRange = 2700.0f;                                   // LAB_06ef8f80
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_06fd1c7c: FUN_06ef9940 writes -0.01f and then the clamped chance; nothing in
@@ -207,7 +208,7 @@ namespace
         }
         return pool->size();
     }
-}
+} // namespace
 
 // FUN_06ef95d0.
 int ZonePopulation::Populate(SpawnRequest const* request, float const* time,

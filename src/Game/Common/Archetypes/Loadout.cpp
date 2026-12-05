@@ -16,6 +16,7 @@
 #include <map>
 #include <vector>
 
+// Helpers local to this file.
 namespace
 {
     const char g_LoadoutSource[] = "E:\\FL\\Scratch\\Source\\Common\\Loadout.cpp";
@@ -83,17 +84,18 @@ namespace
         items.push_back(desc);
         return 0;
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------
 // Loadout
 // ---------------------------------------------------------------------------
 
+// Variables local to this file.
 namespace
 {
     // DAT_063fd2a8: the loadout table, each Loadout::Map held by value.
     std::map<unsigned, Loadout::Map> g_Loadouts;
-}
+} // namespace
 
 // 06311b70: equipped, count 1, arch, hardpoint (internal when empty), health.
 bool __cdecl Loadout::ReadEquipLine(INIReader& reader, EquipDesc& desc)

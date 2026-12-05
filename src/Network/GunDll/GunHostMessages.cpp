@@ -11,6 +11,7 @@
 #include "XMLWriter.h"
 #include "GunDll/Protocol.h"
 
+// Constants local to this file.
 namespace
 {
     // Formats of the leaf serialisers (wide strings 0x100505a8, 0x100505f8).
@@ -22,7 +23,7 @@ namespace
     const char g_ElementHostDataRes[] = "HostDataRes";
     const char g_ElementPage[] = "Page";
     const char g_ElementPageRes[] = "PageRes";
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------------
 // 0x7100 HostData, 0x7200 HostDataRes

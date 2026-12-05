@@ -21,6 +21,7 @@
 
 #include <string.h>
 
+// Constants local to this file.
 namespace
 {
     // DAT_0067dbac (static init LAB_00599da0) -- the idle caption attributes (the hover colour
@@ -33,7 +34,7 @@ namespace
     // .rdata 0x005d4f58, the "<default>" style mesh.
     char const g_UITextMsgButtonDefaultStyle[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
 
-}
+} // namespace
 
 CUITextMsgButton::CUITextMsgButton()
     : m_Interactive(0)

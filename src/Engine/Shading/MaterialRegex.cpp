@@ -8,6 +8,7 @@
 #include <cstring>
 #include <new>
 
+// Types and helpers local to this file.
 namespace
 {
     constexpr int NULL_NODE = -1;
@@ -521,7 +522,7 @@ namespace
             return true;
         }
     };
-}
+} // namespace
 
 // 06ecfae0: count pass, bounded allocation, emit pass, then search hints.
 std::unique_ptr<MaterialRegex> MaterialRegex::Compile(const char* pattern)

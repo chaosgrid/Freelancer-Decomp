@@ -20,6 +20,7 @@
 
 // Slot 6 add-key (4 floats, t∈[0,1]) is thiscall RET 0x10 (LAB_06f2f560).
 
+// Types and helpers local to this file.
 namespace
 {
     enum CurveEval
@@ -1055,7 +1056,7 @@ namespace
             return nullptr;
         return static_cast<IParamCurve*>(object);
     }
-}
+} // namespace
 
 IDAComponent* ThornCreateParamCurve(const char* factoryName, bool deadSecondLinear)
 {

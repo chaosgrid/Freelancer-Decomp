@@ -50,6 +50,7 @@ CNNArrivalText* g_NNArrivalText = nullptr; // DAT_0066d398
 // FUN_0045b530; atexit LAB_0045ab80 -> FUN_00579380).
 CWinfactory<CNNArrivalText> g_NNArrivalTextFactory("NN_ArrivalText");
 
+// Helpers local to this file.
 namespace
 {
     // Port-only helper for the head every cdecl entry point spells out (0x0045b2d0, 0x0045b310,
@@ -79,7 +80,7 @@ namespace
     // into a stack buffer of 0x80 BYTES (0x40 wchars), a retail overrun for a format of 64
     // characters or more. The port's buffer holds the 0x80 wchars the count allows.
     constexpr int ARRIVAL_FORMAT_CHARS = 0x80;
-}
+} // namespace
 
 CNNArrivalText::CNNArrivalText()
 {

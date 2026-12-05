@@ -40,6 +40,7 @@ int g_FontLayoutGeneration = 1;
 // DAT_0061669a — NumberString paint kill switch (XC 0).
 unsigned char g_NumberStringPaintDisable = 0;
 
+// Types and helpers local to this file.
 namespace
 {
 
@@ -1164,6 +1165,7 @@ void FontString::SetNumberText(char const* format)
 // NumberString — `.?AUFontNumberString@@` size 0x34 (PTR_LAB_005c8ce8)
 // ---------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
 
@@ -1232,6 +1234,7 @@ FontAtlasPage* CFontStringChild::EnsurePages(unsigned char skipSizeCheck)
     return m_GlyphHead;
 }
 
+// Helpers local to this file.
 namespace
 {
 
@@ -1316,6 +1319,7 @@ void NumberFace::Rebuild()
     NumberFaceBuildTable(this, glyph, page);
 }
 
+// Helpers local to this file.
 namespace
 {
 

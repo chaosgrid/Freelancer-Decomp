@@ -22,6 +22,7 @@
 #include <cstring>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
+// Helpers local to this file.
 namespace
 {
     // BreakAwayIdea::Update's four switch arms (062d8c65/062d8caa/062d8ce9/062d8d28):
@@ -57,7 +58,7 @@ namespace
             m.e[row][2] = (float)(cos * z - y * sin);
         }
     }
-}
+} // namespace
 
 // ----------------------------------------------------------------------------
 // BreakAwayIdea -- BuzzBehavior::m_BreakAway.

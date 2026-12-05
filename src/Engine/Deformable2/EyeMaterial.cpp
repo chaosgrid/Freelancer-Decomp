@@ -11,213 +11,217 @@
 #include <cmath>
 #include <new>
 
-// .data:06602ad0: the __FILE__ of the one FDUMP site in the material code (line 0x23F).
-static const char* const g_FdumpFileMaterialImpl =
-    "C:\\work\\builds\\dalibs\\DALIBS~1\\build\\include\\imaterialimpl.h";
-
-// .data:066031ac: four zero bytes, the Description of every EyeMaterial parameter.
-static const char g_ParamNoDescription[4] = {0, 0, 0, 0};
-// .data:06602b30.
-static const char* const g_TextureNameNone = "(None)";
-// .rdata:066013fc and .rdata:0660140c: the defaults / ranges LAB_065ff750 hands FUN_065ffab0
-// by address.
-static const float g_ParamZeros[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-static const float g_ParamOnes[4] = {1.0f, 1.0f, 1.0f, 1.0f};
-// .rdata:06601578: FLT_EPSILON, the slack of LAB_065ff470's range test.
-static const float PARAM_RANGE_SLACK = 1.1920928955078125e-07f;
-// .rdata:06601580 (a double): FUN_066001c0's dead zone.
-static const double EYE_UV_DEAD_ZONE = 1.0e-4;
-
-static void* DwordToPointer(unsigned long value)
+// Helpers local to this file.
+namespace
 {
-    return (void*)((uintptr_t)(value));
-}
+    // .data:06602ad0: the __FILE__ of the one FDUMP site in the material code (line 0x23F).
+    const char* const g_FdumpFileMaterialImpl =
+        "C:\\work\\builds\\dalibs\\DALIBS~1\\build\\include\\imaterialimpl.h";
 
-static unsigned long PointerToDword(const void* pointer)
-{
-    return (unsigned long)((uintptr_t)(pointer));
-}
+    // .data:066031ac: four zero bytes, the Description of every EyeMaterial parameter.
+    const char g_ParamNoDescription[4] = {0, 0, 0, 0};
+    // .data:06602b30.
+    const char* const g_TextureNameNone = "(None)";
+    // .rdata:066013fc and .rdata:0660140c: the defaults / ranges LAB_065ff750 hands FUN_065ffab0
+    // by address.
+    const float g_ParamZeros[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    const float g_ParamOnes[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+    // .rdata:06601578: FLT_EPSILON, the slack of LAB_065ff470's range test.
+    const float PARAM_RANGE_SLACK = 1.1920928955078125e-07f;
+    // .rdata:06601580 (a double): FUN_066001c0's dead zone.
+    const double EYE_UV_DEAD_ZONE = 1.0e-4;
 
-static Genresult MaterialFsResult(bool ok)
-{
-    return (Genresult)(((unsigned long)(ok ? 1 : 0) - 1) & 0x80004005);
-}
-
-static void FillMaterialWriteDesc(FileSystemDesc* desc, const char* key)
-{
-    desc->Init(key, g_FileSystemName);
-    desc->m_Implementation = "UTF";
-    desc->m_Access = 0xC0000000;
-    desc->m_Creation = 2;
-}
-
-// FUN_066003a0 (FS, Key, Out): Read(h, &Data, 4, &Got, 0); *Out = Data only when the read
-// answered non-zero with Got == 4.
-static Genresult MaterialFsReadDword(IFileSystem* fs, const char* key, unsigned long* out)
-{
-    FileSystemDesc desc;
-    desc.Init(key, g_FileSystemName);
-    bool ok = false;
-    const int handle = fs->OpenByDesc(&desc);
-    if (handle != -1)
+    void* DwordToPointer(unsigned long value)
     {
-        unsigned long data;
-        unsigned long got;
-        if (fs->Read((unsigned long)(handle), &data, 4, &got, 0) != 0 && got == 4)
-        {
-            *out = data;
-            ok = true;
-        }
-        fs->CloseFile((unsigned long)(handle));
+        return (void*)((uintptr_t)(value));
     }
-    return MaterialFsResult(ok);
-}
 
-// FUN_06600460: FUN_066003a0 with the dword moved through FLD/FSTP float.
-static Genresult MaterialFsReadFloat(IFileSystem* fs, const char* key, float* out)
-{
-    FileSystemDesc desc;
-    desc.Init(key, g_FileSystemName);
-    bool ok = false;
-    const int handle = fs->OpenByDesc(&desc);
-    if (handle != -1)
+    unsigned long PointerToDword(const void* pointer)
     {
-        float data;
-        unsigned long got;
-        if (fs->Read((unsigned long)(handle), &data, 4, &got, 0) != 0 && got == 4)
-        {
-            *out = data;
-            ok = true;
-        }
-        fs->CloseFile((unsigned long)(handle));
+        return (unsigned long)((uintptr_t)(pointer));
     }
-    return MaterialFsResult(ok);
-}
 
-// FUN_06600520 (FS, Key, Count, Out, OutCount): with OutCount, Count = min(GetSize(h, 0) >> 2,
-// Count) is stored through it first; then Read(h, Out, Count * 4) must deliver all of it.
-static Genresult MaterialFsReadFloats(IFileSystem* fs, const char* key, unsigned long count,
-                                      float* out, unsigned long* outCount)
-{
-    FileSystemDesc desc;
-    desc.Init(key, g_FileSystemName);
-    bool ok = false;
-    const int handle = fs->OpenByDesc(&desc);
-    if (handle != -1)
+    Genresult MaterialFsResult(bool ok)
     {
-        if (outCount != nullptr)
-        {
-            const unsigned long available = fs->GetSize((unsigned long)(handle), 0) >> 2;
-            if (available < count)
-                count = available;
-            *outCount = count;
-        }
-        const unsigned long bytes = count * 4;
-        unsigned long got;
-        ok = fs->Read((unsigned long)(handle), out, bytes, &got, 0) != 0 && got == bytes;
-        fs->CloseFile((unsigned long)(handle));
+        return (Genresult)(((unsigned long)(ok ? 1 : 0) - 1) & 0x80004005);
     }
-    return MaterialFsResult(ok);
-}
 
-static Genresult MaterialFsReadBlock(IFileSystem* fs, const char* key, unsigned long size,
-                                     char** out)
-{
-    FileSystemDesc desc;
-    desc.Init(key, g_FileSystemName);
-    bool ok = false;
-    const int handle = fs->OpenByDesc(&desc);
-    if (handle != -1)
+    void FillMaterialWriteDesc(FileSystemDesc* desc, const char* key)
     {
-        if (size == 0)
-            size = fs->GetSize((unsigned long)(handle), 0);
-        char* const block = new (std::nothrow) char[size];
-        if (block != nullptr)
+        desc->Init(key, g_FileSystemName);
+        desc->m_Implementation = "UTF";
+        desc->m_Access = 0xC0000000;
+        desc->m_Creation = 2;
+    }
+
+    // FUN_066003a0 (FS, Key, Out): Read(h, &Data, 4, &Got, 0); *Out = Data only when the read
+    // answered non-zero with Got == 4.
+    Genresult MaterialFsReadDword(IFileSystem* fs, const char* key, unsigned long* out)
+    {
+        FileSystemDesc desc;
+        desc.Init(key, g_FileSystemName);
+        bool ok = false;
+        const int handle = fs->OpenByDesc(&desc);
+        if (handle != -1)
         {
-            *out = block;
+            unsigned long data;
             unsigned long got;
-            ok = fs->Read((unsigned long)(handle), block, size, &got, 0) != 0 &&
-                  got == size;
+            if (fs->Read((unsigned long)(handle), &data, 4, &got, 0) != 0 && got == 4)
+            {
+                *out = data;
+                ok = true;
+            }
+            fs->CloseFile((unsigned long)(handle));
         }
-        fs->CloseFile((unsigned long)(handle));
+        return MaterialFsResult(ok);
     }
-    return MaterialFsResult(ok);
-}
 
-// IFileSystem::Write +0x18: (h, Src, Size, &Done, 0).
-static bool MaterialFsWrite(IFileSystem* fs, int handle, const void* src, unsigned long size)
-{
-    unsigned long done;
-    return fs->Write((unsigned long)(handle), src, size, &done, nullptr) != 0 &&
-           done == size;
-}
-
-// FUN_066006d0 (FS, Key, Src): 4 bytes.
-static Genresult MaterialFsWriteDword(IFileSystem* fs, const char* key, const void* src)
-{
-    FileSystemDesc desc;
-    FillMaterialWriteDesc(&desc, key);
-    bool ok = false;
-    const int handle = fs->OpenByDesc(&desc);
-    if (handle != -1)
+    // FUN_06600460: FUN_066003a0 with the dword moved through FLD/FSTP float.
+    Genresult MaterialFsReadFloat(IFileSystem* fs, const char* key, float* out)
     {
-        ok = MaterialFsWrite(fs, handle, src, 4);
-        fs->CloseFile((unsigned long)(handle));
+        FileSystemDesc desc;
+        desc.Init(key, g_FileSystemName);
+        bool ok = false;
+        const int handle = fs->OpenByDesc(&desc);
+        if (handle != -1)
+        {
+            float data;
+            unsigned long got;
+            if (fs->Read((unsigned long)(handle), &data, 4, &got, 0) != 0 && got == 4)
+            {
+                *out = data;
+                ok = true;
+            }
+            fs->CloseFile((unsigned long)(handle));
+        }
+        return MaterialFsResult(ok);
     }
-    return MaterialFsResult(ok);
-}
 
-// FUN_06600790 (FS, Key, Count, Src): Count * 4 bytes.
-static Genresult MaterialFsWriteFloats(IFileSystem* fs, const char* key, unsigned long count,
-                                       const void* src)
-{
-    FileSystemDesc desc;
-    FillMaterialWriteDesc(&desc, key);
-    bool ok = false;
-    const int handle = fs->OpenByDesc(&desc);
-    if (handle != -1)
+    // FUN_06600520 (FS, Key, Count, Out, OutCount): with OutCount, Count = min(GetSize(h, 0) >> 2,
+    // Count) is stored through it first; then Read(h, Out, Count * 4) must deliver all of it.
+    Genresult MaterialFsReadFloats(IFileSystem* fs, const char* key, unsigned long count,
+                                   float* out, unsigned long* outCount)
     {
-        ok = MaterialFsWrite(fs, handle, src, count * 4);
-        fs->CloseFile((unsigned long)(handle));
+        FileSystemDesc desc;
+        desc.Init(key, g_FileSystemName);
+        bool ok = false;
+        const int handle = fs->OpenByDesc(&desc);
+        if (handle != -1)
+        {
+            if (outCount != nullptr)
+            {
+                const unsigned long available = fs->GetSize((unsigned long)(handle), 0) >> 2;
+                if (available < count)
+                    count = available;
+                *outCount = count;
+            }
+            const unsigned long bytes = count * 4;
+            unsigned long got;
+            ok = fs->Read((unsigned long)(handle), out, bytes, &got, 0) != 0 && got == bytes;
+            fs->CloseFile((unsigned long)(handle));
+        }
+        return MaterialFsResult(ok);
     }
-    return MaterialFsResult(ok);
-}
 
-// FUN_06600850 (FS, Key, Size, Src): Size bytes.
-static Genresult MaterialFsWriteBlock(IFileSystem* fs, const char* key, unsigned long size,
-                                      const void* src)
-{
-    FileSystemDesc desc;
-    FillMaterialWriteDesc(&desc, key);
-    bool ok = false;
-    const int handle = fs->OpenByDesc(&desc);
-    if (handle != -1)
+    Genresult MaterialFsReadBlock(IFileSystem* fs, const char* key, unsigned long size,
+                                  char** out)
     {
-        ok = MaterialFsWrite(fs, handle, src, size);
-        fs->CloseFile((unsigned long)(handle));
+        FileSystemDesc desc;
+        desc.Init(key, g_FileSystemName);
+        bool ok = false;
+        const int handle = fs->OpenByDesc(&desc);
+        if (handle != -1)
+        {
+            if (size == 0)
+                size = fs->GetSize((unsigned long)(handle), 0);
+            char* const block = new (std::nothrow) char[size];
+            if (block != nullptr)
+            {
+                *out = block;
+                unsigned long got;
+                ok = fs->Read((unsigned long)(handle), block, size, &got, 0) != 0 &&
+                      got == size;
+            }
+            fs->CloseFile((unsigned long)(handle));
+        }
+        return MaterialFsResult(ok);
     }
-    return MaterialFsResult(ok);
-}
 
-// FUN_065fe590 (cdecl: Flags, Which): Which 0 -> Flags & 3, 1 -> (Flags >> 2) & 3, else 0.
-static unsigned long MaterialAddressModeBits(unsigned long flags, int which)
-{
-    if (which == 0)
-        return flags & 3;
-    if (which == 1)
-        return (flags >> 2) & 3;
-    return 0;
-}
+    // IFileSystem::Write +0x18: (h, Src, Size, &Done, 0).
+    bool MaterialFsWrite(IFileSystem* fs, int handle, const void* src, unsigned long size)
+    {
+        unsigned long done;
+        return fs->Write((unsigned long)(handle), src, size, &done, nullptr) != 0 &&
+               done == size;
+    }
 
-// The pair index a type-9 parameter works on (inlined twice): 0 = U, 1 = V.
-static int MaterialAddressModeWhich(unsigned long flags)
-{
-    if ((flags & MATERIAL_PARAM_FLAG_ADDRESS_U) != 0)
+    // FUN_066006d0 (FS, Key, Src): 4 bytes.
+    Genresult MaterialFsWriteDword(IFileSystem* fs, const char* key, const void* src)
+    {
+        FileSystemDesc desc;
+        FillMaterialWriteDesc(&desc, key);
+        bool ok = false;
+        const int handle = fs->OpenByDesc(&desc);
+        if (handle != -1)
+        {
+            ok = MaterialFsWrite(fs, handle, src, 4);
+            fs->CloseFile((unsigned long)(handle));
+        }
+        return MaterialFsResult(ok);
+    }
+
+    // FUN_06600790 (FS, Key, Count, Src): Count * 4 bytes.
+    Genresult MaterialFsWriteFloats(IFileSystem* fs, const char* key, unsigned long count,
+                                    const void* src)
+    {
+        FileSystemDesc desc;
+        FillMaterialWriteDesc(&desc, key);
+        bool ok = false;
+        const int handle = fs->OpenByDesc(&desc);
+        if (handle != -1)
+        {
+            ok = MaterialFsWrite(fs, handle, src, count * 4);
+            fs->CloseFile((unsigned long)(handle));
+        }
+        return MaterialFsResult(ok);
+    }
+
+    // FUN_06600850 (FS, Key, Size, Src): Size bytes.
+    Genresult MaterialFsWriteBlock(IFileSystem* fs, const char* key, unsigned long size,
+                                   const void* src)
+    {
+        FileSystemDesc desc;
+        FillMaterialWriteDesc(&desc, key);
+        bool ok = false;
+        const int handle = fs->OpenByDesc(&desc);
+        if (handle != -1)
+        {
+            ok = MaterialFsWrite(fs, handle, src, size);
+            fs->CloseFile((unsigned long)(handle));
+        }
+        return MaterialFsResult(ok);
+    }
+
+    // FUN_065fe590 (cdecl: Flags, Which): Which 0 -> Flags & 3, 1 -> (Flags >> 2) & 3, else 0.
+    unsigned long MaterialAddressModeBits(unsigned long flags, int which)
+    {
+        if (which == 0)
+            return flags & 3;
+        if (which == 1)
+            return (flags >> 2) & 3;
         return 0;
-    if ((flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0)
-        return 1;
-    return 0;
-}
+    }
+
+    // The pair index a type-9 parameter works on (inlined twice): 0 = U, 1 = V.
+    int MaterialAddressModeWhich(unsigned long flags)
+    {
+        if ((flags & MATERIAL_PARAM_FLAG_ADDRESS_U) != 0)
+            return 0;
+        if ((flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0)
+            return 1;
+        return 0;
+    }
+} // namespace
 
 // =============================================================================================
 // MaterialParamValue
@@ -717,15 +721,19 @@ Genresult DACOM_API CEyeMaterialImpl::ResolveTextures(float /*Delta*/)
     return GR_OK;
 }
 
-// Context +0x0C is the source-vertex descriptor; a non-null diffuse stream turns
-// D3DRS_COLORVERTEX on around the draw.
-static bool ContextHasDiffuseStream(const MaterialSubmitContext* context)
+// Helpers local to this file.
+namespace
 {
-    if (context == nullptr)
-        return false;
-    const RpVertexSrcDesc* const source = context->sourceVertices;
-    return source != nullptr && source->diffuse.base != nullptr;
-}
+    // Context +0x0C is the source-vertex descriptor; a non-null diffuse stream turns
+    // D3DRS_COLORVERTEX on around the draw.
+    bool ContextHasDiffuseStream(const MaterialSubmitContext* context)
+    {
+        if (context == nullptr)
+            return false;
+        const RpVertexSrcDesc* const source = context->sourceVertices;
+        return source != nullptr && source->diffuse.base != nullptr;
+    }
+} // namespace
 
 Genresult DACOM_API CEyeMaterialImpl::Bind(MaterialSubmitContext* context)
 {
@@ -1155,13 +1163,14 @@ void* __thiscall CEyeMaterialImpl::GetParameterAddress(unsigned long /*Index*/)
 // CEyeMaterialInner (vtable 0660156c)
 // =============================================================================================
 
+// Constants local to this file.
 namespace
 {
     // .rdata:06601588; no entry is indirect.
     const InterfaceEntry g_EyeMaterialInterfaces[] = {
         {Iids::g_Material, 0},
         {nullptr, 0}};
-}
+} // namespace
 
 Genresult DACOM_API CEyeMaterialInner::QueryInterface(const char* iid, void** out)
 {
@@ -1193,6 +1202,7 @@ unsigned long DACOM_API CEyeMaterialInner::Release()
 // =============================================================================================
 
 // Bind's fixed stage and render states: {state, value} pairs ended by state 0.
+// Types and helpers local to this file.
 namespace
 {
     struct StateValue
@@ -1237,29 +1247,29 @@ namespace
         {D3DRS_ALPHABLENDENABLE, FALSE},
         {0, 0}
     };
-}
 
-static bool EyeUVClampPair(const UVDeformRecord* record, const Vector* in, float* outU,
-                           float* outV)
-{
-    float u = (float)((double)(record->boneXToU) * in->x *
-                                 record->planeDistance);
-    double v = (double)(in->y) * record->boneYToV * record->planeDistance;
-    if (!(std::fabs((double)(u)) > EYE_UV_DEAD_ZONE) &&
-        !(std::fabs(v) > EYE_UV_DEAD_ZONE))
-        return false;
-    if (u < record->minDu)
-        u = record->minDu;
-    else if (u > record->maxDu)
-        u = record->maxDu;
-    if (v < record->minDv)
-        v = record->minDv;
-    else if (v > record->maxDv)
-        v = record->maxDv;
-    *outU = u;
-    *outV = (float)(v);
-    return true;
-}
+    bool EyeUVClampPair(const UVDeformRecord* record, const Vector* in, float* outU,
+                        float* outV)
+    {
+        float u = (float)((double)(record->boneXToU) * in->x *
+                                     record->planeDistance);
+        double v = (double)(in->y) * record->boneYToV * record->planeDistance;
+        if (!(std::fabs((double)(u)) > EYE_UV_DEAD_ZONE) &&
+            !(std::fabs(v) > EYE_UV_DEAD_ZONE))
+            return false;
+        if (u < record->minDu)
+            u = record->minDu;
+        else if (u > record->maxDu)
+            u = record->maxDu;
+        if (v < record->minDv)
+            v = record->minDv;
+        else if (v > record->maxDv)
+            v = record->maxDv;
+        *outU = u;
+        *outV = (float)(v);
+        return true;
+    }
+} // namespace
 
 CEyeMaterial::CEyeMaterial()
     : m_Controlling(nullptr)
@@ -1440,6 +1450,7 @@ unsigned long DACOM_API CEyeMaterial::InnerRelease()
 // Factory (vtable 066014e8)
 // =============================================================================================
 
+// Types and helpers local to this file.
 namespace
 {
     struct CEyeMaterialFactory : CDacomComponentFactory
@@ -1447,7 +1458,7 @@ namespace
         using CDacomComponentFactory::CDacomComponentFactory;
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override;
     };
-}
+} // namespace
 
 Genresult DACOM_API CEyeMaterialFactory::CreateInstance(Aggdesc* desc, void** out)
 {

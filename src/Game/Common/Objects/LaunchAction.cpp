@@ -47,6 +47,7 @@ namespace LaunchActionVars
     COMMON_API float const LAUNCH_DECEL_TIME = 2.5f;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The `Obj && (m_ObjectClass & 0x103) == 0x103 ? Obj : 0` receiver retail builds before
@@ -56,7 +57,7 @@ namespace
     {
         return ObjectCast<CEqObj>(obj, CObject::CLASS_EQ_OBJ);
     }
-}
+} // namespace
 
 // FUN_062afda0. m_DockObjWatcher retail +0x1c, m_BaseObj retail +0x24, m_DockPortIndex retail
 // +0x2c. m_LaunchFlags is m_BaseObj's m_TypeBits (no null test); bit 0x20 forces

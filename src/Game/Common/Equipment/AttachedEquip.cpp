@@ -41,11 +41,12 @@
 
 using namespace CmnCequip;
 
+// Constants local to this file.
 namespace
 {
     const int FATE_STAY = 1;
     const int FATE_DEBRIS = 2;
-}
+} // namespace
 
 CAttachedEquip::CAttachedEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
                                Archetype::CEquipmentArchetype const* archObj, bool missionFlag)

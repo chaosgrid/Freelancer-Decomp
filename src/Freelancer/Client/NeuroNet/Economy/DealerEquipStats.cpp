@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <cstring>
 
+// Helpers local to this file.
 namespace
 {
     // The line and unit-suffix scratch are retail's shared DAT_0066fc60 / DAT_0066dc60
@@ -401,7 +402,7 @@ namespace
         wcscpy(g_DealerStatLine, L"\n");
         FlushLine(outRdl);
     }
-}
+} // namespace
 
 void BuildDealerEquipmentStatText(RenderDisplayList& outRdl, unsigned archID, bool emitLabels,
                                   bool emitValues)

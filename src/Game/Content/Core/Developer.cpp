@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <windows.h>
 
+// Helpers local to this file.
 namespace
 {
     bool g_ContentDeveloperRead = false;
@@ -73,7 +74,7 @@ namespace
                   "Developer.cpp", __LINE__);
         }
     }
-}
+} // namespace
 
 unsigned char ContentMissionsCannotFail()
 {

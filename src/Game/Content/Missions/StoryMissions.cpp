@@ -34,6 +34,7 @@
 // Mission_01a..Mission_13 / GenericMission (TU0-TU14) over the TU21 script mission
 // CMissionScript (MissionScript.h); the TU38 base is CMissionObject (MissionObject.h).
 
+// Types and helpers local to this file.
 namespace
 {
     // Retail DAT_06fce968 / DAT_06fce964: base ids looked up by the Mission_01a ctor.
@@ -357,7 +358,7 @@ namespace
         return new (std::nothrow) CChapterMission(
             &controllerID, static_cast<CStoryMissionCreateParms const*>(parms), row);
     }
-}
+} // namespace
 
 IDLL* CreateGenericMission(char const*, unsigned int controllerID, void const* parms)
 {

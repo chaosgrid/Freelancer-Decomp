@@ -17,6 +17,7 @@
 
 using namespace CmnAiSteer;
 
+// Helpers local to this file.
 namespace
 {
     // FUN_062e04c0, cdecl; sole caller TransformedBoxesIntersect. The 15-axis OBB
@@ -137,7 +138,7 @@ namespace
         Acquire3DMathEngine()->TransformXform(box.center, xform, localCenter);
         return box;
     }
-}
+} // namespace
 
 bool TransformedBoxesIntersect(Transform const& xformA, float const* aabbA, Transform const& xformB, float const* aabbB)
 {
@@ -150,6 +151,7 @@ bool TransformedBoxesIntersect(Transform const& xformA, float const* aabbA, Tran
 // Ray-intersection cluster. See AISteerInternal.h for the per-function writeup.
 // ----------------------------------------------------------------------------
 
+// Helpers local to this file.
 namespace
 {
     // Slab-test half-space clip, inlined six times in RayAABBIntersect (once per box face):
@@ -184,7 +186,7 @@ namespace
         }
         return true;
     }
-}
+} // namespace
 
 // FUN_062df830.
 bool RaySphereIntersect(Vector const& rayOrigin, Vector const& rayDir, Vector const& sphereCenter, float const& radius, float* outT)
@@ -409,6 +411,7 @@ bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
 }
 
 // BuildPerpendicularBasis is FUN_062e0cf0; see AISteerInternal.h.
+// Helpers local to this file.
 namespace
 {
     // FUN_062df7f0, cdecl, one float, result left unrounded in ST0; only called from
@@ -422,7 +425,7 @@ namespace
         float const y = BitCast<float>(bits);
         return 1.5f * (double)y - (half * y) * ((double)y * y);
     }
-}
+} // namespace
 
 void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alreadyNormalized)
 {
@@ -785,6 +788,7 @@ bool SweptSphereCollisionTime(float radiusA, Vector const& a0, Vector const& a1,
     return false;
 }
 
+// Helpers local to this file.
 namespace
 {
     // The clamp + _CIacos + FABS tail both bearing helpers inline. The dot arrives rounded to
@@ -802,7 +806,7 @@ namespace
         }
         return std::fabs(std::acos((double)dot));
     }
-}
+} // namespace
 
 // FUN_062e1aa0, cdecl. Two-interface bearing: the angle between (Self's centre - Target's
 // centre) and column 2 of Self's own transform.

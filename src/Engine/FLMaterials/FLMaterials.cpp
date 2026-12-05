@@ -39,6 +39,7 @@ void FlmFdump(int flags, const char* file, int line, const char* kind, const cha
         FdumpAt(flags, file != nullptr ? file : "FLMaterials.cpp", line, TextOrEmpty(message));
 }
 
+// Types and helpers local to this file.
 namespace
 {
     // The part every flmaterials component factory shares. QueryInterface (066f44c0), AddRef
@@ -168,7 +169,7 @@ namespace
             appearance->Release();
         }
     }
-}
+} // namespace
 
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
 {

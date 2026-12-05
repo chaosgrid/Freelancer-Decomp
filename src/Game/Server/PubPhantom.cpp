@@ -56,6 +56,7 @@
 // FUN_06cffdc0 (Server_PumpPhantomEvents) dispatches; every pub::Phantom export returns
 // -5 while it is set.
 // ===========================================================================
+// Types and helpers local to this file.
 namespace {
 
 class CServerPhantom : public PhySys::CObjectCB

@@ -150,7 +150,7 @@ namespace
         // DAT_00610864 = (result == 0), not (result >= 0).
         g_RenderPostCreate = FramePipeline()->SwapBuffers() == 0;
     }
-}
+} // namespace
 
 bool RenderMgrApplyGamma()
 {

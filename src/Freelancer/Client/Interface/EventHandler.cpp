@@ -15,6 +15,7 @@
 #include <vector>
 #include <windows.h>
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_0067c278 — the seven-dword event record. DAT_0067c280 is its +0x08 (Modifiers) and
@@ -101,7 +102,7 @@ namespace
             g_HUDCmdRegistryPtr = nullptr;
         }
     }
-}
+} // namespace
 
 // FUN_005760d0 — register Handler for MsgId into DAT_0067c3a4 multimap (after existing entries
 // with the same id; duplicates allowed).

@@ -24,6 +24,7 @@
 #include <map>
 #include <vector>
 
+// Types and helpers local to this file.
 namespace
 {
     // One entry of the heartbeat's scan table (0xe4 bytes in retail): one object found
@@ -80,7 +81,7 @@ namespace
         double const dz = (double)from.z - to.z;
         return FastLength((dz * dz + dy * dy) + dx * dx);
     }
-}
+} // namespace
 
 // FUN_06f6ff90.
 void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)

@@ -25,11 +25,12 @@
 // FUN_00472020; atexit LAB_00471760 -> FUN_00579380).
 CWinfactory<CNNExit> g_NNExitFactory("NN_Exit");
 
+// Constants local to this file.
 namespace
 {
     char const g_ExitFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";     // 005d04a8
     char const g_ExitTextFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4textplain.3db"; // 005d046c
-}
+} // namespace
 
 CNNExit::CNNExit()
     : m_ResultFn(nullptr)

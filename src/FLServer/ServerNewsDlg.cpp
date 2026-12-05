@@ -12,11 +12,12 @@
 #include "FLServerApp.h"
 #include "Server/PlayerDB.h"
 
+// Constants local to this file.
 namespace
 {
 	// EM_EXLIMITTEXT limit and EM_GETTEXTEX byte count used by the dialog (0x1400).
 	const int NEWS_TEXT_BYTES = 0x1400;
-}
+} // namespace
 
 // .text:00413560
 CServerNewsDlg::CServerNewsDlg(CWnd* parent)

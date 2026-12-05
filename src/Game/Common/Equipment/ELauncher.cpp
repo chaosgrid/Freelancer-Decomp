@@ -36,6 +36,7 @@
 
 using namespace CmnCequip;
 
+// Helpers local to this file.
 namespace
 {
     const char g_CELauncherSource[] = "E:\\FL\\Scratch\\Source\\Common\\CELauncher.cpp";
@@ -83,7 +84,7 @@ namespace
     // DAT_063eb6b0: Connect's hardpoint name ("HPFire0", capital P in the raw PE); the digit at
     // +7 is patched per barrel.
     char g_LauncherHPFireName[9] = { 'H', 'P', 'F', 'i', 'r', 'e', '0', '\0', '\0' };
-}
+} // namespace
 
 CELauncher::CELauncher(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
                        Archetype::CLauncherArchetype const* archObj, bool missionFlag)

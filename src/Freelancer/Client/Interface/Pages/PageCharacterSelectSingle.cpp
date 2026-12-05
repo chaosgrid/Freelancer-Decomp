@@ -37,6 +37,7 @@
 #include <string>
 #include <vector>
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_0067ae10.
@@ -106,7 +107,7 @@ namespace
             images[index]->SetPosition(&position);
         }
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------------
 

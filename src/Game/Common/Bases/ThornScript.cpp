@@ -20,10 +20,11 @@
 #include <cmath>
 #include <cstring>
 
+// Constants local to this file.
 namespace
 {
     const char g_ThornScriptSource[] = "E:\FL\Scratch\Source\Common\ThornScript.cpp";
-}
+} // namespace
 
 char const* __cdecl ThornGetUserString(IScriptEngine* engine, int index, char const* key)
 {

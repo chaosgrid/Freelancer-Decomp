@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
+// Helpers local to this file.
 namespace
 {
     inline unsigned long RotateLeft(unsigned long value, unsigned long bits)
@@ -34,7 +35,7 @@ namespace
     {
         return y ^ (x | ~z);
     }
-}
+} // namespace
 
 CMD5Hash::CMD5Hash()
 {
@@ -196,8 +197,12 @@ bool CMD5Hash::AddData(void* const data, unsigned long length)
     return true;
 }
 
-// DAT_065ca068: initialised .data, 0x80 then zeros (the only reader is CalcValue).
-static unsigned char g_Md5Padding[64] = {0x80};
+// Variables local to this file.
+namespace
+{
+    // DAT_065ca068: initialised .data, 0x80 then zeros (the only reader is CalcValue).
+    unsigned char g_Md5Padding[64] = {0x80};
+} // namespace
 
 // Append padding and the original 64-bit bit count.
 bool CMD5Hash::CalcValue()

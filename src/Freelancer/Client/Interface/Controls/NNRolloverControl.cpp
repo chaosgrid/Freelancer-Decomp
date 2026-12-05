@@ -26,6 +26,7 @@
 #include <string.h>
 #include <wchar.h>
 
+// Helpers local to this file.
 namespace
 {
     CNNRolloverControl* g_RolloverSingleton = nullptr; // DAT_00672288
@@ -48,7 +49,7 @@ namespace
         record->m_IDs = ids;
         record->m_IDsAlt = ids;
     }
-}
+} // namespace
 
 // WINFACTORY<Rollover> DAT_0067224c: static initializer LAB_004b6260 -> FUN_004b65c0(&DAT_0067224c,
 // "Rollover") + atexit(LAB_004b6280 -> FUN_00579380).

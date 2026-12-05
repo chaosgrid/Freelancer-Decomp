@@ -41,6 +41,7 @@ const ChatID CHAT_ID_GROUP_INVITE(0x00010004);
 
 ChatID g_ChatInputTarget;
 
+// Helpers local to this file.
 namespace
 {
     // The compiled-in chat text styles FUN_00468c20 registers. Each is a TextRenderAttributes
@@ -81,7 +82,7 @@ namespace
     {
         attrs.packed = (attrs.packed & 0xff) | ((rgba & 0x00ffffff) << 8);
     }
-}
+} // namespace
 
 void ChatRegisterTextStyles()
 {
@@ -159,6 +160,7 @@ RenderDisplayList g_ChatPrefixLostAffiliation;
 // DAT_0066d8e4 -- ChatTextInputDisplay's Draw builds "chat.txm" under it.
 std::string g_ChatImageRoot;
 
+// Helpers local to this file.
 namespace
 {
     const char g_NNChatCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_Chat.cpp";
@@ -253,7 +255,7 @@ namespace
         RdlAppendNode(entry->body, text.Clone());
         ChatCommitEntries();
     }
-}
+} // namespace
 
 // ---------------------------------------------------------------------------------------------
 // Shared idioms
@@ -752,6 +754,7 @@ void ChatSetInputOpen(bool open)
     }
 }
 
+// Types and helpers local to this file.
 namespace
 {
     // DAT_0066d3f8: the chat key-command handler (vftable 005cfe7c, static initializer
@@ -794,8 +797,9 @@ namespace
     }
 
     CChatCommandHandler g_ChatCommandHandler; // DAT_0066d3f8
-}
+} // namespace
 
+// Helpers local to this file.
 namespace
 {
     // The body FUN_0046b170 and FUN_0046b2b0 share.
@@ -832,7 +836,7 @@ namespace
             line->RebuildDisplay();
         }
     }
-}
+} // namespace
 
 void ChatResetForDisconnect()
 {
