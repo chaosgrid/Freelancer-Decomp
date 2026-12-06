@@ -82,8 +82,8 @@ void SystemManager::ClearFormationLeaderWatcherIfTarget(int targetID)
 {
     BaseWatcher* const watchers[2] =
     {
-        &m_FormationLeaders.GetMutableFormationLeaderWatcher(), // Sys + 0x1370
-        &m_FormationLeaders.GetMutableFollowLeaderWatcher(), // Sys + 0x1378
+        &m_FormationLeaders.GetFormationLeaderWatcher(), // Sys + 0x1370
+        &m_FormationLeaders.GetFollowLeaderWatcher(), // Sys + 0x1378
     };
 
     for (int index = 0; index < 2; ++index)

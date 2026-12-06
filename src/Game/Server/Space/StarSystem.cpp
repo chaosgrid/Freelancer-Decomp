@@ -400,9 +400,9 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
             // Each functioning gun's target. No CEGun::cast: the traverser's mask
             // already selects guns.
             EquipTraverser walk(EQUIP_TYPE_GUN);
-            for (CEquip* equip = solar->GetMutableEquipManager().Traverse(walk);
+            for (CEquip* equip = solar->GetEquipManager().Traverse(walk);
                  equip != nullptr;
-                 equip = solar->GetMutableEquipManager().Traverse(walk)) {
+                 equip = solar->GetEquipManager().Traverse(walk)) {
                 if (!equip->IsFunctioning())
                     continue;
                 CSimple* target = nullptr;

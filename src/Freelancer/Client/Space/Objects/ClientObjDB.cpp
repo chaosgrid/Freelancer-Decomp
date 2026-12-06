@@ -665,7 +665,7 @@ namespace
         if (SubObjectID::IsShieldEquipID(subObjID))
             return;
         // A functioning shield takes the hit.
-        CEShield* const shield = CEShield::Cast(eq->GetMutableEquipManager().FindFirst(EQUIP_TYPE_SHIELD));
+        CEShield* const shield = CEShield::Cast(eq->GetEquipManager().FindFirst(EQUIP_TYPE_SHIELD));
         if (shield == nullptr)
             return;
         if (!shield->IsFunctioning())

@@ -394,7 +394,7 @@ void TradeLaneRingRuntime::ShipLeaveRingEffects(CClientGameobj* ship)
         shipGameobj->StopTradeLaneTunnelCompanion();
         shipGameobj->ClearTradeLaneShipFlags(TRADE_LANE_FLAG_TUNNEL_FX);
     }
-    EffectCompanion* const lane = &shipGameobj->GetMutableTradeLaneShipCompanion();
+    EffectCompanion* const lane = &shipGameobj->GetTradeLaneShipCompanion();
     if (CreateEffectCompanionAlive(lane) != 0)
         ship->RemoveEffect(lane);
     shipGameobj->ResetTradeLaneFlags();
@@ -452,7 +452,7 @@ void TradeLaneRingRuntime::Oneshot14750(CClientGameobj* ship)
         Vector const& pos = ship->GetPosition();
         xform.translation = pos;
         CLI_EFFECT_FACTORY_TUNNEL.CreateEffectFromID(&companion->m_PlayerTravel,
-                                                     ship, -1, &xform, &shipGameobj->GetMutableTradeLaneTunnelCompanion());
+                                                     ship, -1, &xform, &shipGameobj->GetTradeLaneTunnelCompanion());
         return;
     }
     Transform xform;
@@ -460,7 +460,7 @@ void TradeLaneRingRuntime::Oneshot14750(CClientGameobj* ship)
     long const index = ship->GetIndex();
     CLI_EFFECT_FACTORY_C60.CreateEffectFromID(&companion->m_ShipTravel, ship,
                                               (int)index, &xform,
-                                              &shipGameobj->GetMutableTradeLaneShipCompanion());
+                                              &shipGameobj->GetTradeLaneShipCompanion());
 }
 
 // FUN_00514960 -- the splash ahead of the next ring, once
@@ -527,7 +527,7 @@ void TradeLaneRingRuntime::Oneshot14Bf0(CClientGameobj* ship, bool announce)
         shipGameobj->StopTradeLaneTunnelCompanion();
         shipGameobj->ClearTradeLaneShipFlags(TRADE_LANE_FLAG_TUNNEL_FX);
     }
-    EffectCompanion* const lane = &shipGameobj->GetMutableTradeLaneShipCompanion();
+    EffectCompanion* const lane = &shipGameobj->GetTradeLaneShipCompanion();
     if (CreateEffectCompanionAlive(lane) != 0)
         ship->RemoveEffect(lane);
     if (player && !companion->m_PlayerExit.IsEmpty())
@@ -569,7 +569,7 @@ void TradeLaneRingRuntime::LeaveOneshot14F20(CClientGameobj* ship)
         shipGameobj->ClearTradeLaneShipFlags(TRADE_LANE_FLAG_TUNNEL_FX);
         shipGameobj->StopTradeLaneTunnelCompanion();
     }
-    EffectCompanion* const lane = &shipGameobj->GetMutableTradeLaneShipCompanion();
+    EffectCompanion* const lane = &shipGameobj->GetTradeLaneShipCompanion();
     if (CreateEffectCompanionAlive(lane) != 0)
         ship->RemoveEffect(lane);
     CClientSolarGameobj const* const shipRingGo =

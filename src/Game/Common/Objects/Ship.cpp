@@ -226,8 +226,8 @@ void CShip::Init(CreateParms const& parms)
     // Guns that need no ammo start active. The walk ends at the first entry CEGun::cast
     // rejects; no null test on the projectile.
     EquipTraverser gunWalk(EQUIP_TYPE_GUN);
-    for (CEGun* gun = CEGun::Cast(GetMutableEquipManager().Traverse(gunWalk)); gun != nullptr;
-         gun = CEGun::Cast(GetMutableEquipManager().Traverse(gunWalk)))
+    for (CEGun* gun = CEGun::Cast(GetEquipManager().Traverse(gunWalk)); gun != nullptr;
+         gun = CEGun::Cast(GetEquipManager().Traverse(gunWalk)))
     {
         Archetype::CProjectileArchetype const* const proj =
             gun->ProjectileArch();
@@ -237,8 +237,8 @@ void CShip::Init(CreateParms const& parms)
 
     // m_MaxThrustPower (retail +0x2a4) is not reset here; one float rounding per add.
     EquipTraverser powerWalk(EQUIP_TYPE_POWER);
-    for (CEquip* power = GetMutableEquipManager().Traverse(powerWalk); power != nullptr;
-         power = GetMutableEquipManager().Traverse(powerWalk))
+    for (CEquip* power = GetEquipManager().Traverse(powerWalk); power != nullptr;
+         power = GetEquipManager().Traverse(powerWalk))
     {
         float const capacity = power->IsDestroyed()
             ? 0.0f : static_cast<Archetype::CPowerArchetype const*>(power->EquipArch())->m_ThrustCapacity;
@@ -941,8 +941,8 @@ float CShip::CloseBay()
 
     // Shields come back on when the bay closes.
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
-    for (CEquip* equip = GetMutableEquipManager().Traverse(walk); equip != nullptr;
-         equip = GetMutableEquipManager().Traverse(walk))
+    for (CEquip* equip = GetEquipManager().Traverse(walk); equip != nullptr;
+         equip = GetEquipManager().Traverse(walk))
     {
         equip->Activate(true);
     }
@@ -1756,8 +1756,8 @@ double CShip::OpenBay()
 
     // Shields go down while the bay is open.
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
-    for (CEquip* equip = GetMutableEquipManager().Traverse(walk); equip != nullptr;
-         equip = GetMutableEquipManager().Traverse(walk))
+    for (CEquip* equip = GetEquipManager().Traverse(walk); equip != nullptr;
+         equip = GetEquipManager().Traverse(walk))
     {
         equip->Activate(false);
     }

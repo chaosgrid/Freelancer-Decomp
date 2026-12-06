@@ -168,8 +168,10 @@ public:
     int GetJumpState() const { return m_JumpState; }
     TradeLaneRingRuntime* GetTradeLaneRing() const { return m_TradeLaneRing; }
     void SetTradeLaneRing(TradeLaneRingRuntime* ring) { m_TradeLaneRing = ring; }
-    EffectCompanion& GetMutableTradeLaneShipCompanion() { return m_TradeLaneShipCompanion; }
-    EffectCompanion& GetMutableTradeLaneTunnelCompanion() { return m_TradeLaneTunnelCompanion; }
+    EffectCompanion const& GetTradeLaneShipCompanion() const { return m_TradeLaneShipCompanion; }
+    EffectCompanion& GetTradeLaneShipCompanion() { return m_TradeLaneShipCompanion; }
+    EffectCompanion const& GetTradeLaneTunnelCompanion() const { return m_TradeLaneTunnelCompanion; }
+    EffectCompanion& GetTradeLaneTunnelCompanion() { return m_TradeLaneTunnelCompanion; }
     void StopTradeLaneShipCompanion() { m_TradeLaneShipCompanion.StopAndClear(); }
     void StopTradeLaneTunnelCompanion() { m_TradeLaneTunnelCompanion.StopAndClear(); }
     // Clears the whole trade lane flag dword (both flag bytes and the two unused ones).

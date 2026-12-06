@@ -87,7 +87,8 @@ public:
                                        unsigned char remap, IDAComponent* aggregateOuter);
 
     // The batcher that embeds the library hands out its aggregate face.
-    CFLibraryAggregate& GetMutableAggregate() { return m_Aggregate; }
+    CFLibraryAggregate const& GetAggregate() const { return m_Aggregate; }
+    CFLibraryAggregate& GetAggregate() { return m_Aggregate; }
     void SetOwnerBatcher(class CMaterialBatcher* value) { m_OwnerBatcher = value; }
     void SetControllingUnknown(IDAComponent* value) { m_ControllingUnknown = value; }
     // The aggregate wiring: the controlling unknown is the outer, else the non-delegating

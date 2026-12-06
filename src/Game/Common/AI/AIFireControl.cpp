@@ -148,7 +148,7 @@ int SystemManagerGunGroupManager::CanFireLauncherAtTarget(unsigned short hardpoi
         if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
             obj = nullptr;
         CEqObj* const eqObj = static_cast<CEqObj*>(obj);
-        CELauncher* const launcher = CELauncher::Cast(eqObj->GetMutableEquipManager().FindByID(hardpointID));
+        CELauncher* const launcher = CELauncher::Cast(eqObj->GetEquipManager().FindByID(hardpointID));
         if (launcher == nullptr)
             return 0;
 
@@ -242,7 +242,7 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
     CObject* own = (CObject*)m_Owner->OwnerObject()->Cobject();
     if (own == nullptr || !IsObjectClass(own, CObject::CLASS_EQ_OBJ))
         own = nullptr;
-    CELauncher* const launcher = CELauncher::Cast(static_cast<CEqObj*>(own)->GetMutableEquipManager().FindByID(hardpointID));
+    CELauncher* const launcher = CELauncher::Cast(static_cast<CEqObj*>(own)->GetEquipManager().FindByID(hardpointID));
     if (launcher == nullptr)
         return slot.blocked != 0;
 

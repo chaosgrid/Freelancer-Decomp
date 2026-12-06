@@ -113,7 +113,7 @@ namespace
         if (eq == nullptr)
             return -3;
 
-        CEquip* found = eq->GetMutableEquipManager().FindByID(equipID);
+        CEquip* found = eq->GetEquipManager().FindByID(equipID);
         if (found == nullptr || found->IsDestroyed())
             return -2;
         if (found->GetType() != EQUIP_TYPE_GUN)
@@ -232,7 +232,7 @@ int IObjInspectImpl::GetStatus(float& health) const
     if (s->GetType() == OBJ_TRADELANE_RING) {
         CEqObj* eq = InspectEqObj(m_Object);
         EquipTraverser walk(EQUIP_TYPE_SHIELD);
-        CEquip* e = eq->GetMutableEquipManager().Traverse(walk);
+        CEquip* e = eq->GetEquipManager().Traverse(walk);
         if (e == nullptr) {
             return -3;
         }
@@ -242,7 +242,7 @@ int IObjInspectImpl::GetStatus(float& health) const
                 return 0;
             }
             health = 1.0f;
-            e = eq->GetMutableEquipManager().Traverse(walk);
+            e = eq->GetEquipManager().Traverse(walk);
         } while (e != nullptr);
         return 0;
     }
@@ -297,12 +297,12 @@ int IObjInspectImpl::GetShieldStatus(float& curHealth, float& maxHealth, bool& a
     maxHealth = 0.0f;
     active = false;
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
-    CEquip* e = eq->GetMutableEquipManager().Traverse(walk);
+    CEquip* e = eq->GetEquipManager().Traverse(walk);
     while (e != nullptr) {
         curHealth += e->GetHitPoints();
         maxHealth += e->GetMaxHitPoints();
         active = e->IsFunctioning();
-        e = eq->GetMutableEquipManager().Traverse(walk);
+        e = eq->GetEquipManager().Traverse(walk);
     }
     return 0;
 }
@@ -744,7 +744,7 @@ int IObjInspectImpl::FindEquipment(CEquip const*& outEquip, unsigned short const
     if (eq == nullptr)
         return -3;
 
-    CEquip* found = eq->GetMutableEquipManager().FindByID(equipID);
+    CEquip* found = eq->GetEquipManager().FindByID(equipID);
     outEquip = found;
     if (found != nullptr && !found->IsDestroyed())
     {
@@ -764,8 +764,8 @@ int IObjInspectImpl::FindEquipment(unsigned short* const buf, Uint maxCount,
 
     Uint index = 0;
     EquipTraverser walk((int)typeMask);
-    for (CEquip* eqItem = eq->GetMutableEquipManager().Traverse(walk); eqItem != nullptr;
-         eqItem = eq->GetMutableEquipManager().Traverse(walk))
+    for (CEquip* eqItem = eq->GetEquipManager().Traverse(walk); eqItem != nullptr;
+         eqItem = eq->GetEquipManager().Traverse(walk))
     {
         if (index >= maxCount)
             continue;
@@ -791,7 +791,7 @@ int IObjInspectImpl::GetEquipmentStatus(EquipStatus& outStatus,
     if (eq == nullptr)
         return -3;
 
-    CEquip* found = eq->GetMutableEquipManager().FindByID(id);
+    CEquip* found = eq->GetEquipManager().FindByID(id);
     if (found != nullptr && !found->IsDestroyed())
     {
         // The virtual GetStatus (0629ae80) sets three flag bits in place; OutStatus is not
@@ -812,7 +812,7 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
 
     if (m_Object == nullptr || !IsObjectClass(m_Object, CObject::CLASS_EQ_OBJ))
         return -3;
-    CEquip* const found = static_cast<CEqObj*>(m_Object)->GetMutableEquipManager().FindByID(id);
+    CEquip* const found = static_cast<CEqObj*>(m_Object)->GetEquipManager().FindByID(id);
     if (found == nullptr || found->IsDestroyed())
         return -2;
 
@@ -1062,7 +1062,7 @@ int IObjInspectImpl::GetScanlist(ScanList const*& outList, Uint type, bool flag)
         scanner->ClearCache();
     }
     scanner->ScanForTypes(type);
-    outList = &scanner->GetMutableScans();
+    outList = &scanner->GetScans();
     return 0;
 }
 
@@ -1174,21 +1174,21 @@ int IObjInspectImpl::EnumerateSubtargets(CSubtargetEnumerator* subtargetEnumerat
     EquipTraverser walk(EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN |
                          EQUIP_TYPE_SHIELD | EQUIP_TYPE_SHIELD_GEN | EQUIP_TYPE_THRUSTER |
                          EQUIP_TYPE_CARGO_POD | EQUIP_TYPE_CLOAK);
-    CEquip* eqItem = eq->GetMutableEquipManager().Traverse(walk);
+    CEquip* eqItem = eq->GetEquipManager().Traverse(walk);
     while (eqItem != nullptr)
     {
         if (!subtargetEnumerator->EnumerateEquip(eqItem->GetID(), eqItem->GetType()))
             break;
-        eqItem = eq->GetMutableEquipManager().Traverse(walk);
+        eqItem = eq->GetEquipManager().Traverse(walk);
     }
 
     ArchGrpTraverser groupWalk;
-    ArchGroup* group = eq->GetMutableArchGroups().Traverse(groupWalk);
+    ArchGroup* group = eq->GetArchGroups().Traverse(groupWalk);
     while (group != nullptr)
     {
         if (!subtargetEnumerator->EnumerateSubpart(group->GetID(), group->GetCollisionGroupType()))
             break;
-        group = eq->GetMutableArchGroups().Traverse(groupWalk);
+        group = eq->GetArchGroups().Traverse(groupWalk);
     }
 
     return 0;
@@ -1203,13 +1203,13 @@ int IObjInspectImpl::EnumerateCargo(CCargoEnumerator* cargoEnumerator) const
         return -3;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    CEquip* e = eq->GetMutableEquipManager().Traverse(walk);
+    CEquip* e = eq->GetEquipManager().Traverse(walk);
     while (e != nullptr)
     {
         unsigned short const id = e->GetID();
         if (!cargoEnumerator->Enumerate(id, e->EquipArch(), (int)static_cast<CECargo*>(e)->GetCount()))
             break;
-        e = eq->GetMutableEquipManager().Traverse(walk);
+        e = eq->GetEquipManager().Traverse(walk);
     }
     return 0;
 }

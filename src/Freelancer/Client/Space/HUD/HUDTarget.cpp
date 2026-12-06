@@ -2048,15 +2048,15 @@ int CHUDTarget::RebuildSubTargets(std::map<unsigned short, long>* map)
     {
         CEqObj* const eqObj = static_cast<CEqObj*>(object);
         ArchGrpTraverser groupWalk;
-        ArchGroup* group = eqObj->GetMutableArchGroups().Traverse(groupWalk);
+        ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk);
         while (group != nullptr)
         {
             (*map)[group->GetID()] = group->GetRootIndex();
-            group = eqObj->GetMutableArchGroups().Traverse(groupWalk);
+            group = eqObj->GetArchGroups().Traverse(groupWalk);
         }
 
         EquipTraverser equipWalk(0x1ee0);
-        CEquip* equip = eqObj->GetMutableEquipManager().Traverse(equipWalk);
+        CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk);
         while (equip != nullptr)
         {
             CAttachedEquip* const attached = static_cast<CAttachedEquip*>(equip);
@@ -2064,7 +2064,7 @@ int CHUDTarget::RebuildSubTargets(std::map<unsigned short, long>* map)
             {
                 (*map)[equip->GetID()] = attached->GetRootIndex();
             }
-            equip = eqObj->GetMutableEquipManager().Traverse(equipWalk);
+            equip = eqObj->GetEquipManager().Traverse(equipWalk);
         }
     }
     return (int)map->size();
@@ -2086,7 +2086,7 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
     CEqObj* const eqObj = static_cast<CEqObj*>(object);
     wchar_t name[0x80];
     unsigned length = 0;
-    ArchGroup* const group = eqObj->GetMutableArchGroups().FindByID(m_SubTargetFlash.GetSubID());
+    ArchGroup* const group = eqObj->GetArchGroups().FindByID(m_SubTargetFlash.GetSubID());
     if (group != nullptr)
     {
         length = GetIDsStringWWithRawFallback(
@@ -2095,7 +2095,7 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
     else
     {
         CAttachedEquip* const attached =
-            CAttachedEquip::Cast(eqObj->GetMutableEquipManager().FindByID(m_SubTargetFlash.GetSubID()));
+            CAttachedEquip::Cast(eqObj->GetEquipManager().FindByID(m_SubTargetFlash.GetSubID()));
         if (attached == nullptr || !attached->IsConnected())
         {
             return;

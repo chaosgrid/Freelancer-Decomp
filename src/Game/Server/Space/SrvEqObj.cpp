@@ -159,7 +159,7 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
     for (unsigned index = 0; index < count; ++index)
     {
         // No null test on ceqobj().
-        CEquip* const found = Ceqobj()->GetMutableEquipManager().FindByID(equipIDs[index]);
+        CEquip* const found = Ceqobj()->GetEquipManager().FindByID(equipIDs[index]);
 
         CServerEquip* listener = nullptr;
         if (!EqObj_FindServerEquip(m_ServerEquips, found, listener) || listener == nullptr)
@@ -279,7 +279,7 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int 
     // otherwise the tractor is driven here.
     if (!SinglePlayer() || sourceClient == 0)
     {
-        CEquip* const found = Ceqobj()->GetMutableEquipManager().FindByID(*equipID);
+        CEquip* const found = Ceqobj()->GetEquipManager().FindByID(*equipID);
         if (found == nullptr)
         {
             result = -2;
@@ -322,7 +322,7 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
 
     if (!SinglePlayer() || sourceClient == 0)
     {
-        CETractor* const tractor = CETractor::Cast(Ceqobj()->GetMutableEquipManager().FindByID(*equipID));
+        CETractor* const tractor = CETractor::Cast(Ceqobj()->GetEquipManager().FindByID(*equipID));
         if (tractor == nullptr)
         {
             result = -2;
@@ -375,7 +375,7 @@ int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsig
     bool changed = false;
     if (!SinglePlayer() || sourceClient == 0)
     {
-        CEquip* const found = Ceqobj()->GetMutableEquipManager().FindByID(*equipID);
+        CEquip* const found = Ceqobj()->GetEquipManager().FindByID(*equipID);
         if (found == nullptr || found->IsDestroyed())
         {
             result = -2;
@@ -426,7 +426,7 @@ int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, int sour
     bool changed = false;
     if (!SinglePlayer() || sourceClient == 0)
     {
-        CEquip* const found = Ceqobj()->GetMutableEquipManager().FindByID(*equipID);
+        CEquip* const found = Ceqobj()->GetEquipManager().FindByID(*equipID);
         if (found == nullptr || found->IsDestroyed())
         {
             result = -2;
@@ -477,7 +477,7 @@ int CSrvEqObj::UseItem(unsigned short equipID, unsigned count, int sourceClient)
     // The answer for an item that is neither kind.
     int result = -5;
 
-    CECargo* const cargo = CECargo::Cast(Ceqobj()->GetMutableEquipManager().FindByID(equipID));
+    CECargo* const cargo = CECargo::Cast(Ceqobj()->GetEquipManager().FindByID(equipID));
     if (cargo == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", "E:\\FL\\Scratch\\Source\\Server\\Space\\EqObj.cpp",
@@ -606,7 +606,7 @@ int CSrvEqObj::UseShieldBatteries(unsigned short equipID, Archetype::CShieldBatt
     CEquip* weakest = nullptr;
     for (;;)
     {
-        CEquip* const equip = Ceqobj()->GetMutableEquipManager().Traverse(walk);
+        CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk);
         if (equip == nullptr)
             break;
         // Retail keeps a rounded copy but compares the unrounded ST0.
@@ -829,7 +829,7 @@ void CSrvEqObj::CheckFuses()
     // Every arch group's own FuseIgnitions, same test on the group's hit
     // points, sub-object = the group's id.
     ArchGrpTraverser walk;
-    ArchGroupManager& groups = ce->GetMutableArchGroups();
+    ArchGroupManager& groups = ce->GetArchGroups();
     for (ArchGroup* group = groups.Traverse(walk); group != nullptr; group = groups.Traverse(walk))
     {
         std::vector<Archetype::GroupFuse> const& groupFuses = *group->FuseIgnitions().items;
@@ -1045,7 +1045,7 @@ void CSrvEqObj::CollectDroppableEquip(std::vector<EquipDesc>& out)
     for (;;)
     {
         // ceqobj() re-narrowed every iteration.
-        CEquip* const equip = Ceqobj()->GetMutableEquipManager().Traverse(walk);
+        CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk);
         if (equip == nullptr)
             break;
         if (equip->IsDestroyed())
@@ -1090,7 +1090,7 @@ void CSrvEqObj::RebuildServerEquip()
     for (;;)
     {
         // ceqobj() re-narrowed every iteration.
-        CEquip* const equip = Ceqobj()->GetMutableEquipManager().Traverse(walk);
+        CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk);
         if (equip == nullptr)
             break;
         CreateServerEquip(equip->GetID());                            // FUN_06ce8990
@@ -1113,7 +1113,7 @@ void CSrvEqObj::ClearServerEquip()
 void CSrvEqObj::CreateServerEquip(unsigned short equipID)
 {
     // No null test on the equip.
-    CEquip* const equip = Ceqobj()->GetMutableEquipManager().FindByID(equipID);
+    CEquip* const equip = Ceqobj()->GetEquipManager().FindByID(equipID);
 
     // One wrapper per type, pushed at the end of +0x70 (retail inlines the
     // constructors here).
@@ -1179,7 +1179,7 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
     if (!desc.IsInternal())
     {
         bool placed = false;
-        CEquip* const equip = Ceqobj()->GetMutableEquipManager().FindByID(desc.m_ID);
+        CEquip* const equip = Ceqobj()->GetEquipManager().FindByID(desc.m_ID);
         if (equip != nullptr)
         {
             CExternalEquip const* mounted = nullptr;
@@ -1508,7 +1508,7 @@ void CSrvEqObj::DecayCargo(float elapsed)
 
     // Every cargo stack (non-const traversal).
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    for (CEquip* equip = ce->GetMutableEquipManager().Traverse(walk); equip != nullptr; equip = ce->GetMutableEquipManager().Traverse(walk))
+    for (CEquip* equip = ce->GetEquipManager().Traverse(walk); equip != nullptr; equip = ce->GetEquipManager().Traverse(walk))
     {
         CECargo* const cargo = static_cast<CECargo*>(equip);
         if (cargo->GetCount() == 0)                                     // unsigned

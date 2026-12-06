@@ -1004,8 +1004,9 @@ public:
     void SetOwner(SystemManager* value) { m_Owner = value; }
     BaseWatcher const& GetFormationLeaderWatcher() const { return m_FormationLeaderWatcher; }
     // SystemManager::ClearFormationLeaderWatcherIfTarget clears either watcher in place.
-    BaseWatcher& GetMutableFormationLeaderWatcher() { return m_FormationLeaderWatcher; }
-    BaseWatcher& GetMutableFollowLeaderWatcher() { return m_FollowLeaderWatcher; }
+    BaseWatcher& GetFormationLeaderWatcher() { return m_FormationLeaderWatcher; }
+    BaseWatcher const& GetFollowLeaderWatcher() const { return m_FollowLeaderWatcher; }
+    BaseWatcher& GetFollowLeaderWatcher() { return m_FollowLeaderWatcher; }
     unsigned char GetLeaderIdleFormation() const { return m_LeaderIdleFormation; }
     bool IsLeaderSuppressed() const { return m_LeaderSuppressed != 0; }
 

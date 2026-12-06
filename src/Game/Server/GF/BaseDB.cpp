@@ -307,31 +307,31 @@ void RoomEntry::Enter(unsigned int sessionID)
 {
     int const handle = g_CharacterHandles.Allocate();
     CCharacterRecord* record = new CCharacterRecord();     // new(0x70)
-    record->GetMutableProps().SetKey((unsigned int)handle);
-    record->GetMutableProps().SetSessionID(sessionID);
-    record->GetMutableProps().SetRoomID(m_RoomID);
-    record->GetMutableProps().SetNameIDs(0);
-    record->GetMutableProps().SetFactionID(0xffffffff);
+    record->GetProps().SetKey((unsigned int)handle);
+    record->GetProps().SetSessionID(sessionID);
+    record->GetProps().SetRoomID(m_RoomID);
+    record->GetProps().SetNameIDs(0);
+    record->GetProps().SetFactionID(0xffffffff);
     PlayerData& slot = g_Players[sessionID];
-    MallocWstrcpy(&record->GetMutableProps().GetMutableNameWide(), slot.GetCharacterName());
+    MallocWstrcpy(&record->GetProps().GetMutableNameWide(), slot.GetCharacterName());
 
     // A local copy of the 0x34-byte Costume at slot+0x2e4, then the four part ids, the
     // accessory count and the first `count` accessories -- not the whole struct.
     Costume const source = slot.GetCostume();
-    record->GetMutableProps().GetMutableCost().m_PartIDs[0] = source.m_PartIDs[0];
-    record->GetMutableProps().GetMutableCost().m_PartIDs[1] = source.m_PartIDs[1];
-    record->GetMutableProps().GetMutableCost().m_PartIDs[2] = source.m_PartIDs[2];
-    record->GetMutableProps().GetMutableCost().m_PartIDs[3] = source.m_PartIDs[3];
-    record->GetMutableProps().GetMutableCost().m_AccessoryCount = source.m_AccessoryCount;
-    for (int index = 0; index < (int)record->GetMutableProps().GetMutableCost().m_AccessoryCount; ++index)
-        record->GetMutableProps().GetMutableCost().m_AccessoryIDs[index] = source.m_AccessoryIDs[index];
+    record->GetProps().GetMutableCost().m_PartIDs[0] = source.m_PartIDs[0];
+    record->GetProps().GetMutableCost().m_PartIDs[1] = source.m_PartIDs[1];
+    record->GetProps().GetMutableCost().m_PartIDs[2] = source.m_PartIDs[2];
+    record->GetProps().GetMutableCost().m_PartIDs[3] = source.m_PartIDs[3];
+    record->GetProps().GetMutableCost().m_AccessoryCount = source.m_AccessoryCount;
+    for (int index = 0; index < (int)record->GetProps().GetMutableCost().m_AccessoryCount; ++index)
+        record->GetProps().GetMutableCost().m_AccessoryIDs[index] = source.m_AccessoryIDs[index];
 
-    MallocStrcpy(&record->GetMutableProps().GetMutableScript(), "scripts\\extras\\player_fidget.thn");
-    record->GetMutableProps().SetBehaviorID(0xffffffff);
-    record->GetMutableProps().SetVoiceID(CreateID(slot.GetVoice()));
-    record->GetMutableProps().SetNameAnsi(nullptr);
-    record->GetMutableProps().SetCharType(SETPOINT_CHAR_PC);
-    record->GetMutableProps().SetPosture(SETPOINT_POSTURE_STAND);
+    MallocStrcpy(&record->GetProps().GetMutableScript(), "scripts\\extras\\player_fidget.thn");
+    record->GetProps().SetBehaviorID(0xffffffff);
+    record->GetProps().SetVoiceID(CreateID(slot.GetVoice()));
+    record->GetProps().SetNameAnsi(nullptr);
+    record->GetProps().SetCharType(SETPOINT_CHAR_PC);
+    record->GetProps().SetPosture(SETPOINT_POSTURE_STAND);
     // Sent to every session of the room that the filter (FUN_06d11b50, inlined) admits.
     m_Characters.Add(record, 0);
 }
@@ -342,7 +342,7 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
     int const handle = g_CharacterHandles.Allocate();
     CCharacterRecord* record = new CCharacterRecord();        // new(0x70)
     record->SetProps(props);
-    record->GetMutableProps().SetKey((unsigned int)handle);
+    record->GetProps().SetKey((unsigned int)handle);
 
     // The placement the description names (Props+0x18) is looked up by name in the room's
     // character placements; its posture (+0x38) goes to Props+0x20. A miss leaves the
@@ -387,8 +387,8 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
         }
     }
 
-    record->GetMutableProps().SetCharType(SETPOINT_CHAR_NPC);
-    record->GetMutableProps().SetPosture(posture);
+    record->GetProps().SetCharType(SETPOINT_CHAR_NPC);
+    record->GetProps().SetPosture(posture);
     m_Characters.Add(record, recordFilter);
     return handle;
 }
@@ -399,7 +399,7 @@ unsigned int RoomEntry::CreateBehavior(ScriptBehavior const& props, unsigned int
     unsigned int const handle = g_BehaviorHandles.AllocateIndex();
     CBehaviorRecord* record = new CBehaviorRecord();                 // new(0x26c)
     record->SetProps(props);
-    record->GetMutableProps().SetBehaviorID((int)handle);
+    record->GetProps().SetBehaviorID((int)handle);
     m_Behaviors.Add(record, recordFilter);
     return handle;
 }
@@ -411,7 +411,7 @@ unsigned int RoomEntry::CreateAmbientScript(AmbientScriptProperties const& props
     unsigned int const handle = g_AmbientScriptHandles.AllocateIndex();
     CAmbientScriptRecord* record = new CAmbientScriptRecord();
     record->SetProps(props);
-    record->GetMutableProps().SetKey((int)handle);
+    record->GetProps().SetKey((int)handle);
     m_AmbientScripts.Add(record, recordFilter);
     return handle;
 }
@@ -515,7 +515,7 @@ unsigned int BaseEntry::CreateMissionVendor(MissionVendorProperties const& props
     unsigned int const handle = g_MissionVendorHandles.AllocateIndex();
     CMissionComputerRecord* record = new CMissionComputerRecord();
     record->SetProps(props);
-    record->GetMutableProps().SetKey((int)handle);
+    record->GetProps().SetKey((int)handle);
     m_MissionVendors.Add(record, recordFilter);
     return handle;
 }
@@ -541,7 +541,7 @@ unsigned int BaseEntry::CreateNewsBroadcast(NewsBroadcastProperties const& props
     unsigned int const handle = g_NewsHandles.AllocateIndex();
     CNewsBroadcastRecord* record = new CNewsBroadcastRecord();
     record->SetProps(props);
-    record->GetMutableProps().SetKey((int)handle);
+    record->GetProps().SetKey((int)handle);
     m_NewsBroadcasts.Add(record, recordFilter);
     return handle;
 }
@@ -983,7 +983,7 @@ void BaseDB::SetCharacterBehavior(unsigned int handle, unsigned long behavior)
             break;
         }
     }
-    record->GetMutableProps().SetBehaviorID((unsigned int)behavior);
+    record->GetProps().SetBehaviorID((unsigned int)behavior);
     record->SetDirty(true);
 }
 

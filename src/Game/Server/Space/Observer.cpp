@@ -205,7 +205,7 @@ namespace
         // CEGun::cast (end of traversal or a non-gun), it does not skip and keep walking.
         EquipTraverser walk(EQUIP_TYPE_GUN);
         for (;;) {
-            CEGun* const gun = CEGun::Cast(ship->GetMutableEquipManager().Traverse(walk));
+            CEGun* const gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
             if (gun == nullptr)
                 break;
 

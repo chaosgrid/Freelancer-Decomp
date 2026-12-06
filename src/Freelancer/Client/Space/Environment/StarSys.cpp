@@ -586,7 +586,7 @@ namespace
             return false;
 
         CEScanner* const scanner =
-            static_cast<CEScanner*>(static_cast<CEqObj*>(obj)->GetMutableEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
+            static_cast<CEScanner*>(static_cast<CEqObj*>(obj)->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
         if (scanner == nullptr)
             return false;
 

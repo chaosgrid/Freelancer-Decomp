@@ -771,7 +771,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
         CEqObj* const eqObj = obj->Ceqobj();
         {
             EquipTraverser walk(EQUIP_TYPE_CARGO);
-            EquipManager& mgr = eqObj->GetMutableEquipManager();
+            EquipManager& mgr = eqObj->GetEquipManager();
             for (CEquip* item = mgr.Traverse(walk); item != nullptr;
                  item = mgr.Traverse(walk))
             {
@@ -851,7 +851,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
         CEqObj* const eqObj = obj->Ceqobj();
         if (eqObj->AddItem(desc))
         {
-            stack = CECargo::Cast(eqObj->GetMutableEquipManager().FindByID(equipID));
+            stack = CECargo::Cast(eqObj->GetEquipManager().FindByID(equipID));
         }
     }
 
@@ -887,7 +887,7 @@ void CStarSystem::RemoveCargo(CSrvGameObject* obj, unsigned short equipID, int c
 {
     // No test on the narrowing; only FindByID's result is tested.
     CEqObj* const eqObj = obj->Ceqobj();
-    CEquip* const item = eqObj->GetMutableEquipManager().FindByID(equipID);
+    CEquip* const item = eqObj->GetEquipManager().FindByID(equipID);
     if (item == nullptr)
         return;
 
@@ -1007,7 +1007,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
         // The CShip narrowing is not null-tested before its m_EquipManager is used.
         CObject* const raw = ship->GetCObject();
         CShip* const shipCobj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
-        CETractor* const tractor = CETractor::Cast(shipCobj->GetMutableEquipManager().FindByID(tractorID));
+        CETractor* const tractor = CETractor::Cast(shipCobj->GetEquipManager().FindByID(tractorID));
         if (tractor != nullptr)
             tractor->RemoveTarget(lootObj->GetID());
     }

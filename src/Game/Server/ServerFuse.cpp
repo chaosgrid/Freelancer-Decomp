@@ -393,7 +393,7 @@ void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
         if (_stricmp(m_GroupName.m_Value, g_RandomGroupName) == 0)
         {
             // ceqobj() is not null-tested.
-            ArchGroupManager& groups = GetOwner()->Ceqobj()->GetMutableArchGroups();
+            ArchGroupManager& groups = GetOwner()->Ceqobj()->GetArchGroups();
             int const living = groups.NumLiving();
             if (living > 0)
             {
@@ -571,7 +571,7 @@ void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned shor
         if (_stricmp(m_Hardpoint.m_Value, g_RandomHardpointName) == 0)
         {
             // ceqobj() is not null-tested. CEquipTraverser(0x1fe0): attached equips.
-            EquipManager& equips = GetOwner()->Ceqobj()->GetMutableEquipManager();
+            EquipManager& equips = GetOwner()->Ceqobj()->GetEquipManager();
             int count = 0;
             EquipTraverser walk(EQUIP_MASK_ATTACHED);
             // First pass: count the live equips.

@@ -144,9 +144,9 @@ public:
     int UseItem(unsigned short equipID, unsigned count, int sourceClient) override; // 00535470
 
     EquipFXList const& GetEquipFX() const { return m_EquipFX; }
-    EquipFXList& GetMutableEquipFX() { return m_EquipFX; }
+    EquipFXList& GetEquipFX() { return m_EquipFX; }
     EquippedFuseList const& GetFuses() const { return m_Fuses; }
-    EquippedFuseList& GetMutableFuses() { return m_Fuses; }
+    EquippedFuseList& GetFuses() { return m_Fuses; }
 
 private:
     // ---- data -------------------------------------------------------------------------

@@ -249,9 +249,11 @@ the original module the code comes from, or says that the file exists only in th
   working on another object, uses the public member functions.
 - A trivial accessor is defined inline in the class body. A getter `GetX() const` returns the
   value, or a const reference for a class type; a setter `SetX(value)` stores the value; a
-  predicate is named `IsX` or `HasX`. A getter that hands out a non-const reference says so in its
-  name (`GetMutableSnap`). Where the original has the accessor under another name, a `// retail:`
-  comment gives that name.
+  predicate is named `IsX` or `HasX`. A getter that hands out a non-const reference to data (a
+  record, a vector, an array, a string) says so in its name (`GetMutableSnap`). A member that is
+  itself a class with private data, such as a manager or a list class, is handed out by a const
+  and a non-const getter of the same name (`GetEquipManager`). Where the original has the
+  accessor under another name, a `// retail:` comment gives that name.
 - Where outside code writes a member in a recurring pattern, such as two fields always written
   together or a flag bit set and cleared, the class has a named operation for it
   (`SetGroupMission`, `ShowAndActivate`) and the sites call it.

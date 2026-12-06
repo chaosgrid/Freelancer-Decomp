@@ -528,7 +528,7 @@ void CNNInventory::TransferEquipmentFromDealer()
 
     m_Dealer->m_Ship.LoadShip(&GetPlayerEquipDescListRetail(), 0);
 
-    EquipDescList& source = m_Dealer->m_Ship.GetMutableLoadout();
+    EquipDescList& source = m_Dealer->m_Ship.GetLoadout();
     int const count = (int)source.Count();
     std::vector<TransferRecord> records((size_t)(count < 0 ? 0 : count));
     ClientMarket* market = nullptr;
@@ -2115,8 +2115,8 @@ void CNNInventory::ToggleEquip(EquipDesc* item, int state)
         if (arch != nullptr)
         {
             Archetype::AClassType const aClassType = arch->GetClassType();
-            for (std::list<EquipDesc>::iterator it = m_Ship.GetMutableLoadout().begin();
-                 it != m_Ship.GetMutableLoadout().end(); ++it)
+            for (std::list<EquipDesc>::iterator it = m_Ship.GetLoadout().begin();
+                 it != m_Ship.GetLoadout().end(); ++it)
             {
                 EquipDesc* const other = &*it;
                 if (other == item)
@@ -3727,7 +3727,7 @@ EquipDesc* CNNInventory::GetSelectedItem()
                 continue;
             CacheString hardpoint;
             hardpoint.m_Value = StringAlloc(entry->name.c_str(), false);
-            EquipDesc* const found = m_Ship.GetMutableLoadout().FindEquipmentItem(hardpoint);
+            EquipDesc* const found = m_Ship.GetLoadout().FindEquipmentItem(hardpoint);
             if (allModes != 0 || rowMode == m_Mode)
             {
                 if (counter == m_SelectedIndex)
@@ -3742,8 +3742,8 @@ EquipDesc* CNNInventory::GetSelectedItem()
 
     // Then the loadout's items of the mode; a mounted item counts only outside modes 0 and 2,
     // whose mounted rows came from the hardpoint list above.
-    for (std::list<EquipDesc>::iterator it = m_Ship.GetMutableLoadout().begin();
-         it != m_Ship.GetMutableLoadout().end(); ++it)
+    for (std::list<EquipDesc>::iterator it = m_Ship.GetLoadout().begin();
+         it != m_Ship.GetLoadout().end(); ++it)
     {
         EquipDesc* const item = &*it;
         int const filter = NNItemFilterMode(item->m_ArchID); // FUN_0047e460

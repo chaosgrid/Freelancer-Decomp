@@ -308,14 +308,14 @@ private:
 public:
     EquipManager const& GetEquipManager() const { return m_EquipManager; }
     // For lookups and walks whose results are changed, and for the manager's own updates.
-    EquipManager& GetMutableEquipManager() { return m_EquipManager; }
+    EquipManager& GetEquipManager() { return m_EquipManager; }
     Costume const& GetSpaceCostume() const { return m_SpaceCostume; }
     unsigned GetVoiceID() const { return m_VoiceID; }
     void SetVoiceID(unsigned value) { m_VoiceID = value; }
     void SetCloakPercent(float value) { m_CloakPercent = value; }
     ArchGroupManager const& GetArchGroups() const { return m_ArchGroups; }
     // For lookups and walks whose results are changed, and for the manager's own updates.
-    ArchGroupManager& GetMutableArchGroups() { return m_ArchGroups; }
+    ArchGroupManager& GetArchGroups() { return m_ArchGroups; }
     unsigned char GetWeaponsOffline() const { return m_WeaponsOffline; }
     INotify* GetNotify() const { return m_Notify; }
     int GetBehaviorIndex() const { return m_BehaviorIndex; }

@@ -119,7 +119,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
         DamageList discarded;
         EquipTraverser walk(EQUIP_TYPE_SHIELD);
         for (;;) {
-            CEquip* const equip = ship->GetMutableEquipManager().Traverse(walk);
+            CEquip* const equip = ship->GetEquipManager().Traverse(walk);
             if (equip == nullptr)
                 break;
             // Retail passes the id as a word with stale high bits; the callee reads only
@@ -172,7 +172,7 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
         DamageList discarded;
         EquipTraverser walk(EQUIP_TYPE_SHIELD);
         for (;;) {
-            CEquip* const equip = solar->GetMutableEquipManager().Traverse(walk);
+            CEquip* const equip = solar->GetEquipManager().Traverse(walk);
             if (equip == nullptr)
                 break;
             discarded.AddDamageEntry(equip->GetID(), equip->GetHitPoints(),

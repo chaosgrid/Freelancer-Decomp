@@ -85,7 +85,7 @@ void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool
     }
 
     EquipTraverser walk(EQUIP_TYPE_SHIELD); // 0x100
-    CEquip* item = object->GetMutableEquipManager().Traverse(walk);
+    CEquip* item = object->GetEquipManager().Traverse(walk);
     while (item != nullptr)
     {
         CEShield* const shield = CEShield::Cast(item);
@@ -122,7 +122,7 @@ void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool
                 *outCur = (float)(left + (double)(*outCur));
             }
         }
-        item = object->GetMutableEquipManager().Traverse(walk);
+        item = object->GetEquipManager().Traverse(walk);
     }
 }
 

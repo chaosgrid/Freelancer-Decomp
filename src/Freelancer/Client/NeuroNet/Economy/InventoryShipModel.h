@@ -73,7 +73,7 @@ struct InventoryShipModel
     void SetShipArchID(unsigned shipArchID) { m_ShipArchID = shipArchID; }
     EquipDescList const& GetLoadout() const { return m_Loadout; }
     // The inventory window changes and selects loadout items in place.
-    EquipDescList& GetMutableLoadout() { return m_Loadout; }
+    EquipDescList& GetLoadout() { return m_Loadout; }
 
 private:
     CShipViewControl* m_ShipView;  // +0x00

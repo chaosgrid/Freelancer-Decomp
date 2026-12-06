@@ -242,7 +242,7 @@ Genresult DACOM_API CMaterialBatcherController::QueryInterface(const char* iid, 
     else if (std::strcmp(iid, Iids::g_MaterialLibrary) == 0)
         face = &m_Owner->m_Library;
     else if (std::strcmp(iid, Iids::g_AggregateComponent) == 0)
-        face = &m_Owner->m_Library.GetMutableAggregate();
+        face = &m_Owner->m_Library.GetAggregate();
     else
     {
         *out = nullptr;

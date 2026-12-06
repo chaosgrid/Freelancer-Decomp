@@ -256,7 +256,7 @@ protected:
 
 public:
     ScanList const& GetScans() const { return m_Scans; }
-    ScanList& GetMutableScans() { return m_Scans; }
+    ScanList& GetScans() { return m_Scans; }
     // Empties the scan list and the cargo scan results (the cargo storage is kept).
     void EmptyResults()
     {

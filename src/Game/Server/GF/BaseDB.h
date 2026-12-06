@@ -175,7 +175,7 @@ public:
     bool Matches(unsigned int const& key) const override { return m_Props.GetKey() == key; }
 
     CharacterProperties const& GetProps() const { return m_Props; }
-    CharacterProperties& GetMutableProps() { return m_Props; }
+    CharacterProperties& GetProps() { return m_Props; }
     void SetProps(CharacterProperties const& value) { m_Props = value; }
 
 private:
@@ -192,7 +192,7 @@ public:
     bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.GetBehaviorID() == key; }
 
     ScriptBehavior const& GetProps() const { return m_Props; }
-    ScriptBehavior& GetMutableProps() { return m_Props; }
+    ScriptBehavior& GetProps() { return m_Props; }
     void SetProps(ScriptBehavior const& value) { m_Props = value; }
 
 private:
@@ -209,7 +209,7 @@ public:
     bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.GetKey() == key; }
 
     AmbientScriptProperties const& GetProps() const { return m_Props; }
-    AmbientScriptProperties& GetMutableProps() { return m_Props; }
+    AmbientScriptProperties& GetProps() { return m_Props; }
     void SetProps(AmbientScriptProperties const& value) { m_Props = value; }
 
 private:
@@ -226,7 +226,7 @@ public:
     bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.GetKey() == key; }
 
     MissionVendorProperties const& GetProps() const { return m_Props; }
-    MissionVendorProperties& GetMutableProps() { return m_Props; }
+    MissionVendorProperties& GetProps() { return m_Props; }
     void SetProps(MissionVendorProperties const& value) { m_Props = value; }
 
 private:
@@ -243,7 +243,7 @@ public:
     bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.GetKey() == key; }
 
     NewsBroadcastProperties const& GetProps() const { return m_Props; }
-    NewsBroadcastProperties& GetMutableProps() { return m_Props; }
+    NewsBroadcastProperties& GetProps() { return m_Props; }
     void SetProps(NewsBroadcastProperties const& value) { m_Props = value; }
 
 private:

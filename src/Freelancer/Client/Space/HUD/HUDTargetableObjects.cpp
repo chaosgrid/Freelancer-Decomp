@@ -536,7 +536,7 @@ void CHUDTargetableObjects::RebuildContacts()
 {
     // FUN_004ed180. No null test on Scanner, as retail: Render only runs with the player's ship,
     // which always carries a scanner.
-    m_ScanEntries = &m_Scanner->GetMutableScans();
+    m_ScanEntries = &m_Scanner->GetScans();
     m_Contacts.clear();
 
     // The player (kept for the tail) and its ship.

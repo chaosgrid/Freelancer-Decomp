@@ -126,24 +126,24 @@ namespace
     CliEquipFXListNode*& EquipFXSentinelRef(CClientGameobj* host)
     {
         return reinterpret_cast<CliEquipFXListNode*&>(
-            static_cast<CClientEquippedObj*>(host)->GetMutableEquipFX().head);
+            static_cast<CClientEquippedObj*>(host)->GetEquipFX().head);
     }
 
     int& EquipFXCountRef(CClientGameobj* host)
     {
-        return static_cast<CClientEquippedObj*>(host)->GetMutableEquipFX().count;
+        return static_cast<CClientEquippedObj*>(host)->GetEquipFX().count;
     }
 
     // EquippedObj +0xc4 / +0xc8 -- the std::list of FuseBurnNode (FUN_00534240 Ignite /
     // FUN_00534010 Burn). Sentinel allocated in the EquippedObj ctor.
     FuseBurnNode*& HostFuseSentinelRef(CClientGameobj* host)
     {
-        return reinterpret_cast<FuseBurnNode*&>(static_cast<CClientEquippedObj*>(host)->GetMutableFuses().head);
+        return reinterpret_cast<FuseBurnNode*&>(static_cast<CClientEquippedObj*>(host)->GetFuses().head);
     }
 
     int& HostFuseCountRef(CClientGameobj* host)
     {
-        return static_cast<CClientEquippedObj*>(host)->GetMutableFuses().count;
+        return static_cast<CClientEquippedObj*>(host)->GetFuses().count;
     }
 
 } // namespace
@@ -3012,7 +3012,7 @@ namespace
 
         CEqObj* eq = static_cast<CEqObj*>(obj);
         ArchGrpTraverser trav;
-        ArchGroup* group = eq->GetMutableArchGroups().Traverse(trav);
+        ArchGroup* group = eq->GetArchGroups().Traverse(trav);
         while (group != nullptr)
         {
             Archetype::FuseIgnitionList const& fuseList = group->FuseIgnitions();
@@ -3034,7 +3034,7 @@ namespace
                         proto->Load();
                 }
             }
-            group = eq->GetMutableArchGroups().Traverse(trav);
+            group = eq->GetArchGroups().Traverse(trav);
         }
     }
 
@@ -3077,7 +3077,7 @@ void CClientGameobj::CreateEquipFX(unsigned short equipID)
     CEqObj* eq = ResolveEqObjFromHost(this);
     if (eq == nullptr)
         return;
-    CEquip* equip = eq->GetMutableEquipManager().FindByID(equipID);
+    CEquip* equip = eq->GetEquipManager().FindByID(equipID);
     if (equip == nullptr)
         return;
     unsigned const type = equip->GetType();
@@ -3128,11 +3128,11 @@ void CClientGameobj::RebuildEquipFX()
     // without a test.
     CEqObj* eq = ResolveEqObjFromHost(this);
     EquipTraverser walk;
-    CEquip* equip = eq->GetMutableEquipManager().Traverse(walk);
+    CEquip* equip = eq->GetEquipManager().Traverse(walk);
     while (equip != nullptr)
     {
         CreateEquipFX(equip->GetID());
-        equip = eq->GetMutableEquipManager().Traverse(walk);
+        equip = eq->GetEquipManager().Traverse(walk);
     }
     EquippedObjScanFuseIgnitions(this);
     EquippedObjResolveExplosion(this);

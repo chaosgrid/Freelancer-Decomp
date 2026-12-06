@@ -683,13 +683,13 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
             return EQUIPMENT_RTYPE_INVALID;
         CEqObj* const ceq = static_cast<CEqObj*>(raw);
         EquipTraverser walk(EQUIP_TYPE_LIGHT);
-        CEquip* light = ceq->GetMutableEquipManager().Traverse(walk);
+        CEquip* light = ceq->GetEquipManager().Traverse(walk);
         while (light != nullptr) {
             if (static_cast<CELightEquip*>(light)->LightArch()->m_DockingLight) {
                 unsigned short const subObjID = light->GetID();
                 obj->ToggleItem(&subObjID, (unsigned char)eqInfo->equipID != 0, 0);
             }
-            light = ceq->GetMutableEquipManager().Traverse(walk);
+            light = ceq->GetEquipManager().Traverse(walk);
         }
         return EQUIPMENT_RTYPE_OK;
     }
@@ -713,13 +713,13 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& objID, CCargoEnumerato
     // its archetype id (+0x0c -> +0x08), Count (+0x28) and Id (+0x08). An item whose
     // Arch2Good is 0 is skipped, and the walk never stops early (the slot returns void).
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    CEquip* item = ceq->GetMutableEquipManager().Traverse(walk);
+    CEquip* item = ceq->GetEquipManager().Traverse(walk);
     while (item != nullptr) {
         unsigned int const goodID = Arch2Good(item->EquipArch()->GetID());
         if (goodID != 0) {
             enumerator.NotifyCargo(goodID, static_cast<CECargo*>(item)->GetCount(), item->GetID());
         }
-        item = ceq->GetMutableEquipManager().Traverse(walk);
+        item = ceq->GetEquipManager().Traverse(walk);
     }
     return 0;
 }

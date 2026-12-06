@@ -136,7 +136,7 @@ public:
     std::vector<CTradeEquipListLine*> const& GetLines() const { return m_Lines; }
     EquipDescList const& GetItems() const { return m_Items; }
     // NN_Trade adds, removes and moves offer items in the list in place.
-    EquipDescList& GetMutableItems() { return m_Items; }
+    EquipDescList& GetItems() { return m_Items; }
     int GetTopIndex() const { return m_TopIndex; }
     void SetTopIndex(int topIndex) { m_TopIndex = topIndex; }
     int GetVisibleRows() const { return m_VisibleRows; }

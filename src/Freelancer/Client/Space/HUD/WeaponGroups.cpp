@@ -138,7 +138,7 @@ void WeaponGroups::StoreActive(int id)
     {
         CEqObj* const eqObj = static_cast<CEqObj*>(object);
         EquipTraverser walk(EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN);
-        CEquip* equip = eqObj->GetMutableEquipManager().Traverse(walk);
+        CEquip* equip = eqObj->GetEquipManager().Traverse(walk);
         while (equip != nullptr)
         {
             char const* const hardpoint =
@@ -148,7 +148,7 @@ void WeaponGroups::StoreActive(int id)
                 group->hardpoints.insert(group->hardpoints.end(), 1,
                                          std::string(hardpoint, std::strlen(hardpoint)));
             }
-            equip = eqObj->GetMutableEquipManager().Traverse(walk);
+            equip = eqObj->GetEquipManager().Traverse(walk);
         }
     }
 
@@ -175,7 +175,7 @@ int WeaponGroups::GetGroupEquipIDs(int id, unsigned short* outIDs, int maxIDs)
     }
     CEqObj* const eqObj = static_cast<CEqObj*>(object);
     EquipTraverser walk(EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN);
-    CEquip* equip = eqObj->GetMutableEquipManager().Traverse(walk);
+    CEquip* equip = eqObj->GetEquipManager().Traverse(walk);
     while (equip != nullptr)
     {
         char const* const hardpoint =
@@ -200,7 +200,7 @@ int WeaponGroups::GetGroupEquipIDs(int id, unsigned short* outIDs, int maxIDs)
                 break;
             }
         }
-        equip = eqObj->GetMutableEquipManager().Traverse(walk);
+        equip = eqObj->GetEquipManager().Traverse(walk);
     }
     return found;
 }
@@ -221,7 +221,7 @@ void WeaponGroups::Activate(int id)
     {
         // No such group -- toggle every active launcher off. The hardpoint is fetched and not
         // used.
-        CEquip* equip = eqObj->GetMutableEquipManager().Traverse(walk);
+        CEquip* equip = eqObj->GetEquipManager().Traverse(walk);
         while (equip != nullptr)
         {
             static_cast<CExternalEquip*>(equip)->GetParentHPName();
@@ -229,14 +229,14 @@ void WeaponGroups::Activate(int id)
             {
                 SpaceSendActivateItem(equip->GetID(), ACTIVATE_SUB_OP_TOGGLE);
             }
-            equip = eqObj->GetMutableEquipManager().Traverse(walk);
+            equip = eqObj->GetEquipManager().Traverse(walk);
         }
         return;
     }
 
     WeaponGroup const* const group = m_Groups[index];
     int const nameCount = (int)group->hardpoints.size();
-    CEquip* equip = eqObj->GetMutableEquipManager().Traverse(walk);
+    CEquip* equip = eqObj->GetEquipManager().Traverse(walk);
     while (equip != nullptr)
     {
         char const* const hardpoint =
@@ -278,7 +278,7 @@ void WeaponGroups::Activate(int id)
                 }
             }
         }
-        equip = eqObj->GetMutableEquipManager().Traverse(walk);
+        equip = eqObj->GetEquipManager().Traverse(walk);
     }
 }
 

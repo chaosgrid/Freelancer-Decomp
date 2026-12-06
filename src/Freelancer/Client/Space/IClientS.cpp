@@ -1313,7 +1313,7 @@ void IClientImpl::SendServerDamageObject(unsigned int /*ClientId*/, unsigned int
                 RemovePlayerEquipRetail(0, id, -1);
                 continue;
             }
-            CEquip* const equip = eq->GetMutableEquipManager().FindByID(id);
+            CEquip* const equip = eq->GetEquipManager().FindByID(id);
             if (equip == nullptr)
             {
                 RemovePlayerEquipRetail(0, id, -1);
@@ -1328,7 +1328,7 @@ void IClientImpl::SendServerDamageObject(unsigned int /*ClientId*/, unsigned int
         }
         else if (SubObjectID::IsArchGroupID(id))
         {
-            ArchGroup* const group = eq->GetMutableArchGroups().FindByID(id);
+            ArchGroup* const group = eq->GetArchGroups().FindByID(id);
             if (group != nullptr)
             {
                 SetPlayerCollisionGroupHealthRetail(id, group->GetRelativeHealth());
@@ -1388,7 +1388,7 @@ void IClientImpl::SendServerUseItem(unsigned int /*ClientId*/, const PayloadServ
             // gameobj that is no equipped object.
             CEqObj* const eq = ObjectCast<CEqObj>(go->GetObject(), CObject::CLASS_EQ_OBJ);
             CECargo* const cargo =
-                (eq != nullptr) ? CECargo::Cast(eq->GetMutableEquipManager().FindByID(info.equipID)) : nullptr;
+                (eq != nullptr) ? CECargo::Cast(eq->GetEquipManager().FindByID(info.equipID)) : nullptr;
             if (cargo != nullptr)
             {
                 cargo->RemoveFromStack(info.count);
@@ -1516,7 +1516,7 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*ClientId*/, 
             (go != nullptr) ? ObjectCast<CEqObj>(go->GetObject(), CObject::CLASS_EQ_OBJ) : nullptr;
         if (eq != nullptr)
         {
-            CEquip* const equip = eq->GetMutableEquipManager().FindByID(desc->m_ID);
+            CEquip* const equip = eq->GetEquipManager().FindByID(desc->m_ID);
             if (equip == nullptr)
             {
                 eq->AddItem(*desc);

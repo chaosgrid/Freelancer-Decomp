@@ -1002,7 +1002,7 @@ void CNNTrade::AddTargetItem(EquipDesc const* item)
         // A copy without the selection mark, merged when combinable.
         EquipDesc copy = *item;
         SetTradeMark(&copy, 0);
-        m_TargetList->GetMutableItems().AddEquipmentItem(copy, ArchIsCombinable(copy.m_ArchID));
+        m_TargetList->GetItems().AddEquipmentItem(copy, ArchIsCombinable(copy.m_ArchID));
         m_TargetList->SetCargoVolume(m_TargetList->GetItems().GetCargoSpaceOccupied());
         RefreshTradeListRange(m_TargetList);
 
@@ -1033,7 +1033,7 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
     // FUN_004c2380 (RET 4).
     if (m_TargetList != nullptr)
     {
-        EquipDescList& items = m_TargetList->GetMutableItems();
+        EquipDescList& items = m_TargetList->GetItems();
         EquipDesc* const before = items.FindEquipmentItem(item->m_ID);
         items.RemoveEquipmentItem(item->m_ID, item->m_Count);
         m_TargetList->SetCargoVolume(items.GetCargoSpaceOccupied());
@@ -1397,7 +1397,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                     moved.SetCount(back);
                     g_Server->DelTradeEquip(session, moved); // IServer +0x150
 
-                    EquipDescList& offer = m_CenterList->GetMutableItems();
+                    EquipDescList& offer = m_CenterList->GetItems();
                     EquipDesc* const before = offer.FindEquipmentItem(moved.m_ID);
                     offer.RemoveEquipmentItem(moved.m_ID, moved.m_Count);
                     m_CenterList->SetCargoVolume(offer.GetCargoSpaceOccupied());
@@ -1407,7 +1407,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
                     EquipDesc copy(moved);
                     SetTradeMark(&copy, 0);
-                    m_PlayerList->GetMutableItems().AddEquipmentItem(copy, ArchIsCombinable(copy.m_ArchID));
+                    m_PlayerList->GetItems().AddEquipmentItem(copy, ArchIsCombinable(copy.m_ArchID));
                     m_PlayerList->SetCargoVolume(m_PlayerList->GetItems().GetCargoSpaceOccupied());
                     RefreshTradeListRange(m_PlayerList);
 
@@ -1442,11 +1442,11 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
                 EquipDesc copy(moved);
                 SetTradeMark(&copy, 0);
-                m_CenterList->GetMutableItems().AddEquipmentItem(copy, ArchIsCombinable(copy.m_ArchID));
+                m_CenterList->GetItems().AddEquipmentItem(copy, ArchIsCombinable(copy.m_ArchID));
                 m_CenterList->SetCargoVolume(m_CenterList->GetItems().GetCargoSpaceOccupied());
                 RefreshTradeListRange(m_CenterList);
 
-                EquipDescList& cargo = m_PlayerList->GetMutableItems();
+                EquipDescList& cargo = m_PlayerList->GetItems();
                 EquipDesc* const before = cargo.FindEquipmentItem(moved.m_ID);
                 cargo.RemoveEquipmentItem(moved.m_ID, moved.m_Count);
                 m_PlayerList->SetCargoVolume(cargo.GetCargoSpaceOccupied());
