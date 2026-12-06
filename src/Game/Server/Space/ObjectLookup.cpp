@@ -138,7 +138,7 @@ void Server_PhysicsUpdate(float dt) {
         pub::Controller::ShipLeftSystemMessage event;
         event.systemID = exited->GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
         event.shipID = exited->GetID();
-        event.gateID = exited->m_DockedObjID;                       // +0x90, the dock object
+        event.gateID = exited->GetDockedObjID();                       // +0x90, the dock object
         Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &event);
     }
     g_DockExitedShips.clear();

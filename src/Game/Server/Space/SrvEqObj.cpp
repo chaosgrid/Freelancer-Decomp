@@ -128,7 +128,7 @@ namespace
     {
         for (std::list<CServerEquip*>::iterator it = serverEquips.begin(); it != serverEquips.end(); ++it)
         {
-            if ((*it)->m_Equip == equip)
+            if ((*it)->GetEquip() == equip)
             {
                 out = *it;
                 return true;
@@ -168,7 +168,7 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
             continue;
         }
 
-        CEquip* const equip = listener->m_Equip;
+        CEquip* const equip = listener->GetEquip();
         if (equip == nullptr)
             continue;
         // Retail (06ce6ad0) calls the listener's slot 5 as a SrvLauncher whatever it is; a
@@ -872,12 +872,12 @@ bool CSrvEqObj::Update(float dt)
         for (std::list<CServerEquip*>::iterator it = m_ServerEquips.begin();
              it != m_ServerEquips.end(); ++it)
         {
-            CEquip* const equip = (*it)->m_Equip;
+            CEquip* const equip = (*it)->GetEquip();
             if (CELauncher::Cast(equip) == nullptr)
                 continue;
             if (!equip->IsDisabled())
                 continue;
-            double const since = now - static_cast<CSrvLauncher*>(*it)->m_LastDamageTime;
+            double const since = now - static_cast<CSrvLauncher*>(*it)->GetLastDamageTime();
             if (!(since > 60.0))
                 continue;
             repair.AddDamageEntry(equip->GetID(), equip->GetMaxHitPoints(), DamageEntry::SubObjFate::NONE);

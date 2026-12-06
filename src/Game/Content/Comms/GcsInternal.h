@@ -657,6 +657,7 @@ public:
     // FUN_06ee6e20 (shared with type 2).
     bool IsValid() override;
 
+private:
     CSystemInfo* m_System;                // +0x18 event +0x04
     unsigned int m_Speaker;               // +0x1c event +0x08 (the station)
     unsigned int m_Listener;              // +0x20 event +0x0c (the ship)
@@ -675,6 +676,7 @@ public:
     // FUN_06ee6e20: System, the listener's ship (FindShip) and the speaker (FindShipOrSolar).
     bool IsValid() override;
 
+private:
     CSystemInfo* m_System;                // +0x18 event +0x04
     unsigned int m_Speaker;               // +0x1c event +0x08 (the dock target)
     unsigned int m_Listener;              // +0x20 event +0x0c (the ship)
@@ -697,6 +699,7 @@ public:
     // LAB_06ee8870: System != null.
     bool IsValid() override;
 
+private:
     CSystemInfo* m_System;                // +0x18 event +0x04
     unsigned int m_Speaker;               // +0x1c event +0x08 (the dock)
     unsigned int m_Listener;              // +0x20 event +0x0c (the ship)
@@ -717,6 +720,7 @@ public:
     // LAB_06ee8870 (shared with type 3): System != null.
     bool IsValid() override;
 
+private:
     CSystemInfo* m_System;                // +0x18 event +0x04
     CContentPlayerState* m_Player;        // +0x1c event +0x08
     CContentSpaceObj* m_Object;           // +0x20 event +0x0c
@@ -734,6 +738,7 @@ public:
     // LAB_06ee8870: System != null.
     bool IsValid() override;
 
+private:
     CSystemInfo* m_System;                // +0x18 event +0x04
     unsigned int m_Speaker;               // +0x1c event +0x0c (the patrol)
     unsigned int m_Listener;              // +0x20 event +0x10 (the scanned ship)
@@ -749,6 +754,7 @@ public:
     // LAB_06ee8870: System != null.
     bool IsValid() override;
 
+private:
     CSystemInfo* m_System;                // +0x18 event +0x04
 
 private:
@@ -795,6 +801,7 @@ public:
     // LAB_06ee8870: System != null.
     bool IsValid() override;
 
+private:
     CSystemInfo* m_System;                // +0x18 event +0x04
     CContentSpaceObj* m_Ship;             // +0x1c event +0x08 (an NPC ship, not null-tested)
     int m_Kind;                           // +0x20 event +0x0c

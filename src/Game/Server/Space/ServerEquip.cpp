@@ -74,8 +74,8 @@ void CSrvThruster::Notify(Event code, void* param)
         // switches its thrusters off: a tail jump into the owner's IObjAffect
         // slot +0x54 with both arguments rewritten to 0. A player's object
         // ignores the event.
-        if (m_Owner->Csimple()->GetOwnerPlayer() == 0)
-            m_Owner->ToggleThrusters(false, 0);
+        if (GetOwner()->Csimple()->GetOwnerPlayer() == 0)
+            GetOwner()->ToggleThrusters(false, 0);
         return;
     }
     if (code == EQUIP_DESTROYING)
@@ -103,17 +103,17 @@ void CSrvTractor::Notify(Event code, void* param)
         if (target != nullptr)
         {
             // The owner's CShip, not null-tested before the call.
-            CObject* const raw = (m_Owner != nullptr) ? m_Owner->GetCObject() : nullptr;
+            CObject* const raw = (GetOwner() != nullptr) ? GetOwner()->GetCObject() : nullptr;
             CShip* const shipCobj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
 
             int const space = shipCobj->GetSpaceForCargoType(target->ContentsArch());
             if (space != 0)
             {
                 // The mask only matches Loot::GetTypeBits.
-                CSrvGameObject* const lootObj = m_Owner->GetOwnerSystem()->FindObject(target->GetID(), OBJ_LOOT);
+                CSrvGameObject* const lootObj = GetOwner()->GetOwnerSystem()->FindObject(target->GetID(), OBJ_LOOT);
                 if (lootObj != nullptr && !lootObj->IsDestroyed())
                 {
-                    m_Owner->GetOwnerSystem()->TractorLoot(static_cast<CSrvLoot*>(lootObj), m_Owner,
+                    GetOwner()->GetOwnerSystem()->TractorLoot(static_cast<CSrvLoot*>(lootObj), GetOwner(),
                                                      (unsigned int)space, m_Equip->GetID());
                 }
             }
@@ -165,8 +165,8 @@ bool CSrvRepairDroid::Update(float dt)
     // A cause-0x11 list from this droid's owner.
     DamageList repair;
     repair.m_Cause = DamageCause::REPAIR_DROID;
-    repair.m_InflictorID = m_Owner->GetID();
-    repair.m_InflictorOwner = m_Owner->Csimple()->GetOwnerPlayer();
+    repair.m_InflictorID = GetOwner()->GetID();
+    repair.m_InflictorOwner = GetOwner()->Csimple()->GetOwnerPlayer();
 
     // Failing the hit-point lookup, the target is dropped.
     float current = 0.0f;
@@ -196,7 +196,7 @@ bool CSrvRepairDroid::Update(float dt)
             newHitPts = (float)repaired;
         repair.AddDamageEntry(m_TargetID, newHitPts, DamageEntry::SubObjFate::NONE);
 
-        m_Owner->ApplyDamageList(repair);
+        GetOwner()->ApplyDamageList(repair);
     }
     else
     {
@@ -288,7 +288,7 @@ bool CSrvLauncher::UseAmmo(Vector const& target)
 
     if (m_Equip == nullptr || m_Equip->IsDestroyed())
         return false;
-    if (m_Owner->IsDestroyed())
+    if (GetOwner()->IsDestroyed())
         return false;
 
     ++m_FireCount;
@@ -306,8 +306,8 @@ bool CSrvLauncher::UseAmmo(Vector const& target)
     // against the id) with an ammunition-using projectile (Projectile+0x78)
     // loses one round of it from the player's cargo (FUN_06d4f260: the
     // projectile's nickname, 1, 1.0f, no notify).
-    unsigned int const ownerPlayer = m_Owner->Csimple()->GetOwnerPlayer();
-    unsigned int const ownerID = m_Owner->GetID();
+    unsigned int const ownerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
+    unsigned int const ownerID = GetOwner()->GetID();
     if (!g_Players.IsValid(ownerPlayer))
         return true;
 
@@ -332,7 +332,7 @@ bool CSrvMineDropper::Fire(Vector const& target)
 {
     if (m_Equip == nullptr || m_Equip->IsDestroyed())
         return false;
-    if (m_Owner->IsDestroyed())
+    if (GetOwner()->IsDestroyed())
         return false;
     CELauncher* const launcher = static_cast<CELauncher*>(m_Equip);
     // FIRE_OK is 9.
@@ -377,8 +377,8 @@ void CSrvMineDropper::Launch(Vector const& target)
     // port value-initialises.
     ServerLaunchRecord record = {};
     record.equipID = SUBOBJ_ID_NONE;
-    record.ownerPlayer = m_Owner->Csimple()->GetOwnerPlayer();
-    record.ownerID = m_Owner->GetID();
+    record.ownerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
+    record.ownerID = GetOwner()->GetID();
     record.arch = static_cast<CEMineDropper*>(m_Equip)->MineArch();
     record.equipID = m_Equip->GetID();
 
@@ -386,7 +386,7 @@ void CSrvMineDropper::Launch(Vector const& target)
     for (std::vector<ProjLaunchInfo>::const_iterator it = shots.begin(); it != shots.end(); ++it)
     {
         SrvLauncherCopyLaunchInfo(record, *it);
-        m_Owner->GetOwnerSystem()->CreateMine(record);
+        GetOwner()->GetOwnerSystem()->CreateMine(record);
     }
 }
 
@@ -404,10 +404,10 @@ void CSrvCounterMeasureDropper::Notify(Event code, void* param)
     {
         // An AI owner drops a countermeasure through its own IObjAffect slot
         // +0x34: count 1, no target position, client -1.
-        if (m_Owner->Csimple()->GetOwnerPlayer() != 0)
+        if (GetOwner()->Csimple()->GetOwnerPlayer() != 0)
             return;
         unsigned short const equipID = m_Equip->GetID();
-        m_Owner->FireWeapons(&equipID, 1, nullptr, -1);
+        GetOwner()->FireWeapons(&equipID, 1, nullptr, -1);
         return;
     }
     if (code == EQUIP_DESTROYING)
@@ -423,7 +423,7 @@ bool CSrvCounterMeasureDropper::Fire(Vector const& target)
 {
     if (m_Equip == nullptr || m_Equip->IsDestroyed())
         return false;
-    if (m_Owner->IsDestroyed())
+    if (GetOwner()->IsDestroyed())
         return false;
     CELauncher* const launcher = static_cast<CELauncher*>(m_Equip);
     if (launcher->Fire(target) != FIRE_OK)
@@ -455,15 +455,15 @@ void CSrvCounterMeasureDropper::Launch(Vector const& target)
 
     ServerLaunchRecord record = {};
     record.equipID = SUBOBJ_ID_NONE;
-    record.ownerPlayer = m_Owner->Csimple()->GetOwnerPlayer();
-    record.ownerID = m_Owner->GetID();
+    record.ownerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
+    record.ownerID = GetOwner()->GetID();
     record.arch = static_cast<CECounterMeasureDropper*>(m_Equip)->CounterMeasureArch();
     record.equipID = m_Equip->GetID();
 
     for (std::vector<ProjLaunchInfo>::const_iterator it = shots.begin(); it != shots.end(); ++it)
     {
         SrvLauncherCopyLaunchInfo(record, *it);
-        m_Owner->GetOwnerSystem()->CreateCounterMeasure(record);
+        GetOwner()->GetOwnerSystem()->CreateCounterMeasure(record);
     }
 }
 
@@ -478,7 +478,7 @@ bool CSrvGun::Fire(Vector const& target)
 {
     if (m_Equip == nullptr || m_Equip->IsDestroyed())
         return false;
-    if (m_Owner->IsDestroyed())
+    if (GetOwner()->IsDestroyed())
         return false;
     CELauncher* const launcher = static_cast<CELauncher*>(m_Equip);
     if (launcher->Fire(target) != FIRE_OK)
@@ -518,7 +518,7 @@ bool CSrvGun::FireForward(int sourceClient)
     if (!fired)
         return false;
 
-    CStarSystem* const system = m_Owner->GetOwnerSystem();
+    CStarSystem* const system = GetOwner()->GetOwnerSystem();
     if (system == nullptr)
         return fired;
 
@@ -540,7 +540,7 @@ bool CSrvGun::FireForward(int sourceClient)
 
     std::vector<unsigned short> equipIDs;
     equipIDs.insert(equipIDs.begin(), 1, m_Equip->GetID());
-    unsigned int const ownerID = m_Owner->GetID();
+    unsigned int const ownerID = GetOwner()->GetID();
     system->NotifyFireWeapon(ownerID, equipIDs, target, sourceClient);   // FUN_06d0e2e0
     return fired;
 }
@@ -563,9 +563,9 @@ void CSrvGun::LaunchBullets(Vector const& target)
     static_cast<CELauncher*>(m_Equip)->ComputeLaunchInfo(shots, target);   // vt +0x98
 
     // The system is read once here.
-    CStarSystem* const system = m_Owner->GetOwnerSystem();
+    CStarSystem* const system = GetOwner()->GetOwnerSystem();
     ServerBulletRecord record = {};
-    record.ownerID = m_Owner->GetID();
+    record.ownerID = GetOwner()->GetID();
     record.arch = static_cast<CEGun*>(m_Equip)->MunitionArch();
     record.equipID = m_Equip->GetID();
 
@@ -591,8 +591,8 @@ void CSrvGun::LaunchGuided(Vector const& target)
     record.equipID = SUBOBJ_ID_NONE;
     record.targetID = 0;
     record.targetSubID = SUBOBJ_ID_NONE;
-    record.ownerPlayer = m_Owner->Csimple()->GetOwnerPlayer();
-    record.ownerID = m_Owner->GetID();
+    record.ownerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
+    record.ownerID = GetOwner()->GetID();
     record.arch = static_cast<CEGun*>(m_Equip)->MunitionArch();
     record.equipID = m_Equip->GetID();
 
@@ -603,6 +603,6 @@ void CSrvGun::LaunchGuided(Vector const& target)
         SrvLauncherCopyLaunchInfo(record, *it);
         record.targetID = (it->lockTarget != nullptr) ? it->lockTarget->GetID() : 0;
         record.targetSubID = it->lockSubID;
-        m_Owner->GetOwnerSystem()->CreateGuided(record);
+        GetOwner()->GetOwnerSystem()->CreateGuided(record);
     }
 }

@@ -64,7 +64,7 @@ void CMissionPlayer::SendObjectives()
     std::list<CMissionObjective*>::iterator it = m_Objectives.m_Objectives.begin();
     for (; it != m_Objectives.m_Objectives.end(); ++it)
     {
-        if ((*it)->m_Hidden != 0)
+        if ((*it)->GetHidden() != 0)
             continue;
         if ((*it)->BuildDescription())
             ++count;
@@ -89,12 +89,12 @@ void CMissionPlayer::SendObjectives()
     for (; it != m_Objectives.m_Objectives.end(); ++it)
     {
         CMissionObjective* objective = *it;
-        if (objective->m_Hidden != 0)
+        if (objective->GetHidden() != 0)
         {
-            objective->m_Index = -1;
+            objective->SetIndex(-1);
             continue;
         }
-        if (m_ForceResendObjectives == 0 && (objective->m_Objective.type & 0x10) != 0)
+        if (m_ForceResendObjectives == 0 && (objective->GetObjective().type & 0x10) != 0)
         {
             // Already sent (IsSame on a kept clone)?
             bool known = false;
@@ -110,36 +110,36 @@ void CMissionPlayer::SendObjectives()
             if (known)
             {
                 // Clear 0x100 if set; else 0x20, and then 0x40 if set, otherwise 0x10.
-                unsigned int type = objective->m_Objective.type;
+                unsigned int type = objective->GetObjective().type;
                 if ((type & 0x100) != 0)
                 {
-                    objective->m_Objective.type = type & ~0x100u;
+                    objective->SetObjectiveType(type & ~0x100u);
                 }
                 else
                 {
                     if ((type & 0x20) != 0)
-                        objective->m_Objective.type = type & ~0x20u;
-                    type = objective->m_Objective.type;
+                        objective->SetObjectiveType(type & ~0x20u);
+                    type = objective->GetObjective().type;
                     if ((type & 0x40) != 0)
-                        objective->m_Objective.type = type & ~0x40u;
+                        objective->SetObjectiveType(type & ~0x40u);
                     else
-                        objective->m_Objective.type = type & ~0x10u;
+                        objective->SetObjectiveType(type & ~0x10u);
                 }
             }
             else
             {
                 // Keep a clone in +0x28.
-                if ((objective->m_Objective.type & 0x40) != 0)
-                    objective->m_Objective.type = objective->m_Objective.type & ~0x40u;
+                if ((objective->GetObjective().type & 0x40) != 0)
+                    objective->SetObjectiveType(objective->GetObjective().type & ~0x40u);
                 CMissionObjective* kept = objective->Clone();
                 m_SentObjectives.m_Objectives.push_back(kept);
             }
         }
-        if (objective->m_IDs == 1)
-            objective->m_Objective.type = (objective->m_Objective.type & 0x80) | 9;
-        objective->m_Index = (int)index;
-        sent[index].type = objective->m_Objective.type;
-        sent[index].description = objective->m_Objective.description;
+        if (objective->GetIDs() == 1)
+            objective->SetObjectiveType((objective->GetObjective().type & 0x80) | 9);
+        objective->SetIndex((int)index);
+        sent[index].type = objective->GetObjective().type;
+        sent[index].description = objective->GetObjective().description;
         ++index;
     }
 
@@ -166,7 +166,7 @@ void CMissionPlayer::SendPlaceholderObjective()
     CreateMissionObjective(NNOBJ_TYPE7, m_Mission, &placeholder);
     if (placeholder != nullptr)
         temp.m_Objectives.push_back(placeholder);
-    placeholder->m_Objective.type = 0x89;
+    placeholder->SetObjectiveType(0x89);
 
     m_Objectives = temp;
     SendObjectives();

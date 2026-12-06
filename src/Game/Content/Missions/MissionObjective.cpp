@@ -118,56 +118,6 @@ namespace
         std::memset(&text, 0, sizeof(text));
     }
 
-    // Slot 1 of types 5 and 6 (LAB_06f1b030). Retail quirk: the position is stored +0x48 =
-    // value 8, +0x4c = value 7, +0x50 = value 6, the reverse of the x, y, z order slot 2
-    // writes, so retail reloads such a save swapped.
-    void ParseType56(CMissionObjective& objective, INIReader* reader, int& repInstance,
-                     unsigned int& systemID, FmtStr::NavMarker& marker)
-    {
-        objective.m_IDs = reader->GetValueInt(1);
-        systemID = (unsigned int)reader->GetValueInt(2);
-        repInstance = reader->GetValueInt(3);
-        marker.field04 = reader->GetValueInt(4);
-        marker.systemID = (unsigned int)reader->GetValueInt(5);
-        float const value7 = reader->GetValueFloat(7);
-        float const value8 = reader->GetValueFloat(8);
-        float const value6 = reader->GetValueFloat(6);
-        std::memcpy(&marker.position.x, &value8, sizeof(float));
-        std::memcpy(&marker.position.y, &value7, sizeof(float));
-        std::memcpy(&marker.position.z, &value6, sizeof(float));
-    }
-
-    // Slot 2 of types 5 and 6 (LAB_06f1b0d0).
-    void SaveType56(CMissionObjective const& objective, FILE* file, int repInstance,
-                    unsigned int systemID, FmtStr::NavMarker const& marker)
-    {
-        fprintf(file, "%d, ", objective.m_IDs);
-        fprintf(file, "%u, ", systemID);
-        fprintf(file, "%u, ", (unsigned int)repInstance);
-        fprintf(file, "%d, ", marker.field04);
-        fprintf(file, "%u, ", marker.systemID);
-        fprintf(file, "%f, %f, %f ", (double)marker.position.x,
-                (double)marker.position.y, (double)marker.position.z);
-        fprintf(file, "END");
-    }
-
-    // Slot 3 of types 5 and 6 (LAB_06f1b150). The objective's cached player state is not
-    // null-tested.
-    void BuildType56(CMissionObjective& objective, int const& repInstance,
-                     unsigned int const& systemID, FmtStr::NavMarker const& marker)
-    {
-        FmtStr& text = objective.m_Objective.description;
-        text.Destroy();
-        DestroyAndZero(text);
-        text.BeginMadLib((unsigned int)objective.m_IDs);
-        text.AppendSystem(systemID);
-        if (FindContentPlayerState(objective.m_Mission->m_PlayerID) != nullptr &&
-            objective.m_PlayerState->m_ShipObject != nullptr && repInstance != -1)
-            text.AppendRepInstance(repInstance);
-        text.AppendNavMarker(marker);
-        text.EndMadLib();
-    }
-
     // Slots 1 of navmarker / rep_inst: value 1 is a system id number or a system nickname.
     void ParseSystemValue(unsigned int& systemID, INIReader* reader)
     {
@@ -196,6 +146,56 @@ namespace
                 (double)in->z);
     }
 } // namespace
+
+// Slot 1 of types 5 and 6 (LAB_06f1b030). Retail quirk: the position is stored +0x48 =
+// value 8, +0x4c = value 7, +0x50 = value 6, the reverse of the x, y, z order slot 2
+// writes, so retail reloads such a save swapped.
+void CMissionObjective::ParseType56(INIReader* reader, int& repInstance, unsigned int& systemID,
+                                   FmtStr::NavMarker& marker)
+{
+    m_IDs = reader->GetValueInt(1);
+    systemID = (unsigned int)reader->GetValueInt(2);
+    repInstance = reader->GetValueInt(3);
+    marker.field04 = reader->GetValueInt(4);
+    marker.systemID = (unsigned int)reader->GetValueInt(5);
+    float const value7 = reader->GetValueFloat(7);
+    float const value8 = reader->GetValueFloat(8);
+    float const value6 = reader->GetValueFloat(6);
+    std::memcpy(&marker.position.x, &value8, sizeof(float));
+    std::memcpy(&marker.position.y, &value7, sizeof(float));
+    std::memcpy(&marker.position.z, &value6, sizeof(float));
+}
+
+// Slot 2 of types 5 and 6 (LAB_06f1b0d0).
+void CMissionObjective::SaveType56(FILE* file, int repInstance, unsigned int systemID,
+                                   FmtStr::NavMarker const& marker) const
+{
+    fprintf(file, "%d, ", m_IDs);
+    fprintf(file, "%u, ", systemID);
+    fprintf(file, "%u, ", (unsigned int)repInstance);
+    fprintf(file, "%d, ", marker.field04);
+    fprintf(file, "%u, ", marker.systemID);
+    fprintf(file, "%f, %f, %f ", (double)marker.position.x,
+            (double)marker.position.y, (double)marker.position.z);
+    fprintf(file, "END");
+}
+
+// Slot 3 of types 5 and 6 (LAB_06f1b150). The objective's cached player state is not
+// null-tested.
+void CMissionObjective::BuildType56(int const& repInstance, unsigned int const& systemID,
+                                    FmtStr::NavMarker const& marker)
+{
+    FmtStr& text = m_Objective.description;
+    text.Destroy();
+    DestroyAndZero(text);
+    text.BeginMadLib((unsigned int)m_IDs);
+    text.AppendSystem(systemID);
+    if (FindContentPlayerState(m_Mission->m_PlayerID) != nullptr &&
+        m_PlayerState->m_ShipObject != nullptr && repInstance != -1)
+        text.AppendRepInstance(repInstance);
+    text.AppendNavMarker(marker);
+    text.EndMadLib();
+}
 
 // ---------------------------------------------------------------------------------------
 // Type 1 "base" (vtable 06fb8d20)
@@ -365,7 +365,7 @@ void CNNObjectiveRepInst::Save(FILE* file)
 // GetRep fails.
 bool CNNObjectiveRepInst::BuildDescription()
 {
-    unsigned int objID = m_Mission->GetLabelObjectID(&m_Label);
+    unsigned int objID = GetMission()->GetLabelObjectID(&m_Label);
     int rep = -1;
     if ((objID & ID_VALUE_MASK) != 0 && pub::SpaceObj::GetRep(objID, rep) != 0)
         rep = -1;
@@ -397,9 +397,9 @@ CNNObjectiveType5::CNNObjectiveType5(CMissionObject* inMission)
 {
 }
 
-void CNNObjectiveType5::Parse(INIReader* reader) { ParseType56(*this, reader, m_RepInstance, m_SystemID, m_Marker); }
-void CNNObjectiveType5::Save(FILE* file) { SaveType56(*this, file, m_RepInstance, m_SystemID, m_Marker); }
-bool CNNObjectiveType5::BuildDescription() { BuildType56(*this, m_RepInstance, m_SystemID, m_Marker); return true; }
+void CNNObjectiveType5::Parse(INIReader* reader) { ParseType56(reader, m_RepInstance, m_SystemID, m_Marker); }
+void CNNObjectiveType5::Save(FILE* file) { SaveType56(file, m_RepInstance, m_SystemID, m_Marker); }
+bool CNNObjectiveType5::BuildDescription() { BuildType56(m_RepInstance, m_SystemID, m_Marker); return true; }
 // LAB_06ee99a0.
 int CNNObjectiveType5::GetType() { return NNOBJ_TYPE5; }
 // FUN_06f1a280: new(0x54).
@@ -413,9 +413,9 @@ CNNObjectiveType6::CNNObjectiveType6(CMissionObject* inMission)
 {
 }
 
-void CNNObjectiveType6::Parse(INIReader* reader) { ParseType56(*this, reader, m_RepInstance, m_SystemID, m_Marker); }
-void CNNObjectiveType6::Save(FILE* file) { SaveType56(*this, file, m_RepInstance, m_SystemID, m_Marker); }
-bool CNNObjectiveType6::BuildDescription() { BuildType56(*this, m_RepInstance, m_SystemID, m_Marker); return true; }
+void CNNObjectiveType6::Parse(INIReader* reader) { ParseType56(reader, m_RepInstance, m_SystemID, m_Marker); }
+void CNNObjectiveType6::Save(FILE* file) { SaveType56(file, m_RepInstance, m_SystemID, m_Marker); }
+bool CNNObjectiveType6::BuildDescription() { BuildType56(m_RepInstance, m_SystemID, m_Marker); return true; }
 // LAB_06f250c0.
 int CNNObjectiveType6::GetType() { return NNOBJ_TYPE6; }
 // FUN_06f1a330: new(0x54).
@@ -606,9 +606,9 @@ void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, Mission
 
     if (objective == nullptr)
         return;
-    objective->m_Nickname = nicknameID;
-    objective->m_Objective.type = (unsigned int)state;
-    objective->m_Hidden = hiddenValue;
+    objective->SetNickname(nicknameID);
+    objective->SetObjectiveType((unsigned int)state);
+    objective->SetHidden(hiddenValue);
     list->m_Objectives.push_back(objective);
 }
 
@@ -620,12 +620,12 @@ void __cdecl SaveNNObjectives(FILE* file, MissionObjectiveList* list)
     {
         CMissionObjective* objective = *it;
         fprintf(file, "[NNObjective]\n");
-        fprintf(file, "nickname = %u\n", objective->m_Nickname.m_ID);
+        fprintf(file, "nickname = %u\n", objective->GetNickname().m_ID);
         fprintf(file, "type = %d, ", objective->GetType());
         objective->Save(file);
         fprintf(file, "\n");
-        fprintf(file, "state = %d\n", (int)objective->m_Objective.type);
-        fprintf(file, "hidden = %d\n", objective->m_Hidden != 0 ? 1 : 0);
+        fprintf(file, "state = %d\n", (int)objective->GetObjective().type);
+        fprintf(file, "hidden = %d\n", objective->GetHidden() != 0 ? 1 : 0);
         fprintf(file, "\n");
     }
 }
@@ -694,7 +694,7 @@ void MissionObjectiveList::InsertClones(std::list<CMissionObjective*>::iterator 
     for (; it != source->m_Objectives.end(); ++it)
     {
         CMissionObjective* copy = (*it)->Clone();
-        copy->m_Mission = inMission;
+        copy->SetMission(inMission);
         m_Objectives.insert(where, copy);
     }
 }

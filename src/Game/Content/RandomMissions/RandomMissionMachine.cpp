@@ -65,12 +65,12 @@ CMissionObjective* CRmObjective::CreateMissionObjective(CMissionObject* inMissio
 {
     CMissionObjective* created = nullptr;
     ::CreateMissionObjective(NNOBJ_TYPE7, inMission, &created);
-    created->m_Objective.type = (unsigned int)m_ObjectiveType;
+    created->SetObjectiveType((unsigned int)m_ObjectiveType);
     IRmTextParamSource* source = nullptr;
     if (machine != nullptr)
         source = machine;
-    static_cast<CNNObjectiveType7*>(created)->m_Text = *Build(source);
-    created->m_Hidden = 0;
+    static_cast<CNNObjectiveType7*>(created)->SetText(*Build(source));
+    created->SetHidden(0);
     return created;
 }
 
@@ -98,9 +98,9 @@ bool CRmObjective::GetSystemID(unsigned int* /*Out*/)
 // FUN_06f855f0; the VC6 vector operator= is inlined.
 CRmObjectiveType2::CRmObjectiveType2(CRmParamText const* source)
 {
-    m_StrID = source->m_StrID;
-    if (&m_Params != &source->m_Params)
-        m_Params = source->m_Params;
+    m_StrID = source->GetStrID();
+    if (&m_Params != &source->GetParams())
+        m_Params = source->GetParams();
 }
 
 // LAB_06f860a0.
@@ -168,9 +168,9 @@ void CRmObjectiveType2::SetMarker(unsigned int inSystemID, int inValue, Vector i
 // FUN_06f858c0; the base part is inline.
 CRmObjectiveType3::CRmObjectiveType3(CRmParamText const* source)
 {
-    m_StrID = source->m_StrID;
-    if (&m_Params != &source->m_Params)
-        m_Params = source->m_Params;
+    m_StrID = source->GetStrID();
+    if (&m_Params != &source->GetParams())
+        m_Params = source->GetParams();
 }
 
 // FUN_06f85f60. Players is not null-tested.
@@ -381,21 +381,21 @@ void CRmOfferComponent::PrepareConversation(CRmConversation* conversation,
                                             CContentPlayerState* player)
 {
     conversation->MarkReady();
-    for (std::vector<CGcsLine*>::iterator it = conversation->m_Lines.begin();
-         it != conversation->m_Lines.end(); ++it)
+    for (std::vector<CGcsLine*>::const_iterator it = conversation->GetLines().begin();
+         it != conversation->GetLines().end(); ++it)
     {
         CRmLine* line = static_cast<CRmLine*>(*it);
-        line->m_TextIDs.clear();
-        line->m_PlayerIDs.clear();
+        line->ClearTextIDs();
+        line->ClearPlayerIDs();
         ResolveLine(true, line, machine, player);
         ResolveLine(false, line, machine, player);
-        if (line->m_VoiceID == 0)
-            pub::SpaceObj::GetVoiceID(line->m_Speaker, line->m_VoiceID);
-        FixedString<0x40> const name = MakeVoiceLineName(line->m_Text.data, "-", line->m_VoiceID);
+        if (line->GetVoiceID() == 0)
+            line->FetchSpeakerVoiceID();
+        FixedString<0x40> const name = MakeVoiceLineName(line->GetText().data, "-", line->GetVoiceID());
         unsigned int const textID = pub::GetNicknameID(name.data);
-        line->m_TextIDs.push_back(textID);
-        line->m_PermutationIDs = IDS_COMM_ORDER_1;
-        line->m_Prepared = 1;
+        line->AddTextID(textID);
+        line->SetPermutationIDs(IDS_COMM_ORDER_1);
+        line->SetPrepared(1);
     }
 }
 
@@ -417,14 +417,14 @@ namespace
     {
         if (speaker)
             return machine->ResolveLine(true, line, player);
-        int const kind = line->m_TargetKind;
+        int const kind = line->GetTargetKind();
         if (kind != RM_TARGET_PLAYERS_IN_RANGE && kind != RM_TARGET_PLAYERS_OUT_OF_RANGE)
             return machine->ResolveLine(false, line, player);
         if (player == nullptr)
             return machine->ResolveLine(!solar, line, nullptr);
 
         std::vector<CContentPlayerState*>* players = machine->GetMissionPlayers();
-        line->m_PlayerIDs.reserve(players->size());
+        line->ReservePlayerIDs(players->size());
         Vector center;
         player->m_ShipObject->GetPosition(&center);
         for (std::vector<CContentPlayerState*>::iterator it = players->begin();
@@ -446,7 +446,7 @@ namespace
                                           (double)dy * dy +
                                           (double)dx * dx;
                 if (distanceSq > 100000000.0)
-                    line->m_PlayerIDs.push_back(other->m_PlayerID);
+                    line->AddPlayerID(other->m_PlayerID);
             }
             else
             {
@@ -458,7 +458,7 @@ namespace
                 bool const inRange = solar ? distanceSq <= 100000000.0
                                              : distanceSq < 100000000.0;
                 if (inRange)
-                    line->m_PlayerIDs.push_back(other->m_PlayerID);
+                    line->AddPlayerID(other->m_PlayerID);
             }
         }
         return true;
@@ -1060,20 +1060,20 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
 {
     if (speaker)
     {
-        switch (line->m_SpeakerKind)
+        switch (line->GetSpeakerKind())
         {
         case RM_TARGET_BASE:
-            line->m_Speaker = 0;
-            line->m_CostumeID = m_Offer->m_McCostume;
-            line->m_VoiceID = m_Offer->m_VoiceID;
-            line->m_CaptionIDs = 0x32d7;
+            line->SetSpeaker(0);
+            line->SetCostumeID(m_Offer->m_McCostume);
+            line->SetVoiceID(m_Offer->m_VoiceID);
+            line->SetCaptionIDs(0x32d7);
             return true;
         case RM_TARGET_BIG_SOLAR:
         {
             CRmRecordList found = m_Solars->Query(0, RM_RECORD_ALIVE, 0);
             if (found.m_Records.empty())
                 return false;
-            line->m_Speaker = found.m_Records.front()->m_ObjectID;
+            line->SetSpeaker(found.m_Records.front()->m_ObjectID);
             return true;
         }
         case RM_TARGET_BIG_SHIP:
@@ -1082,7 +1082,7 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
             {
                 if (static_cast<CRmShipRecord*>(*it)->m_Kind == RM_SHIP_KIND_BIG)
                 {
-                    line->m_Speaker = (*it)->m_ObjectID;
+                    line->SetSpeaker((*it)->m_ObjectID);
                     return true;
                 }
             }
@@ -1094,7 +1094,7 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
                 if (static_cast<CRmShipRecord*>(*it)->m_Kind == RM_SHIP_KIND_DEFENSIVE &&
                     (*it)->m_State == RM_RECORD_ALIVE)
                 {
-                    line->m_Speaker = (*it)->m_ObjectID;
+                    line->SetSpeaker((*it)->m_ObjectID);
                     return true;
                 }
             }
@@ -1106,7 +1106,7 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
             {
                 if ((*it)->m_Attitude > 0.0f && (*it)->m_State == RM_RECORD_ALIVE)
                 {
-                    line->m_Speaker = (*it)->m_ObjectID;
+                    line->SetSpeaker((*it)->m_ObjectID);
                     return true;
                 }
             }
@@ -1116,17 +1116,17 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
         }
     }
 
-    switch (line->m_TargetKind)
+    switch (line->GetTargetKind())
     {
     case RM_TARGET_PLAYER:
-        line->m_PlayerIDs.push_back(player->m_PlayerID);
+        line->AddPlayerID(player->m_PlayerID);
         return true;
     case RM_TARGET_ALL_PLAYERS:
     {
         std::vector<CContentPlayerState*>* players = GetMissionPlayers();
         for (std::vector<CContentPlayerState*>::iterator it = players->begin();
              it != players->end(); ++it)
-            line->m_PlayerIDs.push_back((*it)->m_PlayerID);
+            line->AddPlayerID((*it)->m_PlayerID);
         return true;
     }
     case RM_TARGET_PLAYERS_IN_RANGE:
@@ -1147,10 +1147,10 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
             (*it)->m_ShipObject->GetPosition(&other);
             double const distanceSq = RmDistanceSq(other, center);
             // 1e8 is DAT_06fbc2ac; unordered is skipped by both kinds.
-            bool const keep = line->m_TargetKind == RM_TARGET_PLAYERS_IN_RANGE ? distanceSq <= 100000000.0
+            bool const keep = line->GetTargetKind() == RM_TARGET_PLAYERS_IN_RANGE ? distanceSq <= 100000000.0
                                                      : distanceSq > 100000000.0;
             if (keep)
-                line->m_PlayerIDs.push_back((*it)->m_PlayerID);
+                line->AddPlayerID((*it)->m_PlayerID);
         }
         return true;
     }
@@ -1171,8 +1171,8 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
             }
             unsigned int const playerSystem = (*it)->GetSystemRecord()->m_SystemID;
             bool const same = playerSystem == GetSystemID();
-            if (same == (line->m_TargetKind == RM_TARGET_PLAYERS_IN_SYSTEM))
-                line->m_PlayerIDs.push_back((*it)->m_PlayerID);
+            if (same == (line->GetTargetKind() == RM_TARGET_PLAYERS_IN_SYSTEM))
+                line->AddPlayerID((*it)->m_PlayerID);
             ++it;
         }
         return true;
@@ -1314,7 +1314,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
                     Vector now;
                     state->GetPosition(&now);
                     CNNObjectiveType5 const* leg = static_cast<CNNObjectiveType5 const*>(front);
-                    Vector const legPoint = leg->m_Marker.position;
+                    Vector const legPoint = leg->GetMarker().position;
                     Vector delta;
                     Vec3Assign(&delta, now.x - legPoint.x, now.y - legPoint.y,
                                now.z - legPoint.z);
@@ -1345,7 +1345,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
                 ++pathCount;
             }
             if (pathCount == 1 && it != list.end())
-                (*it)->m_Objective.type |= 0x50;
+                (*it)->AddObjectiveTypeFlags(0x50);
         }
     }
 
@@ -1401,7 +1401,7 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
             // buffer's first word even when nothing was found (stack garbage); the port's
             // buffer is 0.
             unsigned int targetObjectID = 0;
-            if (first->m_Key == RM_OBJ_RETURN_LOOT)
+            if (first->GetKey() == RM_OBJ_RETURN_LOOT)
             {
                 unsigned int scanSystem = system->m_SystemID;
                 unsigned int buffer[0x20] = {};
@@ -1445,8 +1445,8 @@ void CRmRuntimeMachine::OnPlayerJoined(unsigned int inPlayerID)
         targets->GetSystemID(&systemID);
         Vector where;
         targets->GetPosition(&where);
-        targets->SetTargets(&targets->m_IDs, GetMissionPlayers(), systemID, where);
-        RebuildObjective(targets->m_Key);
+        targets->SetTargets(&targets->GetIDs(), GetMissionPlayers(), systemID, where);
+        RebuildObjective(targets->GetKey());
     }
     RefreshObjectives();
 }
@@ -1921,7 +1921,7 @@ void CRmRuntimeMachine::SpawnRecordLoot(CRmSpawnRecord* record)
 // FUN_06f8ade0.
 void CRmRuntimeMachine::AddObjective(int key, CRmObjective* objective)
 {
-    objective->m_Key = key;
+    objective->SetKey(key);
     CMissionObjective* built = objective->CreateMissionObjective(m_Mission, this);
     built->BuildDescription();
     m_ActiveObjectives.push_back(objective);
@@ -1960,7 +1960,7 @@ std::list<CMissionObjective*>::iterator CRmRuntimeMachine::ObjectiveListPosition
 void CRmRuntimeMachine::InsertObjective(int key, CRmObjective* objective,
                                         std::vector<CRmObjective*>::iterator where)
 {
-    objective->m_Key = key;
+    objective->SetKey(key);
     std::list<CMissionObjective*>::iterator node = ObjectiveListPosition(where);
     CMissionObjective* built = objective->CreateMissionObjective(m_Mission, this);
     built->BuildDescription();
@@ -2009,7 +2009,7 @@ std::vector<CRmObjective*>::iterator CRmRuntimeMachine::FindObjective(int key)
     std::vector<CRmObjective*>::iterator it = m_ActiveObjectives.begin();
     for (; it != m_ActiveObjectives.end(); ++it)
     {
-        if ((*it)->m_Key == key)
+        if ((*it)->GetKey() == key)
             break;
     }
     return it;

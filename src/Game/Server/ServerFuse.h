@@ -86,6 +86,10 @@ public:
     // every subclass vftable.
     ~CServerFuseAction() override;
 
+    CSrvEqObj* GetOwner() const { return m_Owner; }
+    void SetOwner(CSrvEqObj* value) { m_Owner = value; }
+
+private:
     CSrvEqObj* m_Owner; // +0x24
 };
 
@@ -112,7 +116,7 @@ protected:
     using CFuseAction::CopyArchProperties;
     virtual void CopyArchProperties(CIgniteFuseAction const& other); // FUN_06cff150
 
-public:
+private:
     IDString m_FuseID; // +0x28 "fuse"
     float m_FuseT;      // +0x2c "fuse_t"
 };
@@ -147,7 +151,7 @@ protected:
     using CFuseAction::CopyArchProperties;
     virtual void CopyArchProperties(CDamageRootAction const& other); // FUN_06cfe330
 
-public:
+private:
     int m_Hitpoints;    // +0x28 "hitpoints"
     bool m_CanKill;   // +0x2c "damage_type": stricmp "absolute" -> 0, anything else -> 1; the m_CanKill of EqObj +0x1c0/+0x1c4/+0x1cc
 };
@@ -168,7 +172,7 @@ protected:
     using CFuseAction::CopyArchProperties;
     virtual void CopyArchProperties(CDestroyGroupAction const& other); // FUN_06cff150 (ICF)
 
-public:
+private:
     CacheString m_GroupName; // +0x28 "group_name"
     int m_Fate;              // +0x2c "fate": "debris" -> 2, "disappear" -> 3
 };
@@ -189,7 +193,7 @@ protected:
     using CFuseAction::CopyArchProperties;
     virtual void CopyArchProperties(CDamageGroupAction const& other); // FUN_06cfe950
 
-public:
+private:
     CacheString m_GroupName; // +0x28 "group_name"
     int m_Hitpoints;         // +0x2c "hitpoints"
     bool m_CanKill;        // +0x30 "damage_type": exact "absolute" -> 0, anything else -> 1; the m_CanKill of EqObj +0x1c0/+0x1c4/+0x1cc
@@ -213,7 +217,7 @@ protected:
     using CFuseAction::CopyArchProperties;
     virtual void CopyArchProperties(CDestroyHardpointAttachmentAction const& other); // FUN_06cff150 (ICF)
 
-public:
+private:
     CacheString m_Hardpoint; // +0x28 "hardpoint"
     int m_Fate;              // +0x2c "fate": "debris" -> 2, "disappear" -> 3, "loot" -> 5
 };
@@ -236,7 +240,7 @@ protected:
     using CFuseAction::CopyArchProperties;
     virtual void CopyArchProperties(CDamageHardpointAttachmentAction const& other); // FUN_06cfe950 (ICF)
 
-public:
+private:
     CacheString m_Hardpoint; // +0x28 "hardpoint"
     int m_Hitpoints;         // +0x2c "hitpoints"
     bool m_CanKill;        // +0x30 "damage_type": exact "absolute" -> 0, anything else -> 1; the m_CanKill of EqObj +0x1c0/+0x1c4/+0x1cc
@@ -258,7 +262,7 @@ protected:
     using CFuseAction::CopyArchProperties;
     virtual void CopyArchProperties(CImpulseAction const& other); // FUN_06cff550
 
-public:
+private:
     CacheString m_Hardpoint; // +0x28 "hardpoint"
     float m_Force;           // +0x2c "force"
     float m_Radius;          // +0x30 "radius"
@@ -282,7 +286,7 @@ protected:
     using CFuseAction::CopyArchProperties;
     virtual void CopyArchProperties(CTumbleAction const& other); // FUN_06cff940
 
-public:
+private:
     float m_AngDragScale;      // +0x28 "ang_drag_scale" (1.0f by default)
     // "turn_throttle_x/y/z": value 0 goes to m_TurnThrottleLow, value 1 to m_TurnThrottleHigh.
     Vector m_TurnThrottleLow;  // +0x2c (0, 0, 0 by default)
@@ -308,7 +312,7 @@ protected:
     using CFuseAction::CopyArchProperties;
     virtual void CopyArchProperties(CMakeInvincibleAction const& other); // FUN_06cffa80
 
-public:
+private:
     bool m_TurnOn; // +0x28 "turn_on" (1 by default)
 };
 
@@ -328,7 +332,7 @@ protected:
     using CFuseAction::CopyArchProperties;
     virtual void CopyArchProperties(CDumpCargoAction const& other); // FUN_06cffc80
 
-public:
+private:
     CacheString m_OriginHardpoint; // +0x28 "origin_hardpoint"
 };
 

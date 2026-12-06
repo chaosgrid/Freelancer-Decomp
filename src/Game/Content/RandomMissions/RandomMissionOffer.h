@@ -181,7 +181,16 @@ public:
     // FUN_06f84820: new 0x90 copy.
     CGcsCloneableLine* Clone() override;
 
-    int m_SpeakerKind;                            // +0x40 RmCommLine::Speaker
+    int GetSpeakerKind() const { return m_SpeakerKind; }
+    void SetSpeakerKind(int value) { m_SpeakerKind = value; }
+    int GetTargetKind() const { return m_TargetKind; }
+    void SetTargetKind(int value) { m_TargetKind = value; }
+    FixedString<0x40> const& GetText() const { return m_Text; }
+    void SetText(char const* value) { m_Text = value; }
+    void SetPrepared(unsigned char value) { m_Prepared = value; }
+
+private:
+    int m_SpeakerKind;                           // +0x40 RmCommLine::Speaker
     int m_TargetKind;                             // +0x44 RmCommSequence::Target
     FixedString<0x40> m_Text;                         // +0x48 RmCommLine::Text
     // +0x8c: set to 1 by CRmOfferComponent::PrepareConversation; checked by CanPlay.
@@ -224,6 +233,7 @@ public:
     virtual float GetDelay();                   // LAB_06f84d50
     virtual void SetDelay(float inDelay);       // LAB_06f84d60
 
+private:
     bool m_Ready = false;                        // +0x18
     float m_Delay = 0.0f;                         // +0x1c seconds (FUN_06f84f10 sends after it)
     int m_Trigger = 0;                            // +0x20 RmCommSequence::Trigger

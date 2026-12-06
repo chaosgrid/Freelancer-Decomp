@@ -1211,7 +1211,7 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
     CSrvGameObject* const obj = Server_LookupLiveObject(shipID);
     if (obj != nullptr) {
         ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(obj);
-        if (shipRw->m_DockInUse != 0) {                                   // Ship byte +0x98
+        if (shipRw->GetDockInUse() != 0) {                                   // Ship byte +0x98
             shipRw->RequestReturned(REQUEST_EVENT_DOCK, (int)dockHostResponse, dockPort);
             result = 0;
         }

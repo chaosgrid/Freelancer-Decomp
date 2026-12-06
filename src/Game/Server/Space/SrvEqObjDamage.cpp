@@ -1352,11 +1352,11 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
         for (std::list<CServerEquip*>::iterator it = m_ServerEquips.begin();
              it != m_ServerEquips.end(); ++it)
         {
-            if ((*it)->m_Equip != again)
+            if ((*it)->GetEquip() != again)
                 continue;
             CSrvLauncher* const launcher = static_cast<CSrvLauncher*>(*it);
             if (launcher != nullptr)
-                launcher->m_LastDamageTime = Timing::Read();
+                launcher->SetLastDamageTime(Timing::Read());
             break;
         }
     }

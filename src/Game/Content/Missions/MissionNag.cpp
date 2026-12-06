@@ -40,17 +40,6 @@ namespace
         return &it->second;
     }
 
-    // The stores every nag Act makes after the new; the player state's system record is not
-    // null-tested.
-    void FillNagSpeaker(CMissionNag* nag, CMissionScript* mission, MsnNpc* npc)
-    {
-        nag->m_PlayerID = mission->m_PlayerID;
-        nag->m_SystemID = mission->m_PlayerState->GetSystemRecord()->m_SystemID;
-        nag->m_SpeakerCostume = npc != nullptr ? &npc->appearance : nullptr;
-        nag->m_VoiceID = npc != nullptr ? npc->voice : 0;
-        nag->m_SpeakerNameID = npc != nullptr ? (unsigned int)npc->individualName : 1;
-    }
-
     // FUN_06ecf050 (thiscall on the +0x204 map).
     void ReplaceNag(CMissionScript* mission, unsigned int id, CMissionNag* nag)
     {
@@ -115,6 +104,17 @@ CMissionNag::~CMissionNag()
 {
 }
 
+// The stores every nag Act makes after the new; the player state's system record is not
+// null-tested.
+void CMissionNag::FillSpeaker(CMissionScript* mission, MsnNpc* npc)
+{
+    m_PlayerID = mission->m_PlayerID;
+    m_SystemID = mission->m_PlayerState->GetSystemRecord()->m_SystemID;
+    m_SpeakerCostume = npc != nullptr ? &npc->appearance : nullptr;
+    m_VoiceID = npc != nullptr ? npc->voice : 0;
+    m_SpeakerNameID = npc != nullptr ? (unsigned int)npc->individualName : 1;
+}
+
 // FUN_06ecf190.
 void CMissionNag::Say(char const* name)
 {
@@ -170,7 +170,7 @@ bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*MessageId*/, voi
     pub::Controller::LaunchCompleteMessage const* launch =
         static_cast<pub::Controller::LaunchCompleteMessage const*>(messageParms);
     CSystemInfo* const system = FindSystemInfo(&m_SystemID);
-    CContentPlayerState* const state = FindContentPlayerState(m_PlayerID);
+    CContentPlayerState* const state = FindContentPlayerState(GetPlayerID());
     if ((m_SpeakerID & ID_VALUE_MASK) == 0 || system == nullptr || state == nullptr)
         return true;
     if (state->GetShipID() != launch->shipID)
@@ -229,7 +229,7 @@ bool CMissionNagDist::CountDown()
 // Without a speaker every line spends a nag (slot 3).
 void CMissionNagDist::Say(char const* name)
 {
-    CContentPlayerState* const state = FindContentPlayerState(m_PlayerID);
+    CContentPlayerState* const state = FindContentPlayerState(GetPlayerID());
     CContentNpcShip* const npc =
         (m_SpeakerID & ID_VALUE_MASK) != 0 ? m_Mission->FindNpcByID(&m_SpeakerID) : nullptr;
     CContentPlayerShip* const ship = state != nullptr ? state->m_ShipObject : nullptr;
@@ -246,22 +246,18 @@ void CMissionNagDist::Say(char const* name)
         CountDown();
 }
 
-// Helpers local to this file.
-namespace
+// Inlined in LAB_06ecf5d0; the timer id comes from DAT_06fce76c.
+void CMissionNagDist::StartTimer()
 {
-    // Inlined in LAB_06ecf5d0; the timer id comes from DAT_06fce76c.
-    void StartNagTimer(CMissionNagDist* nag)
-    {
-        nag->m_Threshold = 900.0f;
-        unsigned int const id = g_ContentNextUniqueID;
-        g_ContentNextUniqueID = id + 1;
-        nag->m_TimerID = id;
-        pub::Controller::TimerExpired timer;
-        timer.param1 = id;
-        timer.param2 = 0;
-        pub::SetTimer(nag->m_Mission->m_ControllerID, timer, 20.0f);
-    }
-} // namespace
+    m_Threshold = 900.0f;
+    unsigned int const id = g_ContentNextUniqueID;
+    g_ContentNextUniqueID = id + 1;
+    m_TimerID = id;
+    pub::Controller::TimerExpired timer;
+    timer.param1 = id;
+    timer.param2 = 0;
+    pub::SetTimer(m_Mission->m_ControllerID, timer, 20.0f);
+}
 
 // LAB_06ecf5d0. True on every path but message 0xb, which returns CountDown's result.
 bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
@@ -270,7 +266,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
     CSystemInfo* const system = FindSystemInfo(&m_SystemID);
     if (system == nullptr)
         return true;
-    CContentPlayerState* const state = FindContentPlayerState(m_PlayerID);
+    CContentPlayerState* const state = FindContentPlayerState(GetPlayerID());
     if (state == nullptr)
         return true;
     if ((state->GetShipID() & ID_VALUE_MASK) == 0)
@@ -299,7 +295,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
             return true;
         state->GetPosition(&m_LastPosition);
         m_Armed = 1;
-        StartNagTimer(this);
+        StartTimer();
         return true;
     }
     if (messageID == Message::COMM_COMPLETE)
@@ -310,7 +306,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
             static_cast<pub::Controller::CommCompleteMessage const*>(messageParms);
         if (m_SpeakerID != done->speakerID && (done->speakerID & ID_VALUE_MASK) != 0)
             return true;
-        if (m_LineID != done->lastTextID)
+        if (GetLineID() != done->lastTextID)
             return true;
         if (done->result != 0)
             return true;
@@ -387,7 +383,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
         if (m_Armed == 0)
             return true;
         state->GetPosition(&m_LastPosition);
-        StartNagTimer(this);
+        StartTimer();
         return true;
     }
     if (messageID == Message::DOCK_COMPLETE)
@@ -459,8 +455,8 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
         std::map<unsigned int, CMissionNag*>::iterator it = nags.begin();
         for (; it != nags.end(); ++it)
         {
-            if (it->second->m_PlayerID == systemEnter->playerID)
-                it->second->m_SystemID = systemEnter->systemID;
+            if (it->second->GetPlayerID() == systemEnter->playerID)
+                it->second->SetSystemID(systemEnter->systemID);
         }
     }
     // Retail reads it as the map's +0x14 (mission +0x218).
@@ -471,8 +467,8 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
     {
         CMissionNag* const nag = it->second;
         bool listens = false;
-        std::vector<pub::Controller::Message>::iterator idIt = nag->m_MessageIDs.begin();
-        for (; idIt != nag->m_MessageIDs.end(); ++idIt)
+        std::vector<pub::Controller::Message>::const_iterator idIt = nag->GetMessageIDs().begin();
+        for (; idIt != nag->GetMessageIDs().end(); ++idIt)
         {
             if (*idIt == messageID)
             {
@@ -489,7 +485,7 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
         // A done nag is unlinked (FUN_06f20e00). Retail does not delete the object (06ecefcd),
         // so it leaks; the port deletes it as every other nag removal does (CActNagOff,
         // ReplaceNag, EndMission).
-        if (it->second->m_Done != 0)
+        if (it->second->GetDone() != 0)
         {
             delete it->second;
             it = nags.erase(it);
@@ -529,8 +525,8 @@ bool CActNagGreet::Execute()
     if (_stricmp(m_Speaker.data, "none") != 0)
         npc = FindNagSpeakerNpc(m_Mission, &m_Speaker);
     // The speaker id is resolved even for "none".
-    nag->m_SpeakerID = m_Mission->GetLabelObjectID(&m_Speaker);
-    FillNagSpeaker(nag, m_Mission, npc);
+    nag->SetSpeakerID(m_Mission->GetLabelObjectID(&m_Speaker));
+    nag->FillSpeaker(m_Mission, npc);
     // Unlike the distance nags, an existing id keeps its nag and the new one is deleted.
     if (!m_Mission->m_Nags.insert(std::map<unsigned int, CMissionNag*>::value_type(m_NagID, nag)).second)
         delete nag;
@@ -596,9 +592,9 @@ bool CActNagDistLeaving::Execute()
     if (_stricmp(m_Speaker.data, "none") != 0)
         npc = FindNagSpeakerNpc(m_Mission, &m_Speaker);
     CMissionNagDist* const nag = new CMissionNagDist();
-    nag->m_SpeakerID = _stricmp(m_Speaker.data, "none") != 0 ? m_Mission->GetLabelObjectID(&m_Speaker) : 0;
-    FillNagSpeaker(nag, m_Mission, npc);
-    nag->m_Mission = m_Mission;
+    nag->SetSpeakerID(_stricmp(m_Speaker.data, "none") != 0 ? m_Mission->GetLabelObjectID(&m_Speaker) : 0);
+    nag->FillSpeaker(m_Mission, npc);
+    nag->SetMission(m_Mission);
     // A label target, else ("" or "position") no speaker and the leaving-area line.
     unsigned int targetObjectID = 0;
     if (m_Target.length != 0 && _stricmp(m_Target.data, "position") != 0)
@@ -607,17 +603,17 @@ bool CActNagDistLeaving::Execute()
     }
     else
     {
-        nag->m_SpeakerID = 0;
-        nag->m_LeavingArea = 1;
+        nag->SetSpeakerID(0);
+        nag->SetLeavingArea(1);
     }
-    nag->m_TargetID = targetObjectID;
-    nag->m_Distance = m_Distance;
-    nag->m_FailMadLibID = m_FailMadLibID;
-    nag->m_NagInCombat = m_NagInCombat;
-    nag->m_NagOutOfCombat = m_NagOutOfCombat;
-    nag->m_PositionMode = m_HasPosition;
+    nag->SetTargetID(targetObjectID);
+    nag->SetDistance(m_Distance);
+    nag->SetFailMadLibID(m_FailMadLibID);
+    nag->SetNagInCombat(m_NagInCombat);
+    nag->SetNagOutOfCombat(m_NagOutOfCombat);
+    nag->SetPositionMode(m_HasPosition);
     if (m_HasPosition != 0)
-        nag->m_Position = m_Position;
+        nag->SetPosition(m_Position);
     ReplaceNag(m_Mission, m_NagID, nag);
     return true;
 }
@@ -685,25 +681,25 @@ bool CActNagDistTowards::Execute()
     if (_stricmp(m_Speaker.data, "none") != 0)
         npc = FindNagSpeakerNpc(m_Mission, &m_Speaker);
     CMissionNagDist* const nag = new CMissionNagDist();
-    nag->m_SpeakerID = _stricmp(m_Speaker.data, "none") != 0 ? m_Mission->GetLabelObjectID(&m_Speaker) : 0;
-    FillNagSpeaker(nag, m_Mission, npc);
-    nag->m_Mission = m_Mission;
-    nag->m_NagInCombat = m_NagInCombat;
-    nag->m_NagOutOfCombat = m_NagOutOfCombat;
-    nag->m_PositionMode = 1;
+    nag->SetSpeakerID(_stricmp(m_Speaker.data, "none") != 0 ? m_Mission->GetLabelObjectID(&m_Speaker) : 0);
+    nag->FillSpeaker(m_Mission, npc);
+    nag->SetMission(m_Mission);
+    nag->SetNagInCombat(m_NagInCombat);
+    nag->SetNagOutOfCombat(m_NagOutOfCombat);
+    nag->SetPositionMode(1);
     if (m_Target.length != 0)
     {
-        nag->m_TargetID = m_Mission->GetLabelObjectID(&m_Target);
+        nag->SetTargetID(m_Mission->GetLabelObjectID(&m_Target));
         Matrix orientation;
-        pub::SpaceObj::GetLocation(nag->m_TargetID, nag->m_Position, orientation);
+        nag->FetchTargetPosition(orientation);
     }
     else
     {
-        nag->m_Position = m_Position;
-        nag->m_TargetID = 0;
+        nag->SetPosition(m_Position);
+        nag->SetTargetID(0);
     }
-    nag->m_Distance = m_Distance;
-    nag->m_FailMadLibID = m_FailMadLibID;
+    nag->SetDistance(m_Distance);
+    nag->SetFailMadLibID(m_FailMadLibID);
     ReplaceNag(m_Mission, m_NagID, nag);
     return true;
 }

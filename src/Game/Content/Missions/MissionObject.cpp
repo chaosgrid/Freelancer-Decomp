@@ -139,18 +139,6 @@ namespace
         return marker.position;
     }
 
-    // The type 5 objective fields slot 11 writes: +0x38 reputation, +0x3c the connection's
-    // system, marker +0x40 the current system, +0x44 = 1, +0x48 the point.
-    void FillPathObjective(CNNObjectiveType5* objective, int repInstance, unsigned int gotoSystemID,
-                           unsigned int currentSystemID, Vector const& point)
-    {
-        objective->m_RepInstance = repInstance;
-        objective->m_SystemID = gotoSystemID;
-        objective->m_Marker.position = point;
-        objective->m_Marker.field04 = 1;
-        objective->m_Marker.systemID = currentSystemID;
-    }
-
     // One axis of the slot 11 "leg unchanged" test against 1.0f (DAT_06fb5810) in x87
     // precision; only "<=" counts as close (unordered does not).
     bool IsAxisClose(float point, float marker)
@@ -159,6 +147,18 @@ namespace
         return delta * delta <= 1.0;
     }
 } // namespace
+
+// The type 5 objective fields slot 11 writes: +0x38 reputation, +0x3c the connection's
+// system, marker +0x40 the current system, +0x44 = 1, +0x48 the point.
+void CNNObjectiveType5::FillPath(int repInstance, unsigned int gotoSystemID,
+                                 unsigned int currentSystemID, Vector const& point)
+{
+    m_RepInstance = repInstance;
+    m_SystemID = gotoSystemID;
+    m_Marker.position = point;
+    m_Marker.field04 = 1;
+    m_Marker.systemID = currentSystemID;
+}
 
 // LAB_06f1b9f0. Ins is read after the erase. GotoSystemId is the far side of Target's
 // connection (FUN_06f2a240) when Target is set and that succeeds. A kind 0 leg's first
@@ -194,7 +194,7 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
         NNPathLeg const& firstLeg = legs->front();
         Vector const& point = firstLeg.kind == NN_PATH_LEG_FLIGHT ? firstLeg.pointB : firstLeg.pointA;
         Vector const markerPosition =
-            GetMarkerPosition(static_cast<CNNObjectiveType5*>(*first)->m_Marker);
+            GetMarkerPosition(static_cast<CNNObjectiveType5*>(*first)->GetMarker());
         if (IsAxisClose(point.x, markerPosition.x) && IsAxisClose(point.y, markerPosition.y) &&
             IsAxisClose(point.z, markerPosition.z))
         {
@@ -227,17 +227,17 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
         {
             if (legIt == legs->begin())
             {
-                objective->m_Objective.type = (unsigned int)firstType;
-                objective->m_IDs = firstIDs;
+                objective->SetObjectiveType((unsigned int)firstType);
+                objective->SetIDs(firstIDs);
             }
             else
             {
-                objective->m_Objective.type = (unsigned int)legType;
-                objective->m_IDs = legIDs;
+                objective->SetObjectiveType((unsigned int)legType);
+                objective->SetIDs(legIDs);
             }
             int repA = -1;
             pub::SpaceObj::GetRep(legIt->objectA, repA);
-            FillPathObjective(objective, repA, gotoSystemID, system->m_SystemID, legIt->pointA);
+            objective->FillPath(repA, gotoSystemID, system->m_SystemID, legIt->pointA);
 
             int repB = -1;
             pub::SpaceObj::GetRep(legIt->objectB, repB);
@@ -245,18 +245,18 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
             if (CreateMissionObjective(NNOBJ_TYPE5, this, &createdB))
                 nodes.insert(ins, createdB);
             CNNObjectiveType5* objectiveB = static_cast<CNNObjectiveType5*>(createdB);
-            objectiveB->m_Objective.type = (unsigned int)legType;
-            objectiveB->m_IDs = legIDs;
-            FillPathObjective(objectiveB, repB, gotoSystemID, system->m_SystemID, legIt->pointB);
+            objectiveB->SetObjectiveType((unsigned int)legType);
+            objectiveB->SetIDs(legIDs);
+            objectiveB->FillPath(repB, gotoSystemID, system->m_SystemID, legIt->pointB);
         }
         else if (legIt->kind == NN_PATH_LEG_FLIGHT)
         {
             int rep = -1;
             if (targetObjectID != 0)
                 pub::SpaceObj::GetRep(targetObjectID, rep);
-            objective->m_IDs = targetIDs;
-            objective->m_Objective.type = (unsigned int)targetType;
-            FillPathObjective(objective, rep, gotoSystemID, system->m_SystemID, legIt->pointB);
+            objective->SetIDs(targetIDs);
+            objective->SetObjectiveType((unsigned int)targetType);
+            objective->FillPath(rep, gotoSystemID, system->m_SystemID, legIt->pointB);
         }
     }
     return true;
@@ -421,9 +421,9 @@ bool CMissionObject::SetObjectiveVisible(unsigned int const* nicknameID, bool vi
         std::list<CMissionObjective*>::iterator objIt = player->m_Objectives.m_Objectives.begin();
         for (; objIt != player->m_Objectives.m_Objectives.end(); ++objIt)
         {
-            if (*nicknameID != (*objIt)->m_Nickname.m_ID)
+            if (*nicknameID != (*objIt)->GetNickname().m_ID)
                 continue;
-            (*objIt)->m_Hidden = visible ? 0 : 1;
+            (*objIt)->SetHidden(visible ? 0 : 1);
             found = true;
             break;
         }
@@ -444,12 +444,12 @@ void CMissionObject::SetObjectiveState(unsigned int const* nicknameID, int state
         for (; objIt != player->m_Objectives.m_Objectives.end(); ++objIt)
         {
             CMissionObjective* objective = *objIt;
-            if (*nicknameID != objective->m_Nickname.m_ID)
+            if (*nicknameID != objective->GetNickname().m_ID)
                 continue;
-            objective->m_Objective.type = (unsigned int)state;
-            if (objective->m_Index > -1)
+            objective->SetObjectiveType((unsigned int)state);
+            if (objective->GetIndex() > -1)
                 pub::Player::SetMissionObjectiveState(player->m_PlayerID, m_ControllerID,
-                                                      objective->m_Index,
+                                                      objective->GetIndex(),
                                                       (unsigned int)state);
         }
     }
@@ -478,7 +478,7 @@ void CMissionObject::HideAllObjectives()
             continue;
         std::list<CMissionObjective*>::iterator objIt = player->m_Objectives.m_Objectives.begin();
         for (; objIt != player->m_Objectives.m_Objectives.end(); ++objIt)
-            (*objIt)->m_Hidden = 1;
+            (*objIt)->SetHidden(1);
     }
 }
 
@@ -499,14 +499,14 @@ void CMissionObject::RenumberObjectives(unsigned int inPlayerID)
     for (; objIt != player->m_Objectives.m_Objectives.end(); ++objIt)
     {
         CMissionObjective* objective = *objIt;
-        if (objective->m_Hidden != 0)
+        if (objective->GetHidden() != 0)
         {
-            objective->m_Index = -1;
+            objective->SetIndex(-1);
             continue;
         }
         if (nextIndex != 0)
-            objective->m_Objective.type = 10;
-        objective->m_Index = nextIndex;
+            objective->SetObjectiveType(10);
+        objective->SetIndex(nextIndex);
         ++nextIndex;
     }
     player->SendObjectives();
@@ -874,11 +874,11 @@ void CMissionObject::OnFormationLeaderChanged(pub::Controller::FormationLeaderCh
         for (; objIt != record->m_Objectives.m_Objectives.end(); ++objIt)
         {
             CMissionObjective* objective = *objIt;
-            if (objective->m_Hidden != 0)
+            if (objective->GetHidden() != 0)
                 continue;
             if (objective->GetType() != NNOBJ_REP_INST)
                 continue;
-            FixedString<0x30> const* label = &static_cast<CNNObjectiveRepInst*>(objective)->m_Label;
+            FixedString<0x30> const* label = &static_cast<CNNObjectiveRepInst*>(objective)->GetLabel();
             unsigned int const targetID = GetLabelObjectID(label);
             if ((targetID & ID_VALUE_MASK) == 0)
                 continue;

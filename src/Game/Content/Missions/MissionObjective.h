@@ -63,12 +63,49 @@ public:
     // Slot 6, FUN_06f1a980: Other->GetType() == GetType() and FmtStr +0x20 equal.
     virtual bool IsSame(CMissionObjective* other);
 
+    // Stores the objective type ("state") of m_Objective.
+    void SetObjectiveType(unsigned int value) { m_Objective.type = value; }
+    // Sets bits in the objective type.
+    void AddObjectiveTypeFlags(unsigned int flags) { m_Objective.type |= flags; }
+
+    unsigned char GetHidden() const { return m_Hidden; }
+    void SetHidden(unsigned char value) { m_Hidden = value; }
+    IDString const& GetNickname() const { return m_Nickname; }
+    void SetNickname(IDString const& value) { m_Nickname = value; }
+    int GetIDs() const { return m_IDs; }
+    void SetIDs(int value) { m_IDs = value; }
+    int GetIndex() const { return m_Index; }
+    void SetIndex(int value) { m_Index = value; }
+    CMissionObject* GetMission() const { return m_Mission; }
+    void SetMission(CMissionObject* value) { m_Mission = value; }
+    pub::Player::MissionObjective const& GetObjective() const { return m_Objective; }
+
+protected:
+    // The type 5 and 6 slot 1 to 3 bodies, shared by both classes on their own fields.
+    // Retail quirk in the parse: the position is stored +0x48 = value 8, +0x4c = value 7,
+    // +0x50 = value 6, the reverse of the x, y, z order the save writes, so retail reloads such
+    // a save swapped.
+    void ParseType56(INIReader* reader, int& repInstance, unsigned int& systemID,
+                     FmtStr::NavMarker& marker);
+    void SaveType56(FILE* file, int repInstance, unsigned int systemID,
+                    FmtStr::NavMarker const& marker) const;
+    // The objective's cached player state is not null-tested.
+    void BuildType56(int const& repInstance, unsigned int const& systemID,
+                     FmtStr::NavMarker const& marker);
+
+private:
     unsigned char m_Hidden;                                // +0x04 ("hidden"/"state = HIDDEN"; skipped by FUN_06f1d110)
     IDString m_Nickname;                                   // +0x08 ("nickname", CreateID or number)
+
+protected:
     int m_IDs;                                              // +0x0c mad-lib string id (1 -> Type = (Type & 0x80) | 9)
+
+private:
     int m_Index;                                            // +0x10 index sent to the client, -1 = none
     CMissionObject* m_Mission;                              // +0x14
     CContentPlayerState* m_PlayerState;                     // +0x18 (mission +8 at construction)
+
+protected:
     pub::Player::MissionObjective m_Objective;              // +0x1c Type ("state"), +0x20 FmtStr
 };
 
@@ -84,6 +121,7 @@ public:
     int GetType() override;                               // LAB_06ee9e10: 1
     CMissionObjective* Clone() override;                  // FUN_06f1a010
 
+private:
     unsigned int m_BaseID;                                  // +0x38
 };
 
@@ -99,6 +137,15 @@ public:
     int GetType() override;                               // LAB_06ee9660: 2
     CMissionObjective* Clone() override;                  // FUN_06f1a0a0
 
+    // Stores the marker's system, its +0x04 int and its position, in that order.
+    void SetMarker(unsigned int systemID, int field04, Vector const& position)
+    {
+        m_Marker.systemID = systemID;
+        m_Marker.field04 = field04;
+        m_Marker.position = position;
+    }
+
+private:
     FmtStr::NavMarker m_Marker;                             // +0x38 system, +0x3c int, +0x40 position
 };
 
@@ -127,6 +174,9 @@ public:
     int GetType() override;                               // LAB_06f25080: 4
     CMissionObjective* Clone() override;                  // FUN_06f1a1d0
 
+    FixedString<0x30> const& GetLabel() const { return m_Label; }
+
+private:
     FixedString<0x30> m_Label;                                  // +0x38 (len), +0x3c chars
     FmtStr::NavMarker m_Marker;                             // +0x6c system, +0x70 int, +0x74 position
 };
@@ -146,6 +196,14 @@ public:
     int GetType() override;                               // LAB_06ee99a0: 5
     CMissionObjective* Clone() override;                  // FUN_06f1a280
 
+    // The fields the slot 11 path builder writes: the reputation instance, the connection's
+    // system, then the marker's position, +0x04 = 1 and the current system.
+    void FillPath(int repInstance, unsigned int gotoSystemID, unsigned int currentSystemID,
+                  Vector const& point);
+
+    FmtStr::NavMarker const& GetMarker() const { return m_Marker; }
+
+private:
     int m_RepInstance;                                      // +0x38 (-1 = none)
     unsigned int m_SystemID;                                // +0x3c
     FmtStr::NavMarker m_Marker;                             // +0x40
@@ -161,6 +219,7 @@ public:
     int GetType() override;                               // LAB_06f250c0: 6
     CMissionObjective* Clone() override;                  // FUN_06f1a330
 
+private:
     int m_RepInstance;                                      // +0x38 (-1 = none)
     unsigned int m_SystemID;                                // +0x3c
     FmtStr::NavMarker m_Marker;                             // +0x40
@@ -180,6 +239,9 @@ public:
     int GetType() override;                               // LAB_06f250d0: 7
     CMissionObjective* Clone() override;                  // FUN_06f1a3e0
 
+    void SetText(FmtStr const& value) { m_Text = value; }
+
+private:
     FmtStr m_Text;                                          // +0x38
 };
 
@@ -194,6 +256,10 @@ public:
     int GetType() override;                               // LAB_06f1a480: 8
     CMissionObjective* Clone() override;                  // FUN_06f1a490
 
+    unsigned int GetValue() const { return m_Value; }
+    void SetValue(unsigned int value) { m_Value = value; }
+
+private:
     unsigned int m_Value;                                   // +0x38
 };
 

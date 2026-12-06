@@ -1159,28 +1159,24 @@ CGcsLinePlayerHailIdentify::CGcsLinePlayerHailIdentify(CSystemInfo* inSystem,
 // Combat lines (CGcsCombatConversation)
 // ---------------------------------------------------------------------------------------
 
-// Helpers local to this file.
-namespace
+// The voice test of FUN_06edbf60 / FUN_06edc370: role 0x4000 for a ship (type &
+// 0x7f0000), 0x800 for anything else. GetType's status is not tested; retail leaves the
+// local uninitialised on failure, the port uses 0.
+bool CGcsLine::HasCombatVoiceRoles()
 {
-    // The voice test of FUN_06edbf60 / FUN_06edc370: role 0x4000 for a ship (type &
-    // 0x7f0000), 0x800 for anything else. GetType's status is not tested; retail leaves the
-    // local uninitialised on failure, the port uses 0.
-    bool HasCombatVoiceRoles(CGcsLine* line)
+    pub::SpaceObj::GetVoiceID(m_Speaker, m_VoiceID);
+    VoiceProperties* const voice = FindVoiceProperties(&m_VoiceID);
+    unsigned int type = 0;
+    pub::SpaceObj::GetType(m_Speaker, type);
+    unsigned int const roles = (type & OBJ_SHIP_MASK) != 0 ? VOICE_ROLE_COMBAT_LEV_1
+                                                         : VOICE_ROLE_COMBAT_DOCK;
+    if (voice == nullptr || !voice->SupportsRoles(roles))
     {
-        pub::SpaceObj::GetVoiceID(line->m_Speaker, line->m_VoiceID);
-        VoiceProperties* const voice = FindVoiceProperties(&line->m_VoiceID);
-        unsigned int type = 0;
-        pub::SpaceObj::GetType(line->m_Speaker, type);
-        unsigned int const roles = (type & OBJ_SHIP_MASK) != 0 ? VOICE_ROLE_COMBAT_LEV_1
-                                                             : VOICE_ROLE_COMBAT_DOCK;
-        if (voice == nullptr || !voice->SupportsRoles(roles))
-        {
-            line->m_System = nullptr;
-            return false;
-        }
-        return true;
+        m_System = nullptr;
+        return false;
     }
-} // namespace
+    return true;
+}
 
 CGcsLineCombatDeathSympathy::CGcsLineCombatDeathSympathy(CSystemInfo* inSystem,
                                                          unsigned int inSpeaker,
@@ -1218,7 +1214,7 @@ CGcsLineCombatScream::CGcsLineCombatScream(CSystemInfo* inSystem, unsigned int i
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edbf60.
-    if (!HasCombatVoiceRoles(this))
+    if (!HasCombatVoiceRoles())
         return;
     if (rand() / 32768 != 0)
         return;
@@ -1240,7 +1236,7 @@ CGcsLineCombatTakingDamage::CGcsLineCombatTakingDamage(CSystemInfo* inSystem,
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
     // FUN_06edc370.
-    if (!HasCombatVoiceRoles(this))
+    if (!HasCombatVoiceRoles())
         return;
     if (rand() / 32768 != 0)
         return;

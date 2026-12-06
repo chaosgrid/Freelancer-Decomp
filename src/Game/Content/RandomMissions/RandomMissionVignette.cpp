@@ -429,7 +429,7 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMa
             CRmRecordList sameKind = m_Ships->Query(flagged->m_Kind, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
             static_cast<CRmObjectiveType3*>(*active)
                 ->SetTargetRecords(&sameKind, GetMissionPlayers(), RM_RECORD_FLAG_TARGET, systemID, m_Position);
-            RebuildObjective((*active)->m_Key);
+            RebuildObjective((*active)->GetKey());
         }
         RemoveObjective(RM_OBJ_DONT_KILL_SHIPS);
         marked = true;
@@ -630,7 +630,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
             CRmRecordList critical = m_Loot->Query(record->m_CriticalLootMode, RM_LOOT_CRITICAL, 0, RM_RECORD_ALIVE, 0);
             static_cast<CRmObjectiveType3*>(*active)
                 ->SetTargetRecords(&critical, m_Mission->GetPlayerStates(), RM_RECORD_FLAG_TARGET, systemID, where);
-            RebuildObjective((*active)->m_Key);
+            RebuildObjective((*active)->GetKey());
         }
         else
         {
@@ -682,9 +682,9 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         m_VignetteOffer->m_General.SendConversations(
             RM_COMM_LEFT_COMBAT_AREA, this, FindContentPlayerStateByShip(&fired->m_Activator));
         CRmObjectiveType4* countdown = new CRmObjectiveType4();
-        countdown->m_ObjectiveType = 0xda;
-        countdown->m_StrID =
-            RmComponentObjective(&m_VignetteOffer->m_General, RM_OBJ_RETURN_TO_BATTLE)->m_StrID;
+        countdown->SetObjectiveType(0xda);
+        countdown->SetStrID(
+            RmComponentObjective(&m_VignetteOffer->m_General, RM_OBJ_RETURN_TO_BATTLE)->GetStrID());
         unsigned int const systemID = m_VignetteOffer->m_System->m_SystemID;
         countdown->SetCountdown((int)g_RmMultiplayerDelay, systemID, 0x44d,
                                 m_Position);
@@ -1155,7 +1155,7 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
             return true;
         // Retail searches key 7 through the FUN_06f90a40 getter here.
         std::vector<CRmObjective*>::iterator big = m_ActiveObjectives.begin();
-        while (big != m_ActiveObjectives.end() && (*big)->m_Key != RM_OBJ_KILL_BIG_SHIPS)
+        while (big != m_ActiveObjectives.end() && (*big)->GetKey() != RM_OBJ_KILL_BIG_SHIPS)
             ++big;
         if (big != m_ActiveObjectives.end())
             return true;
@@ -1477,7 +1477,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         CRmObjective* const objective = *active;
         static_cast<CRmObjectiveType3*>(objective)
             ->SetTargetRecords(&critical, GetMissionPlayers(), 2, systemID, where);
-        RebuildObjective(objective->m_Key);
+        RebuildObjective(objective->GetKey());
         return true;
     }
 

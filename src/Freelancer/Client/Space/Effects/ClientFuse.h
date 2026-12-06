@@ -64,6 +64,10 @@ public:
     // vector). FUN_0052a410 is its scalar deleting wrapper.
     ~CClientFuseAction() override;
 
+    CClientGameobj* GetHost() const { return m_Host; }
+    void SetHost(CClientGameobj* value) { m_Host = value; }
+
+private:
     CClientGameobj* m_Host; // +0x24
 
 protected:
@@ -102,7 +106,7 @@ protected:
     using CFuseAction::CopyArchProperties;
     virtual void CopyArchProperties(CStartExplosionAction const& other); // FUN_0052b110
 
-public:
+private:
     IDString m_Explosion;                      // +0x28 "explosion"
     CacheString m_Hardpoint;                    // +0x2c "hardpoint"
     Vector m_PosOffset;                         // +0x30 "pos_offset"
@@ -135,7 +139,7 @@ protected:
     using CFuseAction::CopyArchProperties;
     virtual void CopyArchProperties(CStartCameraParticlesAction const& other); // FUN_0052b350 (ICF)
 
-public:
+private:
     IDString m_Effect;         // +0x28 "effect"
     EffectArch* m_EffectArch;  // +0x2c set by Load (FUN_0040f080); Trigger looks the id up again
 };
@@ -179,7 +183,7 @@ protected:
     using CFuseAction::CopyArchProperties;
     virtual void CopyArchProperties(CStartEffectAction const& other); // FUN_0052b8c0
 
-public:
+private:
     IDString m_Effect;                               // +0x28 "effect"
     bool m_Attached;                                 // +0x2c "attached"
     std::vector<StartEffectHardpoint> m_Hardpoints;  // +0x30
@@ -208,7 +212,7 @@ protected:
     using CFuseAction::CopyArchProperties;
     virtual void CopyArchProperties(CClientImpulseAction const& other); // FUN_0052c080
 
-public:
+private:
     CacheString m_Hardpoint; // +0x28 "hardpoint" (NOT copied by Slot30 -- retail)
     float m_Force;           // +0x2c "force"
     float m_Radius;          // +0x30 "radius"
@@ -232,7 +236,7 @@ protected:
     using CFuseAction::CopyArchProperties;
     virtual void CopyArchProperties(CClientIgniteFuseAction const& other); // FUN_0052b350 (ICF)
 
-public:
+private:
     IDString m_FuseID;  // +0x28 "fuse"
     bool m_FuseLoaded;  // +0x2c
 };

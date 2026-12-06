@@ -162,7 +162,7 @@ void CServerFuse::SetOwner(CSrvEqObj* newOwner)
 {
     m_Owner = newOwner;
     for (std::multimap<float, CFuseAction*>::iterator it = m_Actions.begin(); it != m_Actions.end(); ++it)
-        static_cast<CServerFuseAction*>(it->second)->m_Owner = newOwner;
+        static_cast<CServerFuseAction*>(it->second)->SetOwner(newOwner);
 }
 
 // ---------------------------------------------------------------------------
@@ -224,7 +224,7 @@ void CIgniteFuseAction::CopyArchProperties(CIgniteFuseAction const& other)
 void CIgniteFuseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
-        m_Owner->LightFuse(sourceID, m_FuseID, subObjID, m_FuseT, -1.0f);
+        GetOwner()->LightFuse(sourceID, m_FuseID, subObjID, m_FuseT, -1.0f);
     CFuseAction::Trigger(sourceID, subObjID);
 }
 
@@ -234,7 +234,7 @@ void CIgniteFuseAction::UnTrigger(unsigned short subObjID)
 {
     CFuseAction::UnTrigger(subObjID);
     m_Triggered = false;
-    m_Owner->UnlightFuse(m_FuseID, subObjID, m_FuseT);
+    GetOwner()->UnlightFuse(m_FuseID, subObjID, m_FuseT);
 }
 
 // ---------------------------------------------------------------------------
@@ -266,7 +266,7 @@ bool CDestroyRootAction::Read(INIReader& reader)
 void CDestroyRootAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
-        m_Owner->Destroy(DESTROY_FUSE, sourceID);
+        GetOwner()->Destroy(DESTROY_FUSE, sourceID);
     CFuseAction::Trigger(sourceID, subObjID);
 }
 
@@ -325,9 +325,9 @@ void CDamageRootAction::Trigger(unsigned sourceID, unsigned short subObjID)
     if (!IsTriggered())
     {
         DamageList damage;
-        InitFuseDamageList(damage, m_Owner, sourceID);
-        m_Owner->InflictHullDamage((float)m_Hitpoints, m_CanKill, damage);
-        m_Owner->ApplyDamageList(damage);
+        InitFuseDamageList(damage, GetOwner(), sourceID);
+        GetOwner()->InflictHullDamage((float)m_Hitpoints, m_CanKill, damage);
+        GetOwner()->ApplyDamageList(damage);
     }
     CFuseAction::Trigger(sourceID, subObjID);
 }
@@ -393,7 +393,7 @@ void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
         if (_stricmp(m_GroupName.m_Value, g_RandomGroupName) == 0)
         {
             // ceqobj() is not null-tested.
-            ArchGroupManager& groups = m_Owner->Ceqobj()->GetMutableArchGroups();
+            ArchGroupManager& groups = GetOwner()->Ceqobj()->GetMutableArchGroups();
             int const living = groups.NumLiving();
             if (living > 0)
             {
@@ -429,10 +429,10 @@ void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
         if (m_GroupName.m_Value[0] != '\0')
         {
             DamageList damage;
-            InitFuseDamageList(damage, m_Owner, sourceID);
-            m_Owner->DestroyGroupByName(m_GroupName.m_Value,
+            InitFuseDamageList(damage, GetOwner(), sourceID);
+            GetOwner()->DestroyGroupByName(m_GroupName.m_Value,
                                          (DamageEntry::SubObjFate)m_Fate, damage);
-            m_Owner->ApplyDamageList(damage);
+            GetOwner()->ApplyDamageList(damage);
         }
     }
     CFuseAction::Trigger(sourceID, subObjID);
@@ -501,10 +501,10 @@ void CDamageGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
     if (!IsTriggered())
     {
         DamageList damage;
-        InitFuseDamageList(damage, m_Owner, sourceID);
-        m_Owner->InflictGroupDamage(m_GroupName.m_Value, (float)m_Hitpoints, m_CanKill,
+        InitFuseDamageList(damage, GetOwner(), sourceID);
+        GetOwner()->InflictGroupDamage(m_GroupName.m_Value, (float)m_Hitpoints, m_CanKill,
                                     damage);
-        m_Owner->ApplyDamageList(damage);
+        GetOwner()->ApplyDamageList(damage);
     }
     CFuseAction::Trigger(sourceID, subObjID);
 }
@@ -571,7 +571,7 @@ void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned shor
         if (_stricmp(m_Hardpoint.m_Value, g_RandomHardpointName) == 0)
         {
             // ceqobj() is not null-tested. CEquipTraverser(0x1fe0): attached equips.
-            EquipManager& equips = m_Owner->Ceqobj()->GetMutableEquipManager();
+            EquipManager& equips = GetOwner()->Ceqobj()->GetMutableEquipManager();
             int count = 0;
             EquipTraverser walk(EQUIP_MASK_ATTACHED);
             // First pass: count the live equips.
@@ -615,10 +615,10 @@ void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned shor
         if (m_Hardpoint.m_Value[0] != '\0')
         {
             DamageList damage;
-            InitFuseDamageList(damage, m_Owner, sourceID);
-            m_Owner->DestroyEquipByHardpoint(m_Hardpoint.m_Value,
+            InitFuseDamageList(damage, GetOwner(), sourceID);
+            GetOwner()->DestroyEquipByHardpoint(m_Hardpoint.m_Value,
                                               (DamageEntry::SubObjFate)m_Fate, damage);
-            m_Owner->ApplyDamageList(damage);
+            GetOwner()->ApplyDamageList(damage);
         }
     }
     CFuseAction::Trigger(sourceID, subObjID);
@@ -688,10 +688,10 @@ void CDamageHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned short
     if (!IsTriggered())
     {
         DamageList damage;
-        InitFuseDamageList(damage, m_Owner, sourceID);
-        m_Owner->InflictEquipDamage(m_Hardpoint.m_Value, (float)m_Hitpoints, m_CanKill,
+        InitFuseDamageList(damage, GetOwner(), sourceID);
+        GetOwner()->InflictEquipDamage(m_Hardpoint.m_Value, (float)m_Hitpoints, m_CanKill,
                                     damage);
-        m_Owner->ApplyDamageList(damage);
+        GetOwner()->ApplyDamageList(damage);
     }
     CFuseAction::Trigger(sourceID, subObjID);
 }
@@ -770,16 +770,16 @@ void CImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
     if (!IsTriggered())
     {
         // Bails when the lookup fails or yields no system; the object out-param is never read.
-        unsigned int ownerID = m_Owner->GetID();
+        unsigned int ownerID = GetOwner()->GetID();
         CSrvGameObject* found = nullptr;
         CStarSystem* system = nullptr;
         if (Server_FindObject(ownerID, found, system) && system != nullptr)
         {
             long hpHandle = -1;
             HardpointInfo hpInfo;
-            if (FindHardpointPS(m_Owner->GetIndex(), m_Hardpoint.m_Value, hpHandle, hpInfo))
+            if (FindHardpointPS(GetOwner()->GetIndex(), m_Hardpoint.m_Value, hpHandle, hpInfo))
             {
-                HardpointToWorld(m_Owner->GetIndex(), hpInfo);
+                HardpointToWorld(GetOwner()->GetIndex(), hpInfo);
 
                 Vector offset;
                 Server_MathEngine()->TransposeTransform(offset, hpInfo.orient, m_PosOffset);
@@ -804,7 +804,7 @@ void CImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
                 event.cause = DamageCause::EXPLOSION;
                 event.explosion = nullptr;
                 event.skipCollisionGroup = nullptr;
-                unsigned int const blastOwnerID = m_Owner->GetID();
+                unsigned int const blastOwnerID = GetOwner()->GetID();
                 event.explodingObjID = blastOwnerID;
                 event.inflictorID = blastOwnerID;
                 event.position = blastPos;
@@ -897,17 +897,17 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
     if (!IsTriggered())
     {
         // Players never tumble (the CSimple narrowing is not null-tested).
-        if (m_Owner->Csimple()->GetOwnerPlayer() == 0)
+        if (GetOwner()->Csimple()->GetOwnerPlayer() == 0)
         {
             // Ships only.
-            CObject* object = m_Owner->Cobj();
+            CObject* object = GetOwner()->Cobj();
             if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP))
             {
                 // A ship driven by a behaviour manager is left alone.
-                CEqObj* cq = m_Owner->Ceqobj();
+                CEqObj* cq = GetOwner()->Ceqobj();
                 if (cq->GetBehaviorInterface() == nullptr)
                 {
-                    CShip* ship = static_cast<CShip*>(m_Owner->Cobj());
+                    CShip* ship = static_cast<CShip*>(GetOwner()->Cobj());
                     ship->SetAngularDragFactor(m_AngDragScale);
 
                     // Three random turn throttles, in x, y, z order.
@@ -917,7 +917,7 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
                     axis.z = RandomBetween(rand(), m_TurnThrottleLow.z, m_TurnThrottleHigh.z);
 
                     // Rotated into the ship's frame (CI3DMathEngine +0x30).
-                    Matrix const& orientation = m_Owner->GetOrientation();
+                    Matrix const& orientation = GetOwner()->GetOrientation();
                     Vector rotated;
                     Server_MathEngine()->Rotate(rotated,
                                             reinterpret_cast<Transform const&>(orientation),
@@ -926,10 +926,10 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
                     // Results unused.
                     Vector axisThrottle;
                     axisThrottle = rotated;
-                    static_cast<IObjAffect*>(m_Owner)->SetAxisThrottle(axisThrottle);
+                    static_cast<IObjAffect*>(GetOwner())->SetAxisThrottle(axisThrottle);
 
                     float const throttle = RandomBetween(rand(), m_ThrottleLow, m_ThrottleHigh);
-                    static_cast<IObjAffect*>(m_Owner)->SetThrottle(throttle);
+                    static_cast<IObjAffect*>(GetOwner())->SetThrottle(throttle);
 
                     // Deactivate the first engine (no null test); its id goes by address from
                     // a zero-extended dword local.
@@ -938,7 +938,7 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
                         unsigned int engineID = cq->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)->GetID();
                         unsigned short const* engineIDPtr =
                             reinterpret_cast<unsigned short const*>(&engineID);
-                        static_cast<IObjAffect*>(m_Owner)->ToggleItem(engineIDPtr, false, 0);
+                        static_cast<IObjAffect*>(GetOwner())->ToggleItem(engineIDPtr, false, 0);
                     }
                 }
             }
@@ -995,7 +995,7 @@ void CMakeInvincibleAction::Trigger(unsigned sourceID, unsigned short subObjID)
         command.protect = m_TurnOn;
         command.fromPlayers = m_TurnOn;
         command.maxHPLoss = m_TurnOn ? 0.0f : 1.0f;
-        m_Owner->SetInvincible(command);
+        GetOwner()->SetInvincible(command);
     }
     CFuseAction::Trigger(sourceID, subObjID);
 }
@@ -1043,9 +1043,9 @@ void CDumpCargoAction::Trigger(unsigned sourceID, unsigned short subObjID)
     if (!IsTriggered())
     {
         DamageList damage;
-        InitFuseDamageList(damage, m_Owner, sourceID);
-        m_Owner->DumpCargo(m_OriginHardpoint.m_Value, damage);
-        m_Owner->ApplyDamageList(damage);
+        InitFuseDamageList(damage, GetOwner(), sourceID);
+        GetOwner()->DumpCargo(m_OriginHardpoint.m_Value, damage);
+        GetOwner()->ApplyDamageList(damage);
     }
     CFuseAction::Trigger(sourceID, subObjID);
 }

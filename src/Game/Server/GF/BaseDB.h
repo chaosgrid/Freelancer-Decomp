@@ -152,11 +152,17 @@ public:
         return sessionID == 0 || recordFilter == 0 || recordFilter == sessionID;
     }
 
-    unsigned int m_Filter; // +0x04
-    bool m_Dirty;         // +0x08
+    unsigned int GetFilter() const { return m_Filter; }
+    void SetFilter(unsigned int value) { m_Filter = value; }
+    bool IsDirty() const { return m_Dirty; }
+    void SetDirty(bool value) { m_Dirty = value; }
 
 protected:
     ~CBroadcastRecord() {}
+
+private:
+    unsigned int m_Filter; // +0x04
+    bool m_Dirty;         // +0x08
 };
 
 // operator new(0x70), vtable .rdata:06d68374. Slots: FUN_06d118c0 (IClient
@@ -168,6 +174,11 @@ public:
     void SendDestroy(unsigned int sessionID) override;
     bool Matches(unsigned int const& key) const override { return m_Props.GetKey() == key; }
 
+    CharacterProperties const& GetProps() const { return m_Props; }
+    CharacterProperties& GetMutableProps() { return m_Props; }
+    void SetProps(CharacterProperties const& value) { m_Props = value; }
+
+private:
     CharacterProperties m_Props; // +0x0c
 };
 
@@ -180,6 +191,11 @@ public:
     void SendDestroy(unsigned int sessionID) override;
     bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.GetBehaviorID() == key; }
 
+    ScriptBehavior const& GetProps() const { return m_Props; }
+    ScriptBehavior& GetMutableProps() { return m_Props; }
+    void SetProps(ScriptBehavior const& value) { m_Props = value; }
+
+private:
     ScriptBehavior m_Props; // +0x0c
 };
 
@@ -192,6 +208,11 @@ public:
     void SendDestroy(unsigned int sessionID) override;
     bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.GetKey() == key; }
 
+    AmbientScriptProperties const& GetProps() const { return m_Props; }
+    AmbientScriptProperties& GetMutableProps() { return m_Props; }
+    void SetProps(AmbientScriptProperties const& value) { m_Props = value; }
+
+private:
     AmbientScriptProperties m_Props; // +0x0c
 };
 
@@ -204,6 +225,11 @@ public:
     void SendDestroy(unsigned int sessionID) override;
     bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.GetKey() == key; }
 
+    MissionVendorProperties const& GetProps() const { return m_Props; }
+    MissionVendorProperties& GetMutableProps() { return m_Props; }
+    void SetProps(MissionVendorProperties const& value) { m_Props = value; }
+
+private:
     MissionVendorProperties m_Props; // +0x0c
 };
 
@@ -216,6 +242,11 @@ public:
     void SendDestroy(unsigned int sessionID) override;
     bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.GetKey() == key; }
 
+    NewsBroadcastProperties const& GetProps() const { return m_Props; }
+    NewsBroadcastProperties& GetMutableProps() { return m_Props; }
+    void SetProps(NewsBroadcastProperties const& value) { m_Props = value; }
+
+private:
     NewsBroadcastProperties m_Props; // +0x0c
 };
 
@@ -272,7 +303,7 @@ public:
         while (m_Sessions->Traverse(session, true))
         {
             unsigned int const sessionID = *session->data;
-            if (CBroadcastRecord::SessionPasses(sessionID, record->m_Filter))
+            if (CBroadcastRecord::SessionPasses(sessionID, record->GetFilter()))
                 record->SendDestroy(sessionID);
         }
         delete record;
@@ -280,13 +311,13 @@ public:
     }
 
     // FUN_06d17120: SendUpdate to every session the record's filter admits.
-    void Broadcast(T* record)
+    void Broadcast(T* record) const
     {
         MetaNode<unsigned int>* session = nullptr;
         while (m_Sessions->Traverse(session, true))
         {
             unsigned int const sessionID = *session->data;
-            if (CBroadcastRecord::SessionPasses(sessionID, record->m_Filter))
+            if (CBroadcastRecord::SessionPasses(sessionID, record->GetFilter()))
                 record->SendUpdate(sessionID);
         }
     }
@@ -296,17 +327,25 @@ public:
     // the filter and is appended, dirty while it is sent to every session the filter admits.
     void Add(T* record, unsigned int recordFilter)
     {
-        record->m_Filter = recordFilter;
-        record->m_Dirty = true;
+        record->SetFilter(recordFilter);
+        record->SetDirty(true);
         m_Records.Append(record);
         Broadcast(record);
-        record->m_Dirty = false;
+        record->SetDirty(false);
     }
 
+    // Unlinks the node from the record list and pools or deletes it (the record is not deleted).
+    void RemoveNode(MetaNode<T>*& node) { m_Records.Remove(node); }
+
+    SessionList* GetSessions() const { return m_Sessions; }
+    void SetSessions(SessionList* value) { m_Sessions = value; }
+    CMetaList<T> const& GetRecords() const { return m_Records; }
+
+private:
     SessionList* m_Sessions; // +0x00
     CMetaList<T> m_Records;    // +0x04
 
-private:
+
     RecordList(RecordList const&) = delete;
     RecordList& operator=(RecordList const&) = delete;
 };
@@ -380,7 +419,34 @@ public:
     // FUN_06d127d0.
     unsigned int GetCharacterOnPlacement(unsigned int sessionFilter, int placementIndex) const;
 
-    unsigned int m_BaseID;                       // +0x00  RoomData+0x00
+    // Stores the base id, the room id and the room's data (BaseEntry::Load).
+    void SetLocation(unsigned int baseID, unsigned int roomID, RoomData* data)
+    {
+        m_BaseID = baseID;
+        m_RoomID = roomID;
+        m_Data = data;
+    }
+    // Unlinks the node from the character list (the record is not deleted).
+    void RemoveCharacterNode(MetaNode<CCharacterRecord>*& node) { m_Characters.RemoveNode(node); }
+    // RecordList::Remove on the character, behaviour and ambient-script lists.
+    void RemoveCharacter(unsigned int const& key) { m_Characters.Remove(key); }
+    void RemoveBehavior(unsigned int const& key) { m_Behaviors.Remove(key); }
+    void RemoveAmbientScript(unsigned int const& key) { m_AmbientScripts.Remove(key); }
+    // The ambient-script list sent to the session for this room.
+    void SendAmbientScripts(unsigned int sessionID) { m_AmbientScripts.SendAll(sessionID, m_RoomID); }
+    void AddSession(unsigned int sessionID) { m_Sessions.Add(sessionID); }
+    void RemoveSession(unsigned int sessionID) { m_Sessions.Remove(sessionID); }
+
+    unsigned int GetBaseID() const { return m_BaseID; }
+    unsigned int GetRoomID() const { return m_RoomID; }
+    RoomData* GetData() const { return m_Data; }
+    RecordList<CCharacterRecord> const& GetCharacters() const { return m_Characters; }
+    RecordList<CBehaviorRecord> const& GetBehaviors() const { return m_Behaviors; }
+    AmbientScriptList const& GetAmbientScripts() const { return m_AmbientScripts; }
+    SessionList const& GetSessions() const { return m_Sessions; }
+
+private:
+    unsigned int m_BaseID;                      // +0x00  RoomData+0x00
     unsigned int m_RoomID;                       // +0x04  RoomData+0x04
     RoomData* m_Data;                            // +0x08
     RecordList<CCharacterRecord> m_Characters;   // +0x0c (list +0x10)
@@ -388,7 +454,6 @@ public:
     AmbientScriptList m_AmbientScripts;         // +0x3c (list +0x40)
     SessionList m_Sessions;                     // +0x54
 
-private:
     RoomEntry(RoomEntry const&) = delete;
     RoomEntry& operator=(RoomEntry const&) = delete;
 };
@@ -420,7 +485,22 @@ public:
     // FUN_06d13350.
     unsigned int CreateNewsBroadcast(NewsBroadcastProperties const& props, unsigned int recordFilter);
 
-    unsigned int m_BaseID;                               // +0x00
+    void AddSession(unsigned int sessionID) { m_Sessions.Add(sessionID); }
+    void RemoveSession(unsigned int sessionID) { m_Sessions.Remove(sessionID); }
+    // RecordList::Remove on the mission-vendor and news lists.
+    void RemoveMissionVendor(unsigned int const& key) { m_MissionVendors.Remove(key); }
+    void RemoveNewsBroadcast(unsigned int const& key) { m_NewsBroadcasts.Remove(key); }
+
+    unsigned int GetBaseID() const { return m_BaseID; }
+    BaseData*GetData() const { return m_Data; }
+    RoomEntry* GetRooms() const { return m_Rooms; }
+    int GetNumRooms() const { return m_NumRooms; }
+    RecordList<CMissionComputerRecord> const& GetMissionVendors() const { return m_MissionVendors; }
+    RecordList<CNewsBroadcastRecord> const& GetNewsBroadcasts() const { return m_NewsBroadcasts; }
+    SessionList const& GetSessions() const { return m_Sessions; }
+
+private:
+    unsigned int m_BaseID;                              // +0x00
     BaseData* m_Data;                                    // +0x04
     RoomEntry* m_Rooms;                                 // +0x08  new[] with a count prefix
     int m_NumRooms;                                      // +0x0c
@@ -428,7 +508,6 @@ public:
     RecordList<CNewsBroadcastRecord> m_NewsBroadcasts;   // +0x28 (list +0x2c)
     SessionList m_Sessions;                             // +0x40
 
-private:
     BaseEntry(BaseEntry const&) = delete;
     BaseEntry& operator=(BaseEntry const&) = delete;
 };

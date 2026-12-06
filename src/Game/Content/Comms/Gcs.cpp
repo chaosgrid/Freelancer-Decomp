@@ -327,7 +327,7 @@ float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
     if (type == GCS_EVENT_KILLED)
     {
         // The first line's duration (slot +0x10) is the result instead of 1.0.
-        return m_Conversations.back()->m_Lines.front()->GetDuration();
+        return m_Conversations.back()->GetLines().front()->GetDuration();
     }
     return 1.0f;
 }

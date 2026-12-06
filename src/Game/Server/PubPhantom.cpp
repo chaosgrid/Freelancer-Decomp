@@ -68,7 +68,27 @@ public:
     // LAB_06cfff30 (vtable +0x04): the same test, onto Left.
     void Deleted(CObject* obj) override;
 
-    std::list<unsigned int> m_Entered;   // +0x04 .. +0x0f
+    // PhySys::CreatePhantom (box or sphere) storing the PhySys handle in m_PhyHandle.
+    void CreatePhysics(PhySys::PhantomParms const& parms, Vector const& size)
+    {
+        PhySys::CreatePhantom(parms, size, m_PhyHandle);
+    }
+    void CreatePhysics(PhySys::PhantomParms const& parms, float radius)
+    {
+        PhySys::CreatePhantom(parms, radius, m_PhyHandle);
+    }
+    void ClearEntered() { m_Entered.clear(); }
+    void ClearLeft() { m_Left.clear(); }
+
+    std::list<unsigned int> const& GetEntered() const { return m_Entered; }
+    std::list<unsigned int> const& GetLeft() const { return m_Left; }
+    void SetTypeMask(unsigned int value) { m_TypeMask = value; }
+    void* GetPhyHandle() const { return m_PhyHandle; }
+    unsigned int GetSystemID() const { return m_SystemID; }
+    void SetSystemID(unsigned int value) { m_SystemID = value; }
+
+private:
+    std::list<unsigned int> m_Entered;  // +0x04 .. +0x0f
     std::list<unsigned int> m_Left;      // +0x10 .. +0x1b
     unsigned int m_TypeMask = 0;         // +0x1c
     void* m_PhyHandle = nullptr;         // +0x20
@@ -114,24 +134,24 @@ void Server_PumpPhantomEvents()
     g_PhantomPumpBusy = true;
     for (std::list<CServerPhantom*>::iterator it = g_Phantoms.begin(); it != g_Phantoms.end(); ++it) {
         CServerPhantom* const ph = *it;
-        for (std::list<unsigned int>::iterator id = ph->m_Entered.begin();
-             id != ph->m_Entered.end(); ++id) {
+        for (std::list<unsigned int>::const_iterator id = ph->GetEntered().begin();
+             id != ph->GetEntered().end(); ++id) {
             pub::Controller::PhantomMessage event;
             event.objectID = *id;
             event.phantom = ph;
-            event.systemID = ph->m_SystemID;
+            event.systemID = ph->GetSystemID();
             Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_ENTER, &event);
         }
-        ph->m_Entered.clear();
-        for (std::list<unsigned int>::iterator id = ph->m_Left.begin();
-             id != ph->m_Left.end(); ++id) {
+        ph->ClearEntered();
+        for (std::list<unsigned int>::const_iterator id = ph->GetLeft().begin();
+             id != ph->GetLeft().end(); ++id) {
             pub::Controller::PhantomMessage event;
             event.objectID = *id;
             event.phantom = ph;
-            event.systemID = ph->m_SystemID;
+            event.systemID = ph->GetSystemID();
             Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_EXIT, &event);
         }
-        ph->m_Left.clear();
+        ph->ClearLeft();
     }
     g_PhantomPumpBusy = false;
 }
@@ -163,9 +183,9 @@ SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const V
     parms.position = pos;
     parms.orientation = orient;
     parms.listener = ph;
-    ph->m_TypeMask = typeMask;
-    ph->m_SystemID = systemID;
-    PhySys::CreatePhantom(parms, size, ph->m_PhyHandle);
+    ph->SetTypeMask(typeMask);
+    ph->SetSystemID(systemID);
+    ph->CreatePhysics(parms, size);
     outHandle = ph;
     g_Phantoms.push_back(ph);
     return 0;
@@ -191,9 +211,9 @@ SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector&
                                0.0f, 1.0f, 0.0f,
                                0.0f, 0.0f, 1.0f);
     parms.listener = ph;
-    ph->m_TypeMask = typeMask;
-    ph->m_SystemID = systemID;
-    PhySys::CreatePhantom(parms, radius, ph->m_PhyHandle);
+    ph->SetTypeMask(typeMask);
+    ph->SetSystemID(systemID);
+    ph->CreatePhysics(parms, radius);
     outHandle = ph;
     g_Phantoms.push_back(ph);
     return 0;
@@ -204,7 +224,7 @@ SERVER_API int __cdecl Destroy(void* handle) {
     if (g_PhantomPumpBusy) return -5;
     std::list<CServerPhantom*>::iterator it = FindPhantom(handle);
     if (it == g_Phantoms.end()) return -2;
-    PhySys::DestroyPhantom((*it)->m_PhyHandle);
+    PhySys::DestroyPhantom((*it)->GetPhyHandle());
     delete *it;                                                          // FUN_06cfbd60
     g_Phantoms.erase(it);
     return 0;
@@ -215,7 +235,7 @@ SERVER_API int __cdecl SetActive(void* handle, bool active) {
     if (g_PhantomPumpBusy) return -5;
     std::list<CServerPhantom*>::iterator it = FindPhantom(handle);
     if (it == g_Phantoms.end()) return -2;
-    PhySys::SetCollisionStatePhantom((*it)->m_PhyHandle, active);
+    PhySys::SetCollisionStatePhantom((*it)->GetPhyHandle(), active);
     return 0;
 }
 
@@ -230,7 +250,7 @@ SERVER_API int __cdecl Attach(const unsigned int& objID, void* handle) {
     CObject* raw = obj->GetCObject();
     if (raw != nullptr && !IsObjectClass(raw, CObject::CLASS_OBJECT))
         raw = nullptr;
-    if (PhySys::AttachPhantom(raw, (*it)->m_PhyHandle) != 0) return -1;
+    if (PhySys::AttachPhantom(raw, (*it)->GetPhyHandle()) != 0) return -1;
     return 0;
 }
 
@@ -239,7 +259,7 @@ SERVER_API int __cdecl Detach(void* handle) {
     if (g_PhantomPumpBusy) return -5;
     std::list<CServerPhantom*>::iterator it = FindPhantom(handle);
     if (it == g_Phantoms.end()) return -2;
-    if (PhySys::DetachPhantom((*it)->m_PhyHandle) != 0) return -1;
+    if (PhySys::DetachPhantom((*it)->GetPhyHandle()) != 0) return -1;
     return 0;
 }
 

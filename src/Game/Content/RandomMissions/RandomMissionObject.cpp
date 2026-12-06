@@ -234,20 +234,20 @@ bool CRandomMissionObject::UpdatePlayerCountObjective(CMissionPlayer* player, bo
     if (it != list.end())
     {
         CNNObjectiveType8* existing = static_cast<CNNObjectiveType8*>(*it);
-        if (m_PlayerCount <= 0 || existing->m_Value == (unsigned int)(m_PlayerCount - 1))
+        if (m_PlayerCount <= 0 || existing->GetValue() == (unsigned int)(m_PlayerCount - 1))
             return *changed;
 
-        existing->m_Value = (unsigned int)(m_PlayerCount - 1);
-        existing->m_Objective.type |= 0x50;
+        existing->SetValue((unsigned int)(m_PlayerCount - 1));
+        existing->AddObjectiveTypeFlags(0x50);
         existing->BuildDescription();
         *changed = true;
         return *changed;
     }
     CNNObjectiveType8* created = static_cast<CNNObjectiveType8*>(player->m_Objectives.Add(8, this));
-    created->m_Objective.type = 0x58;
-    created->m_Hidden = 0;
-    created->m_IDs = 0x331a;
-    created->m_Value = (unsigned int)(m_PlayerCount - 1);
+    created->SetObjectiveType(0x58);
+    created->SetHidden(0);
+    created->SetIDs(0x331a);
+    created->SetValue((unsigned int)(m_PlayerCount - 1));
     created->BuildDescription();
     *changed = true;
     return *changed;
@@ -366,7 +366,7 @@ bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* c
     CMissionObjective* front = player->m_Objectives.GetFront();
     if (player->m_PlayerState->m_ShipObject == nullptr)
     {
-        if (front != nullptr && front->m_IDs == 0x3319)
+        if (front != nullptr && front->GetIDs() == 0x3319)
             return *changed;
         CContentPlayerState* state = FindContentPlayerState(player->m_PlayerID);
         if (state == nullptr)
@@ -377,18 +377,16 @@ bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* c
             return false;
         CMissionObjective* created = nullptr;
         CreateMissionObjective(NNOBJ_NAVMARKER, this, &created);
-        created->m_Hidden = 0;
-        created->m_IDs = 0x3319;
-        created->m_Objective.type = 0x10;
+        created->SetHidden(0);
+        created->SetIDs(0x3319);
+        created->SetObjectiveType(0x10);
         CNNObjectiveNavMarker* marker = static_cast<CNNObjectiveNavMarker*>(created);
-        marker->m_Marker.systemID = state->GetSystemID();
-        marker->m_Marker.field04 = 0;
-        marker->m_Marker.position = position;
+        marker->SetMarker(state->GetSystemID(), 0, position);
         player->m_Objectives.m_Objectives.push_front(created);
         *changed = true;
         return *changed;
     }
-    if (front != nullptr && front->m_IDs == 0x3319)
+    if (front != nullptr && front->GetIDs() == 0x3319)
     {
         player->m_Objectives.PopFront();
         *changed = true;
@@ -436,7 +434,7 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
         Vector now;
         state->GetPosition(&now);
         CNNObjectiveType5 const* leg = static_cast<CNNObjectiveType5 const*>(front);
-        Vector const legPoint = leg->m_Marker.position;
+        Vector const legPoint = leg->GetMarker().position;
         // FUN_06eb7810: each difference is stored as a float; the sum y*y + z*z + x*x stays
         // on the x87 stack. Unordered keeps the objective.
         float const deltaX = now.x - legPoint.x;

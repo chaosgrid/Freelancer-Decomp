@@ -575,7 +575,7 @@ void TradeLaneRingRuntime::LeaveOneshot14F20(CClientGameobj* ship)
         ship->RemoveEffect(lane);
     CClientSolarGameobj const* const shipRingGo =
         static_cast<CClientSolarGameobj const*>(TlWatchedGameobj(shipGameobj->GetTradeLaneRing()));
-    if (shipRingGo->m_TradeLaneIdle != 0)
+    if (shipRingGo->GetTradeLaneIdle() != 0)
     {
         Oneshot14Bf0(ship, false);
     }
@@ -1324,7 +1324,7 @@ unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char sh
     // equipment (0x00516952); the port leaves the lane and its count as they are and returns
     // the ring's current flag.
     if (wrapper == nullptr)
-        return static_cast<CClientSolarGameobj*>(solarGo)->m_TradeLaneIdle;
+        return static_cast<CClientSolarGameobj*>(solarGo)->GetTradeLaneIdle();
 
     // The count of ships using the lane.
     int* const shipCount = CliTradeLaneEquipFXShipCount(wrapper);

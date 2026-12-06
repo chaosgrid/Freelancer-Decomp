@@ -178,8 +178,13 @@ FmtStr ReadMissionLogEntry(INIReader& reader, unsigned int& index) {
 // LAB_06d46f10: a feeling of 1.0 or more (or unordered) is stored as 0.95f.
 // ---------------------------------------------------------------------------
 struct CRepGroupRelationsCB : public ::Reputation::CRepGroupCB {
+private:
     PlayerData::SavedCharacter* m_Record;
     unsigned int m_GroupID;
+
+public:
+    void SetRecord(PlayerData::SavedCharacter* value) { m_Record = value; }
+    void SetGroupID(unsigned int value) { m_GroupID = value; }
 
     char Execute(unsigned const* otherGroupID) override {
         float feeling = 0.0f;
@@ -462,8 +467,8 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
                 // Rebuild the relations from every group's feeling towards this one.
                 FixedString<16> const groupName = MakeGroupName(reader.GetValueString());
                 CRepGroupRelationsCB callback;
-                callback.m_Record = &record;
-                callback.m_GroupID = ::Reputation::GetID(groupName);
+                callback.SetRecord(&record);
+                callback.SetGroupID(::Reputation::GetID(groupName));
                 record.relations.clear();
                 ::Reputation::Enumerate(&callback);
                 continue;

@@ -79,8 +79,8 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     // The gate is the ship's m_DockedObjID (+0x90, read with no class test; CompleteDock
     // stores the jump object's id right after controller event 0x11), found under type
     // mask 0xc40; its CObject must be a CSolar (0x303).
-    unsigned int* const gateIDField = &static_cast<CSrvShip*>(obj)->m_DockedObjID;
-    CSrvGameObject* const gate = sys->FindObject(*gateIDField, OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE);
+    CSrvShip* const dockedShip = static_cast<CSrvShip*>(obj);
+    CSrvGameObject* const gate = sys->FindObject(dockedShip->GetDockedObjID(), OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE);
     if (gate == nullptr) return;
     CObject* const gateRaw = gate->GetCObject();
     if (gateRaw == nullptr) return;
@@ -105,7 +105,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
 
     pub::Controller::ShipLeftSystemMessage msg25;
     msg25.shipID = shipID;
-    msg25.gateID = *gateIDField;
+    msg25.gateID = dockedShip->GetDockedObjID();
     msg25.systemID = sys->GetSystemInfo()->m_NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &msg25);
 

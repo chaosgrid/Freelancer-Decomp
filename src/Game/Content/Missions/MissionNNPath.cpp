@@ -278,20 +278,20 @@ void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
             continue;
         if (m_State == NN_PATH_HEARTBEAT_SEEN || m_State == NN_PATH_ARRIVED)
         {
-            objective->m_Objective.type = index != 0 ? 9u : 0x3au;
+            objective->SetObjectiveType(index != 0 ? 9u : 0x3au);
             m_State = NN_PATH_TIMER_RUNNING;
         }
         else if (launched)
         {
-            objective->m_Objective.type = index != 0 ? 9u : 0x1au;
+            objective->SetObjectiveType(index != 0 ? 9u : 0x1au);
             m_State = NN_PATH_TIMER_RUNNING;
         }
         else
         {
-            objective->m_Objective.type = index != 0 ? 9u : 0xau;
+            objective->SetObjectiveType(index != 0 ? 9u : 0xau);
         }
-        sent[(size_t)index].type = objective->m_Objective.type;
-        sent[(size_t)index].description = objective->m_Objective.description;
+        sent[(size_t)index].type = objective->GetObjective().type;
+        sent[(size_t)index].description = objective->GetObjective().description;
         ++index;
     }
 

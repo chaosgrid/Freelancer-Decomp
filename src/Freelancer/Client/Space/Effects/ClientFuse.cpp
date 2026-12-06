@@ -136,7 +136,7 @@ void CClientFuse::BindHost(CClientGameobj* newHost)
     // FUN_0052a4d0: +0x34 = host, then every action's +0x24 = host (walks the action tree).
     m_Host = newHost;
     for (std::multimap<float, CFuseAction*>::iterator it = m_Actions.begin(); it != m_Actions.end(); ++it)
-        static_cast<CClientFuseAction*>(it->second)->m_Host = newHost;
+        static_cast<CClientFuseAction*>(it->second)->SetHost(newHost);
 }
 
 // ---------------------------------------------------------------------------
@@ -238,7 +238,7 @@ void CStartExplosionAction::Trigger(unsigned sourceID, unsigned short subObjID)
         {
             long hpHandle = 0;
             HardpointInfo info;
-            if (FindHardpointOS((long)m_Host->GetIndex(), m_Hardpoint.m_Value, hpHandle,
+            if (FindHardpointOS((long)GetHost()->GetIndex(), m_Hardpoint.m_Value, hpHandle,
                                  info))
             {
                 // Into world space on the handle it came back with.
@@ -253,9 +253,9 @@ void CStartExplosionAction::Trigger(unsigned sourceID, unsigned short subObjID)
                 pos.y = turned.y + info.position.y;
                 pos.z = turned.z + info.position.z;
 
-                CAction_Explode* const explode = CAction_Explode::Create(arch, m_Host, &pos);
+                CAction_Explode* const explode = CAction_Explode::Create(arch, GetHost(), &pos);
                 if (explode != nullptr)
-                    m_Host->AddAction(explode);
+                    GetHost()->AddAction(explode);
             }
         }
     }
@@ -334,7 +334,7 @@ void CStartCameraParticlesAction::Trigger(unsigned sourceID, unsigned short subO
         // get_orientation is folded with get_transform (the object's whole Transform); it is
         // called before the id is tested.
         Vector const velocity = {0.0f, 0.0f, 0.0f};
-        Matrix const& hostOrient = m_Host->GetOrientation();
+        Matrix const& hostOrient = GetHost()->GetOrientation();
 
         // A non-empty +0x28 is looked up again (not +0x2c) and started on DAT_00674c5c with no
         // companion out.
@@ -504,7 +504,7 @@ void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
         int const count = (int)m_Hardpoints.size();
         if (count == 0)
         {
-            engineIndex = m_Host->GetIndex();
+            engineIndex = GetHost()->GetIndex();
             found = true;
         }
         else
@@ -518,7 +518,7 @@ void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
                 if (_stricmp(entry.hardpoint.m_Value, g_FuseRootHardpoint) == 0) // DACOM stricmp
                 {
                     // "ROOT": the host's own index, the entry's frame as the local transform.
-                    engineIndex = m_Host->GetIndex();
+                    engineIndex = GetHost()->GetIndex();
                     local.rotation = entry.orientation;
                     local.translation = entry.posOffset;
                     found = true;
@@ -527,7 +527,7 @@ void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
                 {
                     // The handle FindHardpoint_OS returns becomes the engine index.
                     HardpointInfo info;
-                    if (FindHardpointOS(m_Host->GetIndex(), entry.hardpoint.m_Value, engineIndex,
+                    if (FindHardpointOS(GetHost()->GetIndex(), entry.hardpoint.m_Value, engineIndex,
                                          info))
                     {
                         // The offset turned by the hardpoint's orientation, plus its position.
@@ -573,7 +573,7 @@ void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
             // host's effect list with the companion at +0x44; the result is unused.
             if (!m_Effect.IsEmpty())
             {
-                CliCreateEffectOneShot(FindEffectArch(&m_Effect.m_ID), m_Host,
+                CliCreateEffectOneShot(FindEffectArch(&m_Effect.m_ID), GetHost(),
                                        (int)engineIndex, &local, &m_Companion);
             }
         }
@@ -584,7 +584,7 @@ void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
             Transform world;
             FuseMath()->MulTransform(world, *instanceXform, local);
             // Taken before the id test.
-            Vector const velocity = m_Host->GetVelocity();
+            Vector const velocity = GetHost()->GetVelocity();
             // A world one-shot moving with the host, no companion out.
             if (!m_Effect.IsEmpty())
             {
@@ -610,7 +610,7 @@ void CStartEffectAction::UnTrigger(unsigned short subObjID)
         return;
     // The companion comes off the host's effect list; when it was not on it, it is released
     // right here (the FUN_00502d90 sequence inlined).
-    if (!m_Host->RemoveEffect(&m_Companion))
+    if (!GetHost()->RemoveEffect(&m_Companion))
         m_Companion.Clear();
     m_Triggered = false;
 }
@@ -685,10 +685,10 @@ void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
         // FindHardpoint_PS here, not _OS.
         long hpHandle = -1;
         HardpointInfo info;
-        if (FindHardpointPS(m_Host->GetIndex(), m_Hardpoint.m_Value, hpHandle, info))
+        if (FindHardpointPS(GetHost()->GetIndex(), m_Hardpoint.m_Value, hpHandle, info))
         {
             // Into world space on the host's index (not the handle).
-            HardpointToWorld(m_Host->GetIndex(), info);
+            HardpointToWorld(GetHost()->GetIndex(), info);
 
             // pos_offset through the TRANSPOSED hardpoint orientation, plus its position.
             Vector turned;

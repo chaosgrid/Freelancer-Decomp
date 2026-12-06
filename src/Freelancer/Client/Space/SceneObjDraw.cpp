@@ -788,7 +788,7 @@ namespace
             if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
                 solar = static_cast<CSolar*>(obj);
             if ((static_cast<unsigned char>(solar->GetType()) & 7) != 0 &&
-                static_cast<CClientSolarGameobj*>(go)->m_StarSphere == 0)
+                static_cast<CClientSolarGameobj*>(go)->GetStarSphere() == 0)
             {
                 Vector center;
                 const double radius = go->GetPhysicalRadiusAndCenter(center);

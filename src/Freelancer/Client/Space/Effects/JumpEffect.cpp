@@ -79,7 +79,7 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* inSolar)
 
     // The solar's +0x200 id, or "jump_effect_default" when it is empty.
     m_Desc = nullptr;
-    IDString wanted = m_Solar->m_JumpEffectID;
+    IDString wanted = m_Solar->GetJumpEffectID();
     if (wanted.IsEmpty())
         wanted.m_ID = CreateID("jump_effect_default");
     for (std::list<JumpEffectDesc>::iterator it = g_JumpEffectDescs.begin();
@@ -445,7 +445,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
 
     // The solar's +0x204 m_JumpGateEffect (FUN_00548890); without one a temporary is built, and a
     // failed new skips to the hardpoint.
-    JumpGateEffect* gate = gateSolar->m_JumpGateEffect;
+    JumpGateEffect* gate = gateSolar->GetJumpGateEffect();
     JumpGateEffect* temp = nullptr;
     JumpEffectDesc* gateDesc = nullptr;
     bool haveGate = true;

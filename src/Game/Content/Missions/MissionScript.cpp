@@ -1581,12 +1581,12 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
     if (player == nullptr)
         return;
     CMissionObjective* first = player->m_Objectives.GetFront();
-    unsigned int const savedType = first->m_Objective.type;
-    first->m_Objective.type = savedType | 0x30;
+    unsigned int const savedType = first->GetObjective().type;
+    first->SetObjectiveType(savedType | 0x30);
     player->SetForceResendObjectives(true);
     player->SendObjectives();
     player->SetForceResendObjectives(false);
-    first->m_Objective.type = savedType;
+    first->SetObjectiveType(savedType);
 }
 
 // FUN_06ebabb0. The player state is not null-tested.

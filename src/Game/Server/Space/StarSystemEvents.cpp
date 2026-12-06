@@ -75,7 +75,7 @@ void CStarSystem::RemoveDockingSolar(CSrvGameObject* obj)
 void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
 {
     ::CSrvShip* const dockingShip = static_cast< ::CSrvShip*>(shipObj);
-    if (dockingShip->m_DockedObjID != 0)
+    if (dockingShip->GetDockedObjID() != 0)
         return;
 
     // Every unowned ship's behavior manager hears of the dock (OwnerPlayer read unguarded,
@@ -122,7 +122,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
         player->view.OnObjectLeftSystem(&shipID, &dockID);
     }
 
-    dockingShip->m_DockedObjID = dock->GetID();
+    dockingShip->SetDockedObjID(dock->GetID());
 
     if (shipObj->Csimple()->GetOwnerPlayer() != 0)
     {
@@ -152,9 +152,9 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
     // A gate or hole gives the ship 12 seconds to go through.
     cs->EnableCollisionsR(false);
     if ((dock->GetTypeBits() & OBJ_JUMP_GATE) != 0 || (dock->GetTypeBits() & OBJ_JUMP_HOLE) != 0)
-        dockingShip->m_DockExitTimer = 12.0f;                // .rdata:06d67cc0
+        dockingShip->SetDockExitTimer(12.0f);                // .rdata:06d67cc0
     else
-        dockingShip->m_DockExitTimer = 0.0f;
+        dockingShip->SetDockExitTimer(0.0f);
 }
 
 // FUN_06d0cc00. See StarSystem.h.

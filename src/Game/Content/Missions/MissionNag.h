@@ -11,6 +11,8 @@
 
 #include <vector>
 
+struct MsnNpc;
+
 // ---------------------------------------------------------------------------------------
 // Nag objects: the values of the mission's +0x204 map (id -> object), created by
 // Act_NagGreet / Act_NagDistTowards / Act_NagDistLeaving, erased by Act_NagOff, fed by the
@@ -30,13 +32,33 @@ public:
     // +0x08 FUN_06ecf190 (RET 4): send the nag line Name to the player.
     virtual void Say(char const* name);
 
+    // The stores every nag Act makes after the new; the player state's system record is not
+    // null-tested.
+    void FillSpeaker(CMissionScript* mission, MsnNpc* npc);
+
+    void SetSpeakerID(unsigned int value) { m_SpeakerID = value; }
+    unsigned int GetPlayerID() const { return m_PlayerID; }
+    void SetSystemID(unsigned int value) { m_SystemID = value; }
+    unsigned int GetLineID() const { return m_LineID; }
+    unsigned char GetDone() const { return m_Done; }
+    std::vector<pub::Controller::Message> const& GetMessageIDs() const { return m_MessageIDs; }
+
+protected:
     unsigned int m_SpeakerID;           // +0x04 SpaceObj id of the speaker label (0 = none)
+
+private:
     unsigned int m_PlayerID;            // +0x08
+
+protected:
     unsigned int m_SystemID;            // +0x0c the player's system (message 0x3b updates it)
+
+private:
     Costume const* m_SpeakerCostume;    // +0x10 &[NPC] space_costume of the speaker, or null
     unsigned int m_VoiceID;             // +0x14 [NPC] voice, or 0
     unsigned int m_LineID;              // +0x18 GetNicknameId of the last line
     unsigned int m_SpeakerNameID;       // +0x1c [NPC] individual_name, or 1
+
+protected:
     unsigned char m_Done;              // +0x20 set -> FUN_06ecef10 unlinks the object
     std::vector<pub::Controller::Message> m_MessageIDs; // +0x24 messages HandleMessage gets
 };
@@ -59,6 +81,23 @@ public:
     void Say(char const* name) override;                                  // FUN_06ecf510
     // +0x0c LAB_06ecf5b0: one nag spent; the last one fails the mission with m_FailMadLibID.
     virtual bool CountDown();
+
+    // pub::SpaceObj::GetLocation of the target into m_Position.
+    void FetchTargetPosition(Matrix& orientation) { pub::SpaceObj::GetLocation(m_TargetID, m_Position, orientation); }
+
+    void SetMission(CMissionScript* value) { m_Mission = value; }
+    void SetTargetID(unsigned int value) { m_TargetID = value; }
+    void SetDistance(float value) { m_Distance = value; }
+    void SetFailMadLibID(unsigned int value) { m_FailMadLibID = value; }
+    void SetPosition(Vector const& value) { m_Position = value; }
+    void SetPositionMode(unsigned char value) { m_PositionMode = value; }
+    void SetNagInCombat(unsigned char value) { m_NagInCombat = value; }
+    void SetNagOutOfCombat(unsigned char value) { m_NagOutOfCombat = value; }
+    void SetLeavingArea(unsigned char value) { m_LeavingArea = value; }
+
+private:
+    // Arms the nag timer: threshold 900, a new unique timer id, pub::SetTimer for 20 seconds.
+    void StartTimer();
 
     CMissionScript* m_Mission;          // +0x34
     unsigned int m_TargetID;            // +0x38 SpaceObj id of the target label (0 = position)

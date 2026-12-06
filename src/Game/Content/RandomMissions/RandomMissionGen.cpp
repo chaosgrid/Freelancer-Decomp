@@ -2928,11 +2928,11 @@ void CRandomMissionGenerator::BuildCommSequences(CRmTreePath const* path, RmRef<
                  commLine != sequence->m_Lines.end(); ++commLine)
             {
                 CRmLine* const line = new CRmLine();
-                line->m_TargetKind = sequence->m_Target;
-                line->m_SpeakerKind = commLine->speaker;
-                line->m_Text = commLine->text;
+                line->SetTargetKind(sequence->m_Target);
+                line->SetSpeakerKind(commLine->speaker);
+                line->SetText(commLine->text);
                 CGcsLine* const appended = line;
-                conversation.m_Lines.insert(conversation.m_Lines.end(), 1, appended);
+                conversation.AppendLine(appended);
             }
         }
         if (node->m_Children.empty())

@@ -974,7 +974,7 @@ bool PlayerData::EquipmentNotSoldOnBase() const {
     BaseEntry* base = GetBaseDB()->FindBase(m_CurrentBase);
     if (base == nullptr)
         return false;
-    BaseData const& data = *base->m_Data;
+    BaseData const& data = *base->GetData();
 
     bool const shipUnchanged = (m_EquipSnapshotArch == m_ShipArchetype);
 

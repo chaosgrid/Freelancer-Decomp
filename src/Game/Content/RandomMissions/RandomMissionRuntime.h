@@ -320,10 +320,12 @@ class IRmTextParamSource;           // RandomMissionOffer.h
 
 struct CRmParamText
 {
-    FmtStr m_Text;                    // +0x04 built by slot 2
+protected:
+    FmtStr m_Text;                   // +0x04 built by slot 2
     int m_StrID;                      // +0x1c
     std::vector<int> m_Params;        // +0x20 (alloc byte) / +0x24..+0x2c g_RmTextParamNames values
 
+public:
     CRmParamText();
     virtual ~CRmParamText();                                  // FUN_06f85550
     virtual void Parse(INIReader* reader, unsigned int index); // FUN_06f84540
@@ -331,6 +333,10 @@ struct CRmParamText
     // parameter) and returns &Text.
     virtual FmtStr* Build(IRmTextParamSource* source);
     virtual bool IsEmpty() const;                             // LAB_06f85430
+
+    int GetStrID() const { return m_StrID; }
+    void SetStrID(int value) { m_StrID = value; }
+    std::vector<int> const& GetParams() const { return m_Params; }
 };
 
 // ---------------------------------------------------------------------------------------
@@ -393,6 +399,11 @@ public:
     // Slot 9, LAB_06ea1470 (ICF): no system.
     virtual bool GetSystemID(unsigned int* out);
 
+    void SetObjectiveType(int value) { m_ObjectiveType = value; }
+    int GetKey() const { return m_Key; }
+    void SetKey(int value) { m_Key = value; }
+
+private:
     // +0x30: the mission objective's Type (pub::Player::MissionObjective, 0x3a by default).
     int m_ObjectiveType = 0x3a;
     int m_Key = 0;                    // +0x34 the CRmObjectiveMap key (FUN_06f8ade0 writes it)
@@ -432,6 +443,7 @@ public:
     // Slot 10, LAB_06f86030: the three marker fields.
     virtual void SetMarker(unsigned int inSystemID, int inValue, Vector inPosition);
 
+protected:
     // +0x48..+0x5b: not written by the ctors (heap garbage in retail); the port starts at 0.
     unsigned int m_MarkerSystemID = 0;    // +0x48 NavMarker word 0
     int m_MarkerValue = 0;                // +0x4c NavMarker word 1 (0x44d from the generator)
@@ -474,7 +486,10 @@ public:
                                   std::vector<CContentPlayerState*>* inPlayers,
                                   unsigned int mask, unsigned int inSystemID, Vector inPosition);
 
-    std::vector<unsigned int> m_IDs;      // +0x5c (alloc byte) / +0x60..+0x68 marked objects
+    std::vector<unsigned int> const& GetIDs() const { return m_IDs; }
+
+private:
+    std::vector<unsigned int> m_IDs;     // +0x5c (alloc byte) / +0x60..+0x68 marked objects
     // +0x6c: the players the ids are marked for (the runtime machine's mission players).
     std::vector<CContentPlayerState*>* m_Players = nullptr;
 };
@@ -506,6 +521,7 @@ public:
     virtual void SetCountdown(int inSeconds, unsigned int inSystemID, int inValue,
                               Vector inPosition);
 
+private:
     // +0x5c: the seconds shown (append_int). Not written by the construction (heap garbage in
     // retail); the port starts it at 0.
     int m_Seconds = 0;

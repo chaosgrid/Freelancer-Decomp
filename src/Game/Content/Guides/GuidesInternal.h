@@ -148,6 +148,7 @@ public:
     // Slot 5, LAB_06f07100 (RET 4).
     virtual void SetShip(CContentNpcShip* inShip);
 
+protected:
     CContentNpcShip* m_Ship = nullptr;             // +0x04
 
 protected:
@@ -184,7 +185,11 @@ public:
     // ship's formation group (+0x154) is in a trade lane.
     bool AddFormationWaitDirective(std::list<CObjListDirective*>* out);
 
-    int m_State = 0;                               // +0x08 0..4
+private:
+    // The trade guide builds and re-aims its route (ctor, Start).
+    friend class CTradeGuide;
+
+    int m_State = 0;                             // +0x08 0..4
     Vector m_Center = {};                          // +0x0c
     float m_Range = 0.0f;                          // +0x18 radius + 3000
     // +0x1c: 0 from the guide ctor (FUN_06f06fe0), the guide copy (FUN_06f07180) and the
@@ -275,7 +280,12 @@ public:
     // FUN_06f0be60: the points left from m_NextPoint to m_EndPoint (0 unless State is 1 or 2).
     int GetPointsToGo() const;
 
-    PatrolPath* m_Path = nullptr;                 // +0x08 desc Plan.Path
+private:
+    // The patrol guide builds its route from the guide description and turns it at a
+    // destination (ctor, the destination step).
+    friend class CPatrolGuide;
+
+    PatrolPath* m_Path = nullptr;                // +0x08 desc Plan.Path
     int m_Direction = 0;                           // +0x0c desc Plan.pathDirection (+1 / -1)
     int m_NextPoint = -1;                          // +0x10 desc Plan.pathTargetPoint
     int m_EndPoint = -1;                           // +0x14 desc Plan.pathPoint
@@ -348,6 +358,7 @@ public:
     void QueueScanEvent(int type, unsigned int lootTakerID, unsigned int goodID,
                         unsigned int response);
 
+private:
     MissionDirectiveList m_Directives;            // +0x08 the directives Update hands out
     int m_State = SCAN_OFF;                         // +0x14 CargoScanState
     // +0x18: SetShip: the scanner's cargo scan range (pub::SpaceObj::GetScannerRange's second

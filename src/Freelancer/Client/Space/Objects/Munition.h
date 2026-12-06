@@ -123,9 +123,11 @@ public:
     // 111 +0x1bc LAB_0052e130: 0x2000000.
     unsigned GetTypeBits() const override;
 
+private:
     EffectCompanion m_Companion; // +0xc0  FUN_005154a0; the effect list gets a copy
     CBeamEffect* m_BeamAlloc;   // +0xd0  FUN_0053f340's beam effect
 
+public:
     // FUN_0053f340 (on the Beam, non-virtual) -- the Beam's activate: beam effect
     // + light into the +0xc0 companion, insert it into the effect list, then Projectile slot 92
     // FUN_005426e0 called directly. Caller: CliLauncher fire FUN_0052dde0.

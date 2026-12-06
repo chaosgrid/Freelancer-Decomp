@@ -48,6 +48,12 @@ public:
     // nebula at the position.
     void ReadINI(INIReader& reader);
 
+    CStarSphere* GetStarSphere() const { return m_StarSphere; }
+    unsigned char GetTradeLaneIdle() const { return m_TradeLaneIdle; }
+    IDString const& GetJumpEffectID() const { return m_JumpEffectID; }
+    JumpGateEffect* GetJumpGateEffect() const { return m_JumpGateEffect; }
+
+private:
     // ---- data -------------------------------------------------------------------------
     // +0xe4 -- the star (StarEffects::Star, CStarSphere, vtable 005db658) a sun solar gets from
     // its "star" key (FUN_0050c630); the update ticks it through its slot 2.

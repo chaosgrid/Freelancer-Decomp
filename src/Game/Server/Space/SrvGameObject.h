@@ -704,8 +704,14 @@ public:
     // slot 2 -- .text:06ced350 (RET 4): `Equip != 0`; Dt is not read.
     virtual bool Update(float dt);
 
+    CEquip* GetEquip() const { return m_Equip; }
+    CSrvEqObj* GetOwner() const { return m_Owner; }
+
+protected:
     CEquip* m_Equip;        // +0x04
-    CSrvEqObj* m_Owner;         // +0x08
+
+private:
+    CSrvEqObj* m_Owner;        // +0x08
 };
 
 // .rdata:06d65564 -- notify .text:06ced380 (RET 8).
@@ -736,7 +742,8 @@ public:
     // health); SUBOBJ_ID_NONE when everything is whole.
     unsigned short PickTarget() const;
 
-    float m_RepairTimer;             // +0x0c  the factory stores 0 (.text:06ce8b90)
+private:
+    float m_RepairTimer;            // +0x0c  the factory stores 0 (.text:06ce8b90)
     unsigned short m_TargetID;       // +0x10  SUBOBJ_ID_NONE from the factory (.text:06ce8b9c)
 };
 
@@ -767,7 +774,13 @@ public:
     // round from that player's cargo (PlayerData::RemoveCargo).
     bool UseAmmo(Vector const& target);
 
-    int m_FireCount;                 // +0x0c  the factory stores 0
+    double GetLastDamageTime() const { return m_LastDamageTime; }
+    void SetLastDamageTime(double value) { m_LastDamageTime = value; }
+
+protected:
+    int m_FireCount;               // +0x0c  the factory stores 0
+
+private:
     // +0x10 -- a DOUBLE: Timing::read of the last damage, written by
     // EqObj::ApplyEquipEntry (.text:06ceb86c) and read by EqObj::update's
     // weapons-offline repair (.text:06ce7f72). The factory never writes it
@@ -982,6 +995,11 @@ public:
     // TickJettison (.text:06d016e9).
     void ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* outVel);
 
+    unsigned int GetDockedObjID() const { return m_DockedObjID; }
+    void SetDockedObjID(unsigned int value) { m_DockedObjID = value; }
+    void SetDockExitTimer(float value) { m_DockExitTimer = value; }
+    unsigned char GetDockInUse() const { return m_DockInUse; }
+
     // -----------------------------------------------------------------
     // Ship's own block, +0x90 .. +0xC7, written in order by the constructor at
     // .text:06d00e80 (the EqObj ctor stops at +0x88; +0xB4 is never written; the
@@ -1035,7 +1053,8 @@ public:
     // byte-compatible with retail's, so the members below reproduce the ORDER
     // and the types, not the absolute addresses. Names for what retail leaves
     // anonymous are the port's own, as m_ShipGone is in StarSystem.h.
-    unsigned int m_DockedObjID;             // +0x90  the dock object's id; 0 == the live path
+private:
+    unsigned int m_DockedObjID;            // +0x90  the dock object's id; 0 == the live path
     float m_DockExitTimer;                  // +0x94  seconds; armed to 12.0f or 0.0f
     // +0x98 -- m_DockInUse / bWaitingForDock. FUN_06d01e80 sets it to
     // `(RequestType == 0 && Response == 3)` = `(EventRequestType::StationJumpDock &&

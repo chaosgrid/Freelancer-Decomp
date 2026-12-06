@@ -165,6 +165,20 @@ public:
     // GetNicknameId(Name.Data).
     void AddText(FixedString<0x40> name);
 
+    // pub::SpaceObj::GetVoiceID of the speaker into m_VoiceID.
+    void FetchSpeakerVoiceID() { pub::SpaceObj::GetVoiceID(m_Speaker, m_VoiceID); }
+    void ClearTextIDs() { m_TextIDs.clear(); }
+    void AddTextID(unsigned int textID) { m_TextIDs.push_back(textID); }
+
+    unsigned int GetSpeaker() const { return m_Speaker; }
+    void SetSpeaker(unsigned int value) { m_Speaker = value; }
+    unsigned int GetVoiceID() const { return m_VoiceID; }
+    void SetVoiceID(unsigned int value) { m_VoiceID = value; }
+    void SetCostumeID(int value) { m_CostumeID = value; }
+    void SetPermutationIDs(unsigned int value) { m_PermutationIDs = value; }
+    void SetCaptionIDs(unsigned int value) { m_CaptionIDs = value; }
+
+protected:
     unsigned int m_Speaker;               // +0x04
     unsigned int m_Listener;              // +0x08
     unsigned int m_VoiceID;               // +0x0c 0 = the speaker's (GetVoiceID)
@@ -179,7 +193,10 @@ public:
     // mission sets 0x32d7 "Mission Commission"). Passed as SendSpaceComm's m_CaptionIDs.
     unsigned int m_CaptionIDs;
 
-protected:
+    // The voice test of the combat line ctors: role 0x4000 for a ship (type & 0x7f0000),
+    // 0x800 for anything else; without them System = null and false.
+    bool HasCombatVoiceRoles();
+
     // The inline base part of every line ctor (e.g. 06ed9363): +0x0c / +0x10 / +0x28 / +0x2c
     // zero, no texts.
     CGcsLine(CSystemInfo* inSystem, unsigned int inSpeaker, unsigned int inListener);
@@ -240,7 +257,12 @@ public:
     // Slot 5, FUN_06ed65c0: new 0x40 copy.
     CGcsCloneableLine* Clone() override;
 
-    std::vector<unsigned int> m_PlayerIDs;    // +0x34 (allocator byte +0x30)
+    void ClearPlayerIDs() { m_PlayerIDs.clear(); }
+    void ReservePlayerIDs(size_t count) { m_PlayerIDs.reserve(count); }
+    void AddPlayerID(unsigned int playerID) { m_PlayerIDs.push_back(playerID); }
+
+private:
+    std::vector<unsigned int> m_PlayerIDs;   // +0x34 (allocator byte +0x30)
 };
 
 // Base conversation (vtable 06fb6284: FUN_06ed6db0 deleting dtor, LAB_06ee1f40,
@@ -263,7 +285,15 @@ public:
     // LAB_06ed6da0: +0x14.
     virtual bool IsFinished();
 
+    // Appends the line at the end of m_Lines.
+    void AppendLine(CGcsLine* line) { m_Lines.insert(m_Lines.end(), 1, line); }
+
+    std::vector<CGcsLine*> const& GetLines() const { return m_Lines; }
+
+protected:
     std::vector<CGcsLine*> m_Lines;       // +0x08
+
+private:
     bool m_Finished = false;             // +0x14
 
 protected:

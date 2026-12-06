@@ -408,11 +408,15 @@ SERVER_API int __cdecl GetReputation(int& outRep, const IDString& id) {
 // the group id and calls the Enumerator's slot 0 by value. Always returns 0.
 SERVER_API int __cdecl EnumerateGroups(CEnumerator& enumerator) {
     struct CRepGroupAdapter : GlobalReputation::CRepGroupCB {
+    private:
         CEnumerator* m_Sink;
+
+    public:
+        void SetSink(CEnumerator* value) { m_Sink = value; }
         virtual char Execute(unsigned const* groupID) { return m_Sink->Execute(*groupID); }
     };
     CRepGroupAdapter adapter;
-    adapter.m_Sink = &enumerator;
+    adapter.SetSink(&enumerator);
     GlobalReputation::Enumerate(&adapter);
     return 0;
 }
