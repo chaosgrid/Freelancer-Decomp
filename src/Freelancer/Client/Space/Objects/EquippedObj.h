@@ -143,6 +143,12 @@ public:
     int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) override; // 00535330
     int UseItem(unsigned short equipID, unsigned count, int sourceClient) override; // 00535470
 
+    EquipFXList const& GetEquipFX() const { return m_EquipFX; }
+    EquipFXList& GetMutableEquipFX() { return m_EquipFX; }
+    EquippedFuseList const& GetFuses() const { return m_Fuses; }
+    EquippedFuseList& GetMutableFuses() { return m_Fuses; }
+
+private:
     // ---- data -------------------------------------------------------------------------
     // (+0xac is INotify's vptr.)
     unsigned char m_EquipFlags;          // +0xb0  the ctor clears bit 0 only
@@ -158,6 +164,7 @@ public:
     unsigned char m_PadSubTargets[0x14 - sizeof(std::map<unsigned short, EquipSubTarget>)];
     unsigned char m_CloakOverrideActive;          // +0xe0
 
+public:
     // FUN_00544e70 — preprocess: op 0x1a/0x1b → 0x19 + next launcher hardpoint (subop 3).
     void ShipPreprocessEquipUpdate(SpaceCommand* command);
 

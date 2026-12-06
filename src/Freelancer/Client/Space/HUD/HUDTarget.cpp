@@ -702,7 +702,7 @@ void CHUDTarget::DrawViewObject()
     if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE))
     {
         simple = static_cast<CSimple*>(object);
-        if ((simple->m_TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
+        if ((simple->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
         {
             // The chrome colour at 80 % per byte (0.8f is DAT_005d8d40) as the current colour,
             // and a 16 x 16 sphere of the hierarchy radius in the object's transform (slot 4,
@@ -1056,7 +1056,7 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
                 CObject* const object = CObjectOfObjRw(WatchedObject(m_ViewObject));
                 if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP) &&
-                    static_cast<CSimple*>(object)->m_OwnerPlayer != 0)
+                    static_cast<CSimple*>(object)->GetOwnerPlayer() != 0)
                 {
                     // Only the low byte of the result is returned.
                     return (unsigned char)HUDPostCommand(USER_GROUP_INVITE, 0);
@@ -1199,7 +1199,7 @@ void CHUDTarget::Update()
                 uintptr_t const rawLeader =
                     reinterpret_cast<uintptr_t>(ship->GetFormationLeader().Target());
                 bool count = rawLeader != 0 && rawLeader != 8;
-                if (!count && members != 0 && RetailU32QueueAt(0) == ship->m_ID)
+                if (!count && members != 0 && RetailU32QueueAt(0) == ship->GetID())
                 {
                     count = true;
                 }
@@ -1621,11 +1621,11 @@ bool CHUDTarget::OnEvent(unsigned msgID)
 
         CObject const* const targetObject = shipTarget->Cobject();
         if (targetObject != nullptr && IsObjectClass(targetObject, CObject::CLASS_SHIP) &&
-            static_cast<CSimple const*>(targetObject)->m_OwnerPlayer != 0)
+            static_cast<CSimple const*>(targetObject)->GetOwnerPlayer() != 0)
         {
             // The group invite (opcode 0) to the target's owner.
             unsigned const owner =
-                (unsigned)static_cast<CSimple const*>(targetObject)->m_OwnerPlayer;
+                (unsigned)static_cast<CSimple const*>(targetObject)->GetOwnerPlayer();
             NNGroupSendWireMessage(0, ChatID(owner & 0xffff));
         }
         return true;
@@ -1643,11 +1643,11 @@ bool CHUDTarget::OnEvent(unsigned msgID)
             return true;
         }
         CSimple* const simple = static_cast<CSimple*>(viewObjectPtr);
-        if (simple->m_OwnerPlayer == 0)
+        if (simple->GetOwnerPlayer() == 0)
         {
             return true;
         }
-        g_Server->RequestTrade(GetPlayerConnectionID(), simple->m_OwnerPlayer);
+        g_Server->RequestTrade(GetPlayerConnectionID(), simple->GetOwnerPlayer());
         g_TradeRequested = 1;
         // The target owner's name RDL in the chat table.
         RenderDisplayList* const ownerName =
@@ -1734,7 +1734,7 @@ void CHUDTarget::OpenScanner()
     }
     unsigned archID = 0;
     CObject const* const targetObject = scanTarget->Cobject();
-    if (targetObject != nullptr && ((unsigned)targetObject->m_ObjectClass & CObject::CLASS_OBJECT) != 0)
+    if (targetObject != nullptr && ((unsigned)targetObject->GetObjectClass() & CObject::CLASS_OBJECT) != 0)
     {
         archID = targetObject->GetArchetype()->m_Nickname.m_ID;
     }
@@ -1779,7 +1779,7 @@ void CHUDTarget::UpdateButtons(bool full)
     // The sub-target arrows: a view with live sub-targets, and a ship only with type bit
     // 0x200000.
     bool subTargets = WatchedObject(m_ViewObject) != nullptr && m_SubTargetCount > 0;
-    if (viewShip != nullptr && (viewShip->m_TypeBits & OBJ_CAPITAL) == 0)
+    if (viewShip != nullptr && (viewShip->GetType() & OBJ_CAPITAL) == 0)
     {
         subTargets = false;
     }
@@ -1927,7 +1927,7 @@ void CHUDTarget::UpdateTradeButton()
     // NNTradeIsOpen reads DAT_006724b4, the open NN_Trade window.
     bool enable = false;
     if (!NNTradeIsOpen() && distance <= TRADE_RANGE && viewShip != nullptr &&
-        viewShip->m_OwnerPlayer != 0 && viewShip->m_OwnerPlayer != GetPlayerConnectionID())
+        viewShip->GetOwnerPlayer() != 0 && viewShip->GetOwnerPlayer() != GetPlayerConnectionID())
     {
         enable = true;
     }

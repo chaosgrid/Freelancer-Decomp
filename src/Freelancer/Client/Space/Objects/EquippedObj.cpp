@@ -139,7 +139,7 @@ CClientEquippedObj::~CClientEquippedObj()
     CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
     // Every fuse of the archetype's fuse list (arch +0x78; the port's Archetype::EqObj keeps a
     // vector* there, null for an empty list) found in the fuse DB is UnLoad'ed.
-    Archetype::CEqObjArchetype const* const eqArch = static_cast<Archetype::CEqObjArchetype const*>(eqObj->m_Archetype);
+    Archetype::CEqObjArchetype const* const eqArch = static_cast<Archetype::CEqObjArchetype const*>(eqObj->GetArchetype());
     if (eqArch->m_Fuses != nullptr)
     {
         std::vector<Archetype::GroupFuse> const& archFuses = *eqArch->m_Fuses;
@@ -408,7 +408,7 @@ void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
                     shield->ShieldBatteryBoost(entry.m_HitPts);
                 }
                 else if (equip->GetType() == EQUIP_TYPE_CARGO &&
-                         static_cast<CECargo*>(equip)->m_Count > 1 && entry.m_HitPts == 0.0f)
+                         static_cast<CECargo*>(equip)->GetCount() > 1 && entry.m_HitPts == 0.0f)
                 {
                     // Stacked cargo whose entry is exactly 0 loses one unit.
                     static_cast<CECargo*>(equip)->RemoveFromStack(1);
@@ -525,7 +525,7 @@ void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
         if (gunTarget != nullptr)
         {
             unsigned const targetGoID = target->GetID();
-            if (gunTarget->m_ID == targetGoID && gunSub == entry.targetSubObj)
+            if (gunTarget->GetID() == targetGoID && gunSub == entry.targetSubObj)
                 return;
         }
     }
@@ -1168,7 +1168,7 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
         return -2;
     }
 
-    const unsigned useCount = (cargo->m_Count < count) ? cargo->m_Count : count;
+    const unsigned useCount = (cargo->GetCount() < count) ? cargo->GetCount() : count;
 
     const Archetype::AClassType classType = cargo->EquipArch()->GetClassType();
     if (classType == Archetype::A_CLASS_REPAIR_KIT)

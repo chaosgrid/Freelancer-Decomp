@@ -83,13 +83,13 @@ void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     phy.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
     phy.type = PhySys::ANIM_TECHNIQUE_MERGED;
     phy.enableCollisions = 1;
-    phy.mass = m_Archetype->m_Mass;
-    phy.systemID = GetObjectDBSystemID(m_ObjectDB);
-    _itoa((int)((m_OwnerID != 0) ? m_OwnerID : m_ID), phy.name, 0x18);
+    phy.mass = GetArchetype()->m_Mass;
+    phy.systemID = GetObjectDBSystemID(GetObjectDatabase());
+    _itoa((int)((m_OwnerID != 0) ? m_OwnerID : GetID()), phy.name, 0x18);
     PhySys::BuildIVPReal(this, phy);
 
     // No body (+0x54): report and leave the velocity alone. The contents name is fetched first.
-    if (m_BodyPtr == nullptr)
+    if (GetBodyPtr() == nullptr)
     {
         char const* const contentsName = m_ContentsArch->m_Nickname.GetString();
         char const* const containerName = ContainerArch()->m_Nickname.GetString();
@@ -115,7 +115,7 @@ int CLoot::Update(float dt, unsigned flags)
         if (m_OwnerSafeTime <= 0.0f)
         {
             char name[8];
-            _itoa((int)m_ID, name, 0x18);
+            _itoa((int)GetID(), name, 0x18);
             PhySys::SetCollisionGroup(this, name);
         }
     }
@@ -190,5 +190,5 @@ Archetype::CEquipmentArchetype* CLoot::ContentsArch() const
 Archetype::CEquipmentArchetype* CLoot::ContainerArch() const
 {
     // FUN_0629d480, a JMP to the ICF-folded CAsteroid::asteroidarch.
-    return static_cast<Archetype::CEquipmentArchetype*>(m_Archetype);
+    return static_cast<Archetype::CEquipmentArchetype*>(GetArchetype());
 }

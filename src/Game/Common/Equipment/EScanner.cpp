@@ -266,7 +266,7 @@ void CEScanner::ScanForTypes(unsigned typeMask)
 {
     if (!IsFunctioning())
         return;
-    if (m_Owner->m_ObjectDB == nullptr)
+    if (m_Owner->GetObjectDatabase() == nullptr)
         return;
 
     unsigned effectiveMask = typeMask;
@@ -281,7 +281,7 @@ void CEScanner::ScanForTypes(unsigned typeMask)
 
     Vector const& ownerPos = m_Owner->GetPosition();
 
-    m_Scans.AddInRange(ownerPos, range, m_Owner->m_ObjectDB, newTypes, this);
+    m_Scans.AddInRange(ownerPos, range, m_Owner->GetObjectDatabase(), newTypes, this);
 
     m_CachedTypeMask |= newTypes;
 }
@@ -311,7 +311,7 @@ bool CEScanner::Update(float dt, unsigned flags)
     if (!IsFunctioning())
         goto Done;
 
-    if (m_Owner->m_ObjectDB == nullptr)
+    if (m_Owner->GetObjectDatabase() == nullptr)
         goto Done;
 
     {
@@ -326,7 +326,7 @@ bool CEScanner::Update(float dt, unsigned flags)
 
         Vector const& ownerPos = m_Owner->GetPosition();
 
-        m_Scans.AddInRange(ownerPos, range, m_Owner->m_ObjectDB, newTypes, this);
+        m_Scans.AddInRange(ownerPos, range, m_Owner->GetObjectDatabase(), newTypes, this);
 
         m_CachedTypeMask |= newTypes;
     }
@@ -339,7 +339,7 @@ Done:
 // stronger interference than the owner.
 bool CEScanner::AddObj(IObjRW* obj)
 {
-    if (obj->GetID() == m_Owner->m_ID)
+    if (obj->GetID() == m_Owner->GetID())
         return false;
     if (!obj->IsTargetable())
         return false;

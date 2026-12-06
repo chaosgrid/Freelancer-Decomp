@@ -440,11 +440,11 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
         // lights cleared, then the jump effect's ambient when both are set.
         CClientShipGameobj* const ship =
             static_cast<CClientShipGameobj*>(GetPlayerObjRW());
-        if (ship != nullptr && (ship->m_JumpState == JUMP_STATE_JUMP_OUT_TUNNEL ||
-                                ship->m_JumpState == JUMP_STATE_JUMP_IN_TUNNEL))
+        if (ship != nullptr && (ship->GetJumpState() == JUMP_STATE_JUMP_OUT_TUNNEL ||
+                                ship->GetJumpState() == JUMP_STATE_JUMP_IN_TUNNEL))
         {
             EngineLightClearRegisteredList();
-            JumpShipEffect* const jumpFX = ship->m_JumpEffect;
+            JumpShipEffect* const jumpFX = ship->GetJumpEffect();
             if (jumpFX != nullptr && jumpFX->m_Ambient != nullptr)
                 EngineLightSetAmbientRGBBytes(jumpFX->m_Ambient);
         }

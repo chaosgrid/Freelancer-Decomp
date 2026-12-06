@@ -622,14 +622,14 @@ bool CSrvMedMine::Update(float dt)
         if (m_Explosion != nullptr && m_Explosion->m_Radius > 0.0001 &&
             (m_Explosion->m_Impulse > 0.0001 || m_Explosion->m_HullDamage > 0.0001 ||
              m_Explosion->m_EnergyDamage > 0.0001))
-            m_OwnerSystem->Explode(blast);
+            GetOwnerSystem()->Explode(blast);
 
         MineExplosion rec;
         rec.offset.x = m_ExplosionOffset * m_Direction.x;
         rec.offset.y = m_ExplosionOffset * m_Direction.y;
         rec.offset.z = m_ExplosionOffset * m_Direction.z;
         rec.mineID = GetID();
-        m_OwnerSystem->SendMineExplosion(rec);
+        GetOwnerSystem()->SendMineExplosion(rec);
         m_RechargeTimer = 0.0f;
     }
     return !IsDestroyed();

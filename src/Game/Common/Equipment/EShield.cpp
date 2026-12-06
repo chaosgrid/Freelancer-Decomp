@@ -265,9 +265,9 @@ bool CEShield::ActivateInternal(bool on)
     if (m_Online == (unsigned char)(on))
         return m_Online != 0;
 
-    if (m_Attachment != nullptr)
+    if (GetAttachment() != nullptr)
     {
-        m_Attachment->EnableCollisions(on);
+        GetAttachment()->EnableCollisions(on);
         if (m_IntruderChecker != nullptr)
             PhySys::SetCollisionStatePhantom(m_IntruderChecker->GetPhantom(), !on);
         m_Online = on ? 1 : 0;
@@ -341,9 +341,9 @@ bool CEShield::Connect(char const* hpName)
         return false;
 
     // inst_to_part is inlined in retail. No Attachment or owner test.
-    CObject* physicsOwner = m_Attachment->GetPhysicsOwner();
-    physicsOwner->FlagPartAsShield(physicsOwner->InstToPart(m_Attachment->GetRootIndex()));
-    m_Attachment->EnableCollisions(m_Online != 0);
+    CObject* physicsOwner = GetAttachment()->GetPhysicsOwner();
+    physicsOwner->FlagPartAsShield(physicsOwner->InstToPart(GetAttachment()->GetRootIndex()));
+    GetAttachment()->EnableCollisions(m_Online != 0);
 
     if (m_IntruderChecker != nullptr)
     {
@@ -355,8 +355,8 @@ bool CEShield::Connect(char const* hpName)
     // Publish the shield's physical sphere as the root instance's local-space extent. The
     // radius argument is the rounded float local. No null tests; math engine
     // DAT_063fc204.
-    long const root = m_Attachment->GetRootIndex();
-    CObject* radiusOwner = m_Attachment->GetPhysicsOwner();
+    long const root = GetAttachment()->GetRootIndex();
+    CObject* radiusOwner = GetAttachment()->GetPhysicsOwner();
     Vector worldCenter;
     float const radius = radiusOwner->GetPhysicalRadiusR(worldCenter);
     Transform const* instXform = DALib::g_Engine->GetInstanceTransform(root);
@@ -441,7 +441,7 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
     {
         parms.name[byte] = group[byte];   // inline strcpy, unbounded as in retail
     } while (group[byte++] != '\0');
-    parms.systemID = body->m_PhysicsSystemID;
+    parms.systemID = body->GetPhysicsSystemID();
     shield->GetConnectionPosition(&parms.position, &parms.orientation);
     parms.listener = this;
     parms.resolveCompoundMindists = 1;
@@ -459,7 +459,7 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
     }
     g_Fdump(FDUMP_ERROR,
           "%s(%d) : *** ERROR: Couldn't find shield geometry for shield intruder-checker: %s.",
-          g_CEShieldSource, 0x1e9, body->m_Archetype->m_Nickname.GetString());
+          g_CEShieldSource, 0x1e9, body->GetArchetype()->m_Nickname.GetString());
 }
 
 void CEShield::ShieldBatteryBoost(float amount)

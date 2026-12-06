@@ -93,15 +93,27 @@ protected:
     void UpdateZones(float dt, unsigned int flags);  // retail: update_zones
 
 public:
-
-    // +0x9c. Every CSimple can be watched through this embedded Watchable; watchers recover
-    // the CSimple by subtracting 0x9c (TractorArm::GetTarget/SetTarget, CEGun's lock).
-    CWatchable m_SelfWatchable;    // +0x9c
     // m_SimpleFlags's bits.
     enum
     {
         SIMPLE_FLAG_TARGETABLE = 0x01,
     };
+
+    CWatchable const& GetSelfWatchable() const { return m_SelfWatchable; }
+    // The CSimple whose m_SelfWatchable is watchable (no base class to cast to).
+    static CSimple* FromSelfWatchable(CWatchable const* watchable)
+    {
+        return reinterpret_cast<CSimple*>(
+            reinterpret_cast<char*>(const_cast<CWatchable*>(watchable)) - offsetof(CSimple, m_SelfWatchable));
+    }
+    unsigned char GetSimpleFlags() const { return m_SimpleFlags; }
+    Universe::IZone* GetCurrentZone() const { return m_CurrentZone; }
+    float GetZoneImmersion() const { return m_ZoneImmersion; }
+
+private:
+    // +0x9c. Every CSimple can be watched through this embedded Watchable; watchers recover
+    // the CSimple by subtracting 0x9c (TractorArm::GetTarget/SetTarget, CEGun's lock).
+    CWatchable m_SelfWatchable;    // +0x9c
     unsigned char m_SimpleFlags;  // // +0xa0  bit0 targetable (+0xa1..+0xa3: alignment, never written)
     // +0xa4 / +0xa8: set by update_zones, the smallest physical zone at the object's position
     // (Common ZONE, vftable 063a5094) and that zone's GetImmersion there.
@@ -112,6 +124,8 @@ public:
     unsigned m_ID;                // +0xb0
     unsigned m_OwnerPlayer;       // +0xb4
     float m_HitPts;               // +0xb8
+
+protected:
     // +0xbc (0x14 bytes in retail): the set of damaged-object hardpoint names already attached
     // to this object -- a VC6 std::set<CacheString> (allocator byte +0xbc, _Head +0xc0, _Nil
     // +0xc4, _Multi byte +0xc8, _Size +0xcc). Identified from its two users:
@@ -131,22 +145,32 @@ public:
         }
     };
     std::set<CacheString, CacheStringLess> m_AttachedDamageObjs; // +0xbc
+
+private:
     unsigned char m_PadBcSet[0x14 - sizeof(std::set<CacheString, CacheStringLess>)]; // keeps +0xd0
+
+protected:
     // +0xd0 / +0xdc: the lazily-cached center of mass and radius. cache_physical_props
     // (0x062b5ed0) writes both; get_physical_radius_r reads them and recomputes while
     // m_CachedRadius is the ctor's -1.0f sentinel.
     Vector m_CachedCenterOfMass;          // +0xd0 .. +0xdb
     float m_CachedRadius;                 // +0xdc .. +0xdf  -1.0f = not yet cached
     unsigned m_TypeBits;          // +0xe0  arch m_ObjectType after open
+
+    struct LayoutCheck;
 };
 
 static_assert(sizeof(CSimple) == 0xe4, "CSimple sizeof 0xe4");
-static_assert(offsetof(CSimple, m_SelfWatchable) == 0x9c, "CSimple+0x9c self-watchable");
-static_assert(offsetof(CSimple, m_ObjectDB) == 0xac, "CSimple+0xac IObjDB");
-static_assert(offsetof(CSimple, m_ID) == 0xb0, "CSimple+0xb0 id");
-static_assert(offsetof(CSimple, m_OwnerPlayer) == 0xb4, "CSimple+0xb4 owner");
-static_assert(offsetof(CSimple, m_HitPts) == 0xb8, "CSimple+0xb8 hit_pts");
-static_assert(offsetof(CSimple, m_AttachedDamageObjs) == 0xbc, "CSimple+0xbc attached damage-object set");
-static_assert(offsetof(CSimple, m_CachedCenterOfMass) == 0xd0, "CSimple+0xd0 cached center of mass");
-static_assert(offsetof(CSimple, m_CachedRadius) == 0xdc, "CSimple+0xdc cached radius");
-static_assert(offsetof(CSimple, m_TypeBits) == 0xe0, "CSimple+0xe0 type bits");
+
+struct CSimple::LayoutCheck
+{
+    static_assert(offsetof(CSimple, m_SelfWatchable) == 0x9c, "CSimple+0x9c self-watchable");
+    static_assert(offsetof(CSimple, m_ObjectDB) == 0xac, "CSimple+0xac IObjDB");
+    static_assert(offsetof(CSimple, m_ID) == 0xb0, "CSimple+0xb0 id");
+    static_assert(offsetof(CSimple, m_OwnerPlayer) == 0xb4, "CSimple+0xb4 owner");
+    static_assert(offsetof(CSimple, m_HitPts) == 0xb8, "CSimple+0xb8 hit_pts");
+    static_assert(offsetof(CSimple, m_AttachedDamageObjs) == 0xbc, "CSimple+0xbc attached damage-object set");
+    static_assert(offsetof(CSimple, m_CachedCenterOfMass) == 0xd0, "CSimple+0xd0 cached center of mass");
+    static_assert(offsetof(CSimple, m_CachedRadius) == 0xdc, "CSimple+0xdc cached radius");
+    static_assert(offsetof(CSimple, m_TypeBits) == 0xe0, "CSimple+0xe0 type bits");
+};

@@ -142,7 +142,7 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
             phy.angularDamping.x = PhySys::g_DefaultAngularDamping.x;
             phy.angularDamping.y = PhySys::g_DefaultAngularDamping.y;
             phy.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
-            phy.systemID = m_Owner->m_PhysicsSystemID;
+            phy.systemID = m_Owner->GetPhysicsSystemID();
             phy.type = PhySys::ANIM_TECHNIQUE_MERGED;
             phy.physicalUnmoveable = 0;
             phy.enableCollisions = 1;
@@ -227,16 +227,16 @@ void ArchGroup::Destroy()
                 parms.inertia.z = m_Arch->rotationInertiaZ;
                 parms.hasInertia = 1;
             }
-            _itoa((int)m_Owner->m_ID, parms.name, 0x18);
+            _itoa((int)m_Owner->GetID(), parms.name, 0x18);
 
             // FUN_0628a050 splits the group's instance off into a debris object.
             m_DestroyedObj = DetachInstance(m_RootIndex, parms);
             if (m_DestroyedObj != nullptr)
             {
                 AttachDamageObjs(m_DestroyedObj, GroupDamageObjs());         // Arch+0x4c
-                if (m_DestroyedObj->m_BodyPtr != nullptr)
+                if (m_DestroyedObj->GetBodyPtr() != nullptr)
                     PhySys::AddImpulseAtPoint(m_DestroyedObj, childPush, point);
-                if (m_Owner->m_BodyPtr != nullptr)
+                if (m_Owner->GetBodyPtr() != nullptr)
                     PhySys::AddImpulseAtPoint(m_Owner, parentPush, point);
                 m_Owner->Notify(INotify::ARCH_GROUP_SEPARATED, this);
             }

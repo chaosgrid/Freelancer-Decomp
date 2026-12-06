@@ -103,7 +103,7 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* inSolar)
     // The m_JumpOutHP lookup's result is not tested, the position is copied either way. The
     // archetype read has no test (a non-solar crashes).
     CSolar const* const solarObj = AsSolar(m_Solar != nullptr ? m_Solar->GetObject() : nullptr);
-    Archetype::CSolarArchetype const* const arch = static_cast<Archetype::CSolarArchetype const*>(solarObj->m_Archetype);
+    Archetype::CSolarArchetype const* const arch = static_cast<Archetype::CSolarArchetype const*>(solarObj->GetArchetype());
     HardpointInfo info;
     long hpHandle = 0;
     FindHardpointPS(m_Solar->GetIndex(), arch->m_JumpOutHP.m_Value, hpHandle, info);
@@ -486,7 +486,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
     // its engine instance.
     CSolar const* const solarObj = AsSolar(gateSolar->Cobject());
     long const instance = solarObj->GetIndex();
-    Archetype::CSolarArchetype const* const arch = static_cast<Archetype::CSolarArchetype const*>(solarObj->m_Archetype);
+    Archetype::CSolarArchetype const* const arch = static_cast<Archetype::CSolarArchetype const*>(solarObj->GetArchetype());
     TransformSetIdentity(m_GateHardpointFrame);
     HardpointInfo info;
     long hpHandle = 0;
@@ -546,7 +546,7 @@ JumpShipEffect::~JumpShipEffect()
 double JumpShipEffect::ShakeAmplitude() const
 {
     // FUN_00503e20: on the ship's +0x158 jump state.
-    switch (m_Ship->m_JumpState)
+    switch (m_Ship->GetJumpState())
     {
     case JUMP_STATE_JUMP_OUT:
         // A JumpOutTime not above 0 (NaN included) returns the amplitude itself.
@@ -718,12 +718,12 @@ void JumpShipEffect::FinishJump()
 void JumpShipEffect::Update(float dt)
 {
     // FUN_00503cd0. The effect's clock (+0x70) is not advanced here.
-    int const state = m_Ship->m_JumpState;
+    int const state = m_Ship->GetJumpState();
     if ((state == JUMP_STATE_JUMP_OUT_TUNNEL || state == JUMP_STATE_JUMP_IN_TUNNEL) && m_Tunnel != nullptr)
         m_Tunnel->Update(dt);
 
     // Everything else only in state 4 (jump in), re-read from the ship.
-    if (m_Ship->m_JumpState != JUMP_STATE_JUMP_IN)
+    if (m_Ship->GetJumpState() != JUMP_STATE_JUMP_IN)
         return;
 
     // The first update after StartJumpIn only clears the flag.

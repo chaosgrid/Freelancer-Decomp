@@ -584,7 +584,7 @@ void IClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int /*ClientId*/, u
     if (found != nullptr && found->GetManagerKind() == ClientGameobjKind::SHIP)
     {
         CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(found);
-        ship->m_ShipFlags = (unsigned char)(ship->m_ShipFlags | SHIP_FLAG_TRADE_REQUEST);
+        ship->AddShipFlags(SHIP_FLAG_TRADE_REQUEST);
         ChatGroupTradeRequestReceived(shipID); // FUN_0046b500
     }
     ++g_PendingTradeRequestCount;
@@ -597,7 +597,7 @@ void IClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int /*ClientId*
     if (found != nullptr && found->GetManagerKind() == ClientGameobjKind::SHIP)
     {
         CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(found);
-        ship->m_ShipFlags = (unsigned char)(ship->m_ShipFlags & ~SHIP_FLAG_TRADE_REQUEST);
+        ship->ClearShipFlags(SHIP_FLAG_TRADE_REQUEST);
         ChatGroupTradeRequestRemoved(shipID); // FUN_0046b520
     }
     g_TradeRequested = 0; // DAT_00674b00

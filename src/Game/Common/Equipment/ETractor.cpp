@@ -69,7 +69,7 @@ CETractor::CETractor(CShip* ownerObj, unsigned short equipID, Archetype::CTracto
     if (ownerObj == nullptr || !IsObjectClass(ownerObj, CObject::CLASS_SHIP))
         return;
 
-    Archetype::CShipArchetype const* shipArch = static_cast<Archetype::CShipArchetype const*>(ownerObj->m_Archetype);
+    Archetype::CShipArchetype const* shipArch = static_cast<Archetype::CShipArchetype const*>(ownerObj->GetArchetype());
     long discardHandle = 0;
     HardpointInfo info;
     if (FindHardpointPS(ownerObj->GetIndex(), shipArch->m_HPTractorSource.m_Value,

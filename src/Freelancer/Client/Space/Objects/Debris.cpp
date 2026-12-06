@@ -51,7 +51,7 @@ namespace
         if (gameobj == nullptr)
             return nullptr;
         CObject* const obj = gameobj->GetObject();
-        if (obj == nullptr || ((unsigned)obj->m_ObjectClass & mask) != mask)
+        if (obj == nullptr || ((unsigned)obj->GetObjectClass() & mask) != mask)
             return nullptr;
         return obj;
     }
@@ -327,7 +327,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
     if (!arch->trail.IsEmpty())
     {
         Vector where;
-        if (m_Object->m_BodyPtr != nullptr)
+        if (m_Object->GetBodyPtr() != nullptr)
             where = m_Object->GetCenterOfMass();
         else
             where = GetPosition();
@@ -370,11 +370,11 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
 
     // Drag divided by the mass and by the moment of inertia (zero when the body is gone by the
     // second test).
-    if (m_Object->m_BodyPtr != nullptr)
+    if (m_Object->GetBodyPtr() != nullptr)
     {
         float const linear = arch->linearDrag / m_Object->GetMass();
         Vector inertia;
-        if (m_Object->m_BodyPtr != nullptr)
+        if (m_Object->GetBodyPtr() != nullptr)
         {
             inertia = PhySys::GetMomentOfInertia(m_Object);
         }

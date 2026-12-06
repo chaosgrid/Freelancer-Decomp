@@ -374,7 +374,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
             // No null test on the CSimple narrowing (m_ObjectDB +0xac).
             CObject const* const resolved = TradelaneObj()->Cobject();
             CSimple const* const simple = ObjectCast<CSimple>(resolved, CObject::CLASS_SIMPLE);
-            IObjDB* const objDB = simple->m_ObjectDB;
+            IObjDB* const objDB = simple->GetObjectDatabase();
 
             if (objDB != nullptr)
             {

@@ -940,7 +940,7 @@ void CHUD_Status::Update()
                     // m_TypeBits is read with no null test (retail faults on a target without a
                     // CSimple).
                     CSimple* const simple = static_cast<CSimple*>(object);
-                    if ((simple->m_TypeBits & OBJ_TRADELANE_RING) != 0)
+                    if ((simple->GetType() & OBJ_TRADELANE_RING) != 0)
                     {
                         if (HUDBuildObjectCaption(simple, &m_Caption, CAPTION_LOCATION, false))
                         {
@@ -1462,7 +1462,7 @@ void CHUD_Status::FireSeekerGuns(int mode)
                 // specials) marks it.
                 CacheString const hpName = gun->GetParentHPName();
                 Archetype::CShipArchetype const* const shipArch =
-                    static_cast<Archetype::CShipArchetype const*>(ship->m_Archetype);
+                    static_cast<Archetype::CShipArchetype const*>(ship->GetArchetype());
                 int const typeCount = (int)shipArch->m_LegalHps.size();
                 for (int typeIndex = 0; typeIndex < typeCount; ++typeIndex)
                 {

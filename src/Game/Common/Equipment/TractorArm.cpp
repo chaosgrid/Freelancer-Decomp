@@ -21,7 +21,7 @@ namespace
     {
         if (target == nullptr)
             return nullptr;
-        return &target->m_SelfWatchable;
+        return &target->GetSelfWatchable();
     }
 } // namespace
 
@@ -78,8 +78,7 @@ CLoot* TractorArm::GetTarget() const
     if (watched == nullptr)
         return nullptr;
     // The CSimple whose m_SelfWatchable member is watched (no base class to cast to).
-    CSimple* const owner = reinterpret_cast<CSimple*>(
-        reinterpret_cast<char*>(const_cast<CWatchable*>(watched)) - offsetof(CSimple, m_SelfWatchable));
+    CSimple* const owner = CSimple::FromSelfWatchable(watched);
     return static_cast<CLoot*>(owner);
 }
 

@@ -80,7 +80,7 @@ bool CECloakingDevice::Update(float dt, unsigned flags)
         if (m_Owner != nullptr)
             m_Owner->m_CloakPercent = (float)CloakPercent();
     }
-    if (IsDestroyed() && m_Debris != nullptr)
+    if (IsDestroyed() && GetDebris() != nullptr)
         return true;
     return CExternalEquip::Update(dt, flags);
 }

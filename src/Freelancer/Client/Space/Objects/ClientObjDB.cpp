@@ -177,7 +177,7 @@ namespace
             }
             CObject* const obj = const_cast<CObject*>(go->Cobject());
             CSimple* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SIMPLE);
-            if ((simple->m_TypeBits & mask) == 0)
+            if ((simple->GetType() & mask) == 0)
                 continue;
             iter->node = cursorScratch;
             iter->list = list;
@@ -387,7 +387,7 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
         // Nothing is created here: during a system load the partition was freed by
         // FUN_00540e90 and FUN_00540eb0 bulk-adds every solar afterwards. Simple is not
         // null-tested.
-        if (g_ClientObjDB.m_Spatial != nullptr && (simple->m_TypeBits & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
+        if (g_ClientObjDB.m_Spatial != nullptr && (simple->GetType() & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
         {
             SpatialEntry entry;
             entry.object = static_cast<IObjRW*>(go);
@@ -532,7 +532,7 @@ CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj)
     // FUN_005419a0. m_ObjectClass picks the bucket (retail: a byte table for classes 1..0xa7,
     // compares above it). Any other class is no Gameobj.
     int kind = 0;
-    switch ((int)obj->m_ObjectClass)
+    switch ((int)obj->GetObjectClass())
     {
     case CObject::CLASS_SHIP: kind = (int)ClientGameobjKind::SHIP; break;
     case CObject::CLASS_SOLAR: kind = (int)ClientGameobjKind::SOLAR; break;
@@ -640,10 +640,10 @@ namespace
         // CObject::part_to_inst inlined on the PART. No entry, or an entry of -1, falls back to
         // the part's own engine instance.
         long inst = part->GetIndex();
-        if (part->m_SurfaceManager != nullptr)
+        if (part->GetSurfaceManager() != nullptr)
         {
-            for (std::vector<PartMapEntry>::const_iterator entry = part->m_PartMap.begin();
-                 entry != part->m_PartMap.end(); ++entry)
+            for (std::vector<PartMapEntry>::const_iterator entry = part->GetPartMap().begin();
+                 entry != part->GetPartMap().end(); ++entry)
             {
                 if (entry->partID == partID)
                 {
@@ -771,7 +771,7 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
         // IServer slot 52. Port deviation: retail never writes +0x28 and the three bytes after
         // +0x2c (stack contents); the port stores 0.
         SPObjUpdateInfo info;
-        info.objectID = ship->m_ID;
+        info.objectID = ship->GetID();
         info.orientation = orientation;
         info.position = ship->GetPosition();
         info.timestamp = block->elapsedTime;

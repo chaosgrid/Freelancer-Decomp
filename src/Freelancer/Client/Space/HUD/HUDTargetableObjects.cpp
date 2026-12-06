@@ -536,7 +536,7 @@ void CHUDTargetableObjects::RebuildContacts()
 {
     // FUN_004ed180. No null test on Scanner, as retail: Render only runs with the player's ship,
     // which always carries a scanner.
-    m_ScanEntries = &m_Scanner->m_Scans;
+    m_ScanEntries = &m_Scanner->GetMutableScans();
     m_Contacts.clear();
 
     // The player (kept for the tail) and its ship.
@@ -763,7 +763,7 @@ void CHUDTargetableObjects::RebuildContacts()
     if (!IsObjectClass(rayTarget, CObject::CLASS_SIMPLE))
         return;
     CSimple* pick = static_cast<CSimple*>(rayTarget);
-    if ((pick->m_TypeBits & (OBJ_NON_TARGETABLE | OBJ_ASTEROID)) != 0)
+    if ((pick->GetType() & (OBJ_NON_TARGETABLE | OBJ_ASTEROID)) != 0)
         return;
     Vector rayCenter;
     float const rayRadius = rayTarget->GetPhysicalRadiusR(rayCenter);
@@ -798,7 +798,7 @@ void CHUDTargetableObjects::RebuildContacts()
 
     // Remember it, and mark its record hot when it is also scanned.
     m_RayObject = pick;
-    unsigned const pickObjectID = pick->m_ID;
+    unsigned const pickObjectID = pick->GetID();
     for (int index = 0; index < m_ScanEntries->m_Count; ++index)
     {
         CWatchable const* const watched = m_ScanEntries->m_Entries[index].Target();
@@ -848,13 +848,13 @@ namespace
             NNToolTipFeedHover(info);   // FUN_004be370
             return;
         }
-        int const mode = (object->m_OwnerPlayer == 0) ? CAPTION_NAME_AND_LOCATION : CAPTION_LOCATION;
+        int const mode = (object->GetOwnerPlayer() == 0) ? CAPTION_NAME_AND_LOCATION : CAPTION_LOCATION;
         if (!HUDBuildObjectCaption(object, reinterpret_cast<HUDWideText*>(&info->m_CaptionW), mode,
                                    true))   // FUN_004e8100
         {
             return;
         }
-        info->m_IDs = (int)object->m_ID;
+        info->m_IDs = (int)object->GetID();
         info->m_IDsAlt = (int)GetObjectIDsName(object);   // FUN_005472a0
         NNToolTipFeedHover(info);
     }
@@ -876,7 +876,7 @@ CObject* PlayerObjectOfClass(IObjRW* player, unsigned mask)
     CObject* const object = CObjectOfObjRW(player);
     if (object == nullptr)
         return nullptr;
-    if ((static_cast<unsigned>(object->m_ObjectClass) & mask) != mask)
+    if ((static_cast<unsigned>(object->GetObjectClass()) & mask) != mask)
         return nullptr;
     return object;
 }
@@ -988,7 +988,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
         if (ray != nullptr)
         {
             bool noAttitude = true;
-            CClientGameobj* const rayGameobj = ClientObjDB_FindObject(ray->m_ID, 0);   // FUN_005416c0
+            CClientGameobj* const rayGameobj = ClientObjDB_FindObject(ray->GetID(), 0);   // FUN_005416c0
             if (rayGameobj != nullptr)
             {
                 // FUN_0045a490: the object's attitude towards the player, the player passed only
@@ -1149,7 +1149,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
                 IsObjectClass(ray, CObject::CLASS_EQ_OBJ) &&
                 static_cast<CEqObj const*>(static_cast<CObject const*>(ray))->m_CloakPercent >= 1.0f;
             if (!fullyCloaked)
-                FeedObjectToolTip(&info, ray, (int)(~ray->m_ID));
+                FeedObjectToolTip(&info, ray, (int)(~ray->GetID()));
         }
     }
     else
@@ -1190,7 +1190,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
             if (!fullyCloaked)
             {
                 CSimple const* const simple = static_cast<CSimple const*>(target);
-                FeedObjectToolTip(&info, simple, (int)simple->m_ID);
+                FeedObjectToolTip(&info, simple, (int)simple->GetID());
             }
         }
     }
@@ -1738,7 +1738,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
 
         // The label cache, keyed by the ship's id. A new entry gets "<faction short name> <pilot
         // name>" in the PlayerName font at 0.171.
-        unsigned const key = ship->m_ID;
+        unsigned const key = ship->GetID();
         std::map<unsigned, HUDNameLabel>::iterator it = m_NameLabels.find(key);   // FUN_00432240
         if (it == m_NameLabels.end())
         {
@@ -2187,14 +2187,14 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     bool healthBar = false;
     if (barObject != nullptr && IsObjectClass(barObject, CObject::CLASS_SIMPLE))
     {
-        unsigned const classValue = static_cast<unsigned>(barObject->m_ObjectClass);
+        unsigned const classValue = static_cast<unsigned>(barObject->GetObjectClass());
         bool indestructible = false;
-        if ((classValue & CObject::CLASS_SOLAR) == CObject::CLASS_SOLAR && barObject->m_Archetype != nullptr &&
-            !static_cast<Archetype::CSolarArchetype const*>(barObject->m_Archetype)->m_Destructible)
+        if ((classValue & CObject::CLASS_SOLAR) == CObject::CLASS_SOLAR && barObject->GetArchetype() != nullptr &&
+            !static_cast<Archetype::CSolarArchetype const*>(barObject->GetArchetype())->m_Destructible)
         {
             indestructible = true;
         }
-        if (!indestructible && (static_cast<CSimple const*>(barObject)->m_TypeBits & (OBJ_MOON | OBJ_PLANET)) == 0)
+        if (!indestructible && (static_cast<CSimple const*>(barObject)->GetType() & (OBJ_MOON | OBJ_PLANET)) == 0)
             healthBar = true;
     }
 
@@ -2277,7 +2277,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     caption.m_Text = nullptr;
     caption.m_Capacity = 0;
     bool const playerOwned =
-        ship != nullptr && static_cast<CSimple const*>(ship)->m_OwnerPlayer != 0;
+        ship != nullptr && static_cast<CSimple const*>(ship)->GetOwnerPlayer() != 0;
 
     if (simple != nullptr)
     {
@@ -2369,11 +2369,11 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
     int visited = 1;
     if (HUDIsUnvisitedSolar(simple))
         visited = 0;
-    bool const type80 = (simple->m_TypeBits & OBJ_TRADELANE_RING) != 0;
-    bool const type40 = (simple->m_TypeBits & OBJ_JUMP_GATE) != 0;
+    bool const type80 = (simple->GetType() & OBJ_TRADELANE_RING) != 0;
+    bool const type40 = (simple->GetType() & OBJ_JUMP_GATE) != 0;
 
     // Rebuild the caption unless the cache matches.
-    if (m_NameCacheSimpleID != simple->m_ID || m_NameCacheLootUnits != lootUnits ||
+    if (m_NameCacheSimpleID != simple->GetID() || m_NameCacheLootUnits != lootUnits ||
         m_NameCacheVisited != visited)
     {
         // Mode 1 (with the location line) for a ship, a docked CEqObj, or TypeBits 0x80 /
@@ -2429,7 +2429,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
             // The PlayerName font for a player-owned ship, else HudSmall; scale 0.171
             // (DAT_005d8f0c).
             m_NameCacheVisited = visited;
-            m_NameCacheSimpleID = simple->m_ID;
+            m_NameCacheSimpleID = simple->GetID();
             m_NameCacheLootUnits = lootUnits;
             m_NameCacheTimer = 0.0f;
             captionText->SetFont(playerOwned ? m_PlayerNameFont : m_SmallFont);

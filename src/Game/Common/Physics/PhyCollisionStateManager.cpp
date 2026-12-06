@@ -31,7 +31,7 @@ PhySys::CPhyCollisionStateManager::CPhyCollisionStateManager(CObject* object)
 {
     // FUN_062814b0. The archetype is read through an
     // ICF-folded getter (CAsteroid::asteroidarch); Object is not tested.
-    Archetype::CRootArchetype const* const arch = object->m_Archetype;
+    Archetype::CRootArchetype const* const arch = object->GetArchetype();
     if (arch != nullptr)
         m_CollisionType = (unsigned char)arch->m_PhantomPhysics;
 }
@@ -49,7 +49,7 @@ PhySys::CPhyCollisionStateManager::~CPhyCollisionStateManager()
 {
     // FUN_062814f0. The owner is not tested. A body with a phantom controller has this manager
     // removed from the phantom's listeners.
-    IVP_Real_Object* const body = m_OwnerObject->m_BodyPtr;
+    IVP_Real_Object* const body = m_OwnerObject->GetBodyPtr();
     if (body == nullptr)
         return;
     IVP_Controller_Phantom* const phantom = body->controller_phantom;
@@ -73,7 +73,7 @@ PhySys::CPhyCollisionStateManager& PhySys::CPhyCollisionStateManager::operator=(
 // FUN_06281510
 void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immediate)
 {
-    IVP_Real_Object* const body = m_OwnerObject->m_BodyPtr;
+    IVP_Real_Object* const body = m_OwnerObject->GetBodyPtr();
     if (body == nullptr)
         return;
 
@@ -105,7 +105,7 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
         if (wasEnabled)
             return;
         // The body pointer is re-read here and below, as in retail.
-        m_OwnerObject->m_BodyPtr->enable_collision_detection(true);
+        m_OwnerObject->GetBodyPtr()->enable_collision_detection(true);
         return;
     }
 
@@ -118,16 +118,16 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
     {
         IVP_Template_Phantom vpTemplatePhantom;
         vpTemplatePhantom.client_data = (void*)1;
-        m_OwnerObject->m_BodyPtr->convert_to_phantom(&vpTemplatePhantom);
-        IVP_Real_Object* const converted = m_OwnerObject->m_BodyPtr;
+        m_OwnerObject->GetBodyPtr()->convert_to_phantom(&vpTemplatePhantom);
+        IVP_Real_Object* const converted = m_OwnerObject->GetBodyPtr();
         converted->controller_phantom->add_listener_phantom(this);
     }
 
-    m_OwnerObject->m_BodyPtr->enable_collision_detection(true);
+    m_OwnerObject->GetBodyPtr()->enable_collision_detection(true);
 
     // With a phantom, a non-phantom archetype, detection enabled and nobody inside, the
     // phantom is turned back into an object at once (m_IntruderCount is already 0).
-    IVP_Real_Object* const bodyAfter = m_OwnerObject->m_BodyPtr;
+    IVP_Real_Object* const bodyAfter = m_OwnerObject->GetBodyPtr();
     if (bodyAfter == nullptr || bodyAfter->controller_phantom == nullptr)
         return;
     if (m_CollisionType != 0)
@@ -143,7 +143,7 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
 bool PhySys::CPhyCollisionStateManager::GetDesiredCollisionState() const
 {
     // FUN_06281630. The owner is not tested.
-    IVP_Real_Object const* const body = m_OwnerObject->m_BodyPtr;
+    IVP_Real_Object const* const body = m_OwnerObject->GetBodyPtr();
     if (body == nullptr)
         return false;
     return (body->flags & 0x300) == 0x100;
@@ -152,7 +152,7 @@ bool PhySys::CPhyCollisionStateManager::GetDesiredCollisionState() const
 bool PhySys::CPhyCollisionStateManager::GetActualCollisionState() const
 {
     // FUN_06281650: enabled and without a phantom controller.
-    IVP_Real_Object const* const body = m_OwnerObject->m_BodyPtr;
+    IVP_Real_Object const* const body = m_OwnerObject->GetBodyPtr();
     if (body == nullptr)
         return false;
     if ((body->flags & 0x300) != 0x100)
@@ -163,7 +163,7 @@ bool PhySys::CPhyCollisionStateManager::GetActualCollisionState() const
 void PhySys::CPhyCollisionStateManager::Update(float dt)
 {
     // FUN_06281680
-    IVP_Real_Object* const body = m_OwnerObject->m_BodyPtr;
+    IVP_Real_Object* const body = m_OwnerObject->GetBodyPtr();
     if (body == nullptr)
         return;
     if (body->controller_phantom == nullptr)         // no phantom controller
@@ -204,7 +204,7 @@ namespace
     {
         if (other->client_data == nullptr)
             return false;
-        IVP_Real_Object const* const ownerBody = owner->m_BodyPtr;
+        IVP_Real_Object const* const ownerBody = owner->GetBodyPtr();
         if ((uint8_t)ownerBody->flags != 9)
             return true;
         int8_t const otherLocation = (int8_t)other->flags;
@@ -262,7 +262,7 @@ CObject* PhySys::CPhyCollisionStateManager::MindistToCobject(IVP_Mindist_Base* m
 // FUN_062817c0
 int PhySys::CPhyCollisionStateManager::GetIntrudingCobjs(bool root, CheapSet<CObject*, std::less<CObject*>>& out)
 {
-    IVP_Real_Object* const body = m_OwnerObject->m_BodyPtr;
+    IVP_Real_Object* const body = m_OwnerObject->GetBodyPtr();
     if (body != nullptr)
     {
         IVP_Controller_Phantom* const phantom = body->controller_phantom;

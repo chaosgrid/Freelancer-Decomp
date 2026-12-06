@@ -74,7 +74,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     // (& 3) accessor's result without a null test.
     CObject* const shipRaw = obj->GetCObject();
     CSimple* const shipSimple = ObjectCast<CSimple>(shipRaw, CObject::CLASS_SIMPLE);
-    if (shipSimple->m_OwnerPlayer != sessionID) return;
+    if (shipSimple->GetOwnerPlayer() != sessionID) return;
 
     // The gate is the ship's m_DockedObjID (+0x90, read with no class test; CompleteDock
     // stores the jump object's id right after controller event 0x11), found under type
@@ -1270,7 +1270,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
 
     CSrvGameObject* scratchObj = nullptr;
     CStarSystem* shipSystem = nullptr;
-    if (!Server_FindObject(ownShip->m_ID, scratchObj, shipSystem))
+    if (!Server_FindObject(ownShip->GetID(), scratchObj, shipSystem))
         shipSystem = nullptr;
     shipSystem->SendRemoteCargoUpdate(ownObj);
     shipSystem->SendRemoteCargoUpdate(partnerObj);

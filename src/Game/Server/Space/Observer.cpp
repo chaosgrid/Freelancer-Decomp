@@ -192,7 +192,7 @@ namespace
         unsigned short const subTarget = ship->GetSubTarget();
         if (target != nullptr) {
             SetTargetInfo msg;
-            msg.objectID = ship->m_ID;                 // CShip+0xb0
+            msg.objectID = ship->GetID();                 // CShip+0xb0
             msg.subObjID = SUBOBJ_ID_NONE;
             msg.Pad_0x06 = 0;
             msg.targetObjectID = target->GetID();
@@ -219,10 +219,10 @@ namespace
             SetTargetInfo msg;
             // Retail reads the CREATESHIP record's +0x04, which FUN_06d07690 fills from
             // CShip+0xb0 -- the same ship id.
-            msg.objectID = ship->m_ID;
+            msg.objectID = ship->GetID();
             msg.subObjID = gun->GetID();                  // CEquip+0x08
             msg.Pad_0x06 = 0;
-            msg.targetObjectID = gunTarget->m_ID;
+            msg.targetObjectID = gunTarget->GetID();
             msg.targetSubObjID = gunSub;
             msg.Pad_0x0e = 0;
             g_ClientInterface->SendCommonSetTarget(playerID, msg);
@@ -308,7 +308,7 @@ void CObserver::Update(double dt)
         // (0x503), CounterMeasure (0x17), Mine (0xf), Guided (0xa7).
         CObject* const raw = (obj != nullptr) ? obj->Cobj() : nullptr;
         unsigned int const cls =
-            (raw != nullptr) ? (unsigned int)raw->m_ObjectClass : 0;
+            (raw != nullptr) ? (unsigned int)raw->GetObjectClass() : 0;
         bool const isLoot = (raw != nullptr) && (cls & CObject::CLASS_LOOT) == CObject::CLASS_LOOT;
         bool const isShip = (raw != nullptr) && (cls & CObject::CLASS_SHIP) == CObject::CLASS_SHIP;
         bool const isCounter = (raw != nullptr) && (cls & CObject::CLASS_COUNTER_MEASURE) == CObject::CLASS_COUNTER_MEASURE;
@@ -426,7 +426,7 @@ void CObserver::Update(double dt)
             IObjRW* const target = static_cast<IObjRW*>(guided->GetTarget());
             if (target != nullptr) {
                 SetTargetInfo msg;
-                msg.objectID = guided->m_ID;
+                msg.objectID = guided->GetID();
                 msg.subObjID = SUBOBJ_ID_NONE;
                 msg.Pad_0x06 = 0;
                 msg.targetObjectID = target->GetID();
@@ -476,7 +476,7 @@ void CObserver::Update(double dt)
 
         // Only unowned objects are resynced. Retail reads +0xb4 through the CSimple
         // narrowing even when it is null (.text:06cf5d15); the port does the same.
-        unsigned int const ownerPlayer = obj->Csimple()->m_OwnerPlayer;
+        unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
         if (ownerPlayer != 0)
             continue;
 
@@ -651,7 +651,7 @@ namespace
 void CObserver::CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj)
 {
     // No test of View or Obj, nor on the (& 3) narrowing; every object here is a ship.
-    unsigned int const ownerPlayer = obj->Csimple()->m_OwnerPlayer;
+    unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
 
     // A player is never told to create their own ship.
     if (ownerPlayer == m_PlayerID)
@@ -711,7 +711,7 @@ void CObserver::SendRemoteCargoUpdate(CSrvGameObject* obj)
     CObject const* const cobj = obj->Cobject();
     CShip const* ship = ObjectCast<CShip>(cobj, CObject::CLASS_SHIP);
     ship->GetEquipDescList(items);
-    g_ClientInterface->SendServerRemoteObjectCargoUpdate(m_PlayerID, ship->m_ID, items, 1);
+    g_ClientInterface->SendServerRemoteObjectCargoUpdate(m_PlayerID, ship->GetID(), items, 1);
 }
 
 // Constants local to this file.
@@ -747,7 +747,7 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, int kind)
     if (node == nullptr) {
         // Not tracked. Retail still tells the client when the object belonged to this very
         // player (OwnerPlayer read through the narrowing with no null test)...
-        unsigned int const ownerPlayer = obj->Csimple()->m_OwnerPlayer;
+        unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
         if (ownerPlayer == m_PlayerID) {
             g_ClientInterface->SendServerDestroyObject(m_PlayerID, wire);
             return false;
@@ -805,7 +805,7 @@ void CObserver::DamageObject(unsigned int objID, DamageList* primaryRecord,
     // client whether or not it is in range.
     bool send = IsObjectVisible(obj);
     DamageList* record = primaryRecord;
-    if (!send && solar != nullptr && (solar->m_TypeBits & OBJ_TRADELANE_RING) != 0)
+    if (!send && solar != nullptr && (solar->GetType() & OBJ_TRADELANE_RING) != 0)
         send = true;
 
     if (!send) {
@@ -1158,7 +1158,7 @@ bool CObserver::ShouldBeVisible(CSrvGameObject* obj)
 
     // OwnerPlayer is read through the (& 3) narrowing with no test; every tracked object
     // is a CSimple.
-    unsigned int const ownerPlayer = obj->Csimple()->m_OwnerPlayer;
+    unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
 
     // Your own ship is never filtered.
     if (ownerPlayer == m_PlayerID)
@@ -1230,7 +1230,7 @@ bool CObserver::IsObjectVisible(CSrvGameObject* obj)
         return true;
 
     // Your own ship again; the (& 3) narrowing is read through unguarded.
-    if (obj->Csimple()->m_OwnerPlayer == m_PlayerID)
+    if (obj->Csimple()->GetOwnerPlayer() == m_PlayerID)
         return true;
 
     // Already tracked: the record's "created on the client" byte, verbatim.
@@ -1251,7 +1251,7 @@ void CObserver::CollectCreatedOwners(std::set<unsigned int>* owners)
         if (obj == nullptr)
             continue;
         // OwnerPlayer read with NO null check on the (& 3) narrowing, as in retail.
-        unsigned int const owner = obj->Csimple()->m_OwnerPlayer;
+        unsigned int const owner = obj->Csimple()->GetOwnerPlayer();
         if (owner == 0)
             continue;
         if (!record->createdOnClient)

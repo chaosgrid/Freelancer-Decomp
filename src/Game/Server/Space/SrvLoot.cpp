@@ -95,7 +95,7 @@ bool CSrvLoot::Update(float dt)
 
     // Player-owned loot updates as a dumb (client-driven) object. The CSimple narrowing
     // (+0xb4) is not null-tested; the update goes through the raw CBase::Object.
-    unsigned int const mode = (Csimple()->m_OwnerPlayer != 0) ? CObject::UPDATE_DUMB
+    unsigned int const mode = (Csimple()->GetOwnerPlayer() != 0) ? CObject::UPDATE_DUMB
                                                             : CObject::UPDATE_DEFAULT;
     m_Object->Update(dt, mode);
 
@@ -118,7 +118,7 @@ bool CSrvLoot::Update(float dt)
             // system's ships.
             float const radiusSq = g_LootUnseenRadius * g_LootUnseenRadius;
             ObjDBCursor cursor(OBJ_SHIP_MASK);
-            IObjRW* other = m_OwnerSystem->GetNext(&cursor);
+            IObjRW* other = GetOwnerSystem()->GetNext(&cursor);
             while (other != nullptr)
             {
                 if (other->IsPlayer())
@@ -134,7 +134,7 @@ bool CSrvLoot::Update(float dt)
                     if (distSq < (double)radiusSq)
                         m_UnseenLife = g_LootUnseenLifeTime;
                 }
-                other = m_OwnerSystem->GetNext(&cursor);
+                other = GetOwnerSystem()->GetNext(&cursor);
             }
 
             // Expired loot is removed and the scan timer is left running; otherwise the
@@ -159,7 +159,7 @@ bool CSrvLoot::Destroy(int kind, unsigned int objID)
     ObjectDestroyedMessage event;
     event.objID = GetID();
     event.killerID = objID;
-    event.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
+    event.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
     event.ownerPlayer = 0;
     event.kind = kind;
     event.position = GetPosition();
@@ -223,7 +223,7 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
             }
         }
         // FUN_06d0b800.
-        m_OwnerSystem->DamageObject(this, &damage);
+        GetOwnerSystem()->DamageObject(this, &damage);
     }
 
     // The invincibility gate (+0x1b8) can block the kill.
@@ -312,7 +312,7 @@ void CSrvLoot::ExplodeOnDestroy()
     blast.cause = DamageCause::EXPLOSION;
     blast.position = GetPosition();
     blast.explosion = explosion;
-    m_OwnerSystem->Explode(blast);
+    GetOwnerSystem()->Explode(blast);
 }
 
 // ---------------------------------------------------------------------------
@@ -421,7 +421,7 @@ void CSrvLoot::SplitStack()
     if (!records.empty())
     {
         int const count = (int)records.size();
-        m_OwnerSystem->CreateLoot(GetID(), 2, &records[0], count);
+        GetOwnerSystem()->CreateLoot(GetID(), 2, &records[0], count);
     }
 }
 

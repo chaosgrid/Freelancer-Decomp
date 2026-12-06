@@ -264,7 +264,7 @@ int CELauncher::GetAmmoCount() const
     while (equip != nullptr)
     {
         if (equip->EquipArch()->m_Nickname.m_ID == m_Projectile->m_Nickname.m_ID)
-            return (int)(static_cast<CECargo*>(equip)->m_Count);
+            return (int)(static_cast<CECargo*>(equip)->GetCount());
         equip = m_Owner->m_EquipManager.Traverse(walk);
     }
     return 0;

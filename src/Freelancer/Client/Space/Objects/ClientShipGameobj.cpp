@@ -174,7 +174,7 @@ CClientShipGameobj::~CClientShipGameobj()
         {
             CObject* const owned = ObjectCast<CObject>(m_Object, CObject::CLASS_SIMPLE);
             unsigned const owner = (owned != nullptr)
-                                       ? static_cast<CSimple const*>(owned)->m_OwnerPlayer
+                                       ? static_cast<CSimple const*>(owned)->GetOwnerPlayer()
                                        : GetPlayerConnectionID();
             disconnectDB = owner == GetPlayerConnectionID();
         }
@@ -288,7 +288,7 @@ namespace
         CObject* const obj = go->GetObject();
         CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
         Archetype::CShipArchetype const* const shipArch =
-            static_cast<Archetype::CShipArchetype const*>(ship->m_Archetype);
+            static_cast<Archetype::CShipArchetype const*>(ship->GetArchetype());
 
         // The hardpoint in the object's own frame; an empty name or a miss leaves position
         // zero and orientation identity (the CRC word is not written).
@@ -369,7 +369,7 @@ void CClientShipGameobj::PlayCargoJettisonSound()
     // The narrowed CShip is not null-tested.
     CObject* const obj = m_Object;
     CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
-    Archetype::CShipArchetype const* const shipArch = static_cast<Archetype::CShipArchetype const*>(ship->m_Archetype);
+    Archetype::CShipArchetype const* const shipArch = static_cast<Archetype::CShipArchetype const*>(ship->GetArchetype());
     HardpointInfo hp;
     long hpHandle = 0;
     char const* const hpName = shipArch->m_HPBaySurface.m_Value;
@@ -488,9 +488,9 @@ void CClientShipGameobj::PostCreateInit()
 
     // The ship companion's pilot_mesh (+0x64). No null test on the narrowed CShip.
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
-    AttachPilotMesh(&static_cast<Archetype::CCliShipArchetype const*>(ship->m_Archetype->m_Companion)->m_PilotMesh);
+    AttachPilotMesh(&static_cast<Archetype::CCliShipArchetype const*>(ship->GetArchetype()->m_Companion)->m_PilotMesh);
 
-    if (ship->m_OwnerPlayer == GetPlayerConnectionID())
+    if (ship->GetOwnerPlayer() == GetPlayerConnectionID())
     {
         int const graphID = pub::StateGraph::GetStateGraph("Player", pub::StateGraph::LEADER);
         ship->CreateBehaviorInterface(static_cast<IObjRW*>(this), graphID);
@@ -553,11 +553,11 @@ IObjRW* CClientShipGameobj::PickNextTarget(int connectionID)
     if (scanner == nullptr)
         return nearest;
 
-    for (int i = 0; i < scanner->m_Scans.m_Count; ++i)
+    for (int i = 0; i < scanner->GetScans().m_Count; ++i)
     {
         // The watched Watchable, back to its IObjRW (minus 8).
         IObjRW* const other =
-            static_cast<IObjRW*>(const_cast<CWatchable*>(scanner->m_Scans.m_Entries[i].Target()));
+            static_cast<IObjRW*>(const_cast<CWatchable*>(scanner->GetScans().m_Entries[i].Target()));
         if (other == nullptr)
             continue;
         bool listed = false;
@@ -572,7 +572,7 @@ IObjRW* CClientShipGameobj::PickNextTarget(int connectionID)
             CClientGameobj* const otherGo = ClientObjDB_FindObject(other->GetID(), 0);
             if (otherGo != nullptr)
                 listed = otherGo->GetWatchListed() != 0;
-            if ((static_cast<CSimple const*>(otherObj)->m_TypeBits & OBJ_SHIP_MASK) == 0 && !listed)
+            if ((static_cast<CSimple const*>(otherObj)->GetType() & OBJ_SHIP_MASK) == 0 && !listed)
                 continue;
         }
         Vector const& mine = GetPosition();
@@ -686,8 +686,8 @@ void CClientShipGameobj::Update(float dt)
             CEShield const* const shield =
                 CEShield::Cast(ship->m_EquipManager.FindFirst(EQUIP_TYPE_SHIELD));
             CObject const* const shieldObject =
-                (shield != nullptr && shield->m_Attachment != nullptr)
-                    ? shield->m_Attachment->GetPhysicsOwner()
+                (shield != nullptr && shield->GetAttachment() != nullptr)
+                    ? shield->GetAttachment()->GetPhysicsOwner()
                     : nullptr;
             if (PhySys::GetCollisionState(ship) ||
                 (shieldObject != nullptr && PhySys::GetCollisionState(shieldObject)))
@@ -699,7 +699,7 @@ void CClientShipGameobj::Update(float dt)
     // the dumb one; in single player a foreign object is not updated here at all.
     CObject* const ownerObject = ObjectCast<CObject>(m_Object, CObject::CLASS_SIMPLE);
     unsigned const owner = (ownerObject != nullptr)
-                               ? static_cast<CSimple const*>(ownerObject)->m_OwnerPlayer
+                               ? static_cast<CSimple const*>(ownerObject)->GetOwnerPlayer()
                                : GetPlayerConnectionID();
     if (owner == GetPlayerConnectionID())
         ship->Update(dt, CObject::UPDATE_DEFAULT);
@@ -819,7 +819,7 @@ void CClientShipGameobj::Update(float dt)
 
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
         {
-            unsigned const typeBits = atmosphere->m_TypeBits;
+            unsigned const typeBits = atmosphere->GetType();
             if ((typeBits & OBJ_SUN) != 0)
             {
                 NNVoiceEnqueue(g_ShipVoiceDangerID, 0);
@@ -1553,7 +1553,7 @@ int CClientShipGameobj::ToggleCruise(bool engage, bool arg2, int sourceClient)
         return -2;
 
     // Engaging from this client first stops the thrusters.
-    if (engine->m_CruiseActive != (unsigned char)engage)
+    if (engine->GetCruiseActive() != (unsigned char)engage)
     {
         changed = true;
         if (engage && local)
@@ -1587,7 +1587,7 @@ int CClientShipGameobj::ToggleThrusters(bool activate, int sourceClient)
         ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE);
     if (engine == nullptr)
         return -5;
-    unsigned char const cruise = static_cast<CEEngine*>(engine)->m_CruiseActive;
+    unsigned char const cruise = static_cast<CEEngine*>(engine)->GetCruiseActive();
     bool const engineActive = engine->IsActive();
     if (local)
     {

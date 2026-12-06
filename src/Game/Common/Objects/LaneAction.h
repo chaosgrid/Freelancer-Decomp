@@ -57,6 +57,10 @@ public:
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
+    IObjInspect const* GetEntranceRing() const { return m_EntranceRing; }
+    LaneRingTransform const& GetLegStartXform() const { return m_LegStartXform; }
+
+private:
     BaseWatcher m_TradelaneObjWatcher;  // +0x14  watches the tradelane object's Watchable (+8)
     IObjInspect const* m_EntranceRing;  // +0x1c
     IObjInspect const* m_ExitRing;      // +0x20
@@ -116,6 +120,7 @@ public:
     // +0xf5..+0xf7 are never written.
     unsigned char m_OpaqueF8[4];
 
+public:
     // 062c2300: state 4 with m_ExitFlag set.
     void RequestExit();
 

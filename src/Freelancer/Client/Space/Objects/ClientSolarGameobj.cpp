@@ -137,7 +137,7 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
     // A planet / star / moon type (TypeBits & 7; no null test on the narrowed object) -> the
     // engine instance's extent, Center taken to world space.
     CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
-    if ((simple->m_TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
+    if ((simple->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
     {
         float radius = 0.0f;
         long const inst = GetIndex();
@@ -175,7 +175,7 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
         return outLOD;
     }
 
-    unsigned const typeBits = simple->m_TypeBits;
+    unsigned const typeBits = simple->GetType();
     bool submit = false;
     if ((typeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
     {
@@ -264,7 +264,7 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
 
     // Bit 9 is re-read.
     if ((unsigned short)answer < 3 ||
-        ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->m_TypeBits >> 9) & 1) == 0)
+        ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() >> 9) & 1) == 0)
     {
         *outLOD = lod;
         return outLOD;
@@ -289,7 +289,7 @@ void CClientSolarGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* con
 {
     // LAB_00548520: a solar of type bits 0..3 ignores the hit (no null test on the narrowed
     // object).
-    if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->m_TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
+    if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
     CClientEquippedObj::OnSurfaceCollisionHit(contact, b, other, d);
 }
@@ -297,7 +297,7 @@ void CClientSolarGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* con
 void CClientSolarGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
 {
     // LAB_00548570: the same test.
-    if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->m_TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
+    if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
     CClientEquippedObj::OnMunitionHit(a, b, munition);
 }
@@ -388,7 +388,7 @@ namespace
         ScopedEffectArch scoped; // FUN_0040e250; FUN_0040e2a0 at scope exit
         EffectArch& arch = scoped.arch;
         IDString const* const soundID =
-            Archetype::CliSolarDoorSound(solar->m_Archetype->m_Companion, open);
+            Archetype::CliSolarDoorSound(solar->GetArchetype()->m_Companion, open);
         arch.m_SndEffect = LookupClientSoundArch(soundID);
 
         Transform pose = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f), {0.0f, 0.0f, 0.0f}};
@@ -408,7 +408,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
         CObject* const obj = m_Object;
         CObject* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
         Archetype::CEqObjArchetype const* const solarArch =
-            static_cast<Archetype::CEqObjArchetype const*>(solar->m_Archetype);
+            static_cast<Archetype::CEqObjArchetype const*>(solar->GetArchetype());
         if (solarArch->m_DockingCamera)
             SolarDoorSound(this, *static_cast<unsigned char const*>(param) != 0);
     }
@@ -454,7 +454,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
         // the narrowed object.
         CObject* const obj = m_Object;
         CSimple const* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SOLAR);
-        if ((simple->m_TypeBits & OBJ_TRADELANE_RING) != 0)
+        if ((simple->GetType() & OBJ_TRADELANE_RING) != 0)
             m_TradeLaneIdle =
                 TradeLaneSolarLaneSwitch(this, *static_cast<unsigned char const*>(param));
     }

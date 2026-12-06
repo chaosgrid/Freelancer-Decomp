@@ -158,7 +158,7 @@ bool CEqObj::AddEquippedItem(EquipDesc const& desc)
         // The object's archetype is read without a null test.
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Object(%s) missing equipment archetype(%X)\n",
-              g_CEqObjSource, 0x127, m_Archetype->m_Nickname.GetString(), desc.m_ArchID);
+              g_CEqObjSource, 0x127, GetArchetype()->m_Nickname.GetString(), desc.m_ArchID);
         return false;
     }
 
@@ -179,7 +179,7 @@ bool CEqObj::AddEquippedItem(EquipDesc const& desc)
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: Object(%s) tried to connect internal type(%s) to "
                   "hardpoint(%s). Ignorable.",
-                  g_CEqObjSource, 0x116, m_Archetype->m_Nickname.GetString(),
+                  g_CEqObjSource, 0x116, GetArchetype()->m_Nickname.GetString(),
                   arch->m_Nickname.GetString(), desc.m_Hardpoint);
         }
     }
@@ -195,7 +195,7 @@ bool CEqObj::AddCargoItem(EquipDesc const& desc)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Object(%s) missing equipment archetype(%X)\n",
-              g_CEqObjSource, 0x158, m_Archetype->m_Nickname.GetString(), desc.m_ArchID);
+              g_CEqObjSource, 0x158, GetArchetype()->m_Nickname.GetString(), desc.m_ArchID);
         return false;
     }
 
@@ -453,7 +453,7 @@ void CEqObj::InitDockingPoints(unsigned int baseID)
                       "E:\\FL\\Scratch\\Source\\Common\\CEqObj.cpp",
                       0x359,
                       sphere.animName.c_str(),
-                      this->m_Archetype->m_Nickname.GetString());
+                      this->GetArchetype()->m_Nickname.GetString());
             }
         }
 
@@ -521,7 +521,7 @@ CEqObj::DockAnimInfo::DockAnimInfo()
 bool CEqObj::IsTargetable() const
 {
     // FUN_06287240. m_CloakPercent (+0x140) NaN counts as targetable.
-    if ((m_SimpleFlags & SIMPLE_FLAG_TARGETABLE) == 0)
+    if ((GetSimpleFlags() & SIMPLE_FLAG_TARGETABLE) == 0)
         return false;
     return !(m_CloakPercent >= 1.0f);
 }
@@ -529,7 +529,7 @@ bool CEqObj::IsTargetable() const
 Archetype::CEqObjArchetype* CEqObj::Eqobjarch() const
 {
     // FUN_06262d50 (ICF fold)
-    return static_cast<Archetype::CEqObjArchetype*>(m_Archetype);
+    return static_cast<Archetype::CEqObjArchetype*>(GetArchetype());
 }
 
 bool CEqObj::IsDamagedObjAttached(CacheString const& name) const
@@ -837,7 +837,7 @@ IBehaviorManager* CEqObj::CreateBehaviorInterface(IObjRW* owner, int graphID)
     // FUN_062d2830(m_ObjectDB +0xAC) and set_state_graph on both paths.
     if (m_BehaviorMgr == nullptr)
         m_BehaviorMgr = new IBehaviorManager(owner);
-    m_BehaviorMgr->ConnectObjectDB(m_ObjectDB);
+    m_BehaviorMgr->ConnectObjectDB(GetObjectDatabase());
     m_BehaviorMgr->SetStateGraph(graphID, false);
     return m_BehaviorMgr;
 }
@@ -1379,13 +1379,13 @@ void CEqObj::Connect(IObjDB* objDB)
     CSimple::Connect(objDB);
     // Tail jump to FUN_062d2830 on the behavior manager.
     if (m_BehaviorMgr != nullptr)
-        m_BehaviorMgr->ConnectObjectDB(m_ObjectDB);
+        m_BehaviorMgr->ConnectObjectDB(GetObjectDatabase());
 }
 
 // FUN_062aa1c0 (the IObjDB overload).
 void CEqObj::Disconnect(IObjDB* objDB)
 {
-    if (m_ObjectDB == nullptr || m_ObjectDB != objDB)
+    if (GetObjectDatabase() == nullptr || GetObjectDatabase() != objDB)
         return;
 
     if (m_BehaviorMgr != nullptr)
@@ -1398,8 +1398,7 @@ void CEqObj::Disconnect(IObjDB* objDB)
     if (eq != nullptr)
     {
         CEScanner* const scanner = static_cast<CEScanner*>(eq);
-        scanner->m_Scans.Reset();
-        scanner->m_CargoVecEnd = scanner->m_CargoVecBegin;
+        scanner->EmptyResults();
     }
 }
 

@@ -59,15 +59,14 @@ namespace
         if (watch == nullptr)
             return nullptr;
         // The owning CSimple of its m_SelfWatchable member (container-of; no base class to cast to).
-        return reinterpret_cast<CSimple*>(
-            reinterpret_cast<char*>(const_cast<CWatchable*>(watch)) - offsetof(CSimple, m_SelfWatchable));
+        return CSimple::FromSelfWatchable(watch);
     }
 
     CWatchable const* EncodeLockWatchable(CSimple* target)
     {
         if (target == nullptr)
             return nullptr;
-        return &target->m_SelfWatchable;
+        return &target->GetSelfWatchable();
     }
 
 } // namespace
@@ -188,7 +187,7 @@ void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
     // No null guards on the owner chain.
     g_Fdump(FDUMP_ERROR,
           "%s(%d) : *** ERROR: ID(0x%X) Failed to get_joint_state() for gun.  Get Scott. ARCH(%s) FILE(%s)",
-          g_CEGunSource, 0x336, m_Owner->m_Owner->m_ID, m_Owner->m_Arch->m_Nickname.GetString(),
+          g_CEGunSource, 0x336, m_Owner->m_Owner->GetID(), m_Owner->m_Arch->m_Nickname.GetString(),
           m_Owner->m_Arch->m_DAArchetype.m_Value);
 }
 

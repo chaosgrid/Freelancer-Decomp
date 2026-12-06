@@ -179,7 +179,7 @@ unsigned int const IObjInspectImpl::GetID() const
 {
     // FUN_062bf210. Retail reads Id (+0xb0) through the CSimple narrowing with no null test
     // (Server.dll's copy at 06ce61d0 is identical).
-    return InspectSimple(m_Object)->m_ID;
+    return InspectSimple(m_Object)->GetID();
 }
 
 int IObjInspectImpl::GetGoodID(unsigned& outID) const
@@ -229,7 +229,7 @@ int IObjInspectImpl::GetStatus(float& health) const
     // soon as one shield (mask 0x100, IsFunctioning = vtable +0xc) is down, else 1; -3 only
     // when there is none at all. Otherwise the relative health, negative clamped to 0.
     CSimple* s = InspectSimple(m_Object);
-    if (s->m_TypeBits == OBJ_TRADELANE_RING) {
+    if (s->GetType() == OBJ_TRADELANE_RING) {
         CEqObj* eq = InspectEqObj(m_Object);
         EquipTraverser walk(EQUIP_TYPE_SHIELD);
         CEquip* e = eq->m_EquipManager.Traverse(walk);
@@ -559,12 +559,12 @@ int IObjInspectImpl::IsCruiseActive(bool& outCruise, bool& outCharging) const
 int IObjInspectImpl::GetTarget(IObjRW*& outTarget) const
 {
     // FUN_062bfc00. No null test on Object; the class is compared exactly, not masked.
-    if (m_Object->m_ObjectClass == CObject::CLASS_GUIDED) {
+    if (m_Object->GetObjectClass() == CObject::CLASS_GUIDED) {
         CGuided const* g = static_cast<CGuided const*>(m_Object);
         outTarget = g->GetTarget();
         return 0;
     }
-    if (m_Object->m_ObjectClass != CObject::CLASS_SHIP)
+    if (m_Object->GetObjectClass() != CObject::CLASS_SHIP)
         return -3;
     CShip const* sh = static_cast<CShip const*>(m_Object);
     outTarget = sh->GetTarget();
@@ -607,7 +607,7 @@ int IObjInspectImpl::GetType(Uint& outType) const
     outType = 0;
     CSimple* s = InspectSimple(m_Object);
     if (s != nullptr) {
-        outType = s->m_TypeBits;
+        outType = s->GetType();
         return 0;
     }
     return -3;
@@ -640,10 +640,10 @@ int IObjInspectImpl::GetZoneProps(unsigned long& outProps) const
     if (s == nullptr)
         return -3;
 
-    if (s->m_CurrentZone != nullptr)
+    if (s->GetCurrentZone() != nullptr)
     {
         // Zone slot +0x1c (062a6690).
-        outProps = s->m_CurrentZone->GetProperties();
+        outProps = s->GetCurrentZone()->GetProperties();
         return 0;
     }
     outProps = 0;
@@ -913,7 +913,7 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
             CSimple* target = nullptr;
             unsigned short subID = 0;
             gun->GetTarget(target, subID);
-            intVal = target != nullptr ? (int)target->m_ID : 0;
+            intVal = target != nullptr ? (int)target->GetID() : 0;
             std::memcpy(out, &intVal, sizeof(intVal));
             return 0;
         }
@@ -983,13 +983,13 @@ int IObjInspectImpl::GetTgtLeadFirePos(unsigned short const& equipID, Vector& ou
 int IObjInspectImpl::GetSubtarget(unsigned short& outSub) const
 {
     // FUN_062c0200. As get_target: no null test, exact class compare.
-    if (m_Object->m_ObjectClass == CObject::CLASS_GUIDED)
+    if (m_Object->GetObjectClass() == CObject::CLASS_GUIDED)
     {
         CGuided const* g = static_cast<CGuided const*>(m_Object);
         outSub = g->m_SubTarget;
         return 0;
     }
-    if (m_Object->m_ObjectClass == CObject::CLASS_SHIP)
+    if (m_Object->GetObjectClass() == CObject::CLASS_SHIP)
     {
         CShip const* s = static_cast<CShip const*>(m_Object);
         outSub = s->GetSubTarget();
@@ -1062,7 +1062,7 @@ int IObjInspectImpl::GetScanlist(ScanList const*& outList, Uint type, bool flag)
         scanner->ClearCache();
     }
     scanner->ScanForTypes(type);
-    outList = &scanner->m_Scans;
+    outList = &scanner->GetMutableScans();
     return 0;
 }
 
@@ -1096,7 +1096,7 @@ bool IObjInspectImpl::HasDockHardpoints() const
         return false;
 
     std::vector<Archetype::CEqObjArchetype::DockingSphere> const& spheres =
-        static_cast<Archetype::CEqObjArchetype const*>(m_Object->m_Archetype)->m_DockingSpheres;
+        static_cast<Archetype::CEqObjArchetype const*>(m_Object->GetArchetype())->m_DockingSpheres;
 
     for (std::vector<Archetype::CEqObjArchetype::DockingSphere>::const_iterator it = spheres.begin();
          it != spheres.end(); ++it)
@@ -1117,7 +1117,7 @@ int IObjInspectImpl::GetDockHardpoints(int index, TerminalType* type, Transform*
         return -5;
 
     std::vector<Archetype::CEqObjArchetype::DockingSphere> const& spheres =
-        static_cast<Archetype::CEqObjArchetype const*>(m_Object->m_Archetype)->m_DockingSpheres;
+        static_cast<Archetype::CEqObjArchetype const*>(m_Object->GetArchetype())->m_DockingSpheres;
     if (index == -1 || spheres.data() == nullptr || (unsigned)index >= spheres.size())
         return -4;
     Archetype::CEqObjArchetype::DockingSphere const& sphere = spheres[(unsigned)index];
@@ -1207,7 +1207,7 @@ int IObjInspectImpl::EnumerateCargo(CCargoEnumerator* cargoEnumerator) const
     while (e != nullptr)
     {
         unsigned short const id = e->GetID();
-        if (!cargoEnumerator->Enumerate(id, e->EquipArch(), (int)static_cast<CECargo*>(e)->m_Count))
+        if (!cargoEnumerator->Enumerate(id, e->EquipArch(), (int)static_cast<CECargo*>(e)->GetCount()))
             break;
         e = eq->m_EquipManager.Traverse(walk);
     }
@@ -1238,9 +1238,9 @@ int IObjInspectImpl::ScanCargo(IObjRW* target, EquipDescVector& outCargo) const
     // A non-owning view of the scanner's buffer, so operator= does retail's inlined deep copy.
     // The view drops the pointers before ~EquipDescVector (which frees Begin) runs.
     EquipDescVector scannerCargoView;
-    scannerCargoView.m_Begin = sc->m_CargoVecBegin;
-    scannerCargoView.m_End = sc->m_CargoVecEnd;
-    scannerCargoView.m_Cap = sc->m_CargoVecCapacityEnd;
+    scannerCargoView.m_Begin = sc->GetCargoVecBegin();
+    scannerCargoView.m_End = sc->GetCargoVecEnd();
+    scannerCargoView.m_Cap = sc->GetCargoVecCapacityEnd();
     outCargo = scannerCargoView;
     scannerCargoView.m_Begin = nullptr;
     scannerCargoView.m_End = nullptr;
@@ -1399,9 +1399,9 @@ int IObjInspectImpl::GetLaneStart(IObjInspect const* self, IObjInspect const*& o
 {
     // FUN_062c1080. ObjectDb (+0xac) is read through the CSimple narrowing with no null test.
     CSimple const* simple = nullptr;
-    if (m_Object != nullptr && ((unsigned)m_Object->m_ObjectClass & 3) == 3)
+    if (m_Object != nullptr && ((unsigned)m_Object->GetObjectClass() & 3) == 3)
         simple = static_cast<CSimple const*>(m_Object);
-    return ResolveLaneStart(this, self, outLane, outStart, outEnd, simple->m_ObjectDB);
+    return ResolveLaneStart(this, self, outLane, outStart, outEnd, simple->GetObjectDatabase());
 }
 
 int IObjInspectImpl::GetLaneDirection(Transform const& xform, bool* outDir) const

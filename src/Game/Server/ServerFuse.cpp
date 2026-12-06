@@ -33,11 +33,11 @@ void InitFuseDamageList(DamageList& damage, CSrvEqObj* owner, unsigned sourceID)
     unsigned int inflictorOwner = 0;
     damage.m_Cause = DamageCause::FUSE;
     damage.m_InflictorID = sourceID;
-    if (owner != nullptr && owner->m_OwnerSystem != nullptr)
+    if (owner != nullptr && owner->GetOwnerSystem() != nullptr)
     {
-        CSrvGameObject* source = owner->m_OwnerSystem->FindObject(sourceID, OBJ_SHIP_MASK);
+        CSrvGameObject* source = owner->GetOwnerSystem()->FindObject(sourceID, OBJ_SHIP_MASK);
         if (source != nullptr)
-            inflictorOwner = source->Csimple()->m_OwnerPlayer;
+            inflictorOwner = source->Csimple()->GetOwnerPlayer();
     }
     damage.m_InflictorOwner = inflictorOwner;
 }
@@ -897,7 +897,7 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
     if (!IsTriggered())
     {
         // Players never tumble (the CSimple narrowing is not null-tested).
-        if (m_Owner->Csimple()->m_OwnerPlayer == 0)
+        if (m_Owner->Csimple()->GetOwnerPlayer() == 0)
         {
             // Ships only.
             CObject* object = m_Owner->Cobj();

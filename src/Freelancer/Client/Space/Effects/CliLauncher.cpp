@@ -90,7 +90,7 @@ void CCliLauncherFX::FireProjectiles(Vector const* target)
         parms.pos = info.pos;
         parms.orient = info.orient;
         parms.velocity = info.velocity;
-        parms.ownerID = static_cast<CSimple*>(launch->GetOwner())->m_ID;
+        parms.ownerID = static_cast<CSimple*>(launch->GetOwner())->GetID();
         beamObj->Init(parms);
 
         // The player's own launcher looks along ComputeProjectilePosAndVelocity_OneBarrel's
@@ -204,7 +204,7 @@ void CCliGunFX::FireDirect(Vector const* target)
     unsigned owner = 0;
     CObject* const object = m_Host->GetObject();
     if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE))
-        owner = static_cast<CSimple*>(object)->m_OwnerPlayer;
+        owner = static_cast<CSimple*>(object)->GetOwnerPlayer();
     else
         owner = GetPlayerConnectionID();
     CEGun* const gun = static_cast<CEGun*>(m_Equip);
@@ -635,7 +635,7 @@ void CCliCmDropperFX::Notify(Event code, void* param)
         unsigned owner = 0;
         CObject* const object = m_Host->GetObject();
         if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE))
-            owner = static_cast<CSimple*>(object)->m_OwnerPlayer;
+            owner = static_cast<CSimple*>(object)->GetOwnerPlayer();
         else
             owner = GetPlayerConnectionID();
         if (owner == GetPlayerConnectionID())

@@ -170,7 +170,7 @@ namespace
         {
             return false;
         }
-        Archetype::CEqObjArchetype const* const arch = static_cast<Archetype::CEqObjArchetype const*>(object->m_Archetype);
+        Archetype::CEqObjArchetype const* const arch = static_cast<Archetype::CEqObjArchetype const*>(object->GetArchetype());
         return arch != nullptr && arch->m_Nomad;
     }
 
@@ -938,7 +938,7 @@ int CHUD_ContactList::ClassifyContact(CSimple const* object)
     {
         return -1;
     }
-    unsigned const typeBits = object->m_TypeBits;
+    unsigned const typeBits = object->GetType();
     if (IsObjectClass(object, CObject::CLASS_SHIP))
     {
         CShip const* const ship = static_cast<CShip const*>(object);
@@ -990,7 +990,7 @@ int CHUD_ContactList::ClassifyContact(CSimple const* object)
 void CHUD_ContactList::AddShipEntry(CShip const* ship, CClientGameobj* gameobj)
 {
     // FUN_004d0250.
-    unsigned const typeBits = ship->m_TypeBits;
+    unsigned const typeBits = ship->GetType();
     if (gameobj == nullptr)
     {
         return;
@@ -1053,7 +1053,7 @@ void CHUD_ContactList::RebuildContacts()
         if (target != nullptr)
         {
             CSimple const* const targetSimple = AsSimple(target->Cobject());
-            g_ContactTargetID = targetSimple->m_ID;    // no test of the narrowing, as retail
+            g_ContactTargetID = targetSimple->GetID();    // no test of the narrowing, as retail
         }
         if (BestPathGetWaypointCount() > 0)
         {
@@ -1113,7 +1113,7 @@ void CHUD_ContactList::RebuildContacts()
             int const kind = ClassifyContact(simple);
             if (kind >= 0)
             {
-                CClientGameobj* const gameobj = ClientObjDB_FindObject(simple->m_ID, 0);
+                CClientGameobj* const gameobj = ClientObjDB_FindObject(simple->GetID(), 0);
                 if (gameobj != nullptr)
                 {
                     m_Contacts.push_back(HUDContactEntry(kind, gameobj, 0.0f, 0, 0));
@@ -1178,7 +1178,7 @@ void CHUD_ContactList::AddFormationContacts(CShip const* playerShip)
         if (WatchedObject(playerShip->GetFormationLeader()) ==
             nullptr)
         {
-            show = memberCount != 0 && RetailU32QueueAt(0) == playerShip->m_ID;
+            show = memberCount != 0 && RetailU32QueueAt(0) == playerShip->GetID();
         }
         if (show)
         {
@@ -1224,7 +1224,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
             {
                 continue;
             }
-            if (ship->m_ID == excludeID)
+            if (ship->GetID() == excludeID)
             {
                 continue;
             }
@@ -1258,7 +1258,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
                     continue;
                 }
             }
-            unsigned const typeBits = ship->m_TypeBits;
+            unsigned const typeBits = ship->GetType();
             if (ship->IsPlayer())
             {
                 // Other players, with "important" / "all" only.
@@ -1375,7 +1375,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
             }
             // The id is read through the solar pointer, null for a large entry that is not
             // a solar (retail faults there too).
-            if (solar->m_ID == excludeID)
+            if (solar->GetID() == excludeID)
             {
                 continue;
             }
@@ -1406,7 +1406,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
                 nearFlag = 1;
             }
             bool const shown = solarsShown || nearFlag != 0;
-            unsigned const typeBits = eqObj->m_TypeBits;
+            unsigned const typeBits = eqObj->GetType();
             if ((typeBits & (OBJ_MOON | OBJ_PLANET | OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING)) != 0)
             {
                 if (HUDIsUnvisitedSolar(eqObj))  // FUN_004d4c70
@@ -1542,7 +1542,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
                     nearFlag = 1;
                 }
                 bool const shown = solarsShown || nearFlag != 0;
-                unsigned const typeBits = simple->m_TypeBits;
+                unsigned const typeBits = simple->GetType();
                 if ((typeBits & (OBJ_MOON | OBJ_PLANET | OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING)) != 0)
                 {
                     if (HUDIsUnvisitedSolar(simple))
@@ -1675,7 +1675,7 @@ void CHUD_ContactList::AddWatchListContacts(unsigned excludeID)
             continue;
         }
         CSimple const* const simple = AsSimple(watched->Cobject());
-        if (simple == nullptr || simple->m_ID == excludeID)
+        if (simple == nullptr || simple->GetID() == excludeID)
         {
             continue;
         }
@@ -2278,7 +2278,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                         wcscat(name, L"???");
                     }
                 }
-                else if (kind == CONTACT_NOMAD && (simple->m_TypeBits & OBJ_SHIP_MASK) != 0)
+                else if (kind == CONTACT_NOMAD && (simple->GetType() & OBJ_SHIP_MASK) != 0)
                 {
                     skipRow = true;
                 }
@@ -2291,7 +2291,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                 }
                 else
                 {
-                    if ((simple->m_TypeBits & OBJ_TRADELANE_RING) != 0)
+                    if ((simple->GetType() & OBJ_TRADELANE_RING) != 0)
                     {
                         // A trade lane ring -- the location caption.
                         HUDWideText caption;

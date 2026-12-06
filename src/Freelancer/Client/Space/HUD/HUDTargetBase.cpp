@@ -584,7 +584,7 @@ namespace
 bool HUDIsUnvisitedSolar(CSimple const* object)
 {
     // FUN_004d4c70. A watch-listed client object of a matching type is known.
-    CClientGameobj* const gameobj = ClientObjDB_FindObject(object->m_ID, 0); // FUN_005416c0
+    CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), 0); // FUN_005416c0
     if (gameobj != nullptr)
     {
         unsigned type = 0;
@@ -598,7 +598,7 @@ bool HUDIsUnvisitedSolar(CSimple const* object)
     // FUN_004c4da0 leaves the pre-cleared byte alone); bit 0 means visited.
     unsigned char const ownVisit = static_cast<CSolar const*>(object)->GetVisitValue();
     unsigned char mapFlags = 0;
-    GetPlayerVisitFlagsRetail(object->m_ID, &mapFlags, 0, 0);
+    GetPlayerVisitFlagsRetail(object->GetID(), &mapFlags, 0, 0);
     return ((mapFlags | ownVisit) & 1) == 0;
 }
 
@@ -612,14 +612,14 @@ unsigned char HUDObjectVisitFlags(CObject const* object)
     CSolar const* const solar = static_cast<CSolar const*>(object);
     unsigned char const ownVisit = solar->GetVisitValue();
     unsigned char mapFlags = 0;
-    GetPlayerVisitFlagsRetail(solar->m_ID, &mapFlags, 0, 0);
+    GetPlayerVisitFlagsRetail(solar->GetID(), &mapFlags, 0, 0);
     return (unsigned char)(mapFlags | ownVisit);
 }
 
 unsigned HUDObjectTypeIDs(CSimple const* object)
 {
     // FUN_004d4d50.
-    unsigned const bits = object->m_TypeBits;
+    unsigned const bits = object->GetType();
     if ((bits & OBJ_MOON) != 0)
         return 0x4a0;
     if ((bits & OBJ_PLANET) != 0)
@@ -747,7 +747,7 @@ unsigned GetObjectIDsName(CObject const* object)
     if (IsObjectClass(object, CObject::CLASS_SHIP))
     {
         // No null test on Archetype, as retail.
-        return (unsigned)object->m_Archetype->m_IDsName;
+        return (unsigned)object->GetArchetype()->m_IDsName;
     }
     return static_cast<CSimple const*>(object)->GetName();
 }
@@ -968,11 +968,11 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
     wchar_t* const line = g_NNTextScratchB;    // DAT_0066fc60
     wchar_t* const scratch = g_NNTextScratchA; // DAT_0066dc60
 
-    unsigned const typeBits = object->m_TypeBits;
+    unsigned const typeBits = object->GetType();
     unsigned const name = GetObjectIDsName(object); // FUN_005472a0
     line[0] = 0;
     unsigned char watched = 0;
-    CClientGameobj* const gameobj = ClientObjDB_FindObject(object->m_ID, 0); // FUN_005416c0
+    CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), 0); // FUN_005416c0
     if (gameobj != nullptr && (typeBits & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
     {
         watched = gameobj->GetWatchListed();
@@ -1023,7 +1023,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
         FmtStr name2;
         wchar_t const* displayName = nullptr;
         if (Reputation::Vibe::GetName(vibeID, name1, name2, displayName) == 0 &&
-            eqObj->m_OwnerPlayer != 0 && displayName != nullptr)
+            eqObj->GetOwnerPlayer() != 0 && displayName != nullptr)
         {
             HUDWideTextAssign(out, displayName, wcslen(displayName));
             return true;
@@ -1054,7 +1054,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
             }
             if (mode == CAPTION_LOCATION || mode == CAPTION_NAME_AND_LOCATION)
             {
-                if (eqObj->m_OwnerPlayer != 0 && displayName != nullptr)
+                if (eqObj->GetOwnerPlayer() != 0 && displayName != nullptr)
                 {
                     wcscat(line, displayName);
                 }
@@ -1211,7 +1211,7 @@ void HUDReputationColor(unsigned long* outARGB, IObjRW* player, IObjRW* other)
     {
         // Ship gameobj byte +0x18c bit 2 (bucket 1 holds ships only): a pending trade request.
         // FUN_005a61c0 (IClientImpl.cpp, RequestTrade) sets it and FUN_005a6200 clears it.
-        if ((static_cast<CClientShipGameobj*>(gameobj)->m_ShipFlags & SHIP_FLAG_TRADE_REQUEST) != 0)
+        if ((static_cast<CClientShipGameobj*>(gameobj)->GetShipFlags() & SHIP_FLAG_TRADE_REQUEST) != 0)
         {
             *outARGB = g_NNPalettePurple;
             return;
@@ -1686,7 +1686,7 @@ void CHUDTargetBase::ColourEquipParts()
     CEqObj* const eqObj = static_cast<CEqObj*>(object);
 
     // Retail calls FUN_00548eb0 here and ignores the result.
-    IsPlayerShipID(eqObj->m_ID);
+    IsPlayerShipID(eqObj->GetID());
 
     EquipTraverser equipWalk(ATTACHED_EQUIP_MASK);
     CEquip* equip = eqObj->m_EquipManager.Traverse(equipWalk);

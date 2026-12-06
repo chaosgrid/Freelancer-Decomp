@@ -33,19 +33,19 @@ namespace
         entry.partID = partID;
         entry.engineInstanceID = instanceID;
         entry.shieldPart = shieldPart ? 1 : 0;
-        owner->m_PartMap.push_back(entry);
+        owner->AddPartMapEntry(entry);
     }
 
     // Inlined in EnableCollisions(false): the first entry for InstanceId is erased and its
     // shield byte handed back; false when there is none. No null check on Owner.
     bool RemovePartMapEntryByInstance(CObject* owner, long instanceID, unsigned char& outFlag)
     {
-        for (std::vector<PartMapEntry>::iterator it = owner->m_PartMap.begin(); it != owner->m_PartMap.end(); ++it)
+        for (std::vector<PartMapEntry>::iterator it = owner->GetMutablePartMap().begin(); it != owner->GetMutablePartMap().end(); ++it)
         {
             if (it->engineInstanceID == instanceID)
             {
                 outFlag = it->shieldPart;
-                owner->m_PartMap.erase(it);
+                owner->GetMutablePartMap().erase(it);
                 return true;
             }
         }
@@ -293,12 +293,12 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         if (parentObj != nullptr)
         {
             // Erase the first m_PartMap entry whose PartId (hardpoint CRC) is m_HPCRC.
-            for (std::vector<PartMapEntry>::iterator it = parentObj->m_PartMap.begin();
-                 it != parentObj->m_PartMap.end(); ++it)
+            for (std::vector<PartMapEntry>::iterator it = parentObj->GetMutablePartMap().begin();
+                 it != parentObj->GetMutablePartMap().end(); ++it)
             {
                 if (it->partID == m_HPCRC)
                 {
-                    parentObj->m_PartMap.erase(it);
+                    parentObj->GetMutablePartMap().erase(it);
                     break;
                 }
             }
@@ -320,12 +320,12 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         parms.angularDamping.x = 0.0f;
         parms.angularDamping.y = 0.0f;
         parms.angularDamping.z = 0.0f;
-        parms.systemID = parentObj->m_PhysicsSystemID;
+        parms.systemID = parentObj->GetPhysicsSystemID();
         parms.type = 2;
         parms.physicalUnmoveable = 0;
         parms.enableCollisions = 1;
         parms.name[0] = '\0';
-        _itoa((int)equip->GetOwner()->m_ID, parms.name, 0x18);
+        _itoa((int)equip->GetOwner()->GetID(), parms.name, 0x18);
         parms.hasInertia = 0;
         parms.inertia.x = 0.0f;
         parms.inertia.y = 0.0f;
@@ -339,7 +339,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         }
         PhySys::BuildIVPReal(debris, parms);
 
-        if (debris->m_BodyPtr != nullptr)
+        if (debris->GetBodyPtr() != nullptr)
         {
             Vector parentVel = PhySys::GetVelocity(parentObj);
             PhySys::AddToVelocity(debris, parentVel);
@@ -425,7 +425,7 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
         // null pointer.
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: CAttachedEquip: Object (%s) failed to create attachment instance (Ignorable)\n",
-              g_CAttachedEquipSource, 0x2ab, parentObj->m_Archetype->m_Nickname.GetString());
+              g_CAttachedEquipSource, 0x2ab, parentObj->GetArchetype()->m_Nickname.GetString());
         m_EquipObject->Release();
         m_EquipObject = nullptr;
         return false;
@@ -453,19 +453,19 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
     parms.angularDamping.x = PhySys::g_DefaultAngularDamping.x;
     parms.angularDamping.y = PhySys::g_DefaultAngularDamping.y;
     parms.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
-    parms.systemID = parentObj->m_PhysicsSystemID;
+    parms.systemID = parentObj->GetPhysicsSystemID();
     parms.type = 2;
     parms.physicalUnmoveable = 0;
     parms.enableCollisions = 0;
     parms.name[0] = '\0';
-    _itoa((int)parentObj->m_ID, parms.name, 0x18);
+    _itoa((int)parentObj->GetID(), parms.name, 0x18);
     parms.hasInertia = 0;
     parms.inertia.x = 0.0f;
     parms.inertia.y = 0.0f;
     parms.inertia.z = 0.0f;
     PhySys::BuildIVPReal(m_EquipObject, parms);
 
-    if (m_EquipObject->m_BodyPtr != nullptr)
+    if (m_EquipObject->GetBodyPtr() != nullptr)
     {
         PhySys::Attach(parentObj, m_EquipObject);
         m_EquipObject->EnableCollisionsR(true);

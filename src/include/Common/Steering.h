@@ -40,7 +40,7 @@ protected:
     // ?AXIS_CHANGE_THRESHOLD@CSteering@@1MB: protected static.
     static float const AXIS_CHANGE_THRESHOLD;
 
-public:
+private:
     CShip* m_OwnerShip;        // +0x10 (retail +0x14)
     bool m_Active;            // +0x14 (retail +0x18)  (+0x15..+0x17 alignment padding, never
                               // written)
@@ -76,7 +76,7 @@ protected:
     // ?NUDGE_CHANGE_THRESHOLD@CNudgeEngine@@1MB: protected static.
     static float const NUDGE_CHANGE_THRESHOLD;
 
-public:
+private:
     CShip* m_OwnerShip;        // +0x10 (retail +0x14)
     bool m_Active;            // +0x14 (retail +0x18)  (+0x15..+0x17 alignment padding, never
                               // written)
@@ -107,7 +107,7 @@ protected:
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
-public:
+private:
     CShip* m_OwnerShip;        // +0x10 (retail +0x14)
     StrafeDir m_CurrentStrafe; // +0x14 (retail +0x18)
 };

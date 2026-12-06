@@ -71,19 +71,16 @@ using PlayMap = std::map<int, AnimSub>;
 // CObject fields AnimDB::Update reads (see Object.h for how each was established).
 // ============================================================================
 
-static_assert(offsetof(CObject, m_PhysicsSystemID) == 0x50, "CObject+0x50 PhySys system id");
-static_assert(offsetof(CObject, m_GolemController) == 0x60, "CObject+0x60 golem force controller");
-static_assert(offsetof(CObject, m_PhysicsControlMode) == 0x74, "CObject+0x74 physics control mode");
-static_assert(sizeof(CObject) == 0x9c, "CObject sizeof 0x9c -- every offset above is inside it");
+static_assert(sizeof(CObject) == 0x9c, "CObject sizeof 0x9c -- every offset in CObject::LayoutCheck is inside it");
 
 static int GetTransformMode(CObject const* obj)
 {
-    return obj->m_PhysicsControlMode;
+    return obj->GetPhysicsControlMode();
 }
 
 static IVP_Controller* GetGolemController(CObject const* obj)
 {
-    return obj->m_GolemController;
+    return obj->GetGolemController();
 }
 
 // ============================================================================
@@ -425,7 +422,7 @@ void __cdecl Update(float dt)
             // passes the root's engine instance id, not the map key.
             DALib::g_Anim->MixerWalk((unsigned long)instanceID, dt);
         }
-        if (sub.root->m_BodyPtr != nullptr)
+        if (sub.root->GetBodyPtr() != nullptr)
             subs.push_back(&sub);
     }
 
@@ -436,7 +433,7 @@ void __cdecl Update(float dt)
         cur->channel->Tick(dt);
         // Result discarded; the insert keeps phase C from updating an instance twice.
         InsertUnique(seenIDs, (int)cur->sub.root->GetIndex());
-        if (cur->sub.root->m_BodyPtr != nullptr)
+        if (cur->sub.root->GetBodyPtr() != nullptr)
             subs.push_back(&cur->sub);
     }
 
@@ -473,7 +470,7 @@ void __cdecl Update(float dt)
             if (golem == nullptr)
                 continue;
 
-            IVP_Time const now = PhySys::GetCurrentTime(obj->m_PhysicsSystemID);
+            IVP_Time const now = PhySys::GetCurrentTime(obj->GetPhysicsSystemID());
 
             // Lazily cached singleton (DAT_063fc018), no null test.
             CI3DMathEngine* const golemMath = Acquire3DMathEngine();
@@ -505,7 +502,7 @@ void __cdecl Update(float dt)
 
         // FUN_06343cc0(0, m_BodyPtr, IvpQuat, &Pos, 0), see FLControllerGolem.cpp. The fifth
         // argument is never read by the callee, so the port drops it.
-        PhySys::BeamBodyToWorldPose(nullptr, obj->m_BodyPtr, &ivpQuat, pos);
+        PhySys::BeamBodyToWorldPose(nullptr, obj->GetBodyPtr(), &ivpQuat, pos);
     }
 
     // ---- Phase F: FUN_0627f190, list::erase(begin, end) ---------------------

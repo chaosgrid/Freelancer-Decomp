@@ -303,11 +303,11 @@ void __cdecl PhySys::DestroyPhantom(void* handle)
     CObject* const owner = oldPhantom->m_Owner;
     if (owner != nullptr)
     {
-        std::list<void*>::iterator it = owner->m_Phantoms.begin();
-        while (it != owner->m_Phantoms.end() && *it != handle)
+        std::list<void*>::iterator it = owner->GetMutablePhantoms().begin();
+        while (it != owner->GetMutablePhantoms().end() && *it != handle)
             ++it;
-        if (it != owner->m_Phantoms.end())
-            owner->m_Phantoms.erase(it);
+        if (it != owner->GetMutablePhantoms().end())
+            owner->GetMutablePhantoms().erase(it);
     }
 
     delete oldPhantom;
@@ -330,9 +330,9 @@ int __cdecl PhySys::AttachPhantom(CObject* object, void* handle)
     const double dz = (double)(object->GetPosition().z) - phantomPosition.z;
     const float distance = (float)(sqrt((dz * dz + dy * dy) + dx * dx));
 
-    IVP_Merge_Object_Into_Core(object->m_BodyPtr, attachedPhantom->m_Body, distance);   // FUN_06343700
+    IVP_Merge_Object_Into_Core(object->GetBodyPtr(), attachedPhantom->m_Body, distance);   // FUN_06343700
 
-    object->m_Phantoms.push_back(handle);
+    object->AddPhantom(handle);
     attachedPhantom->m_Owner = object;
     return 0;
 }
@@ -345,17 +345,17 @@ int __cdecl PhySys::DetachPhantom(void* handle)
     CPhantom* const detachedPhantom = static_cast<CPhantom*>(handle);
 
     IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
-    vpRealObjectConstructionTemplate.set_short_name(detachedPhantom->m_Owner->m_BodyPtr->name);
+    vpRealObjectConstructionTemplate.set_short_name(detachedPhantom->m_Owner->GetBodyPtr()->name);
     vpRealObjectConstructionTemplate.FlagsHi = 1;
     vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
 
     // Retail quirk kept: the erase does not test for "not found", so when Handle is not in the
     // list retail unlinks and frees the list head itself. Owner is also left set.
     CObject* const owner = detachedPhantom->m_Owner;
-    std::list<void*>::iterator it = owner->m_Phantoms.begin();
-    while (it != owner->m_Phantoms.end() && *it != handle)
+    std::list<void*>::iterator it = owner->GetMutablePhantoms().begin();
+    while (it != owner->GetMutablePhantoms().end() && *it != handle)
         ++it;
-    owner->m_Phantoms.erase(it);
+    owner->GetMutablePhantoms().erase(it);
 
     IVP_Split_Object_From_Core(detachedPhantom->m_Body, &vpRealObjectConstructionTemplate);   // FUN_06343940
     return 0;
@@ -787,9 +787,9 @@ bool __cdecl PhySys::GetClosestPhantomIntruderPos(void* handle, unsigned filterA
         if (!IsObjectClass(root, CObject::CLASS_SIMPLE))
             continue;
         CSimple* const simple = static_cast<CSimple*>(root);
-        if ((simple->m_TypeBits & filterA) == 0)
+        if ((simple->GetType() & filterA) == 0)
             continue;
-        if (simple->m_ID == filterB)
+        if (simple->GetID() == filterB)
             continue;
 
         Vector closest;

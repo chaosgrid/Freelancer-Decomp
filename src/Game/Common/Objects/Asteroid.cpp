@@ -104,7 +104,7 @@ Vector CAsteroid::GetVelocity() const
 Archetype::CAsteroidArchetype const* CAsteroid::Asteroidarch() const
 {
     // FUN_06262d50 (ICF-folded with the other per-class arch accessors), +0x88.
-    return static_cast<Archetype::CAsteroidArchetype const*>(m_Archetype);
+    return static_cast<Archetype::CAsteroidArchetype const*>(GetArchetype());
 }
 
 unsigned long CAsteroid::GetAsteroidID()
@@ -198,5 +198,5 @@ int CDynamicAsteroid::Update(float dt, unsigned flags)
 Archetype::CDynamicAsteroidArchetype const* CDynamicAsteroid::DynamicAsteroidArch() const
 {
     // FUN_06262d50 (ICF fold)
-    return static_cast<Archetype::CDynamicAsteroidArchetype const*>(m_Archetype);
+    return static_cast<Archetype::CDynamicAsteroidArchetype const*>(GetArchetype());
 }

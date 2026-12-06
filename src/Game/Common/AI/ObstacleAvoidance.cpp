@@ -292,7 +292,7 @@ void ObstacleAvoidance::Update(float dt)
             continue;
         }
         CSimple const* const hitSimple = static_cast<CSimple const*>(hitObject);
-        unsigned const hitType = hitSimple->m_TypeBits;
+        unsigned const hitType = hitSimple->GetType();
         if ((hitType & (OBJ_SATELLITE | OBJ_JUMP_GATE | OBJ_STATION | OBJ_NON_TARGETABLE | OBJ_MISSION_SATELLITE | OBJ_CAPITAL)) == 0 || hitType == ownType)
         {
             continue;
@@ -324,7 +324,7 @@ void ObstacleAvoidance::Update(float dt)
         // Every surviving hit marks the contact; one nearer than LookAhead also records its
         // point and normal.
         m_HasContact = 1;
-        m_ContactObjectID = hitSimple->m_ID;
+        m_ContactObjectID = hitSimple->GetID();
         if (hitDistance < lookAhead)
         {
             m_ContactPoint = hit.point;

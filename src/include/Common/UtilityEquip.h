@@ -250,6 +250,19 @@ protected:
     virtual bool AddObj(IObjRW* obj) override;  // retail: add_obj
 
 public:
+    ScanList const& GetScans() const { return m_Scans; }
+    ScanList& GetMutableScans() { return m_Scans; }
+    // Empties the scan list and the cargo scan results (the cargo storage is kept).
+    void EmptyResults()
+    {
+        m_Scans.Reset();
+        m_CargoVecEnd = m_CargoVecBegin;
+    }
+    EquipDesc* GetCargoVecBegin() const { return m_CargoVecBegin; }
+    EquipDesc* GetCargoVecEnd() const { return m_CargoVecEnd; }
+    EquipDesc* GetCargoVecCapacityEnd() const { return m_CargoVecCapacityEnd; }
+
+private:
     // +0x20: the ScanList::Filter vptr.
     ScanList m_Scans;                   // +0x24 .. +0x82B
     unsigned char m_MissionFlag;       // +0x82c (+0x82d..+0x82f: alignment)
@@ -364,6 +377,7 @@ public:
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CInternalFXEquipArchetype const* InternalFXArch() const;
 
+private:
     AnimScriptRef m_Anim; // +0x20  ambient FX playback handle, -1 = none (AnimScriptRef above)
 };
 
@@ -412,6 +426,7 @@ public:
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CRepairDroidArchetype const* RepairDroidArch() const;
 
+private:
     float m_HitPts; // +0x20
 };
 

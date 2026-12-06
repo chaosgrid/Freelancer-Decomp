@@ -110,14 +110,14 @@ void CSimple::Open(Archetype::CRootArchetype* arch)
     // FUN_00539bc0). m_TypeBits (+0xe0) is seeded from the archetype (no null test).
     CObject::Open(arch);
     if (m_TypeBits == 0)
-        m_TypeBits = m_Archetype->m_ObjectType;
+        m_TypeBits = GetArchetype()->m_ObjectType;
 }
 
 void CSimple::CachePhysicalProps()
 {
     // FUN_062b5ed0. m_CachedCenterOfMass +0xd0, m_CachedRadius +0xdc. Without a body: the engine
     // extent (IEngine +0x88, no null test) transformed to world (math slot +0x28).
-    if (m_BodyPtr != nullptr)
+    if (GetBodyPtr() != nullptr)
     {
         m_CachedRadius = PhySys::GetRadiusR(this, false, m_CachedCenterOfMass);
         return;
@@ -134,7 +134,7 @@ void CSimple::CachePhysicalProps()
 float CSimple::GetMaxHitPts() const
 {
     // FUN_062b5fb0. No null test.
-    return m_Archetype->m_HitPts;
+    return GetArchetype()->m_HitPts;
 }
 
 float CSimple::GetHitPts() const
@@ -152,7 +152,7 @@ void CSimple::SetHitPts(float newHitPts)
 double CSimple::GetRelativeHealth() const
 {
     // FUN_062b5fe0. Unrounded in ST0; no null or zero test on the archetype.
-    return (double)m_HitPts / m_Archetype->m_HitPts;
+    return (double)m_HitPts / GetArchetype()->m_HitPts;
 }
 
 void CSimple::UnmakePhysical()
@@ -209,7 +209,7 @@ unsigned CSimple::GetName() const
 {
     // FUN_062b5f70 (ICF-shared with CShip). The first get_name slot; CObject has none. No null
     // test.
-    return (unsigned)m_Archetype->m_IDsName;
+    return (unsigned)GetArchetype()->m_IDsName;
 }
 
 bool CSimple::IsTargetable() const
@@ -228,12 +228,12 @@ void CSimple::Init(CreateParms const& parms)
     // -1.0f (exact bit compare) means "archetype max".
     if (parms.hitPts == HIT_PTS_USE_MAX)
     {
-        m_HitPts = m_Archetype->m_HitPts;
+        m_HitPts = GetArchetype()->m_HitPts;
     }
     // NaN goes on to the max check, and is kept.
     else if (!(parms.hitPts < 0.0f))
     {
-        float const archMax = m_Archetype->m_HitPts;
+        float const archMax = GetArchetype()->m_HitPts;
         if (!(archMax < parms.hitPts))
         {
             m_HitPts = parms.hitPts;
@@ -243,7 +243,7 @@ void CSimple::Init(CreateParms const& parms)
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: ARCH(%s) ID(0x%X) CSimple::init(): "
                   "init_hit_pts (%f) greater than max (%f)",
-                  g_CSimpleSource, 0x45, m_Archetype->m_Nickname.GetString(), m_ID,
+                  g_CSimpleSource, 0x45, GetArchetype()->m_Nickname.GetString(), m_ID,
                   (double)parms.hitPts, (double)archMax);
             m_HitPts = archMax;
         }
@@ -253,7 +253,7 @@ void CSimple::Init(CreateParms const& parms)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ARCH(%s) ID(0x%X) CSimple::init(): "
               "Negative init_hit_pts (%f)",
-              g_CSimpleSource, 0x3b, m_Archetype->m_Nickname.GetString(), m_ID,
+              g_CSimpleSource, 0x3b, GetArchetype()->m_Nickname.GetString(), m_ID,
               (double)parms.hitPts);
         m_HitPts = HIT_PTS_NEGATIVE_FALLBACK;
     }
@@ -287,7 +287,7 @@ void CSimple::UpdateZones(float dt, unsigned int flags)
     if (IsMPServer() && m_OwnerPlayer != 0)
     {
         CRemotePhysicsController* const remote =
-            dynamic_cast<CRemotePhysicsController*>(m_GolemController);
+            dynamic_cast<CRemotePhysicsController*>(GetGolemController());
         if (remote != nullptr)
         {
             // No client sample yet: only the zone is cleared; the interference is kept.

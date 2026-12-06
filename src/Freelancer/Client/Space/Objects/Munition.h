@@ -63,6 +63,14 @@ protected:
     void ProjectileLazyNebula();
 
 public:
+    EffectCompanion const& GetOneShotCompanion() const { return m_OneShotCompanion; }
+
+private:
+    // The const_effect start shared by slots 92 and 93: the effect under the companion's +0x58
+    // id, into m_OneShotCompanion. The id is tested for emptiness first, as both slots do right
+    // before the call.
+    void StartConstEffect(IDString const* effect, long engineIndex, Transform const& xform);
+
     float m_ConstEffectDelay;     // +0xac  -1.0f = not armed
     EffectCompanion m_OneShotCompanion;  // +0xb0  {EffectArch, ISoundSource*, particle, light}
 };
@@ -243,5 +251,6 @@ public:
     // tractored_explosion; anything else goes to Simple's slot 103.
     void Destroy(int destroyType) override;
 
+private:
     Archetype::Explosion* m_TractoredExplosionArch; // +0xac  slot 92 resolves; the dtor releases
 };

@@ -105,7 +105,7 @@ namespace
             return nullptr;
         CEqObj* const eqObj = static_cast<CEqObj*>(base->Cobject());
         if (eqObj == nullptr ||
-            ((unsigned)eqObj->m_ObjectClass & classMask) != classMask)
+            ((unsigned)eqObj->GetObjectClass() & classMask) != classMask)
             return nullptr;
         return eqObj;
     }
@@ -155,7 +155,7 @@ void CSpaceApp::UpdateSpaceDocking()
             {
                 // IServer slot 57, no test on the server.
                 GetLocalServerInterface()
-                    ->SPRequestInvincibility(static_cast<CSimple*>(eqObj)->m_ID, true,
+                    ->SPRequestInvincibility(static_cast<CSimple*>(eqObj)->GetID(), true,
                                              INVINCIBILITY_DOCKING,
                                              GetPlayerConnectionID());
                 // The port's type (skipped without a port) tested for 0x120.
@@ -195,7 +195,7 @@ void CSpaceApp::UpdateSpaceDocking()
         return;
 
     CClientShipGameobj const* const ship = static_cast<CClientShipGameobj const*>(playerObjRW);
-    int const dockState = ship->m_JumpState;
+    int const dockState = ship->GetJumpState();
     if (m_DockingActive != 0)
     {
         if (dockState == 0)
@@ -697,7 +697,7 @@ namespace
 
             // The moment of inertia when the object has a body (+0x54), else zero.
             Vector inertia;
-            if (object->m_BodyPtr != nullptr)
+            if (object->GetBodyPtr() != nullptr)
             {
                 inertia = PhySys::GetMomentOfInertia(object);
             }

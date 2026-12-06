@@ -106,13 +106,13 @@ void CSrvShip::TickZoneDamage(float dt)
 
     // The zone CSimple::update_zones cached (+0xa4); GetDamage is Common
     // .text:0633ad80, the zone's damage rate (+0x60).
-    Universe::IZone* const zone = simple->m_CurrentZone;
+    Universe::IZone* const zone = simple->GetCurrentZone();
     if (zone != nullptr)
     {
         float const rate = zone->GetDamage();
         if (rate > 0.0f)
         {
-            m_AccumulatedDamage = rate * simple->m_ZoneImmersion * dt + m_AccumulatedDamage;
+            m_AccumulatedDamage = rate * simple->GetZoneImmersion() * dt + m_AccumulatedDamage;
         }
     }
 
@@ -199,7 +199,7 @@ bool CSrvShip::Update(float dt)
         CObject* const raw = m_Object;
         CSimple* simple = ObjectCast<CSimple>(raw, CObject::CLASS_SIMPLE);
 
-        if (simple->m_OwnerPlayer == 0)
+        if (simple->GetOwnerPlayer() == 0)
         {
             raw->Update(dt, CObject::NO_SCANNER);
         }
@@ -326,7 +326,7 @@ void CSrvShip::TickJettison(float dt)
         (double)0.8f - (double)0.4f);
     record.angularVelocity = {m.e[0][2] * b + ax, m.e[1][2] * b + ay, m.e[2][2] * b + az};
 
-    m_OwnerSystem->CreateLoot(GetID(), 1, &record, 1);   // FUN_06d08a40
+    GetOwnerSystem()->CreateLoot(GetID(), 1, &record, 1);   // FUN_06d08a40
 
     desc.SetCount(count - record.count);
 
@@ -345,7 +345,7 @@ void CSrvShip::TickJettison(float dt)
 void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* outVel)
 {
     Archetype::CShipArchetype const* const arch =
-        static_cast<Archetype::CShipArchetype const*>(m_Object->m_Archetype);
+        static_cast<Archetype::CShipArchetype const*>(m_Object->GetArchetype());
 
     // Both bay hardpoints (m_HPBaySurface +0xe0, m_HPBayExternal +0xe4) must exist
     // on the engine instance.
@@ -396,7 +396,7 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
 unsigned short CSrvShip::AllocateEquipID()
 {
     // No null test on the guarded CSimple in retail.
-    if (Csimple()->m_OwnerPlayer != 0)
+    if (Csimple()->GetOwnerPlayer() != 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               "E:\\FL\\Scratch\\Source\\Server\\space\\ship.cpp", 0x1e5,
@@ -425,7 +425,7 @@ void CSrvShip::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms)
 // is called directly.
 void CSrvShip::ApplyDamageList(DamageList& damage)
 {
-    if (damage.m_Cause == DamageCause::CRUISE_DISRUPTER && Csimple()->m_OwnerPlayer == 0)
+    if (damage.m_Cause == DamageCause::CRUISE_DISRUPTER && Csimple()->GetOwnerPlayer() == 0)
         ToggleCruise(false, true, 0);
     CSrvEqObj::ApplyDamageList(damage);
 }
@@ -507,7 +507,7 @@ void CSrvShip::RequestReturned(int requestType, int response, int arg3)
         }
         return;
     }
-    unsigned int ownerPlayer = Csimple()->m_OwnerPlayer;
+    unsigned int ownerPlayer = Csimple()->GetOwnerPlayer();
     unsigned int const id = GetID();
     g_ClientInterface->SendServerRequestReturned(ownerPlayer, id, requestType, response, arg3);
     m_DockInUse = 0;
@@ -600,7 +600,7 @@ int CSrvShip::JumpInComplete(unsigned systemID)
 int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
 {
     (void)sourceClient;   // retail never reads the third argument
-    if (m_OwnerSystem == nullptr)
+    if (GetOwnerSystem() == nullptr)
         return -5;
     if (IsDestroyed())
         return -5;
@@ -612,8 +612,8 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
 
     // Unsigned min.
     unsigned int amount = (unsigned int)count;
-    if (!(amount < cargo->m_Count))
-        amount = cargo->m_Count;
+    if (!(amount < cargo->GetCount()))
+        amount = cargo->GetCount();
 
     pub::Controller::CargoJettisonedMessage msg;
     msg.shipID = GetID();
@@ -623,7 +623,7 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
     msg.count = amount;
     Server_ControllerDispatch(0, pub::Controller::Message::CARGO_JETTISONED, &msg);
 
-    CEquip* const pod = cargo->m_CargoPod;
+    CEquip* const pod = cargo->GetCargoPod();
     if (pod != nullptr)
     {
         // m_InflictorOwner read through the unguarded (& 3) narrowing.
@@ -631,7 +631,7 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
         damage.m_Destroyed = false;
         damage.m_Cause = DamageCause::CARGO_POD_JETTISON;
         damage.m_InflictorID = GetID();
-        damage.m_InflictorOwner = Csimple()->m_OwnerPlayer;
+        damage.m_InflictorOwner = Csimple()->GetOwnerPlayer();
         DestroyEquip(pod, DamageEntry::SubObjFate::LOOT, damage);
         ApplyDamageList(damage);
         return 0;
@@ -648,7 +648,7 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
     static_cast<CShip*>(m_Object)->OpenBay();
     if (!SinglePlayer())
         cargo->RemoveFromStack(amount);
-    m_OwnerSystem->NotifyJettison(this, equipID, (int)amount);
+    GetOwnerSystem()->NotifyJettison(this, equipID, (int)amount);
     return 0;
 }
 
@@ -657,7 +657,7 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
 // own unchanged request is not announced.
 int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
 {
-    if (m_OwnerSystem == nullptr)
+    if (GetOwnerSystem() == nullptr)
         return -5;
     if (IsDestroyed())
         return -5;
@@ -679,7 +679,7 @@ int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClie
     }
 
     unsigned int const id = GetID();
-    m_OwnerSystem->NotifySetTarget(id, SUBOBJ_ID_NONE, target, subTarget, sourceClient);
+    GetOwnerSystem()->NotifySetTarget(id, SUBOBJ_ID_NONE, target, subTarget, sourceClient);
     return 0;
 }
 
@@ -688,7 +688,7 @@ int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClie
 // Announced through FUN_06d0e580.
 int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
 {
-    if (m_OwnerSystem == nullptr)
+    if (GetOwnerSystem() == nullptr)
         return -5;
     if (IsDestroyed())
         return -5;
@@ -704,7 +704,7 @@ int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
         // without one.
         if (engine == nullptr)
             return -5;
-        if (engine->m_CruiseActive != (unsigned char)engage)
+        if (engine->GetCruiseActive() != (unsigned char)engage)
         {
             changed = true;
             if (engage && sourceClient == 0)
@@ -716,7 +716,7 @@ int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
     }
 
     unsigned int const id = GetID();
-    m_OwnerSystem->NotifyCruise(id, engage, instant, sourceClient);
+    GetOwnerSystem()->NotifyCruise(id, engage, instant, sourceClient);
     return 0;
 }
 
@@ -725,7 +725,7 @@ int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
 // an inactive engine on. Announced through FUN_06d0e600.
 int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
 {
-    if (m_OwnerSystem == nullptr)
+    if (GetOwnerSystem() == nullptr)
         return -5;
     if (IsDestroyed())
         return -5;
@@ -742,7 +742,7 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
         // one.
         if (engine == nullptr)
             return -5;
-        unsigned char const cruiseActive = static_cast<CEEngine*>(engine)->m_CruiseActive;
+        unsigned char const cruiseActive = static_cast<CEEngine*>(engine)->GetCruiseActive();
         bool const engineActive = engine->IsActive();
         if (sourceClient == 0 && activate)
         {
@@ -770,7 +770,7 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
     }
 
     unsigned int const id = GetID();
-    m_OwnerSystem->NotifyThrusters(id, activate, sourceClient);
+    GetOwnerSystem()->NotifyThrusters(id, activate, sourceClient);
     return result;
 }
 
@@ -793,7 +793,7 @@ int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned c
         pub::Controller::DockRequestMessage msg = pub::Controller::DockRequestMessage();
         msg.shipID = GetID();
         msg.dockTargetID = *targetID;
-        msg.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
+        msg.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
         msg.noTimeout = (flag == 1);
         Server_ControllerDispatch(0, pub::Controller::Message::DOCK_REQUEST, &msg);
         return 0;
@@ -801,7 +801,7 @@ int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned c
     if (requestType == REQUEST_EVENT_FORMATION)
     {
         pub::Controller::ShipRequestMessage msg;
-        msg.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
+        msg.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
         msg.shipID = GetID();
         msg.targetID = *targetID;
         Server_ControllerDispatch(0, pub::Controller::Message::FORMATION_REQUEST, &msg);
@@ -813,7 +813,7 @@ int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned c
         msg.shipID = GetID();
         msg.ringID = *targetID;
         msg.endRingID = *secondID;
-        msg.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
+        msg.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
         Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_REQUEST, &msg);
         return 0;
     }
@@ -841,7 +841,7 @@ int CSrvShip::RequestCancel(int requestType, unsigned const* targetID, int arg3)
         pub::Controller::ShipRequestMessage msg;
         msg.shipID = GetID();
         msg.targetID = *targetID;
-        msg.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
+        msg.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
         Server_ControllerDispatch(0, pub::Controller::Message::FORMATION_LEAVE, &msg);
     }
     else if (requestType == REQUEST_EVENT_TRADELANE)
@@ -849,7 +849,7 @@ int CSrvShip::RequestCancel(int requestType, unsigned const* targetID, int arg3)
         pub::Controller::ShipRequestMessage msg;
         msg.shipID = GetID();
         msg.targetID = *targetID;
-        msg.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
+        msg.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
         Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_RELEASE, &msg);
     }
 
@@ -871,7 +871,7 @@ int CSrvShip::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* ex
     unsigned int const exitID = (exitRing != nullptr) ? exitRing->GetID() : 0;
     unsigned int const entranceID = entranceRing->GetID();
     unsigned int const shipID = GetID();
-    m_OwnerSystem->NotifyGoTradelane(shipID, entranceID, exitID, fastExit, speed);
+    GetOwnerSystem()->NotifyGoTradelane(shipID, entranceID, exitID, fastExit, speed);
     return 0;
 }
 
@@ -884,7 +884,7 @@ int CSrvShip::StopTradelane()
     unsigned int const exitID = raw->GetTradelaneExitRing();
     unsigned int const entranceID = static_cast<CShip*>(m_Object)->GetTradelaneEntranceRing();
     unsigned int const shipID = GetID();
-    m_OwnerSystem->NotifyStopTradelane(shipID, entranceID, exitID);
+    GetOwnerSystem()->NotifyStopTradelane(shipID, entranceID, exitID);
     return 0;
 }
 
@@ -893,7 +893,7 @@ int CSrvShip::StopTradelane()
 int CSrvShip::SetFormationOffset(Vector const& offset)
 {
     static_cast<CShip*>(m_Object)->SetFormationOffset(offset);
-    unsigned int const owner = Csimple()->m_OwnerPlayer;
+    unsigned int const owner = Csimple()->GetOwnerPlayer();
     if (owner == 0)
         return 0;
 
@@ -913,7 +913,7 @@ int CSrvShip::SetFormationLeader(IObjRW* leader)
     CShip* const raw = static_cast<CShip*>(m_Object);
     raw->SetFormationLeader(leader);
 
-    unsigned int const owner = Csimple()->m_OwnerPlayer;
+    unsigned int const owner = Csimple()->GetOwnerPlayer();
     if (owner == 0)
         return 0;
 

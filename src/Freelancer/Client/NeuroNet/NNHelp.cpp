@@ -583,7 +583,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         return;
     CSimple const* const simple = static_cast<CSimple const*>(target);
 
-    unsigned const typeBits = simple->m_TypeBits; // +0xe0
+    unsigned const typeBits = simple->GetType(); // +0xe0
     unsigned infoIDs = 0;
     RenderDisplayList card;
     AppendStyle(card, TEXT_STYLE_BODY);

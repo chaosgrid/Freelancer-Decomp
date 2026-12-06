@@ -111,10 +111,10 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
         {
             // FindFirst's result is used as the scanner with no cast and no null test.
             CEScanner const* scanner = static_cast<CEScanner const*>(m_Owner->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
-            for (int index = 0; index < scanner->m_Scans.m_Count; ++index)
+            for (int index = 0; index < scanner->GetScans().m_Count; ++index)
             {
                 // Retail tests the watched pointer and the object it converts to.
-                IObjRW* tracked = WatchedObject(scanner->m_Scans.m_Entries[index]);
+                IObjRW* tracked = WatchedObject(scanner->GetScans().m_Entries[index]);
                 if (tracked == nullptr)
                     continue;
 
@@ -127,7 +127,7 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
                 tracked->GetTarget(subObj);
                 if (subObj == nullptr)
                     continue;
-                if (subObj->GetID() != m_Owner->m_ID)
+                if (subObj->GetID() != m_Owner->GetID())
                     continue;
 
                 Vector shipPos;

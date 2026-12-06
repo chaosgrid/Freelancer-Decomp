@@ -97,29 +97,22 @@ CClientProjectileGameobj::~CClientProjectileGameobj()
     m_OneShotCompanion.Clear();
 }
 
-// Helpers local to this file.
-namespace
+void CClientProjectileGameobj::StartConstEffect(IDString const* effect, long engineIndex,
+                                                Transform const& xform)
 {
-    // The const_effect start shared by Projectile slots 92 and 93: the effect under the
-    // companion's +0x58 id, into m_OneShotCompanion. The id is tested for emptiness first, as
-    // both slots do right before the call.
-    void ProjectileStartConstEffect(CClientProjectileGameobj* self, IDString const* effect,
-                                    long engineIndex, Transform const& xform)
-    {
-        if (effect->IsEmpty())
-            return;
-        CliCreateEffectOneShot(FindEffectArch(&effect->m_ID), self, engineIndex,
-                               &xform,
-                               &self->m_OneShotCompanion);
-    }
-} // namespace
+    if (effect->IsEmpty())
+        return;
+    CliCreateEffectOneShot(FindEffectArch(&effect->m_ID), this, engineIndex,
+                           &xform,
+                           &m_OneShotCompanion);
+}
 
 void CClientProjectileGameobj::PostCreateInit()
 {
     // FUN_005426e0
     CClientGameobj::PostCreateInit();
     // No null test on the narrowed object.
-    Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->m_Archetype->m_Companion;
+    Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->m_Companion;
     IDString const* const effect = Archetype::CliProjConstEffect(companion);
     if (effect->IsEmpty())
         return;
@@ -133,7 +126,7 @@ void CClientProjectileGameobj::PostCreateInit()
     Transform xform;
     GetConstEffectTransform(&xform);
     long const engineIndex = GetIndex();
-    ProjectileStartConstEffect(this, effect, engineIndex, xform);
+    StartConstEffect(effect, engineIndex, xform);
 }
 
 void CClientProjectileGameobj::Update(float dt)
@@ -153,10 +146,9 @@ void CClientProjectileGameobj::Update(float dt)
     Transform xform;
     GetConstEffectTransform(&xform);
     // No null test on the narrowed object.
-    Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->m_Archetype->m_Companion;
+    Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->m_Companion;
     long const engineIndex = GetIndex();
-    ProjectileStartConstEffect(this, Archetype::CliProjConstEffect(companion), engineIndex,
-                               xform);
+    StartConstEffect(Archetype::CliProjConstEffect(companion), engineIndex, xform);
 }
 
 void CClientProjectileGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b,
@@ -308,7 +300,7 @@ void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* a,
     CObject* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE);
     Vector const* const hitPos = &a->point;
     SPMunitionCollisionInfo info;
-    info.projectileArchID = obj->m_Archetype->m_Nickname.m_ID;
+    info.projectileArchID = obj->GetArchetype()->m_Nickname.m_ID;
     info.attackerID = static_cast<CProjectile const*>(obj)->m_OwnerID;
     info.objectID = other->GetID();
     // The low word of D, the sub-object that was hit. Retail never writes +0x0e.
@@ -365,7 +357,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
 {
     // FUN_0053f340 (on the Beam gameobj). The class & 7 object's archetype companion (no null
     // test on the object); a null companion goes straight to Projectile's slot 92.
-    Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->m_Archetype->m_Companion;
+    Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->m_Companion;
     if (companion != nullptr)
     {
         Transform localXform;
@@ -466,7 +458,7 @@ namespace
     void GameobjOwnerUpdate(CClientGameobj* self, CObject::Class mask, float dt)
     {
         CObject* const owned = ObjectCast<CObject>(self->GetObject(), CObject::CLASS_SIMPLE);
-        unsigned const owner = (owned != nullptr) ? static_cast<CSimple const*>(owned)->m_OwnerPlayer
+        unsigned const owner = (owned != nullptr) ? static_cast<CSimple const*>(owned)->GetOwnerPlayer()
                                                   : GetPlayerConnectionID();
         if (owner == GetPlayerConnectionID())
         {
@@ -665,7 +657,7 @@ void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* 
     {
         CObject* const otherObj = ObjectCast<CObject>(other->GetObject(), CObject::CLASS_SIMPLE);
         unsigned const owner = (otherObj != nullptr)
-                                   ? static_cast<CSimple const*>(otherObj)->m_OwnerPlayer
+                                   ? static_cast<CSimple const*>(otherObj)->GetOwnerPlayer()
                                    : GetPlayerConnectionID();
         if (owner != GetPlayerConnectionID())
             return;
@@ -675,7 +667,7 @@ void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* 
     Vector const* const hitPos = &a->point;
     SPMunitionCollisionInfo info;
     info.attackerID = static_cast<CProjectile const*>(obj)->m_OwnerID;
-    info.projectileArchID = obj->m_Archetype->m_Nickname.m_ID;
+    info.projectileArchID = obj->GetArchetype()->m_Nickname.m_ID;
     info.objectID = other->GetID();
     info.subObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
     info.Pad_0x0e = 0; // retail never writes +0x0e
@@ -690,7 +682,7 @@ void CClientGuidedGameobj::Explode(Vector const* pos)
     // FUN_0053edc0. The const_effect particle is let go (no owner, no part) at this gameobj's
     // frame. Slot 4 (get_orientation) is ICF-folded with slot 3 (get_transform) in retail
     // (both are Common 0x5F1F0), so the pointer it hands over is the object's whole Transform.
-    CEffectBase* const particle = m_OneShotCompanion.m_Effect;
+    CEffectBase* const particle = GetOneShotCompanion().m_Effect;
     if (particle != nullptr)
     {
         Transform const& frame = GetTransform();
@@ -722,7 +714,7 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
     // The CliMunition companion's HP_trail_parent (+0x60); no null test on the narrowed
     // object.
     char const* const trailParent =
-        Archetype::CliMunitionHPTrailParent(ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->m_Archetype->m_Companion);
+        Archetype::CliMunitionHPTrailParent(ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->m_Companion);
     if (trailParent[0] != '\0')
     {
         long handle = -1;
@@ -737,7 +729,7 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
         }
         // The text is read again for the error; then on to the renderer.
         char const* const trailParentAgain =
-            Archetype::CliMunitionHPTrailParent(ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->m_Archetype->m_Companion);
+            Archetype::CliMunitionHPTrailParent(ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->m_Companion);
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: Missing HP_trail_parent(%s).",
               g_MunitionSourceFile, 0xe1, m_Object->GetArchetype()->m_Nickname.GetString(),
               trailParentAgain);
@@ -770,7 +762,7 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
     CGuided* const guided = ObjectCast<CGuided>(m_Object, CObject::CLASS_GUIDED);
     // A munition with no seeker (+0x90) answers -3.
     Archetype::CMunitionArchetype const* const munArch =
-        static_cast<Archetype::CMunitionArchetype const*>(guided->m_Archetype);
+        static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype());
     if (munArch->m_Seeker == 0)
         return -3;
 
@@ -786,11 +778,11 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
         return 0;
 
     // The seeker is re-read before each of the two stores.
-    if (static_cast<Archetype::CMunitionArchetype const*>(guided->m_Archetype)->m_Seeker != 0)
+    if (static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype())->m_Seeker != 0)
     {
         guided->m_TargetWatch.Set(target);
     }
-    if (static_cast<Archetype::CMunitionArchetype const*>(guided->m_Archetype)->m_Seeker != 0)
+    if (static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype())->m_Seeker != 0)
         guided->m_SubTarget = subTarget;
 
     // This connection's request goes to the server (IServer slot 4). Retail never writes the

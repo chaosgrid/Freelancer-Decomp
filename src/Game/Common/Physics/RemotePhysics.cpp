@@ -148,20 +148,20 @@ void __cdecl PhySys::RCBegin(CSimple* object, Vector const& pos, Vector const& v
     parms.MaxTorque = 1.0e12f;
 
     // operator new(0x3c0) with retail's own null test: a failed allocation stores 0.
-    IVP_Real_Object* const body = object->m_BodyPtr;
+    IVP_Real_Object* const body = object->GetBodyPtr();
     CRemotePhysicsController* const controller =
         new (std::nothrow) CRemotePhysicsController(body, parms, pos, orient, vel);
 
     // The IVP_Controller subobject is at offset 0, so a null stays null.
     IVP_Controller* const asController = controller;
-    object->m_GolemController = asController;
+    object->SetGolemController(asController);
 }
 
 // FUN_06285b00. No dynamic cast: whatever controller is there is taken to be a
 // CRemotePhysicsController. Object is not null-tested.
 void __cdecl PhySys::RCSet(CSimple* object, Vector const& pos, Quaternion const& orient, double time)
 {
-    IVP_Controller* const rc = object->m_GolemController;
+    IVP_Controller* const rc = object->GetGolemController();
     if (rc != nullptr)
     {
         CRemotePhysicsSimulation* const sim =
@@ -173,11 +173,11 @@ void __cdecl PhySys::RCSet(CSimple* object, Vector const& pos, Quaternion const&
 // FUN_06285b30. Object is not null-tested.
 void __cdecl PhySys::RCEnd(CSimple* object)
 {
-    IVP_Controller* const rc = object->m_GolemController;
+    IVP_Controller* const rc = object->GetGolemController();
     if (rc != nullptr)
     {
         delete rc;
-        object->m_GolemController = nullptr;
+        object->SetGolemController(nullptr);
     }
 }
 

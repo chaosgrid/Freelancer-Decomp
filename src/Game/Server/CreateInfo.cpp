@@ -71,7 +71,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
 
     info->m_AngularVelocity = ship->GetAngularVelocity();
 
-    info->m_ObjID = ship->m_ID;
+    info->m_ObjID = ship->GetID();
     info->m_LoadoutID = 0;
 
     ship->GetEquipDescList(info->m_Equipment);
@@ -94,7 +94,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
 
     info->m_VoiceID = ship->m_VoiceID;
     info->m_GroupNameID = ship->GetGroupNameID();
-    info->m_OwnerPlayer = ship->m_OwnerPlayer;
+    info->m_OwnerPlayer = ship->GetOwnerPlayer();
     info->m_DockingBaseID = ship->m_DockingBaseID;
     // The multiplayer group id.
     info->m_GroupID = ship->GetGroupID();
@@ -141,7 +141,7 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
 
     Server_MatrixToQuat(info->m_Orientation, solar->GetOrientation());
 
-    info->m_ObjID = solar->m_ID;
+    info->m_ObjID = solar->GetID();
     info->m_LoadoutID = 0;
 
     solar->GetEquipDescList(info->m_Equipment);
@@ -185,7 +185,7 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
 // or the archetype.
 void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
 {
-    desc->m_LootID = loot->m_ID;
+    desc->m_LootID = loot->GetID();
 
     Archetype::CEquipmentArchetype const* const contents = loot->m_ContentsArch;
     desc->m_ContentsNickname = contents->GetID();
@@ -216,7 +216,7 @@ void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
 void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
                                              CProjectile* projectile)
 {
-    info->objID = projectile->m_ID;
+    info->objID = projectile->GetID();
 
     Archetype::CRootArchetype const* const arch = projectile->GetArchetype();
     info->archetypeNickname = arch->GetID();
@@ -236,7 +236,7 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* g
     Archetype::CRootArchetype const* const arch = guided->GetArchetype();
     info->archetypeNickname = arch->GetID();
     info->ownerPlayer = 0;
-    info->objID = guided->m_ID;
+    info->objID = guided->GetID();
     info->position = guided->GetPosition();
     Server_MatrixToQuat(info->orientation, guided->GetOrientation());
     info->ownerID = guided->m_OwnerID;

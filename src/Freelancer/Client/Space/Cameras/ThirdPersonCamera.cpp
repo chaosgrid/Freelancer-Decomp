@@ -645,7 +645,7 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
         {
             CClientShipGameobj* const shipGo = static_cast<CClientShipGameobj*>(
                 dynamic_cast<CClientGameobj*>(static_cast<IObjInspect*>(object)));
-            const int state = shipGo->m_JumpState;
+            const int state = shipGo->GetJumpState();
             if ((state == JUMP_STATE_JUMP_OUT_TUNNEL || state == JUMP_STATE_JUMP_IN_TUNNEL) &&
                 (levelUp.x != 0.0f || levelUp.y != 1.0f || levelUp.z != 0.0f))
             {

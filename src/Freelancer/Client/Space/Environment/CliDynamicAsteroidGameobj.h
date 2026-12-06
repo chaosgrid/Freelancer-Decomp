@@ -57,6 +57,11 @@ public:
     CliDynamicAsteroid* GetOwner() const;
     void SetOwner(CliDynamicAsteroid* owner);
 
+private:
+    // The field spawns, places, fades, draws and explodes its asteroid gameobjs through these
+    // members.
+    friend struct CliDynamicAsteroid;
+
     // ---- data ---------------------------------------------------------------------------
     unsigned char m_Active;   // +0xac  set when placed; Explode clears it
     unsigned char m_Placed;   // +0xad  inside the placement sphere since the last placement

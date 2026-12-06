@@ -141,9 +141,9 @@ bool CAttachedEquip::Connect(char const* hpName)
 
     unsigned long const hpCRC = DACOM_CRC::GetCRC32(hpName);
     CObject* const parent = (CObject*)(
-        DALib::g_Engine->GetInstanceUserData(m_ConnectionIndex));
+        DALib::g_Engine->GetInstanceUserData(GetConnectionIndex()));
     // A parent part whose hardpoint id list holds the CRC makes this a non-physical attachment.
-    PhyArch::Part const* const part = parent->m_PhyPart;
+    PhyArch::Part const* const part = parent->GetPhyPart();
     if (part != nullptr &&
         std::find(part->m_HardpointIDs.begin(), part->m_HardpointIDs.end(), hpCRC) !=
             part->m_HardpointIDs.end())
@@ -179,11 +179,11 @@ void CAttachedEquip::Disconnect()
             m_Debris = m_Attachment->Disconnect(this, true);
             if (m_Debris != nullptr)
             {
-                if (m_Debris->m_BodyPtr != nullptr)
+                if (m_Debris->GetBodyPtr() != nullptr)
                     PhySys::AddImpulseAtPoint(m_Debris, childPush, point);
                 m_Owner->Notify(INotify::EQUIP_SEPARATED, this);
             }
-            if (m_Owner->m_BodyPtr != nullptr)
+            if (m_Owner->GetBodyPtr() != nullptr)
                 PhySys::AddImpulseAtPoint(m_Owner, parentPush, point);
         }
         else if (m_Fate != FATE_STAY)

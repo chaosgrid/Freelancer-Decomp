@@ -83,7 +83,7 @@ CECargoPod::~CECargoPod()
 void CECargoPod::FillPod(CECargo* cargoObj)
 {
     m_Cargo = cargoObj;
-    cargoObj->m_CargoPod = this;
+    cargoObj->SetCargoPod(this);
 }
 
 void CECargoPod::EmptyPod()
@@ -91,7 +91,7 @@ void CECargoPod::EmptyPod()
     // RVA 0x35990
     if (m_Cargo != nullptr)
     {
-        m_Cargo->m_CargoPod = nullptr;
+        m_Cargo->SetCargoPod(nullptr);
         m_Cargo = nullptr;
     }
 }
@@ -99,7 +99,7 @@ void CECargoPod::EmptyPod()
 bool CECargoPod::IsLootable() const
 {
     // RVA 0x35950
-    return m_Cargo != nullptr && m_Cargo->m_Count != 0;
+    return m_Cargo != nullptr && m_Cargo->GetCount() != 0;
 }
 
 CECargoPod* __cdecl CECargoPod::Cast(CEquip* equip)

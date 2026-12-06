@@ -749,7 +749,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
 {
     // No null test on Obj; OwnerPlayer read through the (& 3) narrowing unguarded.
-    unsigned int const sessionID = obj->Csimple()->m_OwnerPlayer;
+    unsigned int const sessionID = obj->Csimple()->GetOwnerPlayer();
 
     if (sessionID != 0)
     {
@@ -821,7 +821,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
             CObject* const root = *it;
             if (root == nullptr || !IsObjectClass(root, CObject::CLASS_SIMPLE))
                 continue;
-            unsigned int const id = static_cast<CSimple*>(root)->m_ID;
+            unsigned int const id = static_cast<CSimple*>(root)->GetID();
             // Not the exploding object itself.
             if (id == blast.explodingObjID)
                 continue;
@@ -845,7 +845,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
             damage.SetInflictorID(blast.inflictorID);
             // Read through the (& 3) narrowing with no null test, as retail does.
             if (inflictor != nullptr)
-                damage.SetInflictorOwnerPlayer(inflictor->Csimple()->m_OwnerPlayer);
+                damage.SetInflictorOwnerPlayer(inflictor->Csimple()->GetOwnerPlayer());
 
             obj->ExplosionHit(blast, damage);
             obj->ApplyDamageList(damage);
@@ -863,12 +863,12 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
             continue;
         CSimple* const simple = static_cast<CSimple*>(root);
         // Players' objects are not pushed.
-        if (simple->m_OwnerPlayer != 0)
+        if (simple->GetOwnerPlayer() != 0)
             continue;
         // Unlike the damage pass the insert's answer is NOT tested, so an object whose
         // several parts were in range is pushed once per part (retail).
-        if (std::find(pushed.begin(), pushed.end(), simple->m_ID) == pushed.end())
-            pushed.push_back(simple->m_ID);
+        if (std::find(pushed.begin(), pushed.end(), simple->GetID()) == pushed.end())
+            pushed.push_back(simple->GetID());
 
         Vector const center = root->GetCenterOfMass();
         Vector dir;
@@ -893,7 +893,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
         dir.z = dir.z * impulse;
 
         // Only with a physics body.
-        if (root->m_BodyPtr != nullptr)
+        if (root->GetBodyPtr() != nullptr)
             PhySys::AddImpulseAtPoint(root, dir, blast.position);
     }
 }
@@ -919,7 +919,7 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
     // the damaged object is that player's current ship.
     // -----------------------------------------------------------------------
     // Read through the CSimple narrowing with no null test.
-    unsigned int const ownerPlayer = obj->Csimple()->m_OwnerPlayer;
+    unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
 
     CObject* const raw = obj->Cobj();
     // 0x103 is common to CLASS_SOLAR, CLASS_SHIP and CLASS_LOOT and absent from
@@ -1053,7 +1053,7 @@ void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
 
     // Not null-tested after the (& 3) narrowing.
     if (shooter != nullptr)
-        damage.SetInflictorOwnerPlayer(shooter->Csimple()->m_OwnerPlayer);
+        damage.SetInflictorOwnerPlayer(shooter->Csimple()->GetOwnerPlayer());
 
     target->MunitionHit(impact, damage);
     target->ApplyDamageList(damage);
@@ -1104,7 +1104,7 @@ void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject
     damage.m_InflictorID = rec.sourceID;
     damage.m_InflictorOwner = 0;
     if (source != nullptr)
-        damage.m_InflictorOwner = source->Csimple()->m_OwnerPlayer;
+        damage.m_InflictorOwner = source->Csimple()->GetOwnerPlayer();
 
     target->DamageSubObj(hit, damage);
     target->ApplyDamageList(damage);
@@ -1124,12 +1124,12 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
     CObject* const root = GetRoot(part);
     if (root != nullptr)
     {
-        unsigned int const classValue = (unsigned int)root->m_ObjectClass;
+        unsigned int const classValue = (unsigned int)root->GetObjectClass();
         if ((classValue & CObject::CLASS_SIMPLE) == CObject::CLASS_SIMPLE)
         {
             if ((classValue & CObject::CLASS_BEAM) != CObject::CLASS_BEAM)
             {
-                found = FindObject(static_cast<CSimple*>(root)->m_ID);   // FUN_06d0c840
+                found = FindObject(static_cast<CSimple*>(root)->GetID());   // FUN_06d0c840
             }
             else
             {

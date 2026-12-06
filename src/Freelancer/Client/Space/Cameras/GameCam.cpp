@@ -520,7 +520,7 @@ namespace
 
                     // Strictly inside: the object id marked with the visit byte | 1, server told.
                     if (gap < range)
-                        SetPlayerVisitFlagsRetail(solar->m_ID,
+                        SetPlayerVisitFlagsRetail(solar->GetID(),
                                                   (unsigned char)(visit | 0x01u), true);
                 }
             }
@@ -867,26 +867,26 @@ void CHUDCamera::UpdateShake()
         static_cast<IObjInspect*>(held)));
 
     // +0x18c bit 0, a hull hit (set by slot 105 FUN_00545ed0).
-    if ((ship->m_ShipFlags & SHIP_FLAG_HULL_HIT) != 0)
+    if ((ship->GetShipFlags() & SHIP_FLAG_HULL_HIT) != 0)
     {
         g_CameraShakeAmount = 0.02f;
-        ship->m_ShipFlags = (unsigned char)(ship->m_ShipFlags & ~SHIP_FLAG_HULL_HIT);
+        ship->ClearShipFlags(SHIP_FLAG_HULL_HIT);
     }
 
     // Bit 1, a shield hit: raises the amplitude to 0.005f (.rdata 0x005d3e44) unless already
     // strictly greater.
-    if ((ship->m_ShipFlags & SHIP_FLAG_SHIELD_HIT) != 0)
+    if ((ship->GetShipFlags() & SHIP_FLAG_SHIELD_HIT) != 0)
     {
         if (!(g_CameraShakeAmount > 0.005f))
             g_CameraShakeAmount = 0.005f;
-        ship->m_ShipFlags = (unsigned char)(ship->m_ShipFlags & ~SHIP_FLAG_SHIELD_HIT);
+        ship->ClearShipFlags(SHIP_FLAG_SHIELD_HIT);
     }
 
     // In a jump with a jump effect: the effect's amplitude unless the current one is strictly
     // greater (NaN takes the effect's).
-    if (ship->m_JumpState != JUMP_STATE_NONE && ship->m_JumpEffect != nullptr)
+    if (ship->GetJumpState() != JUMP_STATE_NONE && ship->GetJumpEffect() != nullptr)
     {
-        double const jump = ship->m_JumpEffect->ShakeAmplitude();
+        double const jump = ship->GetJumpEffect()->ShakeAmplitude();
         if (!((double)g_CameraShakeAmount > jump))
             g_CameraShakeAmount = (float)jump;
     }

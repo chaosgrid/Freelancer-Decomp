@@ -332,7 +332,7 @@ AsteroidMarker* AsteroidCube::GetChanges()
         AsteroidMarker* marker = new AsteroidMarker();
         marker->cubeID = m_CubeID;
         marker->asteroidID = rock->m_AsteroidID;
-        marker->objID = rock->m_ID;
+        marker->objID = rock->GetID();
         marker->cubeActive = (m_State == CUBE_STATE_ACTIVE);
         marker->mine = rock->m_Mine;
         marker->instantKill = rock->m_InstantKill;

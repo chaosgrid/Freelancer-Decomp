@@ -135,7 +135,7 @@ void CDeathCamera::Attach(IObjRW* object)
         static_cast<CShip const*>(static_cast<IObjInspectImpl*>(watchee)->GetCObject());
     if (eqObj != nullptr)
     {
-        const unsigned typeWord = (unsigned)eqObj->m_ObjectClass;
+        const unsigned typeWord = (unsigned)eqObj->GetObjectClass();
         CSolar const* const atmosphereSolar = eqObj->GetAtmosphereSolar();
         if ((typeWord & EQ_OBJ_SHIP_TYPE_MASK) == EQ_OBJ_SHIP_TYPE_MASK && atmosphereSolar != nullptr)
         {

@@ -145,8 +145,7 @@ namespace
         {
             return nullptr;
         }
-        return reinterpret_cast<CSimple*>(
-            const_cast<char*>(reinterpret_cast<char const*>(watched)) - offsetof(CSimple, m_SelfWatchable));
+        return CSimple::FromSelfWatchable(watched);
     }
 
     CWatchable const* WatchableOf(CObject* object)
@@ -155,7 +154,7 @@ namespace
         {
             return nullptr;
         }
-        return &static_cast<CSimple*>(object)->m_SelfWatchable;
+        return &static_cast<CSimple*>(object)->GetSelfWatchable();
     }
 
     // The last text id, or the caption ids when there are none. A count above 16 reads past
@@ -1992,14 +1991,14 @@ bool HUDCommIsWatchedObjectID(unsigned objectID)
 
     // The watcher at +0x284 first.
     CSimple const* const first = SimpleOfWatchable(instance->m_ChannelB.m_Speaker.Target());
-    if (first != nullptr && first->m_ID == objectID)
+    if (first != nullptr && first->GetID() == objectID)
     {
         return true;
     }
 
     // Then the watcher at +0xb4.
     CSimple const* const second = SimpleOfWatchable(instance->m_ChannelA.m_Speaker.Target());
-    if (second != nullptr && second->m_ID == objectID)
+    if (second != nullptr && second->GetID() == objectID)
     {
         return true;
     }

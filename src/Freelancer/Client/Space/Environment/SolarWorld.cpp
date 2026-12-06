@@ -129,7 +129,7 @@ void SolarSpheresApplyDetail(float detail)
         CSolar* solar = nullptr;
         if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
             solar = static_cast<CSolar*>(obj);
-        if (((unsigned char)solar->m_TypeBits & 7) == 0)
+        if (((unsigned char)solar->GetType() & 7) == 0)
             continue;
 
         // The engine instance queried for "1.11_ISphereMesh" through IEngine +0x78.

@@ -187,7 +187,7 @@ CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* inShip, float inDuration, u
         reinterpret_cast<Transform const&>(m_Ship->GetOrientation());
     startXform = shipXform;
     endXform = shipXform;
-    JumpShipEffect* const effect = m_Ship->m_JumpEffect;
+    JumpShipEffect* const effect = m_Ship->GetJumpEffect();
     if (effect != nullptr)
         endXform = effect->m_GateHardpointFrame;
 

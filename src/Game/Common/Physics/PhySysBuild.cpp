@@ -162,10 +162,10 @@ namespace
             return;
         }
 
-        object->m_PhyPart = part;
-        object->m_SurfaceManager = new PhySys::CPhySurfaceManager(part->m_Surface, object);
+        object->SetPhyPart(part);
+        object->SetSurfaceManager(new PhySys::CPhySurfaceManager(part->m_Surface, object));
         // The collision state manager, unconditionally.
-        object->m_CollisionStateMgr = new PhySys::CPhyCollisionStateManager(object);
+        object->SetCollisionStateMgr(new PhySys::CPhyCollisionStateManager(object));
 
         IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
         vpRealObjectConstructionTemplate.set_short_name(parms.name);
@@ -206,7 +206,7 @@ namespace
         entry.partID = partID;
         entry.engineInstanceID = instance;
         entry.shieldPart = 0;
-        object->m_PartMap.push_back(entry);
+        object->AddPartMapEntry(entry);
     }
 
     // FUN_06288b30 (cdecl): one engine instance of BuildIVP_Real's walk. A free ('!fxd') part
@@ -221,12 +221,12 @@ namespace
         engine->GetInstanceName(&name, instance);
         unsigned const partID = name.crc;
 
-        PhyArch::Part const* const part = owner->m_Archetype->GetPhyPart(partID);
+        PhyArch::Part const* const part = owner->GetArchetype()->GetPhyPart(partID);
         CObject* recursionOwner = owner;
         if (part != nullptr && part->m_NotFixed == 0)
         {
             CObject* const newObject = CObject::Alloc(CObject::CLASS_OBJECT);   // Alloc(1)
-            newObject->Open(owner->m_Archetype);                                 // vtbl +0x4c
+            newObject->Open(owner->GetArchetype());                                 // vtbl +0x4c
             engine->SetInstanceTransform(instance, newObject); // IEngine +0x70
             PhySys_SetInstanceObject(instance, newObject);                     // IEngine +0x7c
             PhySys_AppendPart(newObject, partID, instance);                    // FUN_0628f700
@@ -264,17 +264,17 @@ void __cdecl PhySys::BuildIVPReal(CObject* object, CreateParms const& parms)
     DALib::g_Engine->GetInstanceName(&name, instance);
     PhySys_AppendPart(object, name.crc, instance);
 
-    PhyArch::Part const* part = object->m_Archetype->GetPhyPart(name.crc);
+    PhyArch::Part const* part = object->GetArchetype()->GetPhyPart(name.crc);
     if (part == nullptr)
         part = PhyArch::GetDefaultPart();
     PhySys_BuildPartIVP_Real(object, part, parms);
 
     // No body, no children.
-    if (object->m_BodyPtr == nullptr)
+    if (object->GetBodyPtr() == nullptr)
     {
         char const* const partName = TextOrEmpty(name.name);
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: BuildIVP_Real(): failed to create ivp_real for part (%s) in file (%s).",
-              g_PhySysSource, 0x27a, partName, object->m_Archetype->m_DAArchetype.m_Value);
+              g_PhySysSource, 0x27a, partName, object->GetArchetype()->m_DAArchetype.m_Value);
         return;
     }
 
@@ -335,15 +335,14 @@ void __cdecl PhySys::BuildIVPSphere(CObject* object, float radius, CreateParms c
         vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
 
     IVP_Ball* const body = system.CreateBallBody(object->GetPosition(), object->GetOrientation(), radius, &vpRealObjectConstructionTemplate);
-    object->m_BodyPtr = body;
-    object->m_PhysicsSystemID = system.m_SystemID;
+    object->SetBody(body, system.m_SystemID);
     body->client_data = object;
 
     // With enableCollisions and a body, a collision state manager, enabled immediately.
-    if (parms.enableCollisions != 0 && object->m_BodyPtr != nullptr)
+    if (parms.enableCollisions != 0 && object->GetBodyPtr() != nullptr)
     {
         CPhyCollisionStateManager* const manager = new CPhyCollisionStateManager(object);
-        object->m_CollisionStateMgr = manager;
+        object->SetCollisionStateMgr(manager);
         manager->EnableCollisions(true, true);
     }
 
@@ -370,10 +369,10 @@ namespace
     // PhySys::Attach.
     void PhySys_LinkBodies(CObject* parent, CObject* child)
     {
-        IVP_Real_Object* const parentBody = parent->m_BodyPtr;
+        IVP_Real_Object* const parentBody = parent->GetBodyPtr();
         if (parentBody == nullptr)
             return;
-        IVP_Real_Object* const childBody = child->m_BodyPtr;
+        IVP_Real_Object* const childBody = child->GetBodyPtr();
         if (childBody == nullptr)
             return;
 
@@ -381,14 +380,14 @@ namespace
 
         IVP_Merge_Object_Into_Core(parentBody, childBody, -1.0f);
 
-        child->m_PhysicsControlMode = PhySys::ANIM_TECHNIQUE_MERGED;
+        child->SetPhysicsControlMode(PhySys::ANIM_TECHNIQUE_MERGED);
     }
 
     // FUN_062847e0 (cdecl): detach Object's body from the core it shares, with DetachParms as
     // the new core's mass / damping / inertia.
     void PhySys_DetachBody(CObject* object, PhySys::DetachParms const& parms)
     {
-        IVP_Real_Object* const body = object->m_BodyPtr;
+        IVP_Real_Object* const body = object->GetBodyPtr();
         if (body != nullptr)
         {
             // Named only for a non-empty name.
@@ -416,7 +415,7 @@ namespace
             IVP_Split_Object_From_Core(body, &vpRealObjectConstructionTemplate);
         }
 
-        object->m_PhysicsControlMode = PhySys::ANIM_TECHNIQUE_NONE;
+        object->SetPhysicsControlMode(PhySys::ANIM_TECHNIQUE_NONE);
     }
 
     // FUN_06284ae0 (cdecl): walk ObjId's children; an instance of another object (not null,
@@ -485,13 +484,13 @@ namespace
             if (childObject != nullptr && childObject != ref)
             {
                 // False without a body. The collision manager itself is not tested.
-                bool const desired = (childObject->m_BodyPtr != nullptr)
-                    ? childObject->m_CollisionStateMgr->GetDesiredCollisionState()
+                bool const desired = (childObject->GetBodyPtr() != nullptr)
+                    ? childObject->GetCollisionStateMgr()->GetDesiredCollisionState()
                     : false;
                 saveList.push_back(std::make_pair(childObject, desired));
 
-                if (childObject->m_BodyPtr != nullptr)
-                    childObject->m_CollisionStateMgr->EnableCollisions(false, true);
+                if (childObject->GetBodyPtr() != nullptr)
+                    childObject->GetCollisionStateMgr()->EnableCollisions(false, true);
 
                 // Retail leaves the unread bytes of the defaults unwritten; the port zeroes
                 // them.
@@ -522,8 +521,8 @@ namespace
         for (size_t index = 0; index < saveList.size(); ++index)
         {
             CObject* const saved = saveList[index].first;
-            if (saved->m_BodyPtr != nullptr)
-                saved->m_CollisionStateMgr->EnableCollisions(saveList[index].second, true);
+            if (saved->GetBodyPtr() != nullptr)
+                saved->GetCollisionStateMgr()->EnableCollisions(saveList[index].second, true);
         }
     }
 } // namespace
@@ -565,7 +564,7 @@ void __cdecl PhySys::Attach(CObject* parent, CObject* child)
 // the controller. Every mode ends at 0.
 void __cdecl PhySys::Detach(CObject* object, DetachParms const& parms)
 {
-    if (object->m_PhysicsControlMode == PhySys::ANIM_TECHNIQUE_MERGED)
+    if (object->GetPhysicsControlMode() == PhySys::ANIM_TECHNIQUE_MERGED)
     {
         CollisionSaveList saveList;
         PhySys_DisableCollisionsAndDetachSubtree(object->GetIndex(), object, saveList);
@@ -592,19 +591,19 @@ void __cdecl PhySys::Detach(CObject* object, DetachParms const& parms)
         }
 
         PhySys_RestoreCollisionStates(saveList);
-        object->m_PhysicsControlMode = PhySys::ANIM_TECHNIQUE_NONE;
+        object->SetPhysicsControlMode(PhySys::ANIM_TECHNIQUE_NONE);
         return;
     }
 
-    if (object->m_PhysicsControlMode == PhySys::ANIM_TECHNIQUE_GOLEM)
+    if (object->GetPhysicsControlMode() == PhySys::ANIM_TECHNIQUE_GOLEM)
     {
-        IVP_Controller* const controller = object->m_GolemController;
+        IVP_Controller* const controller = object->GetGolemController();
         if (controller != nullptr)
             delete controller;
-        object->m_GolemController = nullptr;
+        object->SetGolemController(nullptr);
     }
 
-    object->m_PhysicsControlMode = PhySys::ANIM_TECHNIQUE_NONE;
+    object->SetPhysicsControlMode(PhySys::ANIM_TECHNIQUE_NONE);
 }
 
 // FUN_06345450: the body's virtual scalar deleting destructor, null-tested. Retail calls it
@@ -626,9 +625,8 @@ namespace
 {
     void PhySys_ReleaseBody(CObject* object)
     {
-        IVP_Real_Object* const body = object->m_BodyPtr;
-        object->m_BodyPtr = nullptr;
-        object->m_PhysicsSystemID = 0;
+        IVP_Real_Object* const body = object->GetBodyPtr();
+        object->ClearBody();
         PhySys_DeleteBody(body);
     }
 } // namespace
@@ -638,29 +636,28 @@ void __cdecl PhySys::DeactivatePhysics(CObject* object)
     // FUN_06285350. No null test on Object.
 
     // The golem / remote controller; cleared either way.
-    IVP_Controller* const controller = object->m_GolemController;
+    IVP_Controller* const controller = object->GetGolemController();
     if (controller != nullptr)
         delete controller;
-    object->m_GolemController = nullptr;
+    object->SetGolemController(nullptr);
 
-    CPhyCollisionStateManager* const manager = object->m_CollisionStateMgr;
+    CPhyCollisionStateManager* const manager = object->GetCollisionStateMgr();
     if (manager != nullptr)
         delete manager;
-    object->m_CollisionStateMgr = nullptr;
+    object->SetCollisionStateMgr(nullptr);
 
     // Only with a body are m_BodyPtr / m_PhysicsSystemID cleared.
-    IVP_Real_Object* const body = object->m_BodyPtr;
+    IVP_Real_Object* const body = object->GetBodyPtr();
     if (body != nullptr)
     {
-        object->m_BodyPtr = nullptr;
-        object->m_PhysicsSystemID = 0;
+        object->ClearBody();
         PhySys_DeleteBody(body);
     }
 
-    IVP_SurfaceManager* const surfaceManager = object->m_SurfaceManager;
+    IVP_SurfaceManager* const surfaceManager = object->GetSurfaceManager();
     if (surfaceManager != nullptr)
         delete surfaceManager;
-    object->m_SurfaceManager = nullptr;
+    object->SetSurfaceManager(nullptr);
 }
 
 // Helpers local to this file.
@@ -734,7 +731,7 @@ namespace
         // A miss is not tested (retail quirk, see PhySys_FindSystem).
         CPhysicalSystem& system = PhySys_FindSystem(parms.systemID);
 
-        if (object->m_SurfaceManager != nullptr)
+        if (object->GetSurfaceManager() != nullptr)
         {
             system.CreatePolygonBody(object, &vpRealObjectConstructionTemplate);
         }
@@ -743,8 +740,7 @@ namespace
             if (vpRealObjectConstructionTemplate.Material == nullptr)
                 vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
             IVP_Ball* const body = system.CreateBallBody(object->GetPosition(), object->GetOrientation(), radius, &vpRealObjectConstructionTemplate);
-            object->m_BodyPtr = body;
-            object->m_PhysicsSystemID = system.m_SystemID;
+            object->SetBody(body, system.m_SystemID);
             body->client_data = object;
         }
 
@@ -769,7 +765,7 @@ namespace
             PhySys::Attach(root, child);
             // No test on the manager.
             if (parms.enableCollisions != 0)
-                child->m_CollisionStateMgr->EnableCollisions(true, true);
+                child->GetCollisionStateMgr()->EnableCollisions(true, true);
             return;
         }
 
@@ -862,19 +858,19 @@ namespace
 
         CObject* const newObject = CObject::Alloc(CObject::CLASS_OBJECT);
         engine->SetInstanceTransform(instance, newObject);
-        newObject->Open(owner->m_Archetype);
+        newObject->Open(owner->GetArchetype());
 
         // The part of Instance, or the default part.
         NameKey name;
         engine->GetInstanceName(&name, instance);
-        PhyArch::Part const* part = owner->m_Archetype->GetPhyPart(name.crc);
+        PhyArch::Part const* part = owner->GetArchetype()->GetPhyPart(name.crc);
         if (part == nullptr)
             part = PhyArch::GetDefaultPart();
 
         // No surface test here (BuildPartIVP_Real has one).
-        newObject->m_PhyPart = part;
-        newObject->m_SurfaceManager = new PhySys::CPhySurfaceManager(part->m_Surface, newObject);
-        newObject->m_CollisionStateMgr = new PhySys::CPhyCollisionStateManager(newObject);
+        newObject->SetPhyPart(part);
+        newObject->SetSurfaceManager(new PhySys::CPhySurfaceManager(part->m_Surface, newObject));
+        newObject->SetCollisionStateMgr(new PhySys::CPhyCollisionStateManager(newObject));
 
         // Retail stores an unwritten stack float at +0x48 (and +0x30 with an inertia); the port
         // keeps the constructor's values.
@@ -890,7 +886,7 @@ namespace
             PhySys_FillTemplateInertia(vpRealObjectConstructionTemplate, parms.inertia);       // +0x20..+0x34 <- +0x20..+0x28
 
         // Owner's system; a miss is not tested (retail quirk, see PhySys_FindSystem).
-        PhySys_FindSystem(owner->m_PhysicsSystemID).CreatePolygonBody(newObject, &vpRealObjectConstructionTemplate);
+        PhySys_FindSystem(owner->GetPhysicsSystemID()).CreatePolygonBody(newObject, &vpRealObjectConstructionTemplate);
 
         PhySys_SetInstanceObject(instance, newObject);
 
@@ -903,13 +899,13 @@ namespace
         }
 
         // The part-map entries under Instance move to New, in order.
-        std::vector<PartMapEntry>::iterator entry = owner->m_PartMap.begin();
-        while (entry != owner->m_PartMap.end())
+        std::vector<PartMapEntry>::iterator entry = owner->GetMutablePartMap().begin();
+        while (entry != owner->GetMutablePartMap().end())
         {
             if (IsDescendant(instance, entry->engineInstanceID))
             {
-                newObject->m_PartMap.push_back(*entry);
-                entry = owner->m_PartMap.erase(entry);
+                newObject->AddPartMapEntry(*entry);
+                entry = owner->GetMutablePartMap().erase(entry);
             }
             else
             {
@@ -919,8 +915,8 @@ namespace
 
         PhySys_LinkAllDirectChildren(newObject, newObject);
 
-        if (PhySys::GetCollisionState(owner) && newObject->m_BodyPtr != nullptr)
-            newObject->m_CollisionStateMgr->EnableCollisions(true, true);
+        if (PhySys::GetCollisionState(owner) && newObject->GetBodyPtr() != nullptr)
+            newObject->GetCollisionStateMgr()->EnableCollisions(true, true);
 
         PhySys::AddToVelocity(newObject, PhySys::GetVelocity(owner));
         return newObject;
@@ -946,11 +942,11 @@ void __cdecl DetachInstanceInPlace(long instanceID)
 
     // A sub-part: erase every m_PartMap entry whose instance descends from it, then destroy the
     // instance.
-    std::vector<PartMapEntry>::iterator entry = owner->m_PartMap.begin();
-    while (entry != owner->m_PartMap.end())
+    std::vector<PartMapEntry>::iterator entry = owner->GetMutablePartMap().begin();
+    while (entry != owner->GetMutablePartMap().end())
     {
         if (IsDescendant(instanceID, entry->engineInstanceID))
-            entry = owner->m_PartMap.erase(entry);
+            entry = owner->GetMutablePartMap().erase(entry);
         else
             ++entry;
     }

@@ -27,7 +27,7 @@ namespace
     CObject const* CObjectOfClass(IObjInspect const* obj, unsigned mask)
     {
         CObject const* const c = obj->Cobject();
-        if (c != nullptr && ((unsigned)c->m_ObjectClass & mask) == mask)
+        if (c != nullptr && ((unsigned)c->GetObjectClass() & mask) == mask)
             return c;
         return nullptr;
     }
@@ -38,7 +38,7 @@ namespace
     bool OwnHoldHasRoom(SystemManager* sys)
     {
         CShip const* const ship = static_cast<CShip const*>(CObjectOfClass(sys->OwnerObject(), CObject::CLASS_SHIP));
-        Archetype::CShipArchetype const* const arch = static_cast<Archetype::CShipArchetype const*>(ship->m_Archetype);
+        Archetype::CShipArchetype const* const arch = static_cast<Archetype::CShipArchetype const*>(ship->GetArchetype());
         double fraction = 0.0;
         if ((double)arch->m_HoldSize > 0.0)
             fraction = (double)ship->GetCargoHoldRemaining() / arch->m_HoldSize;

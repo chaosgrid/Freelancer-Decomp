@@ -82,7 +82,7 @@ CLaunchAction::CLaunchAction(IObjRW* dockObj, CEqObj* inBaseObj, int inDockPortI
     m_LaunchDir.y = 0.0f;
     m_LaunchDir.z = 0.0f;
 
-    m_LaunchFlags = m_BaseObj->m_TypeBits;
+    m_LaunchFlags = m_BaseObj->GetType();
     if ((m_LaunchFlags & OBJ_DOCKING_RING) != 0)
     {
         m_DockPortIndex = 1;
@@ -129,7 +129,7 @@ void CLaunchAction::OnDirectiveComplete(int completedBehavior, int directiveResu
     EqObjOrNull(docked)->SetControlExclusion(0);
 
     {
-        ObjAffectOf(dock)->LaunchComplete(m_BaseObj->m_ID);
+        ObjAffectOf(dock)->LaunchComplete(m_BaseObj->GetID());
     }
 
     m_UpdateComplete = true;
@@ -151,7 +151,7 @@ void CLaunchAction::Start()
             return;
 
         pub::AI::CDirectiveLaunchOp op;
-        op.m_LaunchObjectID = m_BaseObj->m_ID; // CSimple::Id, +0xb0
+        op.m_LaunchObjectID = m_BaseObj->GetID(); // CSimple::Id, +0xb0
         op.m_DockPortIndex = m_DockPortIndex;
         op.m_TerminalType = TERM_BERTH;
 
@@ -205,7 +205,7 @@ void CLaunchAction::Start()
 
     PhySys::CController::Register(this, docked);
 
-    Archetype::CEqObjArchetype* arch = static_cast<Archetype::CEqObjArchetype*>(m_BaseObj->m_Archetype);
+    Archetype::CEqObjArchetype* arch = static_cast<Archetype::CEqObjArchetype*>(m_BaseObj->GetArchetype());
     m_NoDockingCamera = !arch->m_DockingCamera;
 }
 
@@ -312,7 +312,7 @@ bool CLaunchAction::Update(float /*Dt*/)
 
     {
         // IObjAffect slot 28 (+0x70).
-        ObjAffectOf(dock)->LaunchComplete(m_BaseObj->m_ID);
+        ObjAffectOf(dock)->LaunchComplete(m_BaseObj->GetID());
     }
 
     {
@@ -510,7 +510,7 @@ void CJumpInAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
 
     // IObjAffect JumpInComplete (+0x74; ship gameobjects send JumpInComplete with it) gets
     // the id of the ship's system.
-    IObjDB* objDB = targetShip->m_ObjectDB;   // +0xac
+    IObjDB* objDB = targetShip->GetObjectDatabase();   // +0xac
     if (objDB == nullptr)
         return;
     Universe::ISystem const* system = objDB->GetZoneDB();

@@ -562,7 +562,7 @@ void CNNGroupControl::AddTradeRequest(unsigned shipID)
         CObject* const obj = go->GetObject();
         unsigned owner;
         if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
-            owner = static_cast<CSimple*>(obj)->m_OwnerPlayer;
+            owner = static_cast<CSimple*>(obj)->GetOwnerPlayer();
         else
             owner = GetPlayerConnectionID();
         request.from = ChatIDForPlayer(owner & 0xffff);

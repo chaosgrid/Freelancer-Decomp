@@ -92,7 +92,7 @@ namespace
     {
         if (object == nullptr)
             return;
-        std::list<CObject*>* list = ListForClass(object->m_ObjectClass);
+        std::list<CObject*>* list = ListForClass(object->GetObjectClass());
         if (list == nullptr)
             return;
         std::list<CObject*>::iterator it = list->begin();
@@ -407,7 +407,7 @@ CObject* __cdecl CObject::Find(unsigned const& id, Class objectClass)
         if (!ClassHasSimpleID(obj->m_ObjectClass))
             continue;
         CSimple* const simple = static_cast<CSimple*>(obj);
-        if (simple->m_ID == id)
+        if (simple->GetID() == id)
         {
             obj->AddRef();
             return obj;

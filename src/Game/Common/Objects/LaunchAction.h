@@ -46,6 +46,7 @@ public:
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
+private:
     BaseWatcher m_DockObjWatcher;       // +0x18  watches the launching object's Watchable (+8)
     CEqObj* m_BaseObj;                  // +0x20
     unsigned int m_LaunchFlags;         // +0x24  copy of BaseObj's CSimple::m_TypeBits (ctor); tested for bits 0x20 / 0x200100 in Start()
@@ -84,6 +85,7 @@ public:
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
+private:
     BaseWatcher m_JumpObjWatcher;       // +0x14  watches the jumping object's Watchable (+8)
     float m_JumpElapsed;                // +0x1c  elapsed-time accumulator for do_simulation_controller's ease-in
     float m_JumpDuration;               // +0x20  seconds of the eased approach (the ctor's float)

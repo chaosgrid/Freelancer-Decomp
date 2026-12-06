@@ -111,11 +111,11 @@ void CSolar::Init(CreateParms const& parms)
     // The gate's open animation (Archetype::Solar +0xa0; only its first char is tested).
     if (m_DestSystem != 0)
     {
-        Archetype::CSolarArchetype* const solarArch = static_cast<Archetype::CSolarArchetype*>(m_Archetype);
+        Archetype::CSolarArchetype* const solarArch = static_cast<Archetype::CSolarArchetype*>(GetArchetype());
         char const* const openAnimName = solarArch->m_OpenAnim.m_Value;
         if (openAnimName[0] != '\0')
         {
-            m_GateAnim.m_Index = DALib::g_Anim->PlayScript(AsOpaqueDword(m_Archetype->GetScriptIndex()),
+            m_GateAnim.m_Index = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->GetScriptIndex()),
                                                      this->m_EngineInstanceID,
                                                      openAnimName, nullptr, nullptr);
             if (m_GateAnim.m_Index == -1)
@@ -123,7 +123,7 @@ void CSolar::Init(CreateParms const& parms)
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: failed to find animation (%s) in object (%s)\n",
                       "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0xe3, openAnimName,
-                      m_Archetype->m_Nickname.GetString());
+                      GetArchetype()->m_Nickname.GetString());
             }
         }
     }
@@ -167,7 +167,7 @@ void CSolar::InitContinualAnim(char const* animName)
     }
 
     AnimScriptRef& front = m_ContinualAnims.front();
-    front.m_Index = DALib::g_Anim->PlayScript(AsOpaqueDword(m_Archetype->GetScriptIndex()),
+    front.m_Index = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->GetScriptIndex()),
                                           this->m_EngineInstanceID, animName,
                                           nullptr, nullptr);
     if (front.m_Index == -1)
@@ -176,7 +176,7 @@ void CSolar::InitContinualAnim(char const* animName)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: failed to find animation (%s) in object (%s)\n",
               "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0x194, animName,
-              m_Archetype->m_Nickname.GetString());
+              GetArchetype()->m_Nickname.GetString());
         return;
     }
 
@@ -204,7 +204,7 @@ void CSolar::FlushAnimations()
 void CSolar::CachePhysicalProps()
 {
     // FUN_062b7930. Unlike CSimple, children are included (compound solars).
-    if (m_BodyPtr != nullptr)
+    if (GetBodyPtr() != nullptr)
     {
         m_CachedRadius = PhySys::GetRadiusR(this, true, m_CachedCenterOfMass);
         return;
@@ -218,7 +218,7 @@ void CSolar::CachePhysicalProps()
 float CSolar::GetMass() const
 {
     // FUN_0629ad00. Never consults the IVP body; no null test on the archetype.
-    return m_Archetype->m_Mass;
+    return GetArchetype()->m_Mass;
 }
 
 Vector CSolar::GetVelocity() const
@@ -234,13 +234,13 @@ Vector CSolar::GetVelocity() const
 Archetype::CSolarArchetype const* CSolar::Solararch() const
 {
     // FUN_06262d50 (ICF fold)
-    return static_cast<Archetype::CSolarArchetype const*>(m_Archetype);
+    return static_cast<Archetype::CSolarArchetype const*>(GetArchetype());
 }
 
 Vector CSolar::GetAngularVelocity() const
 {
     // FUN_0629ac70. Only a planetary solar with a body spins; rotated to world as in CObject.
-    if ((m_TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0 && m_BodyPtr != nullptr)
+    if ((m_TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0 && GetBodyPtr() != nullptr)
     {
         Vector const objSpace = PhySys::GetAngularVelocityOS(this);
         Vector world;
@@ -349,7 +349,7 @@ void CSolar::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     PhySys::CreateParms phy;
     memset(&phy, 0, sizeof(phy));
     phy.enableCollisions = 1;
-    _itoa((int)m_ID, phy.name, 0x18);
+    _itoa((int)GetID(), phy.name, 0x18);
 
     // Zero, negative or unordered spin makes the solar static.
     double const spinSq =
@@ -374,10 +374,10 @@ void CSolar::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     }
 
     // No null test on the archetype.
-    Archetype::CSolarArchetype const* const solarArch = static_cast<Archetype::CSolarArchetype const*>(m_Archetype);
-    phy.mass = m_Archetype->m_Mass;
+    Archetype::CSolarArchetype const* const solarArch = static_cast<Archetype::CSolarArchetype const*>(GetArchetype());
+    phy.mass = GetArchetype()->m_Mass;
     phy.type = PhySys::ANIM_TECHNIQUE_GOLEM;
-    phy.systemID = GetObjectDBSystemID(m_ObjectDB);
+    phy.systemID = GetObjectDBSystemID(GetObjectDatabase());
 
     // A .sph m_DAArchetype (+0x0c) gets a sphere of m_SolarRadius (+0x98) when that is positive.
     char ext[256];
@@ -403,7 +403,7 @@ void CSolar::ConfigureSystemGate(char const* animName)
     if (animName[0] == '\0')
         return;
 
-    m_GateAnim.m_Index = DALib::g_Anim->PlayScript(AsOpaqueDword(m_Archetype->GetScriptIndex()),
+    m_GateAnim.m_Index = DALib::g_Anim->PlayScript(AsOpaqueDword(GetArchetype()->GetScriptIndex()),
                                              this->m_EngineInstanceID, animName,
                                              nullptr, nullptr);
     if (m_GateAnim.m_Index != -1)
@@ -412,7 +412,7 @@ void CSolar::ConfigureSystemGate(char const* animName)
     g_Fdump(FDUMP_ERROR,
           "%s(%d) : *** ERROR: failed to find animation (%s) in object (%s)\n",
           "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", 0xe3, animName,
-          m_Archetype->m_Nickname.GetString());
+          GetArchetype()->m_Nickname.GetString());
 }
 
 int CSolar::Update(float dt, unsigned flags)

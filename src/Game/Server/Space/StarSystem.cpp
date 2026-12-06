@@ -412,10 +412,10 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                     continue;
                 // Retail never writes the two pad words.
                 SetTargetInfo msg;
-                msg.objectID = solar->m_ID;
+                msg.objectID = solar->GetID();
                 msg.subObjID = equip->GetID();
                 msg.Pad_0x06 = 0;
-                msg.targetObjectID = target->m_ID;
+                msg.targetObjectID = target->GetID();
                 msg.targetSubObjID = targetSub;
                 msg.Pad_0x0e = 0;
                 g_ClientInterface->SendCommonSetTarget(sessionID, msg);
@@ -430,7 +430,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                 if (!states[index])
                     continue;
                 PayloadServerActivateObject activate;
-                activate.objectID = solar->m_ID;
+                activate.objectID = solar->GetID();
                 activate.activate = 1;
                 activate.Pad_0x05[0] = 0;
                 activate.Pad_0x05[1] = 0;
@@ -565,7 +565,7 @@ void CStarSystem::RemovePlayer(unsigned int sessionID)
         if (node == nullptr)
             break;
         CSrvGameObject* const obj = node->data;
-        if (obj->Csimple()->m_OwnerPlayer != sessionID)
+        if (obj->Csimple()->GetOwnerPlayer() != sessionID)
             continue;
         if (obj->IsDestroyed())
             continue;
@@ -612,7 +612,7 @@ void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionI
         if (node == nullptr)
             return;
         ship = (node->data != nullptr) ? node->data->Csimple() : nullptr;
-        if (ship->m_ID == info.objectID)
+        if (ship->GetID() == info.objectID)
             break;
     }
 
@@ -973,7 +973,7 @@ void CStarSystem::ProcessDockQueue()
             Server_ControllerDispatch(0, pub::Controller::Message::Msg0x27, &event);
 
             // CSimple::OwnerPlayer read without a null test.
-            unsigned int const owner = obj->Csimple()->m_OwnerPlayer;
+            unsigned int const owner = obj->Csimple()->GetOwnerPlayer();
             if (owner == 0)
             {
                 // Nobody owns it, it just goes.

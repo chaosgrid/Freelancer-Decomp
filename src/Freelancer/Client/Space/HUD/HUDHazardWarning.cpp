@@ -62,7 +62,7 @@ namespace
         CObject* const object = base->Cobject();
         if (object == nullptr)
             return nullptr;
-        if (((unsigned)object->m_ObjectClass & mask) != mask)
+        if (((unsigned)object->GetObjectClass() & mask) != mask)
             return nullptr;
         return object;
     }
@@ -108,9 +108,9 @@ void HUDHazardWarning::Update(float deltaSeconds)
         shipForScan->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner != nullptr)
     {
-        for (int index = 0; index < scanner->m_Scans.m_Count; ++index)
+        for (int index = 0; index < scanner->GetScans().m_Count; ++index)
         {
-            CWatchable const* const watched = scanner->m_Scans.m_Entries[index].Target();
+            CWatchable const* const watched = scanner->GetScans().m_Entries[index].Target();
             if (watched == nullptr)
                 continue;
             IObjRW* const candidate =

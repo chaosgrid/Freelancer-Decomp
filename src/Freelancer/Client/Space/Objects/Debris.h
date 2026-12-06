@@ -79,6 +79,7 @@ public:
     // record's lifetime / death method / explosion, the trail effect, the drag, the nebula.
     void Init(DebrisArch const* arch);
 
+private:
     // Retail keeps the death method as the dword at +0xa8, over GameObject's bWatchListed
     // byte; the port's GameObject owns that byte, so the dword moves to +0xac and Init also
     // stores its low byte into bWatchListed the way the retail store does.

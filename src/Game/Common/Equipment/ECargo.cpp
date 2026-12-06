@@ -114,7 +114,7 @@ void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& har
     g_Fdump(FDUMP_ERROR,
           "%s(%d) : *** ERROR: %s cannot find a cargo pod attached to hardpoint %s for %s.",
           g_CECargoSource, 0x39, IdentifyEquipment(), hp,
-          m_Owner->m_Archetype->m_Nickname.GetString());
+          m_Owner->GetArchetype()->m_Nickname.GetString());
 }
 
 void CECargo::AddToStack(unsigned amount, float healthFrac)

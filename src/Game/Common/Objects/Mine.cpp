@@ -44,7 +44,7 @@ void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     Archetype::CMineArchetype const* const arch = Minearch();
     phy.mass = arch->m_Mass;
     phy.linearDamping = arch->m_LinearDrag / arch->m_Mass;
-    phy.systemID = GetObjectDBSystemID(m_ObjectDB);
+    phy.systemID = GetObjectDBSystemID(GetObjectDatabase());
     PhySys::BuildIVPReal(this, phy);
     PhySys::AddToVelocity(this, velocity);
     // World-space AngularVelocity rotated into object space.
@@ -66,7 +66,7 @@ void CMine::ExpireSafeTime()
 Archetype::CMineArchetype const* CMine::Minearch()
 {
     // FUN_06262d50 (ICF fold)
-    return static_cast<Archetype::CMineArchetype const*>(m_Archetype);
+    return static_cast<Archetype::CMineArchetype const*>(GetArchetype());
 }
 
 // ============================================================================
@@ -97,7 +97,7 @@ void CCounterMeasure::InitPhysics(Vector const& velocity, Vector const& angularV
     Archetype::CCounterMeasureArchetype const* const arch = CountermeasureArch();
     phy.mass = arch->m_Mass;
     phy.linearDamping = arch->m_LinearDrag / arch->m_Mass;
-    phy.systemID = GetObjectDBSystemID(m_ObjectDB);
+    phy.systemID = GetObjectDBSystemID(GetObjectDatabase());
     PhySys::BuildIVPReal(this, phy);
     PhySys::AddToVelocity(this, velocity);
     PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
@@ -117,5 +117,5 @@ void CCounterMeasure::ExpireSafeTime()
 Archetype::CCounterMeasureArchetype const* CCounterMeasure::CountermeasureArch()
 {
     // FUN_06262d50 (ICF fold)
-    return static_cast<Archetype::CCounterMeasureArchetype const*>(m_Archetype);
+    return static_cast<Archetype::CCounterMeasureArchetype const*>(GetArchetype());
 }

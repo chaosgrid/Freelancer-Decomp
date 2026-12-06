@@ -134,7 +134,7 @@ void CHUD_CruiseProgress::Draw()
     }
 
     // No cruise -- the latch drops, nothing is drawn.
-    if (engine->m_CruiseActive == 0)
+    if (!engine->IsCruiseEngaged())
     {
         m_Charging = 0;
         return;
@@ -146,7 +146,7 @@ void CHUD_CruiseProgress::Draw()
     {
         return;
     }
-    float const elapsed = engine->m_CruiseChargeTimeElapsed;              // CEEngine +0x50
+    float const elapsed = engine->GetCruiseChargeTimeElapsed();              // CEEngine +0x50
     // x87-precision divide, stored as a float.
     float const ratio =
         (float)((double)elapsed / (double)chargeTime);

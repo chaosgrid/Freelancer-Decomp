@@ -119,7 +119,7 @@ CEInternalFX::CEInternalFX(CEqObj* ownerObj, unsigned short equipID,
     if (animName[0] == '\0')
         return;
 
-    m_Anim.m_Index = DALib::g_Anim->PlayScript(AsOpaqueDword(ownerObj->m_Archetype->GetScriptIndex()),
+    m_Anim.m_Index = DALib::g_Anim->PlayScript(AsOpaqueDword(ownerObj->GetArchetype()->GetScriptIndex()),
                                          ownerObj->GetIndex(),
                                          animName, nullptr, nullptr);
     if (m_Anim.m_Index == -1)
@@ -197,7 +197,7 @@ void CELightEquip::NotifyArchGroupDestroyed(unsigned short subObjID)
     long const groupInst = m_Owner->SubObjIDToInst(subObjID);
     if (groupInst == -1)
         return;
-    if (!IsDescendant(groupInst, m_ConnectionIndex))
+    if (!IsDescendant(groupInst, GetConnectionIndex()))
         return;
     Disconnect();
     Notify(INotify::EQUIP_DESTROYING, (void*)(uintptr_t)m_ID);
@@ -211,7 +211,7 @@ void CEAttachedFX::NotifyArchGroupDestroyed(unsigned short subObjID)
     long const groupInst = m_Owner->SubObjIDToInst(subObjID);
     if (groupInst == -1)
         return;
-    if (!IsDescendant(groupInst, m_ConnectionIndex))
+    if (!IsDescendant(groupInst, GetConnectionIndex()))
         return;
     Disconnect();
     Notify(INotify::EQUIP_DESTROYING, (void*)(uintptr_t)m_ID);

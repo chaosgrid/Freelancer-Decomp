@@ -126,24 +126,24 @@ namespace
     CliEquipFXListNode*& EquipFXSentinelRef(CClientGameobj* host)
     {
         return reinterpret_cast<CliEquipFXListNode*&>(
-            static_cast<CClientEquippedObj*>(host)->m_EquipFX.head);
+            static_cast<CClientEquippedObj*>(host)->GetMutableEquipFX().head);
     }
 
     int& EquipFXCountRef(CClientGameobj* host)
     {
-        return static_cast<CClientEquippedObj*>(host)->m_EquipFX.count;
+        return static_cast<CClientEquippedObj*>(host)->GetMutableEquipFX().count;
     }
 
     // EquippedObj +0xc4 / +0xc8 -- the std::list of FuseBurnNode (FUN_00534240 Ignite /
     // FUN_00534010 Burn). Sentinel allocated in the EquippedObj ctor.
     FuseBurnNode*& HostFuseSentinelRef(CClientGameobj* host)
     {
-        return reinterpret_cast<FuseBurnNode*&>(static_cast<CClientEquippedObj*>(host)->m_Fuses.head);
+        return reinterpret_cast<FuseBurnNode*&>(static_cast<CClientEquippedObj*>(host)->GetMutableFuses().head);
     }
 
     int& HostFuseCountRef(CClientGameobj* host)
     {
-        return static_cast<CClientEquippedObj*>(host)->m_Fuses.count;
+        return static_cast<CClientEquippedObj*>(host)->GetMutableFuses().count;
     }
 
 } // namespace
@@ -734,7 +734,7 @@ namespace
             return false;
         CSimple* simple = nullptr;
         if (host != nullptr && host->GetObject() != nullptr &&
-            ((unsigned)host->GetObject()->m_ObjectClass & mask) == mask)
+            ((unsigned)host->GetObject()->GetObjectClass() & mask) == mask)
         {
             simple = static_cast<CSimple*>(host->GetObject());
         }
@@ -1068,7 +1068,7 @@ namespace
         if (munObject != nullptr && IsObjectClass(munObject, CObject::CLASS_PROJECTILE))
             shot7 = munObject;
         Archetype::CMunitionArchetype const* const munArch =
-            static_cast<Archetype::CMunitionArchetype const*>(shot7->m_Archetype);
+            static_cast<Archetype::CMunitionArchetype const*>(shot7->GetArchetype());
         float const damage =
             munArch->m_HullDamage * ShieldEquipConsts::g_HullDamageFactor + munArch->m_EnergyDamage;
         EffectArch* const hitArch = Archetype::CliShieldGeneratorPickHitEffect(comp, damage);
@@ -1084,7 +1084,7 @@ namespace
         }
         // A random live effect of the munition archetype's companion (FUN_00408a70).
         EffectArch* const liveEffect =
-            Archetype::CliMunitionPickLiveEffect(shot7->m_Archetype->m_Companion);
+            Archetype::CliMunitionPickLiveEffect(shot7->GetArchetype()->m_Companion);
         // The class & 1 object's velocity (no test).
         CObject* shot1 = nullptr;
         if (munObject != nullptr && IsObjectClass(munObject, CObject::CLASS_OBJECT))
@@ -1462,7 +1462,7 @@ namespace
 
         // In cruise (no class test) the cruise loop starts, otherwise rumble, character start
         // and character loop.
-        if (static_cast<CEEngine*>(m_Equip)->m_CruiseActive != 0)
+        if (static_cast<CEEngine*>(m_Equip)->IsCruiseEngaged())
         {
             if (m_SoundEmitters[ENGINE_SOUND_CRUISE_LOOP] != nullptr)
                 CliEngineStartEmitter(m_SoundEmitters[ENGINE_SOUND_CRUISE_LOOP]);
@@ -2099,7 +2099,7 @@ namespace
             CObject* const obj = m_Host->GetObject();
             unsigned const owner =
                 (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
-                    ? static_cast<CSimple const*>(obj)->m_OwnerPlayer
+                    ? static_cast<CSimple const*>(obj)->GetOwnerPlayer()
                     : GetPlayerConnectionID();
             if (owner == GetPlayerConnectionID())
                 static_cast<IObjAffect*>(m_Host)->ToggleThrusters(
@@ -2732,7 +2732,7 @@ namespace
             double target = 0.0;
             if (m_Equip->IsActive())
             {
-                if (engine->m_CruiseActive != 0)
+                if (engine->IsCruiseEngaged())
                     target = (double)ENGINE_FX_FULL;
                 else
                     target = (double)ship->GetThrottle();
@@ -2766,9 +2766,9 @@ namespace
             // charge time 0 gives New itself; otherwise New * MAX_ENGINE_FX_THROTTLE.
             float intensity = 0.0f;
             double const maxFX = (double)EngineEquipConsts::g_MaxEngineFXThrottle;
-            if (engine->m_CruiseActive != 0)
+            if (engine->IsCruiseEngaged())
             {
-                float const elapsed = engine->m_CruiseChargeTimeElapsed;
+                float const elapsed = engine->GetCruiseChargeTimeElapsed();
                 if (elapsed > 0.0f)
                 {
                     float const charge = engine->EngineArch()->m_CruiseChargeTime;
@@ -2828,7 +2828,7 @@ namespace
         ISoundSource* const characterLoop = m_SoundEmitters[ENGINE_SOUND_CHARACTER_LOOP];
         ISoundSource* const cruiseLoop = m_SoundEmitters[ENGINE_SOUND_CRUISE_LOOP];
 
-        if (engine->m_CruiseActive == 0)
+        if (!engine->IsCruiseEngaged())
         {
             if (rumble != nullptr)
             {

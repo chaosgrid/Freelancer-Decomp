@@ -78,7 +78,7 @@ void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool
     // FUN_004d4b50.
     *outMax = 0.0f;
     *outCur = 0.0f;
-    if (object->m_ID == SHIELDLESS_SHIP_ID)
+    if (object->GetID() == SHIELDLESS_SHIP_ID)
     {
         return;
     }

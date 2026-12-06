@@ -394,7 +394,7 @@ char const* CEquip::IdentifyEquipment() const
     // buffer for a long nickname; the port truncates.
     g_IdentifyEquipmentBuf[0] = '\0';
     _snprintf(g_IdentifyEquipmentBuf, sizeof(g_IdentifyEquipmentBuf), "ID(0x%X) EQ_ID(0x%X) EQ_ARCH(%s)",
-              m_Owner->m_ID, (unsigned)(m_ID), m_Arch->m_Nickname.GetString());
+              m_Owner->GetID(), (unsigned)(m_ID), m_Arch->m_Nickname.GetString());
     g_IdentifyEquipmentBuf[sizeof(g_IdentifyEquipmentBuf) - 1] = '\0';
     return g_IdentifyEquipmentBuf;
 }
@@ -489,7 +489,7 @@ long CExternalEquip::GetParentConnector(bool search) const
 
     g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: CExternalEquip: Object (%s) missing hardpoint (%s) for item (%s)\n",
-          g_CExternalEquipSource, 0x8e, m_Owner->m_Archetype->m_Nickname.GetString(),
+          g_CExternalEquipSource, 0x8e, m_Owner->GetArchetype()->m_Nickname.GetString(),
           m_HardpointName.m_Value, m_Arch->m_Nickname.GetString());
     return hitInst;
 }

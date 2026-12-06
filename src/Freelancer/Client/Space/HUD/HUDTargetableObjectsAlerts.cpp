@@ -195,10 +195,10 @@ void CHUDTargetableObjects::UpdateAimPoint()
                                (double)velocity.y * velocity.y +
                                (double)velocity.z * velocity.z;
         CSimple const* const simple = static_cast<CSimple const*>(rayTarget);
-        if (speedSq < 25.0 && (simple->m_TypeBits & (OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_LOOT)) != 0)
+        if (speedSq < 25.0 && (simple->GetType() & (OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_LOOT)) != 0)
         {
             rayUsed = true;
-            CClientGameobj* const gameobj = ClientObjDB_FindObject(simple->m_ID, 0);   // FUN_005416c0
+            CClientGameobj* const gameobj = ClientObjDB_FindObject(simple->GetID(), 0);   // FUN_005416c0
             if (gameobj != nullptr)
                 m_FireAttitude = GetAttitudeClass(player, gameobj);   // FUN_0045a490
         }

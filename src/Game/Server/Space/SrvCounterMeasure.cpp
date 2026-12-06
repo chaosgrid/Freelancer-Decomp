@@ -93,7 +93,7 @@ void CSrvCounterMeasure::DivertMissiles()
     // The archetype's Range, read through the raw CBase::Object.
     Archetype::CCounterMeasureArchetype const* const arch =
         static_cast<Archetype::CCounterMeasureArchetype const*>(m_Object->GetArchetype());
-    int const count = PhySys::FindSphereCollisions(m_OwnerSystem->GetSystemInfo()->m_NicknameID,
+    int const count = PhySys::FindSphereCollisions(GetOwnerSystem()->GetSystemInfo()->m_NicknameID,
                                                    GetPosition(), arch->m_Range,
                                                    g_CounterMeasureHits, 0x1e);
 
@@ -110,7 +110,7 @@ void CSrvCounterMeasure::DivertMissiles()
         if (static_cast<CProjectile*>(hit)->m_OwnerID == cm->m_OwnerID)
             continue;
 
-        CSrvGameObject* const missile = m_OwnerSystem->FindObject(static_cast<CSimple*>(hit)->m_ID);
+        CSrvGameObject* const missile = GetOwnerSystem()->FindObject(static_cast<CSimple*>(hit)->GetID());
         if (missile == nullptr)
             continue;
 
@@ -159,7 +159,7 @@ bool CSrvCounterMeasure::Destroy(int kind, unsigned int objID)
         blast.position = GetPosition();
         blast.explosion = explosion;
         blast.skipCollisionGroup = nullptr;
-        m_OwnerSystem->Explode(blast);
+        GetOwnerSystem()->Explode(blast);
     }
 
     return true;

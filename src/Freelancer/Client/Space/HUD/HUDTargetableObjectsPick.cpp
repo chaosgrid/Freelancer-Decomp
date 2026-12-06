@@ -349,12 +349,12 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
     // picked.
     if (!outOfRange)
     {
-        unsigned const type = simple->m_TypeBits;
+        unsigned const type = simple->GetType();
         if ((type & (OBJ_NON_TARGETABLE | OBJ_ASTEROID)) == 0)
         {
             if ((type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
             {
-                *outID = simple->m_ID;
+                *outID = simple->GetID();
             }
             else
             {
@@ -369,7 +369,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
                 double const ratio =
                     std::sqrt(dz * dz + dy * dy + dx * dx) / (double)radius;
                 if (ratio < 45.0)
-                    *outID = simple->m_ID;
+                    *outID = simple->GetID();
             }
         }
     }
@@ -422,7 +422,7 @@ CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
             continue;
         if (!IsObjectClass(target, CObject::CLASS_SIMPLE))
             continue;
-        if ((static_cast<CSimple const*>(target)->m_TypeBits & OBJ_TRADELANE_RING) == 0)
+        if ((static_cast<CSimple const*>(target)->GetType() & OBJ_TRADELANE_RING) == 0)
             continue;
 
         Vector const center = object->GetCenterOfMass();

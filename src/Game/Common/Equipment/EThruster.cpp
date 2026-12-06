@@ -105,7 +105,7 @@ void CEThruster::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
 bool CEThruster::IsControllerEnabled() const
 {
     // FUN_0629d290: the CPhysControllerEquip base's flag.
-    return m_ControllerEnabled;
+    return GetControllerEnabled();
 }
 
 bool CEThruster::Activate(bool on)

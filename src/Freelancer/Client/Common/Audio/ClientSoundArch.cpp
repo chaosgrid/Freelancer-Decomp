@@ -2439,7 +2439,7 @@ ISoundSource* CreateClientThrusterSound(CClientEquippedObj* ship)
     CObject* const obj = ship->GetObject();
     unsigned const owner =
         (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
-            ? static_cast<CSimple const*>(obj)->m_OwnerPlayer
+            ? static_cast<CSimple const*>(obj)->GetOwnerPlayer()
             : GetPlayerConnectionID();
     if (owner == GetPlayerConnectionID())
     {
@@ -2463,7 +2463,7 @@ void TickClientThrusterSound(ISoundSource* sound, float /*Dt*/)
     // Every functioning thruster that could thrust (equip-FX wrapper list at ship +0xb8,
     // equipment type exactly 0x400) adds its thrust and its connection position.
     EquipFXListNode* const head =
-        static_cast<EquipFXListNode*>(self->m_Ship->m_EquipFX.head);
+        static_cast<EquipFXListNode*>(self->m_Ship->GetEquipFX().head);
     float sumX = 0.0f;
     float sumY = 0.0f;
     float sumZ = 0.0f;

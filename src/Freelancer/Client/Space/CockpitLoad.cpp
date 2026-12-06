@@ -46,7 +46,7 @@ namespace
     {
         CEqObj* eqObj = nullptr;
         if (objRW == nullptr)
-            return eqObj->m_Archetype;
+            return eqObj->GetArchetype();
 
         CBase* const base = static_cast<IObjInspectImpl*>(objRW);
         if (base != nullptr)
@@ -55,7 +55,7 @@ namespace
             if (candidate != nullptr && IsObjectClass(candidate, CObject::CLASS_SHIP))
                 eqObj = candidate;
         }
-        return eqObj->m_Archetype;
+        return eqObj->GetArchetype();
     }
 } // namespace
 

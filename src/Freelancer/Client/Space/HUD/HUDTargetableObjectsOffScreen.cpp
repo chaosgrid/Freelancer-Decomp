@@ -379,15 +379,15 @@ void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW* object, Transform co
     bool healthBar = false;
     if (barObject != nullptr && IsObjectClass(barObject, CObject::CLASS_SIMPLE))
     {
-        unsigned const classValue = (unsigned)barObject->m_ObjectClass;
+        unsigned const classValue = (unsigned)barObject->GetObjectClass();
         bool indestructible = false;
-        if ((classValue & CObject::CLASS_SOLAR) == CObject::CLASS_SOLAR && barObject->m_Archetype != nullptr &&
-            !static_cast<Archetype::CSolarArchetype const*>(barObject->m_Archetype)->m_Destructible)
+        if ((classValue & CObject::CLASS_SOLAR) == CObject::CLASS_SOLAR && barObject->GetArchetype() != nullptr &&
+            !static_cast<Archetype::CSolarArchetype const*>(barObject->GetArchetype())->m_Destructible)
         {
             indestructible = true;
         }
         if (!indestructible &&
-            (static_cast<CSimple const*>(barObject)->m_TypeBits & (OBJ_MOON | OBJ_PLANET)) == 0)
+            (static_cast<CSimple const*>(barObject)->GetType() & (OBJ_MOON | OBJ_PLANET)) == 0)
         {
             healthBar = true;
         }

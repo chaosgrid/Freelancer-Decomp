@@ -83,7 +83,7 @@ bool CSrvSolar::Destroy(int kind, unsigned int objID)
 {
     if (!CSrvEqObj::Destroy(kind, objID))
         return false;
-    m_OwnerSystem->RemoveSolar(this);
+    GetOwnerSystem()->RemoveSolar(this);
     return true;
 }
 
@@ -117,7 +117,7 @@ void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
     }
 
     ObjectDamagedMessage event = {};
-    event.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
+    event.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
     event.inflictorID = damage.m_InflictorID;
     event.objID = GetID();
     event.cause = damage.m_Cause;
@@ -159,7 +159,7 @@ void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
     }
 
     ObjectDamagedMessage event = {};
-    event.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
+    event.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
     event.inflictorID = out.m_InflictorID;
     event.objID = GetID();
     event.cause = out.m_Cause;

@@ -560,8 +560,8 @@ namespace
         if (objB != nullptr && !IsObjectClass(objB, CObject::CLASS_SIMPLE))
             objB = nullptr;
 
-        unsigned const ownerA = objA != nullptr ? static_cast<CSimple*>(objA)->m_OwnerPlayer : 0;
-        unsigned const ownerB = objB != nullptr ? static_cast<CSimple*>(objB)->m_OwnerPlayer : 0;
+        unsigned const ownerA = objA != nullptr ? static_cast<CSimple*>(objA)->GetOwnerPlayer() : 0;
+        unsigned const ownerB = objB != nullptr ? static_cast<CSimple*>(objB)->GetOwnerPlayer() : 0;
         unsigned const self = GetPlayerConnectionID(); // DAT_00673344
         if (ownerA != self && ownerB != self)
             return IVP_FALSE;
@@ -590,9 +590,9 @@ namespace
         if (scanner == nullptr)
             return false;
 
-        for (int i = 0; i < scanner->m_Scans.m_Count; ++i)
+        for (int i = 0; i < scanner->GetScans().m_Count; ++i)
         {
-            IObjRW const* const target = WatchedObject(scanner->m_Scans.m_Entries[i]);
+            IObjRW const* const target = WatchedObject(scanner->GetScans().m_Entries[i]);
             if (target == nullptr)
                 continue;
             // FUN_0045a490(player, target): the target's attitude towards the player.
@@ -1021,7 +1021,7 @@ void StarSysUpdate(float dt)
         IObjRW* const player = GetPlayerObjRW();
         // The player ship Gameobj's jump state (+0x158), read with no class test.
         if (player != nullptr)
-            playerFlag = static_cast<CClientShipGameobj const*>(player)->m_JumpState != 0;
+            playerFlag = static_cast<CClientShipGameobj const*>(player)->GetJumpState() != 0;
     }
 
     // x87: the sum is stored as a float but the unrounded value is compared with

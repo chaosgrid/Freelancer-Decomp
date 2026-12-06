@@ -56,7 +56,7 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
     hpName.Clear();
     long hpHandle = -1;
     HardpointInfo info;
-    Archetype::CShipArchetype* shipArch = static_cast<Archetype::CShipArchetype*>(ownerObj->m_Archetype);
+    Archetype::CShipArchetype* shipArch = static_cast<Archetype::CShipArchetype*>(ownerObj->GetArchetype());
     int const numNozzles = shipArch->m_NumExhaustNozzles;
     for (int index = 1; index <= numNozzles; ++index)
     {
@@ -388,7 +388,7 @@ bool CEEngine::IsCruiseEngaged() const
 // Retail: 0x062961d0
 bool CEEngine::IsControllerEnabled() const
 {
-    return m_ControllerEnabled;
+    return GetControllerEnabled();
 }
 
 // Retail: 0x0629ba30

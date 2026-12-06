@@ -137,14 +137,14 @@ void CPhysicalSystem::event_pre_collision(IVP_Event_Collision* event)
         // collision after its first contact. The body is not tested.
         if (IsObjectClass(objectA, CObject::CLASS_PROJECTILE))
         {
-            objectA->m_BodyPtr->disable_simulation();
+            objectA->GetBodyPtr()->disable_simulation();
             objectA->EnableCollisionsR(false);
         }
     }
 
     if (objectB != nullptr && IsObjectClass(objectB, CObject::CLASS_PROJECTILE))
     {
-        objectB->m_BodyPtr->disable_simulation();
+        objectB->GetBodyPtr()->disable_simulation();
         objectB->EnableCollisionsR(false);
     }
 }
@@ -173,7 +173,7 @@ namespace
     {
         IVP_U_Quat bodyQuat;
         IVP_U_Point bodyPos;
-        object->m_BodyPtr->calc_at_time_AT(&bodyQuat, &bodyPos);
+        object->GetBodyPtr()->calc_at_time_AT(&bodyQuat, &bodyPos);
 
         // The quaternion goes from IVP's (x, y, z, w) to the math engine's (w, x, y, z).
         Vector position;
@@ -405,7 +405,7 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
         hitPointWs.set(hitPoint.x, hitPoint.y, hitPoint.z);
         hitPointWs.hesse = 0.0f;
         IVP_U_Point surfaceSpeed;
-        client->m_BodyPtr->core->get_surface_speed(&hitPointWs, &surfaceSpeed);
+        client->GetBodyPtr()->core->get_surface_speed(&hitPointWs, &surfaceSpeed);
 
         const Vector beamVelocity = beam->GetVelocity();
         event.relativeVelocity.x = (float)((double)(beamVelocity.x) - surfaceSpeed.x);
@@ -448,11 +448,10 @@ void CPhysicalSystem::CreatePolygonBody(CObject* object, IVP_RealObjectConstruct
         vpRealObjectConstructionTemplate->Material = g_PhySysMaterial;
 
     // Object->m_SurfaceManager is the one BuildPartIVP_Real stores.
-    IVP_Polygon* const body = m_Environment->create_polygon(object->m_SurfaceManager, vpRealObjectConstructionTemplate,
+    IVP_Polygon* const body = m_Environment->create_polygon(object->GetSurfaceManager(), vpRealObjectConstructionTemplate,
                                                           &rotation, &position);
 
-    object->m_BodyPtr = body;
-    object->m_PhysicsSystemID = m_SystemID;
+    object->SetBody(body, m_SystemID);
     body->client_data = object;
 }
 

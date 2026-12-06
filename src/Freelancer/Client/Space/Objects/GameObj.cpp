@@ -253,7 +253,7 @@ unsigned int const CClientGameobj::GetID() const
     CObject* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_SIMPLE);
     if (obj == nullptr)
         return 0;
-    return static_cast<CSimple const*>(obj)->m_ID;
+    return static_cast<CSimple const*>(obj)->GetID();
 }
 
 bool CClientGameobj::IsExploding() const
@@ -571,7 +571,7 @@ void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b
     (void)b;
     Vector const* const hit = &a->point;
     Archetype::CMunitionArchetype const* const munArch =
-        static_cast<Archetype::CMunitionArchetype const*>(ObjectCast<CObject>(munition->m_Object, CObject::CLASS_PROJECTILE)->m_Archetype);
+        static_cast<Archetype::CMunitionArchetype const*>(ObjectCast<CObject>(munition->m_Object, CObject::CLASS_PROJECTILE)->GetArchetype());
     // FUN_00407450: the distance record for the munition's hull_damage.
     EffectArch* const hullEffect =
         Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(m_Object), munArch->m_HullDamage);
@@ -580,7 +580,7 @@ void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b
     SpawnSurfaceHitEffect(shot->m_OwnerID, hullEffect, hit, &a->surfaceNormal, nullptr);
     // FUN_00408a70: a random live effect of the munition's companion.
     EffectArch* const liveEffect = Archetype::CliMunitionPickLiveEffect(
-        ObjectCast<CObject>(munition->m_Object, CObject::CLASS_PROJECTILE)->m_Archetype->m_Companion);
+        ObjectCast<CObject>(munition->m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->m_Companion);
     Vector const velocity = ObjectCast<CObject>(munition->m_Object, CObject::CLASS_OBJECT)->GetVelocity();
     SpawnSplashHitEffect(liveEffect, hit, &a->surfaceNormal, &velocity, nullptr);
 }
@@ -605,7 +605,7 @@ void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const* a, voi
     {
         CObject* const otherObj = ObjectCast<CObject>(other->m_Object, CObject::CLASS_SIMPLE);
         unsigned const owner = (otherObj != nullptr)
-                                   ? static_cast<CSimple const*>(otherObj)->m_OwnerPlayer
+                                   ? static_cast<CSimple const*>(otherObj)->GetOwnerPlayer()
                                    : GetPlayerConnectionID();
         if (owner != GetPlayerConnectionID())
             return;
@@ -977,7 +977,7 @@ void CClientSimpleGameobj::Destroy(int destroyType)
 unsigned CClientSimpleGameobj::GetTypeBits() const
 {
     // LAB_00547530: the CSimple's +0xe0, no null test.
-    return ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE)->m_TypeBits;
+    return ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE)->GetType();
 }
 
 void CClientSimpleGameobj::SetWatchListed(int unused, int watch)

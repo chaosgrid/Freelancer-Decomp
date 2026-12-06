@@ -145,7 +145,7 @@ void CSrvGuided::Arm()
     parms.listener = nullptr;
 
     // FUN_06d06cd0, the system's nickname id.
-    parms.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
+    parms.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
 
     // The group name is passed as the format string, as retail does.
     std::sprintf(parms.name, PhySys::GetCollisionGroup(m_Object));
@@ -419,7 +419,7 @@ bool CSrvGuided::Destroy(int kind, unsigned int objID)
     // Explode only on a real kill, and not one by a countermeasure (type mask 0x8000000).
     if (kind != DESTROY_FUSE)
         return true;
-    if (m_OwnerSystem->FindObject(objID, OBJ_COUNTERMEASURE) != nullptr)
+    if (GetOwnerSystem()->FindObject(objID, OBJ_COUNTERMEASURE) != nullptr)
         return true;
 
     // Needs an explosion with a radius and some effect (double 0.0001 at .rdata:06d65190).
@@ -448,7 +448,7 @@ bool CSrvGuided::Destroy(int kind, unsigned int objID)
     blast.position = GetPosition();
     blast.explosion = explosion;
     blast.skipCollisionGroup = nullptr;
-    m_OwnerSystem->Explode(blast);
+    GetOwnerSystem()->Explode(blast);
 
     return true;
 }
@@ -484,7 +484,7 @@ void CSrvGuided::OnCollision(CollisionEvent const& hit)
 
     // A player-owned object (CSimple+0xb4; narrowing not null-tested) handles the hit on
     // its own client.
-    if (hit.other->Csimple()->m_OwnerPlayer != 0)
+    if (hit.other->Csimple()->GetOwnerPlayer() != 0)
         return;
 
     // StarSystem::MunitionCollision (FUN_06d0d500). Retail never writes the record's
@@ -494,7 +494,7 @@ void CSrvGuided::OnCollision(CollisionEvent const& hit)
     info.attackerID = cg->m_OwnerID;
     info.objectID = hit.other->GetID();
     info.subObjID = hit.otherSubObjID;
-    m_OwnerSystem->MunitionCollision(info);
+    GetOwnerSystem()->MunitionCollision(info);
 }
 
 // ---------------------------------------------------------------------------
@@ -506,7 +506,7 @@ void CSrvGuided::Added(CObject* obj)
     CObject* const root = GetRoot(obj);
     unsigned int id = 0;
     if (root != nullptr && IsObjectClass(root, CObject::CLASS_SIMPLE))
-        id = static_cast<CSimple*>(root)->m_ID;
+        id = static_cast<CSimple*>(root)->GetID();
 
     // The owner is exempt while its owner-safe time runs (narrowing not null-tested).
     CGuided* const cg = Cguided();
@@ -587,7 +587,7 @@ int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, int sourceCl
 
     // StarSystem FUN_06d0e670 -- IClient XSetTarget.
     unsigned int const objID = GetID();
-    m_OwnerSystem->NotifySetTarget(objID, SUBOBJ_ID_ROOT, target, subTarget, sourceClient);
+    GetOwnerSystem()->NotifySetTarget(objID, SUBOBJ_ID_ROOT, target, subTarget, sourceClient);
 
     return 0;
 }
@@ -699,7 +699,7 @@ void CSrvBullet::OnCollision(CollisionEvent const& hit)
     info.attackerID = cb->m_OwnerID;
     info.objectID = hit.other->GetID();
     info.subObjID = hit.otherSubObjID;
-    m_OwnerSystem->MunitionCollision(info);
+    GetOwnerSystem()->MunitionCollision(info);
 
     // The round is spent.
     Destroy(DESTROY_FUSE, hit.other->GetID());

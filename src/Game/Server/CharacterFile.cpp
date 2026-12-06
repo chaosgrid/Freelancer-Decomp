@@ -1082,7 +1082,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
                             ? cobj
                             : nullptr;
                     IVP_Controller* const rc =
-                        static_cast<IVP_Controller*>(ship->m_GolemController);
+                        static_cast<IVP_Controller*>(ship->GetGolemController());
                     CRemotePhysicsController* const remote =
                         dynamic_cast<CRemotePhysicsController*>(rc);
                     if (remote != nullptr) {

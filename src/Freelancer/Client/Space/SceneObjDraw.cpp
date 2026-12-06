@@ -787,7 +787,7 @@ namespace
             CSolar* solar = nullptr;
             if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
                 solar = static_cast<CSolar*>(obj);
-            if ((static_cast<unsigned char>(solar->m_TypeBits) & 7) != 0 &&
+            if ((static_cast<unsigned char>(solar->GetType()) & 7) != 0 &&
                 static_cast<CClientSolarGameobj*>(go)->m_StarSphere == 0)
             {
                 Vector center;
@@ -856,7 +856,7 @@ namespace
         if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
         {
             Archetype::CEqObjArchetype const* const arch =
-                static_cast<Archetype::CEqObjArchetype const*>(obj->m_Archetype);
+                static_cast<Archetype::CEqObjArchetype const*>(obj->GetArchetype());
             if (arch != nullptr && arch->m_Nomad)
                 bucket += 3;
         }
@@ -1758,7 +1758,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
     {
         CClientShipGameobj* const ship =
             static_cast<CClientShipGameobj*>(playerRW);
-        if (ship->m_JumpState == JUMP_STATE_JUMP_OUT_TUNNEL || ship->m_JumpState == JUMP_STATE_JUMP_IN_TUNNEL)
+        if (ship->GetJumpState() == JUMP_STATE_JUMP_OUT_TUNNEL || ship->GetJumpState() == JUMP_STATE_JUMP_IN_TUNNEL)
         {
             g_FieldController = nullptr;
             cam->SetNearFar(camera->GetZNear(), g_SpaceDrawFar);
@@ -1768,7 +1768,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
                 cam->SetHalfFovX(gc->m_BaseHalfFovXDeg);
 
             // The +0x188 object is used unchecked.
-            JumpShipEffectDrawTunnel(ship->m_JumpEffect, cam);
+            JumpShipEffectDrawTunnel(ship->GetJumpEffect(), cam);
 
             // The player's own draw -- the Ship's override FUN_00546050.
             unsigned lod = 0xffff0000;
@@ -1783,7 +1783,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
 
             // FUN_00504880's colour, when there is one, becomes the clear colour; +0xbc = 0 on
             // both exits.
-            unsigned char const* const rgb = JumpShipEffectColor(ship->m_JumpEffect);
+            unsigned char const* const rgb = JumpShipEffectColor(ship->GetJumpEffect());
             if (rgb != nullptr)
             {
                 const unsigned char b2 = rgb[2];
@@ -1893,7 +1893,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
                 CSolar* solar = nullptr;
                 if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
                     solar = static_cast<CSolar*>(obj);
-                if (((unsigned char)solar->m_TypeBits & 7) != 0)
+                if (((unsigned char)solar->GetType() & 7) != 0)
                     continue;
             }
             EnqueueObject(go, cam);

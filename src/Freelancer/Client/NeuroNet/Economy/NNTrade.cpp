@@ -1098,7 +1098,7 @@ void CNNTrade::SetTarget(unsigned objectID)
     m_TargetHoldSize = shipArch->m_HoldSize;
     m_TargetCargoUsed = m_TargetHoldSize - ship->GetCargoHoldRemaining();
     m_TargetName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(ship->GetPilotName()), 0);
-    m_TargetOwnerPlayer = ship->m_OwnerPlayer; // CSimple +0xb4
+    m_TargetOwnerPlayer = ship->GetOwnerPlayer(); // CSimple +0xb4
     m_TargetNanobotLimit = shipArch->m_NanobotLimit;
     if (m_TargetNanobotLimit == -1)
         m_TargetNanobotLimit = UNLIMITED_AMMO;

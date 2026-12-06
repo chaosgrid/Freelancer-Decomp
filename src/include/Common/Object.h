@@ -300,6 +300,42 @@ public:
     // nothing assigns a CObject).
     CObject& operator=(CObject const&) = delete;
 
+    Class GetObjectClass() const { return m_ObjectClass; }
+    unsigned GetPhysicsSystemID() const { return m_PhysicsSystemID; }
+    IVP_Real_Object* GetBodyPtr() const { return m_BodyPtr; }
+    // Stores the physics body and the PhySys system it lives in.
+    void SetBody(IVP_Real_Object* body, unsigned physicsSystemID)
+    {
+        m_BodyPtr = body;
+        m_PhysicsSystemID = physicsSystemID;
+    }
+    // Forgets the physics body: body pointer null, system id 0.
+    void ClearBody()
+    {
+        m_BodyPtr = nullptr;
+        m_PhysicsSystemID = 0;
+    }
+    PhyArch::Part const* GetPhyPart() const { return m_PhyPart; }
+    void SetPhyPart(PhyArch::Part const* part) { m_PhyPart = part; }
+    IVP_SurfaceManager* GetSurfaceManager() const { return m_SurfaceManager; }
+    void SetSurfaceManager(IVP_SurfaceManager* manager) { m_SurfaceManager = manager; }
+    IVP_Controller* GetGolemController() const { return m_GolemController; }
+    void SetGolemController(IVP_Controller* controller) { m_GolemController = controller; }
+    std::vector<PartMapEntry> const& GetPartMap() const { return m_PartMap; }
+    std::vector<PartMapEntry>& GetMutablePartMap() { return m_PartMap; }
+    void AddPartMapEntry(PartMapEntry const& entry) { m_PartMap.push_back(entry); }
+    int GetPhysicsControlMode() const { return m_PhysicsControlMode; }
+    void SetPhysicsControlMode(int mode) { m_PhysicsControlMode = mode; }
+    std::list<void*> const& GetPhantoms() const { return m_Phantoms; }
+    std::list<void*>& GetMutablePhantoms() { return m_Phantoms; }
+    void AddPhantom(void* phantom) { m_Phantoms.push_back(phantom); }
+    PhySys::CPhyCollisionStateManager* GetCollisionStateMgr() const { return m_CollisionStateMgr; }
+    void SetCollisionStateMgr(PhySys::CPhyCollisionStateManager* manager)
+    {
+        m_CollisionStateMgr = manager;
+    }
+
+private:
     Class m_ObjectClass;                  // +0x4c
     // +0x50: the PhySys system (star-system) id this object's physics body lives in -- the
     // key of PhySys's system map DAT_063fc098 (the record's +0x14). Written next to m_BodyPtr
@@ -364,28 +400,34 @@ public:
     std::list<CBase*> m_Advisors;         // +0x8c .. +0x97
     unsigned m_RefCount;                  // +0x98  the copy ctor copies the source's live
                                          // refcount, not reset to 1 (retail quirk).
+
+    struct LayoutCheck;
 };
 
 static_assert(sizeof(CObject) == 0x9c, "CObject sizeof 0x9c");
-static_assert(offsetof(CObject, m_ObjectClass) == 0x4c, "CObject+0x4c Class");
-static_assert(offsetof(CObject, m_PhysicsSystemID) == 0x50, "CObject+0x50 PhySys system id");
-static_assert(offsetof(CObject, m_BodyPtr) == 0x54, "CObject+0x54 IVP body");
-static_assert(offsetof(CObject, m_SurfaceManager) == 0x5c, "CObject+0x5c surface manager");
-static_assert(offsetof(CObject, m_GolemController) == 0x60, "CObject+0x60 golem force controller");
-static_assert(offsetof(CObject, m_PartMap) == 0x64, "CObject+0x64 part map vector");
-static_assert(offsetof(CObject, m_PhysicsControlMode) == 0x74, "CObject+0x74 physics control mode");
-static_assert(offsetof(CObject, m_Phantoms) == 0x78, "CObject+0x78 phantom list");
-static_assert(offsetof(CObject, m_CollisionStateMgr) == 0x84, "CObject+0x84 collision state manager");
-static_assert(offsetof(CObject, m_Archetype) == 0x88, "CObject+0x88 archetype");
-static_assert(offsetof(CObject, m_Advisors) == 0x8c, "CObject+0x8c advisor list");
-static_assert(offsetof(CObject, m_RefCount) == 0x98, "CObject+0x98 refcount");
+
+struct CObject::LayoutCheck
+{
+    static_assert(offsetof(CObject, m_ObjectClass) == 0x4c, "CObject+0x4c Class");
+    static_assert(offsetof(CObject, m_PhysicsSystemID) == 0x50, "CObject+0x50 PhySys system id");
+    static_assert(offsetof(CObject, m_BodyPtr) == 0x54, "CObject+0x54 IVP body");
+    static_assert(offsetof(CObject, m_SurfaceManager) == 0x5c, "CObject+0x5c surface manager");
+    static_assert(offsetof(CObject, m_GolemController) == 0x60, "CObject+0x60 golem force controller");
+    static_assert(offsetof(CObject, m_PartMap) == 0x64, "CObject+0x64 part map vector");
+    static_assert(offsetof(CObject, m_PhysicsControlMode) == 0x74, "CObject+0x74 physics control mode");
+    static_assert(offsetof(CObject, m_Phantoms) == 0x78, "CObject+0x78 phantom list");
+    static_assert(offsetof(CObject, m_CollisionStateMgr) == 0x84, "CObject+0x84 collision state manager");
+    static_assert(offsetof(CObject, m_Archetype) == 0x88, "CObject+0x88 archetype");
+    static_assert(offsetof(CObject, m_Advisors) == 0x8c, "CObject+0x8c advisor list");
+    static_assert(offsetof(CObject, m_RefCount) == 0x98, "CObject+0x98 refcount");
+};
 
 // The class test the original writes out wherever it narrows a CObject: true when the object's
 // ObjectClass has every bit of objectClass (CLASS_EQ_OBJ 0x103 matches ships and solars too).
 // Reads ObjectClass once per call; object must not be null.
 inline bool IsObjectClass(CObject const* object, CObject::Class objectClass)
 {
-    return ((unsigned)object->m_ObjectClass & (unsigned)objectClass)
+    return ((unsigned)object->GetObjectClass() & (unsigned)objectClass)
         == (unsigned)objectClass;
 }
 

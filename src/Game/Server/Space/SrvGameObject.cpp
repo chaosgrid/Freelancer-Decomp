@@ -82,7 +82,7 @@ void CSrvGameObject::DestroyNotify()
     // connected. The guarded CSimple is read without a null test.
     if (SinglePlayer())
     {
-        if (Csimple()->m_OwnerPlayer != 0)
+        if (Csimple()->GetOwnerPlayer() != 0)
             return;
     }
 
@@ -113,7 +113,7 @@ void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* pa
 
     // Outside single player a player-owned object is put under remote
     // correction. The owner test reads the guarded CSimple without a null test.
-    if (!SinglePlayer() && Csimple()->m_OwnerPlayer != 0)
+    if (!SinglePlayer() && Csimple()->GetOwnerPlayer() != 0)
     {
         Quaternion orientation;
         Server_MathEngine()->MatrixToQuaternion(orientation, m_Object->GetOrientation());
@@ -127,7 +127,7 @@ void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* pa
 
     // connect(Sys) unless a player's object in single player. Retail's
     // null-guard arm calls through a null pointer; there is no extra test.
-    if (SinglePlayer() && Csimple()->m_OwnerPlayer != 0)
+    if (SinglePlayer() && Csimple()->GetOwnerPlayer() != 0)
         return;
     Csimple()->Connect(sys);
 }
@@ -140,9 +140,9 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
 
     // FUN_06d0cfa0: every ship and solar of the system hears that this object
     // is leaving (their +0x178).
-    m_OwnerSystem->NotifyObjectLeft(Csimple()->m_ID);
+    m_OwnerSystem->NotifyObjectLeft(Csimple()->GetID());
 
-    if (!SinglePlayer() && Csimple()->m_OwnerPlayer != 0)
+    if (!SinglePlayer() && Csimple()->GetOwnerPlayer() != 0)
         PhySys::RCEnd(Csimple());
 
     // The caller's CreateParms, from the live body.
@@ -152,7 +152,7 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
         outParms->hasInertia = 1;
         // m_BodyPtr (+0x54) picks the IVP moment of inertia or a zero vector.
         Vector inertia;
-        if (raw->m_BodyPtr != nullptr)
+        if (raw->GetBodyPtr() != nullptr)
             inertia = PhySys::GetMomentOfInertia(raw);
         else
         {
@@ -178,7 +178,7 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
 
     // disconnect unless a player's object in single player; m_OwnerSystem is
     // cleared either way.
-    if (!(SinglePlayer() && Csimple()->m_OwnerPlayer != 0))
+    if (!(SinglePlayer() && Csimple()->GetOwnerPlayer() != 0))
         Csimple()->Disconnect(m_OwnerSystem);
     m_OwnerSystem = nullptr;
 }
@@ -222,7 +222,7 @@ void CSrvGameObject::OnCollision(CollisionEvent const& hit)
     // read without a null test).
     if (hit.other->GetID() == 0)
         return;
-    if (hit.other->Csimple()->m_OwnerPlayer != 0)
+    if (hit.other->Csimple()->GetOwnerPlayer() != 0)
         return;
 
     // The partner's velocity is fetched first.
@@ -537,7 +537,7 @@ CObject* CSrvGameObject::Cobj() const
 unsigned int CSrvGameObject::GetTypeBits() const
 {
     // Retail reads through the guarded pointer with no null test or default.
-    return Csimple()->m_TypeBits;
+    return Csimple()->GetType();
 }
 
 // +0x1ac -- .text:06cef1e0.

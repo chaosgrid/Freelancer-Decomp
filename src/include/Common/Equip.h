@@ -328,6 +328,9 @@ protected:
     virtual void Disconnect();
 
 public:
+    int GetConnectionIndex() const { return m_ConnectionIndex; }
+
+private:
     CacheString m_HardpointName;        // +0x20
     int m_ConnectionIndex;              // +0x24  -1
 };
@@ -442,10 +445,18 @@ protected:
     virtual void ComputeBoundingSphere(float& outRadius, Vector& outCenter) const;
 
 public:
+    CAttachmentObj* GetAttachment() const { return m_Attachment; }
+    CObject* GetDebris() const { return m_Debris; }
+
+private:
     CAttachmentObj* m_Attachment;       // +0x28
     CObject* m_Debris;                  // +0x2c
     float m_HitPts;                     // +0x30
+
+protected:
     int m_Fate;                         // +0x34  ctor 1
+
+private:
     // mutable: GetCenterOfMass/GetRadius (both const per retail's vtable signature) lazily
     // populate this cache on first read, matching retail's const-method-mutates-cache pattern.
     mutable unsigned char m_BoundsValid; // +0x38 (+0x39..+0x3b: alignment)
@@ -484,6 +495,11 @@ public:
     static CECargo* __cdecl Cast(CEquip* equip);  // retail: cast
     static CECargo const* __cdecl Cast(CEquip const* equip);  // retail: cast
 
+    // The stored pointer as it is; GetContainer hands it out const.
+    CECargoPod* GetCargoPod() const { return m_CargoPod; }
+    void SetCargoPod(CECargoPod* pod) { m_CargoPod = pod; }
+
+private:
     CECargoPod* m_CargoPod;             // +0x20  linked pod (FillPod / EmptyPod)
     float m_HitPts;                     // +0x24
     unsigned m_Count;                   // +0x28

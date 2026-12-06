@@ -294,8 +294,10 @@ public:
     // FUN_06cef3b0(obj, player_id, mark_type), so it holds player ids; FUN_06cef450
     // answers "has that player marked this object?". The answer is a wire field of
     // CREATELOOT (+0x08), CREATESHIP and CREATESOLAR (+0xA8).
+private:
     std::list<unsigned int> m_MarkedByPlayers;
 
+public:
     // FUN_06cef3b0. Retail tests MarkType against the literals 1 (add when absent) and 0
     // (erase when present); any other value does nothing -- keep the int, not a bool.
     void MarkForPlayer(unsigned int playerID, int markType);
@@ -303,6 +305,9 @@ public:
     // FUN_06cef450.
     bool IsMarkedBy(unsigned int playerID) const;
 
+    CStarSystem* GetOwnerSystem() const { return m_OwnerSystem; }
+
+protected:
     // GameObject's own data members, from the constructor at .text:06cee360 and the
     // accessors above.
 
@@ -311,6 +316,7 @@ public:
     // above 0; read by EqObj::update and StarSystem.
     double m_LastDamageTime;
 
+private:
     // retail +0x2c/+0x30/+0x34 -- VC6 std::list of 0x14-byte nodes (0x0c of
     // value): the active invincibility commands, one per Type. Built by the ctor
     // (`PUSH 0x14` / operator new), maintained only by SetInvincible (+0x194),
@@ -350,6 +356,7 @@ public:
     //     DestroyNotify() makes that call.
     CStarSystem* m_OwnerSystem;
 
+public:
     // -- IObjAffect: GameObject's own table (.rdata:06d6576c), every entry a retail error
     //    stub (-3 / -8 / 0, see SrvGameObject.cpp). Ship and EqObj override most of
     //    them (EqObj's six below, Ship's in its own class). ----------------------------
@@ -621,6 +628,7 @@ public:
     // matched. Sole caller pub::SpaceObj::Dock (.text:06cfa8a4).
     bool DequeueDockRequest(int port, unsigned int shipID);
 
+private:
     // -- EqObj's own members, ctor .text:06ce6620 / dtor .text:06ce6710 -----
     // +0x60/+0x64/+0x68 -- VC6 std::list of 0x10-byte nodes (8 + {int Port;
     // unsigned ShipId}): ships queued on this object's docking points. Drained
@@ -645,6 +653,7 @@ public:
     // ServerFuse::m_HasDestroyRoot is lit; gates controller event 0x38.
     unsigned char m_DeathFuseLit;
 
+public:
     // FUN_06ce83c0 (only caller EqObj::destroy): the CSimple's OwnerPlayer. Defined in
     // SrvEqObj.cpp.
     unsigned int OwnerPlayer() const;
@@ -1140,6 +1149,9 @@ public:
 
     CLoot* Cloot() const;
 
+    float GetDecayAccum() const { return m_DecayAccum; }
+
+private:
     // The three dwords the retail spawner's inlined constructor zeroes after
     // GameObject's (.text:06d08bb3-06d08bb9); operator new(0x70) at .text:06d08b90.
     float m_CheckTimer;   // +0x60  seconds since the last unseen-radius scan (every 3 s)
@@ -1206,7 +1218,7 @@ protected:
     void do_simulation_controller(IVP_Event_Sim* eventSim,
                                   IVP_U_Vector<IVP_Core>* coreList) override;
 
-public:
+private:
     void* m_Phantom;                  // retail +0x74  PhySys phantom handle (CreatePhantom)
     unsigned int m_IntruderCount;     // retail +0x78  objects inside the phantom (Slot00 ++ / Slot04 --)
     unsigned int Field_0x7c;        // retail +0x7c  never written or read by Mine's bodies
@@ -1287,7 +1299,7 @@ protected:
     // update (.text:06cf41df). The name is the port's.
     void Seek(Vector const& targetPos, Vector const& targetVel);
 
-public:
+private:
     void* m_Phantom;                  // retail +0x74  PhySys phantom handle (CreatePhantom)
     bool m_Triggered;                // retail +0x78  Slot00 latch: something touched the phantom
     unsigned int m_TriggerObjID;      // retail +0x7c  its root's id (0 for a non-CSimple root)
@@ -1457,6 +1469,7 @@ public:
     // Only caller apply_marker (.text:06d04b30), right after the factory.
     void Arm(float detectRadius, unsigned int systemID);
 
+private:
     void* m_Phantom;                                // +0x64  PhySys phantom handle
     unsigned int m_IntruderCount;                   // +0x68  ships inside (unsigned: JBE at .text:06d04e78)
     Vector m_Direction;                             // +0x6c  unit vector mine -> last ship that entered

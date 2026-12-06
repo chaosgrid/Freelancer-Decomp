@@ -186,7 +186,7 @@ bool CSrvEqObj::DumpCargo(char const* hardpoint, DamageList& out)
             break;
 
         // A stack already held in a pod (CECargo+0x20) stays.
-        if (static_cast<CECargo*>(equip)->m_CargoPod != nullptr)
+        if (static_cast<CECargo*>(equip)->GetContainer() != nullptr)
             continue;
 
         EquipDesc desc;
@@ -199,7 +199,7 @@ bool CSrvEqObj::DumpCargo(char const* hardpoint, DamageList& out)
         CSolar* const solar = AsSolar();
         if (solar != nullptr && g_Players.IsValid(inflictor))
         {
-            if (!g_Players[inflictor].ShouldQueueVisit(solar->m_ID, solar->GetVisitValue()))
+            if (!g_Players[inflictor].ShouldQueueVisit(solar->GetID(), solar->GetVisitValue()))
                 continue;
         }
 
@@ -213,7 +213,7 @@ bool CSrvEqObj::DumpCargo(char const* hardpoint, DamageList& out)
 
         std::vector<FLootRecord> loot;
         if (BuildLoot(desc, loot) != 0)
-            m_OwnerSystem->CreateLoot(GetID(), 2, loot.data(), (int)loot.size());
+            GetOwnerSystem()->CreateLoot(GetID(), 2, loot.data(), (int)loot.size());
 
         // The stack itself is destroyed.
         out.AddDamageEntry(equip->GetID(), 0.0f, DamageEntry::SubObjFate::DESTROYED);
@@ -222,7 +222,7 @@ bool CSrvEqObj::DumpCargo(char const* hardpoint, DamageList& out)
         CSolar* const solarAgain = AsSolar();
         unsigned int const inflictorAgain = out.m_InflictorOwner;
         if (solarAgain != nullptr && g_Players.IsValid(inflictorAgain))
-            g_Players[inflictorAgain].QueueVisit(solarAgain->m_ID, solarAgain->GetVisitValue());
+            g_Players[inflictorAgain].QueueVisit(solarAgain->GetID(), solarAgain->GetVisitValue());
     }
     return dumped;
 }
@@ -562,7 +562,7 @@ void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, Damage
             CSolar* const solar = AsSolar();
             if (solar != nullptr && g_Players.IsValid(inflictor))
             {
-                if (!g_Players[inflictor].ShouldQueueVisit(solar->m_ID, solar->GetVisitValue()))
+                if (!g_Players[inflictor].ShouldQueueVisit(solar->GetID(), solar->GetVisitValue()))
                     refused = true;
             }
 
@@ -578,7 +578,7 @@ void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                     event.inflictorID = 0;
                     event.objID = 0;
                     event.cause = DamageCause::UNKNOWN;
-                    event.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;   // FUN_06d06cd0
+                    event.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;   // FUN_06d06cd0
                     event.inflictorID = out.m_InflictorID;
                     event.objID = GetID();
                     event.cause = out.m_Cause;
@@ -616,13 +616,13 @@ void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                         record.contentsHitPts = desc.m_Health * record.contentsArch->m_HitPts;
                         record.count = desc.m_Count;
                         int const mode = (out.m_Cause == DamageCause::CARGO_POD_JETTISON) ? 1 : 2;
-                        m_OwnerSystem->CreateLoot(GetID(), mode, &record, 1);
+                        GetOwnerSystem()->CreateLoot(GetID(), mode, &record, 1);
 
                         // The visit recorded (FUN_06d4b270), owner re-read.
                         CSolar* const solarAgain = AsSolar();
                         unsigned int const inflictorAgain = out.m_InflictorOwner;
                         if (solarAgain != nullptr && g_Players.IsValid(inflictorAgain))
-                            g_Players[inflictorAgain].QueueVisit(solarAgain->m_ID,
+                            g_Players[inflictorAgain].QueueVisit(solarAgain->GetID(),
                                                                 solarAgain->GetVisitValue());
                     }
                 }
@@ -665,7 +665,7 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
             CSolar* const solar = AsSolar();
             if (solar != nullptr && g_Players.IsValid(inflictor))
             {
-                if (!g_Players[inflictor].ShouldQueueVisit(solar->m_ID, solar->GetVisitValue()))
+                if (!g_Players[inflictor].ShouldQueueVisit(solar->GetID(), solar->GetVisitValue()))
                     refused = true;
             }
 
@@ -684,7 +684,7 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                     event.inflictorID = 0;
                     event.objID = 0;
                     event.cause = DamageCause::UNKNOWN;
-                    event.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;   // FUN_06d06cd0
+                    event.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;   // FUN_06d06cd0
                     event.objID = GetID();
                     event.inflictorID = out.m_InflictorID;
                     event.cause = out.m_Cause;
@@ -726,7 +726,7 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                             record.contentsHitPts = hitPts;
                             record.hitPts = hitPts;
                             int const mode = (out.m_Cause == DamageCause::CARGO_POD_JETTISON) ? 1 : 2;
-                            m_OwnerSystem->CreateLoot(GetID(), mode, &record, 1);
+                            GetOwnerSystem()->CreateLoot(GetID(), mode, &record, 1);
                         }
                     }
                     else
@@ -735,7 +735,7 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                         // (mode 2).
                         std::vector<FLootRecord> loot;
                         if (BuildLoot(desc, loot) != 0)                   // vt +0x244
-                            m_OwnerSystem->CreateLoot(GetID(), 2, loot.data(),
+                            GetOwnerSystem()->CreateLoot(GetID(), 2, loot.data(),
                                                      (int)loot.size());
                     }
 
@@ -744,7 +744,7 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                     CSolar* const solarAgain = AsSolar();
                     unsigned int const inflictorAgain = out.m_InflictorOwner;
                     if (solarAgain != nullptr && g_Players.IsValid(inflictorAgain))
-                        g_Players[inflictorAgain].QueueVisit(solarAgain->m_ID,
+                        g_Players[inflictorAgain].QueueVisit(solarAgain->GetID(),
                                                             solarAgain->GetVisitValue());
                 }
             }
@@ -797,7 +797,7 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
         // takes the difficulty scale. Unowned objects and internal equipment
         // take the damage as it is.
         double applied = damage;
-        if (CAttachedEquip::Cast(equip) != nullptr && Csimple()->m_OwnerPlayer != 0)
+        if (CAttachedEquip::Cast(equip) != nullptr && Csimple()->GetOwnerPlayer() != 0)
         {
             damage = damage / g_PlayerAttachedEquipHitPtsScale;
             applied = damage;
@@ -984,7 +984,7 @@ bool CSrvEqObj::DamageGroup(ArchGroup* group, float damage, DamageList& out)
         // on the owner's current ship, takes the difficulty scale. An unowned
         // object subtracts the unrounded quotient directly.
         double applied = scaled;
-        if (Csimple()->m_OwnerPlayer != 0)
+        if (Csimple()->GetOwnerPlayer() != 0)
         {
             float const ownedScaled = (float)(scaled / g_PlayerCollisionGroupHitPtsScale);
             applied = ownedScaled;
@@ -1216,7 +1216,7 @@ void CSrvEqObj::ApplyDamageList(DamageList& damage)
             ce->m_EquipManager.CleanUp();
         }
 
-        m_OwnerSystem->DamageObject(this, &damage);      // FUN_06d0b800
+        GetOwnerSystem()->DamageObject(this, &damage);      // FUN_06d0b800
     }
 
     // A burning death fuse holds off causes below 0x10.
@@ -1310,14 +1310,14 @@ void CSrvEqObj::ApplyRootEntry(DamageList const& damage, DamageEntry const& entr
     ev.damage = 0.0f;
     ev.relativeDamage = 0.0f;
     ev.relativeHealth = 0.0f;
-    ev.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
+    ev.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
     ev.inflictorID = damage.m_InflictorID;
     ev.objID = GetID();
     ev.cause = damage.m_Cause;
     ev.damage = ce->GetHitPts() - entry.m_HitPts;
     // Root::HitPts (+0x1c), no zero test.
-    ev.relativeDamage = ev.damage / ce->m_Archetype->m_HitPts;
-    ev.relativeHealth = entry.m_HitPts / ce->m_Archetype->m_HitPts;
+    ev.relativeDamage = ev.damage / ce->GetArchetype()->m_HitPts;
+    ev.relativeHealth = entry.m_HitPts / ce->GetArchetype()->m_HitPts;
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &ev);
 
     EqObj_NotifyBehaviorOfDamage(ce->GetBehaviorInterface(), ev, EQUIP_TYPE_NONE,
@@ -1372,7 +1372,7 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
     ev.damage = 0.0f;
     ev.relativeDamage = 0.0f;
     ev.relativeHealth = 0.0f;
-    ev.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
+    ev.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
     ev.inflictorID = damage.m_InflictorID;
     ev.objID = GetID();
     ev.cause = damage.m_Cause;
@@ -1403,7 +1403,7 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
 
     // A cargo stack (type 0x10000, Count +0x28 > 1 unsigned) loses one unit
     // when its entry reaches 0, otherwise takes the hit points.
-    if (equip->GetType() == EQUIP_TYPE_CARGO && static_cast<CECargo*>(equip)->m_Count > 1)
+    if (equip->GetType() == EQUIP_TYPE_CARGO && static_cast<CECargo*>(equip)->GetCount() > 1)
     {
         if (entry.m_HitPts == 0.0f)
         {
@@ -1450,7 +1450,7 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
     ev.damage = 0.0f;
     ev.relativeDamage = 0.0f;
     ev.relativeHealth = 0.0f;
-    ev.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
+    ev.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
     ev.inflictorID = damage.m_InflictorID;
     ev.objID = GetID();
     // The exported getter returns unsigned (?GetCollisionGroupType@CArchGroup@@QBEIXZ).
@@ -1505,7 +1505,7 @@ void CSrvEqObj::ApplyPowerEntry(DamageList const& damage, DamageEntry const& ent
     ev.damage = 0.0f;
     ev.relativeDamage = 0.0f;
     ev.relativeHealth = 0.0f;
-    ev.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
+    ev.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
     ev.inflictorID = damage.m_InflictorID;
     ev.objID = GetID();
     ev.equipType = EQUIP_TYPE_POWER;

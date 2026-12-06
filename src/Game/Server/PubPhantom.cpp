@@ -80,16 +80,16 @@ void CServerPhantom::Added(CObject* obj)
 {
     if (obj == nullptr) return;
     if (!IsObjectClass(obj, CObject::CLASS_SIMPLE)) return;
-    if ((static_cast<CSimple*>(obj)->m_TypeBits & m_TypeMask) == 0) return;
-    m_Entered.push_back(static_cast<CSimple*>(obj)->m_ID);
+    if ((static_cast<CSimple*>(obj)->GetType() & m_TypeMask) == 0) return;
+    m_Entered.push_back(static_cast<CSimple*>(obj)->GetID());
 }
 
 void CServerPhantom::Deleted(CObject* obj)
 {
     if (obj == nullptr) return;
     if (!IsObjectClass(obj, CObject::CLASS_SIMPLE)) return;
-    if ((static_cast<CSimple*>(obj)->m_TypeBits & m_TypeMask) == 0) return;
-    m_Left.push_back(static_cast<CSimple*>(obj)->m_ID);
+    if ((static_cast<CSimple*>(obj)->GetType() & m_TypeMask) == 0) return;
+    m_Left.push_back(static_cast<CSimple*>(obj)->GetID());
 }
 
 std::list<CServerPhantom*> g_Phantoms;   // .data:DAT_06d8d8f8 / DAT_06d8d8fc

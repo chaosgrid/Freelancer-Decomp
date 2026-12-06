@@ -45,14 +45,14 @@ unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int max
         if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_SIMPLE))
             continue;
         CSimple* const simple = static_cast<CSimple*>(raw);
-        if ((simple->m_TypeBits & typeMask) == 0)
+        if ((simple->GetType() & typeMask) == 0)
             continue;
         if ((typeMask & OBJ_SHIP_MASK) != 0 && wrapper->IsDestroyed())
             continue;
 
         if ((double)radius < 0.0)
         {
-            outIDs[count] = simple->m_ID;
+            outIDs[count] = simple->GetID();
             ++count;
             continue;
         }
@@ -63,7 +63,7 @@ unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int max
         double const distSq = (dx * dx + dz * dz) + dy * dy;
         if (distSq <= (double)radiusSq)
         {
-            outIDs[count] = simple->m_ID;
+            outIDs[count] = simple->GetID();
             ++count;
         }
     } while (count < maxCount);

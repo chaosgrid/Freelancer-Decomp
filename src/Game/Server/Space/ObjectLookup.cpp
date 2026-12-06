@@ -136,7 +136,7 @@ void Server_PhysicsUpdate(float dt) {
     for (std::list<CSrvShip*>::iterator it = g_DockExitedShips.begin(); it != g_DockExitedShips.end(); ++it) {
         CSrvShip* const exited = *it;
         pub::Controller::ShipLeftSystemMessage event;
-        event.systemID = exited->m_OwnerSystem->GetSystemInfo()->m_NicknameID;
+        event.systemID = exited->GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
         event.shipID = exited->GetID();
         event.gateID = exited->m_DockedObjID;                       // +0x90, the dock object
         Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &event);
@@ -234,7 +234,7 @@ void Server_LookupCacheForget(unsigned int const& objID)
         return;
     CSrvGameObject const* const obj =
         static_cast<CSrvGameObject const*>(static_cast<IObjRW const*>(watched));
-    if (obj->Csimple()->m_ID != objID)
+    if (obj->Csimple()->GetID() != objID)
         return;
     g_LookupCacheObject.Set(nullptr);
     g_LookupCacheSystem = nullptr;
@@ -258,7 +258,7 @@ bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSys
     {
         CSrvGameObject* const cached =
             static_cast<CSrvGameObject*>(static_cast<IObjRW*>(const_cast<CWatchable*>(watched)));
-        if (cached->Csimple()->m_ID == id)
+        if (cached->Csimple()->GetID() == id)
         {
             ++g_LookupCacheHits;
             outObj = cached;
@@ -450,9 +450,9 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
         CSrvGameObject* const found = system->FindSolar(&startingRing.m_ID);
         CObject* const foundRaw = (found != nullptr) ? found->GetCObject() : nullptr;
         CSolar* const solar = ObjectCast<CSolar>(foundRaw, CObject::CLASS_SOLAR);
-        *outObjID = solar->m_ID;
+        *outObjID = solar->GetID();
         int const kind = (int)(
-            (reinterpret_cast<unsigned char const*>(&solar->m_TypeBits)[0] >> 5) & 1);
+            ((unsigned char)solar->GetType() >> 5) & 1);
         *outKind = kind;
         Matrix launchOrient;
         solar->LaunchPos(*outPos, launchOrient, kind);

@@ -203,10 +203,10 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op) {
     CObject const* inspected = obj->Cobject();
     if (inspected == nullptr) return OP_R_TYPE_INVALID;
     if (!IsObjectClass(inspected, CObject::CLASS_SIMPLE)) return OP_R_TYPE_INVALID;
-    if (static_cast<CSimple const*>(inspected)->m_ObjectDB == nullptr) return OP_R_TYPE_INVALID;
+    if (static_cast<CSimple const*>(inspected)->GetObjectDatabase() == nullptr) return OP_R_TYPE_INVALID;
 
     // No null test on csimple() (retail would fault reading +0xb4 of null).
-    unsigned int ownerPlayer = obj->Csimple()->m_OwnerPlayer;
+    unsigned int ownerPlayer = obj->Csimple()->GetOwnerPlayer();
 
     if (g_Players.IsValidShipOwner(ownerPlayer, flid)) {
         // Player branch. Each of the six supported kinds default-constructs the struct
@@ -396,7 +396,7 @@ SERVER_API bool __cdecl LockManeuvers(unsigned int flid, bool lock) {
 SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsigned int targetFlid, unsigned int goodID) {
     CSrvGameObject* obj = Server_LookupLiveObject(targetFlid);
     if (obj == nullptr) return SCAN_RESP_NONE;
-    unsigned int const ownerPlayer = obj->Csimple()->m_OwnerPlayer;
+    unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
     if (g_Players.IsValidShipOwner(ownerPlayer, targetFlid)) {
         g_ClientInterface->SendServerScanNotify(ownerPlayer, scannerFlid, goodID);
         return SCAN_RESP_NEUTRAL;
@@ -466,7 +466,7 @@ static void FormationSendIDsToOwner(IObjRW const* obj, std::vector<unsigned int>
     CShip const* const shipCobj = static_cast<CShip const*>(cobj);
     if (!shipCobj->IsPlayer())                                  // +0x2bd
         return;
-    g_ClientInterface->SendServerMiscObjUpdateFormation(shipCobj->m_OwnerPlayer, ids);   // +0xb4
+    g_ClientInterface->SendServerMiscObjUpdateFormation(shipCobj->GetOwnerPlayer(), ids);   // +0xb4
 }
 
 SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, unsigned int leaderFlid, const Vector& offset) {

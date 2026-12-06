@@ -58,6 +58,10 @@ protected:
     virtual bool ControlObject(CObject* object);
 
 public:
+    // The flag itself; IsControllerEnabled is the virtual that derived classes override.
+    bool GetControllerEnabled() const { return m_ControllerEnabled; }
+
+private:
     // True while the controller is registered with the physics system.
     bool m_ControllerEnabled;
 };
@@ -145,7 +149,10 @@ protected:
 
 public:
     std::vector<ExhaustNozzleInfo> const& NozzleInfos() const { return m_Nozzles; }
+    // The raw cruise flag; IsCruiseEngaged tests it for nonzero.
+    unsigned char GetCruiseActive() const { return m_CruiseActive; }
 
+private:
     // One entry per exhaust nozzle hardpoint found at construction. The entries of a destroyed
     // sub-object are removed.
     std::vector<ExhaustNozzleInfo> m_Nozzles;

@@ -165,6 +165,28 @@ public:
     // FUN_0053b910 for a kind-1 request, on the owner's gameobj.
     void PlayCargoJettisonSound();
 
+    int GetJumpState() const { return m_JumpState; }
+    TradeLaneRingRuntime* GetTradeLaneRing() const { return m_TradeLaneRing; }
+    void SetTradeLaneRing(TradeLaneRingRuntime* ring) { m_TradeLaneRing = ring; }
+    EffectCompanion& GetMutableTradeLaneShipCompanion() { return m_TradeLaneShipCompanion; }
+    EffectCompanion& GetMutableTradeLaneTunnelCompanion() { return m_TradeLaneTunnelCompanion; }
+    void StopTradeLaneShipCompanion() { m_TradeLaneShipCompanion.StopAndClear(); }
+    void StopTradeLaneTunnelCompanion() { m_TradeLaneTunnelCompanion.StopAndClear(); }
+    // Clears the whole trade lane flag dword (both flag bytes and the two unused ones).
+    void ResetTradeLaneFlags() { m_TradeLaneFlags = 0; }
+    unsigned char GetTradeLaneShipFlags() const { return m_TradeLaneShipFlags; }
+    void SetTradeLaneShipFlags(unsigned char flags) { m_TradeLaneShipFlags = flags; }
+    void AddTradeLaneShipFlags(unsigned char flags) { m_TradeLaneShipFlags |= flags; }
+    void ClearTradeLaneShipFlags(unsigned char flags) { m_TradeLaneShipFlags &= ~flags; }
+    unsigned char GetTradeLaneOneshotFlags() const { return m_TradeLaneOneshotFlags; }
+    void AddTradeLaneOneshotFlags(unsigned char flags) { m_TradeLaneOneshotFlags |= flags; }
+    void ClearTradeLaneOneshotFlags(unsigned char flags) { m_TradeLaneOneshotFlags &= ~flags; }
+    JumpShipEffect* GetJumpEffect() const { return m_JumpEffect; }
+    unsigned char GetShipFlags() const { return m_ShipFlags; }
+    void AddShipFlags(unsigned char flags) { m_ShipFlags = (unsigned char)(m_ShipFlags | flags); }
+    void ClearShipFlags(unsigned char flags) { m_ShipFlags = (unsigned char)(m_ShipFlags & ~flags); }
+
+private:
     // ---- data (FUN_00543380 zeroes all of it) ------------------------------------------
     // +0xe4 / +0xe8 -- while the countdown is non-zero the update (FUN_00545050) runs it down by
     // Dt; once it reaches 0, CShip::close_bay runs +0xe8 times and both return to 0. The writer

@@ -390,7 +390,7 @@ SERVER_API int __cdecl GetSolarArchetypeID(unsigned int objID, unsigned int& out
     CObject* const raw = obj->GetCObject();
     if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_EQ_OBJ))
         return -1;
-    outArchID = raw->m_Archetype->GetID();
+    outArchID = raw->GetArchetype()->GetID();
     return 0;
 }
 
@@ -532,7 +532,7 @@ SERVER_API int __cdecl AddImpulse(const unsigned int& objIDRef, const Vector& im
     if (!obj) return -2;
     CObject* cobj = obj->Cobj();
     if (cobj == nullptr) return 0;
-    if (cobj->m_BodyPtr != nullptr) {
+    if (cobj->GetBodyPtr() != nullptr) {
         PhySys::AddImpulseAtPoint(cobj, impulse, point);
     }
     return 0;
@@ -717,7 +717,7 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& objID, CCargoEnumerato
     while (item != nullptr) {
         unsigned int const goodID = Arch2Good(item->EquipArch()->GetID());
         if (goodID != 0) {
-            enumerator.NotifyCargo(goodID, static_cast<CECargo*>(item)->m_Count, item->GetID());
+            enumerator.NotifyCargo(goodID, static_cast<CECargo*>(item)->GetCount(), item->GetID());
         }
         item = ceq->m_EquipManager.Traverse(walk);
     }
@@ -735,7 +735,7 @@ SERVER_API int __cdecl GetCargoSpaceOccupied(const unsigned int& objIDRef, unsig
     if (obj == nullptr) return -2;
     CObject* const raw = obj->Cobj();
     CShip* const shipObj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
-    Archetype::CShipArchetype const* const arch = (Archetype::CShipArchetype const*)shipObj->m_Archetype;
+    Archetype::CShipArchetype const* const arch = (Archetype::CShipArchetype const*)shipObj->GetArchetype();
     double const remaining = shipObj->GetCargoHoldRemaining();
     outOccupied = (unsigned int)(long long)(arch->m_HoldSize - remaining);
     return 0;
@@ -815,7 +815,7 @@ SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objIDRef, int index, 
     CObject* const cobj = obj->GetCObject();
     if (cobj == nullptr || !IsObjectClass(cobj, CObject::CLASS_EQ_OBJ)) return -2;
     Archetype::CEqObjArchetype const* const arch =
-        static_cast<Archetype::CEqObjArchetype const*>(cobj->m_Archetype);
+        static_cast<Archetype::CEqObjArchetype const*>(cobj->GetArchetype());
     if ((unsigned int)index >= arch->m_DockingSpheres.size()) return -3;
     Archetype::CEqObjArchetype::DockingSphere const& sphere = arch->m_DockingSpheres[index];
     SafeStrcpy(outInfo.name, 0x20, sphere.hardpointName.c_str());
@@ -965,7 +965,7 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
                     if (probe != nullptr) {
                         CObject* const raw = probe->GetCObject();
                         if (raw != nullptr && IsObjectClass(raw, CObject::CLASS_SIMPLE))
-                            bits = static_cast<CSimple*>(raw)->m_TypeBits;
+                            bits = static_cast<CSimple*>(raw)->GetType();
                     }
                 }
                 float otherRadius = 0.0f;
@@ -1288,7 +1288,7 @@ SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned in
 
     CEqObj* const hostCeq = hostEq->Ceqobj();
     Archetype::CEqObjArchetype const* const arch =
-        static_cast<Archetype::CEqObjArchetype const*>(hostCeq->m_Archetype);
+        static_cast<Archetype::CEqObjArchetype const*>(hostCeq->GetArchetype());
     unsigned int const kind = arch->m_DockingSpheres[dockPort].type;
     bool const land = !(kind == TERM_MOOR_SMALL || kind == TERM_MOOR_MEDIUM || kind == TERM_MOOR_LARGE);
     owner->QueueDock(shipRw, hostEq, &hostCeq->m_DockingPointBaseID, &land); // FUN_06d0d370

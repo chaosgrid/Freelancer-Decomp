@@ -122,7 +122,7 @@ void CSrvMine::Arm()
 
     // The listener is the CObjectCB sub-object (+0x70).
     PhySys::PhantomParms parms;
-    parms.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
+    parms.systemID = GetOwnerSystem()->GetSystemInfo()->m_NicknameID;
     parms.physicalUnmoveable = 0;
     parms.resolveCompoundMindists = 1;
     parms.name[0] = '\0';
@@ -184,7 +184,7 @@ bool CSrvMine::Update(float dt)
                 double const distSq = (dz * dz + dx * dx) + dy * dy;
                 if (distSq < (double)detonationSq)
                 {
-                    Destroy(DESTROY_FUSE, closest->m_ID);
+                    Destroy(DESTROY_FUSE, closest->GetID());
                 }
                 else
                 {
@@ -255,7 +255,7 @@ bool CSrvMine::Destroy(int kind, unsigned int objID)
         blast.position = GetPosition();
         blast.explosion = explosion;
         blast.skipCollisionGroup = nullptr;
-        m_OwnerSystem->Explode(blast);
+        GetOwnerSystem()->Explode(blast);
     }
 
     return true;
@@ -285,11 +285,11 @@ void CSrvMine::Added(CObject* obj)
     CSimple* const toucher = static_cast<CSimple*>(root);
 
     CMine* const cm = Cmine();
-    if (toucher->m_ID == cm->m_OwnerID && cm->IsOwnerSafe())
+    if (toucher->GetID() == cm->m_OwnerID && cm->IsOwnerSafe())
         return;
 
     m_Triggered = true;
-    m_TriggerObjID = toucher->m_ID;
+    m_TriggerObjID = toucher->GetID();
 }
 
 // ---------------------------------------------------------------------------
@@ -370,7 +370,7 @@ void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
 
     // Written straight into the physics core's linear velocity (CObject+0x54 body, +0x98
     // core, +0xa4 speed), no null tests.
-    IVP_Real_Object* const body = static_cast<IVP_Real_Object*>(m_Object->m_BodyPtr);
+    IVP_Real_Object* const body = static_cast<IVP_Real_Object*>(m_Object->GetBodyPtr());
     Vector& coreSpeed = body->core->Speed;
     coreSpeed.x = (float)((double)dir.x * k + (double)coreSpeed.x);
     coreSpeed.y = (float)((double)dir.y * k + (double)coreSpeed.y);

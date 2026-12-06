@@ -52,7 +52,7 @@ namespace
         if (gameobj == nullptr)
             return nullptr;
         CObject* const obj = gameobj->GetObject();
-        if (obj == nullptr || ((unsigned)obj->m_ObjectClass & mask) != mask)
+        if (obj == nullptr || ((unsigned)obj->GetObjectClass() & mask) != mask)
             return nullptr;
         return obj;
     }
@@ -269,7 +269,7 @@ void CAction_Explode::ApplyImpulse(CClientGameobj* target)
     direction.x = direction.x * impulse;
     direction.y = direction.y * impulse;
     direction.z = direction.z * impulse;
-    if (simple->m_BodyPtr != nullptr)
+    if (simple->GetBodyPtr() != nullptr)
         PhySys::AddImpulseAtPoint(simple, direction, m_Pos);
 }
 
@@ -301,7 +301,7 @@ void CAction_Explode::Shatter()
         // A piece with no physics body gets a sphere: mass = radius *
         // 200, the default damping, type 2 with collisions on, no inertia, the current system,
         // and the exploding object's collision group as the name; sphere radius = radius * 0.65.
-        if (piece->m_BodyPtr == nullptr)
+        if (piece->GetBodyPtr() == nullptr)
         {
             PhySys::CreateParms parms;
             std::memset(&parms, 0, sizeof(parms));
@@ -374,7 +374,7 @@ void CAction_Explode::Shatter()
         direction.z = direction.z + scatter.z;
 
         PhySys::AddToVelocity(piece, gameobjVelocity);
-        if (piece->m_BodyPtr != nullptr)
+        if (piece->GetBodyPtr() != nullptr)
             PhySys::LinearImpulse(piece, direction, 1.0f);
         PhySys::AddToAngularVelocityOS(piece, RandomInsideSphere(2.0f));
     }
@@ -434,7 +434,7 @@ void CAction_Explode::CollectChildPieces(long instance, int maxPieces,
     // is released.
     if (pieces.size() < (unsigned)maxPieces)
     {
-        if (owner->m_PhysicsControlMode == 2)
+        if (owner->GetPhysicsControlMode() == 2)
         {
             PhySys::DetachParms parms;
             std::memset(&parms, 0, sizeof(parms));

@@ -44,7 +44,7 @@ void CStarSystem::SendRemoteCargoUpdate(CSrvGameObject* obj)
     for (SystemPlayerNode* node = m_PlayerListHead->next;
          node != m_PlayerListHead; node = node->next)
     {
-        if (obj->Csimple()->m_OwnerPlayer != node->view.GetPlayerID())
+        if (obj->Csimple()->GetOwnerPlayer() != node->view.GetPlayerID())
             node->view.SendRemoteCargoUpdate(obj);
     }
 }
@@ -87,7 +87,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
         if (node == nullptr)
             break;
         CSrvGameObject* const obj = node->data;
-        if (obj->Csimple()->m_OwnerPlayer != 0)
+        if (obj->Csimple()->GetOwnerPlayer() != 0)
             continue;
         CObject* const raw = (obj != nullptr) ? obj->GetCObject() : nullptr;
         CEqObj* const other = ObjectCast<CEqObj>(raw, CObject::CLASS_SHIP);
@@ -124,7 +124,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
 
     dockingShip->m_DockedObjID = dock->GetID();
 
-    if (shipObj->Csimple()->m_OwnerPlayer != 0)
+    if (shipObj->Csimple()->GetOwnerPlayer() != 0)
     {
         // A jump gate / jump hole protects the player's ship while it goes through.
         if ((dock->GetTypeBits() & OBJ_JUMP_GATE) == 0 && (dock->GetTypeBits() & OBJ_JUMP_HOLE) == 0)
@@ -165,7 +165,7 @@ void CStarSystem::ArriveShip(CSrvGameObject* obj, CSrvGameObject* jumpObj, Vecto
         bits = jumpObj->GetTypeBits();
 
     // OwnerPlayer read unguarded.
-    if (obj->Csimple()->m_OwnerPlayer == 0)
+    if (obj->Csimple()->GetOwnerPlayer() == 0)
     {
         // Handed on without a null test.
         CObject* const raw = (obj != nullptr) ? obj->GetCObject() : nullptr;
@@ -216,7 +216,7 @@ void CStarSystem::CollectDockableSolars(std::list<CSrvGameObject*>& out, unsigne
             out.push_back(obj);
             continue;
         }
-        unsigned int const bits = eq->m_TypeBits;
+        unsigned int const bits = eq->GetType();
         if ((bits & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != bits)
             continue;
         if (baseID != 0)
@@ -228,7 +228,7 @@ void CStarSystem::CollectDockableSolars(std::list<CSrvGameObject*>& out, unsigne
 // FUN_06d0cee0. See StarSystem.h.
 void CStarSystem::Launch(CSrvGameObject* shipObj, CSrvGameObject* dock, int dockPortIndex)
 {
-    if (shipObj->Csimple()->m_OwnerPlayer != 0)
+    if (shipObj->Csimple()->GetOwnerPlayer() != 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               "E:\\FL\\Scratch\\Source\\Server\\space\\StarSys.cpp", 0x9f2,
@@ -264,7 +264,7 @@ void CStarSystem::NotifyObjectLeft(unsigned int objID)
 void CStarSystem::RemoveShip(CSrvGameObject* obj, PhySys::CreateParms* outParms)
 {
     // Read unguarded.
-    unsigned int const owner = obj->Csimple()->m_OwnerPlayer;
+    unsigned int const owner = obj->Csimple()->GetOwnerPlayer();
 
     // Every view but the owner's.
     SystemPlayerNode* const head = m_PlayerListHead;
@@ -485,7 +485,7 @@ void CStarSystem::NotifyGoTradelane(unsigned int shipID, unsigned int entranceID
         CSrvGameObject* const obj = node->data;
         if (obj->GetID() == shipID)
         {
-            skipPlayer = obj->Csimple()->m_OwnerPlayer;
+            skipPlayer = obj->Csimple()->GetOwnerPlayer();
             pub::Controller::TradelaneMessage msg;
             msg.shipID = shipID;
             msg.entranceRingID = entranceID;
@@ -498,7 +498,7 @@ void CStarSystem::NotifyGoTradelane(unsigned int shipID, unsigned int entranceID
             continue;
         }
 
-        if (obj->Csimple()->m_OwnerPlayer != 0)
+        if (obj->Csimple()->GetOwnerPlayer() != 0)
             continue;
         CObject* const raw = obj->GetCObject();
         CEqObj* const ship = ObjectCast<CEqObj>(raw, CObject::CLASS_SHIP);
@@ -554,7 +554,7 @@ void CStarSystem::NotifyStopTradelane(unsigned int shipID, unsigned int entrance
         CSrvGameObject* const obj = node->data;
         if (obj->GetID() == shipID)
         {
-            skipPlayer = obj->Csimple()->m_OwnerPlayer;
+            skipPlayer = obj->Csimple()->GetOwnerPlayer();
             pub::Controller::TradelaneMessage msg;
             msg.shipID = shipID;
             msg.entranceRingID = entranceID;
@@ -566,7 +566,7 @@ void CStarSystem::NotifyStopTradelane(unsigned int shipID, unsigned int entrance
                 static_cast<CShip*>(raw)->UseTradelane(false);
         }
 
-        if (obj->Csimple()->m_OwnerPlayer != 0)
+        if (obj->Csimple()->GetOwnerPlayer() != 0)
             continue;
         if (obj->IsDestroyed())
             continue;
@@ -782,7 +782,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
                 // Retail trusts the traverser's cargo mask and reads Count with no cast;
                 // CECargo::cast cannot disagree for that mask.
                 CECargo* const cargo = CECargo::Cast(item);
-                if (cargo != nullptr && cargo->m_Count != 0)
+                if (cargo != nullptr && cargo->GetCount() != 0)
                 {
                     cargo->AddToStack(count, health);
                     stack = cargo;
@@ -800,7 +800,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
 
     // The owning player's slot, resolved the same way on both paths: a live client whose
     // ship is this object. OwnerPlayer read unguarded.
-    unsigned int const sessionID = obj->Csimple()->m_OwnerPlayer;
+    unsigned int const sessionID = obj->Csimple()->GetOwnerPlayer();
     unsigned int const objID = obj->GetID();
     PlayerSlot* slot = (sessionID != 0) ? PlayerDB_GetPlayer(sessionID) : nullptr;
     if (slot != nullptr && (slot->GetClientID() == 0 || slot->GetShipObjectID() != objID))
@@ -896,7 +896,7 @@ void CStarSystem::RemoveCargo(CSrvGameObject* obj, unsigned short equipID, int c
     if (cargo == nullptr)
         return;
     // An empty stack is left alone entirely.
-    if (cargo->m_Count == 0)
+    if (cargo->GetCount() == 0)
         return;
 
     // Filled from the cargo first...
@@ -907,11 +907,11 @@ void CStarSystem::RemoveCargo(CSrvGameObject* obj, unsigned short equipID, int c
     cargo->RemoveFromStack((unsigned)count);
 
     // ...then patched with what is left.
-    wire.SetCount((int)cargo->m_Count);
+    wire.SetCount((int)cargo->GetCount());
     wire.SetStatus((float)cargo->GetRelativeHealth());
 
     // OwnerPlayer read unguarded; the player's copy loses the items without the notify.
-    unsigned int const sessionID = obj->Csimple()->m_OwnerPlayer;
+    unsigned int const sessionID = obj->Csimple()->GetOwnerPlayer();
     unsigned int const objID = obj->GetID();
     if (sessionID != 0 && g_Players.IsValidShipOwner(sessionID, objID))
         g_Players[sessionID].RemoveEquipment(equipID, count, /*bNotify*/false);
@@ -955,7 +955,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
         {
             // x87: the difference stays at extended precision until the final float store.
             double remaining = (double)cl->m_ContentsHitPts -
-                               (double)lootObj->m_DecayAccum;
+                               (double)lootObj->GetDecayAccum();
             if (!(remaining > 0.0))
                 remaining = 0.0;
             health = (float)(remaining / (double)contents->m_HitPts);
@@ -1002,7 +1002,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     }
 
     // A player's ship in single player keeps its tractor target (CSimple not null-tested).
-    if (!(ship->Csimple()->m_OwnerPlayer != 0 && SinglePlayer()))
+    if (!(ship->Csimple()->GetOwnerPlayer() != 0 && SinglePlayer()))
     {
         // The CShip narrowing is not null-tested before its m_EquipManager is used.
         CObject* const raw = ship->GetCObject();
@@ -1022,7 +1022,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
 void CStarSystem::UseItem(CSrvGameObject* obj, unsigned short equipID, int count)
 {
     // The (& 3) narrowing is not null-tested.
-    unsigned int const ownerPlayer = obj->Csimple()->m_OwnerPlayer;
+    unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
     unsigned int const objID = obj->GetID();
 
     if (ownerPlayer != 0 && g_Players.IsValidShipOwner(ownerPlayer, objID))
@@ -1047,7 +1047,7 @@ void CStarSystem::UseItem(CSrvGameObject* obj, unsigned short equipID, int count
 // a player's ship loses the items without the notify. No player skip here.
 void CStarSystem::NotifyJettison(CSrvGameObject* obj, unsigned short equipID, int count)
 {
-    unsigned int const owner = obj->Csimple()->m_OwnerPlayer;
+    unsigned int const owner = obj->Csimple()->GetOwnerPlayer();
     unsigned int const objID = obj->GetID();
     if (g_Players.IsValidShipOwner(owner, objID))
         g_Players[owner].RemoveEquipment(equipID, count, false);
