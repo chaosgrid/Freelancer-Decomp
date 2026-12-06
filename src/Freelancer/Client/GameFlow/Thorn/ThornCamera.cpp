@@ -249,7 +249,7 @@ Genresult DACOM_API CThornCamera::SetFov(const float* fov)
     value = *fov;
     slot.halfFovXDeg = value;
     if (m_PoolSlot == g_GFCameraPool.m_ActiveIndex)
-        RoomCameraSetHalfFovXValue(slot.camera, &value);
+        slot.camera->SetHalfFovXValue(&value);
     return GR_OK;
 }
 
@@ -261,7 +261,7 @@ Genresult DACOM_API CThornCamera::SetNear(const float* nearObject)
     value = *nearObject;
     slot.zNear = value;
     if (m_PoolSlot == g_GFCameraPool.m_ActiveIndex)
-        RoomCameraSetZNearValue(slot.camera, &value);
+        slot.camera->SetZNearValue(&value);
     return GR_OK;
 }
 
@@ -273,7 +273,7 @@ Genresult DACOM_API CThornCamera::SetFar(const float* farObject)
     value = *farObject;
     slot.zFar = value;
     if (m_PoolSlot == g_GFCameraPool.m_ActiveIndex)
-        RoomCameraSetZFarValue(slot.camera, &value);
+        slot.camera->SetZFarValue(&value);
     return GR_OK;
 }
 

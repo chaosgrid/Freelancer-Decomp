@@ -194,15 +194,13 @@ void ChildSlotCopyConstruct(FontStringChildSlot* dest, FontStringChildSlot const
         dest->child->AddRef();
 }
 
-// FUN_00418610 (thiscall on the child vector at Font::String +0xc, RET 0xc: Where, Count,
-// Value) -- VC6 vector<child slot>::insert(Where, Count, Value). Both callers pass Where =
-// last, so only the append paths are kept. The grown capacity is size + max(Count, size),
-// clamped at 0 when negative.
-void ChildVectorInsertAtEnd(FontString* self, unsigned count, FontStringChildSlot const& value)
+} // namespace
+
+void FontString::InsertChildrenAtEnd(unsigned count, FontStringChildSlot const& value)
 {
-    FontStringChildSlot* const oldFirst = self->m_ChildBegin;
-    FontStringChildSlot* const oldLast = self->m_ChildEnd;
-    unsigned const room = (unsigned)(self->m_ChildCap - oldLast);
+    FontStringChildSlot* const oldFirst = m_ChildBegin;
+    FontStringChildSlot* const oldLast = m_ChildEnd;
+    unsigned const room = (unsigned)(m_ChildCap - oldLast);
     if (room < count)
     {
         unsigned const size = (oldFirst != nullptr) ? (unsigned)(oldLast - oldFirst) : 0;
@@ -225,15 +223,18 @@ void ChildVectorInsertAtEnd(FontString* self, unsigned count, FontStringChildSlo
                 it->child->Release();
         }
         operator delete[](oldFirst);
-        self->m_ChildCap = newBuf + newCap;
-        self->m_ChildEnd = (oldFirst == nullptr) ? newBuf + count : newBuf + size + count;
-        self->m_ChildBegin = newBuf;
+        m_ChildCap = newBuf + newCap;
+        m_ChildEnd = (oldFirst == nullptr) ? newBuf + count : newBuf + size + count;
+        m_ChildBegin = newBuf;
         return;
     }
     for (unsigned index = 0; index < count; ++index)
         ChildSlotCopyConstruct(oldLast + index, value);
-    self->m_ChildEnd = oldLast + count;
+    m_ChildEnd = oldLast + count;
 }
+
+namespace
+{
 
 // The glyph grid back to the DAT_00616640 pool (textures kept).
 void FreeGlyphList(CFontStringChild* child)
@@ -871,7 +872,7 @@ CFontStringElement* FontString::EnsureChild(unsigned index, unsigned char kind)
     // final Release (no null test) the vector keeps the single reference the constructor gave.
     {
         FontStringChildTemp temp(result, kind);
-        ChildVectorInsertAtEnd(this, 1, temp.slot);
+        InsertChildrenAtEnd(1, temp.slot);
     }
     result->Release();
     return result;
@@ -957,7 +958,7 @@ void FontString::Rebuild()
                                   : (unsigned)(m_ChildEnd - m_ChildBegin);
         if (used < wanted)
         {
-            ChildVectorInsertAtEnd(this, wanted - used, emptySlot.slot);
+            InsertChildrenAtEnd(wanted - used, emptySlot.slot);
         }
         else if (m_ChildBegin != nullptr && wanted < used)
         {

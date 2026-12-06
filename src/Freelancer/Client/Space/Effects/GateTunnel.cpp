@@ -1027,7 +1027,7 @@ void GateTunnelsClear()
     g_GateTunnels.clear();
 }
 
-void GateTunnelINILoad(char const* path)
+void CGateTunnel::LoadINI(char const* path)
 {
     // FUN_004fe1c0.
     INIReader reader;

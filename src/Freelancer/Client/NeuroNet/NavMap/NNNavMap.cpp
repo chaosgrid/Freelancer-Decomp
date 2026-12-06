@@ -116,11 +116,7 @@ namespace
     void SetObjectiveTextMultiLine(CWinControl* text)
     {
         FontString* const font = static_cast<CNNTextControl*>(text)->GetFontString();
-        if (font->m_MultiLine != 1)
-        {
-            font->m_MultiLine = 1;
-            font->m_LayoutGen = 0;
-        }
+        font->EnableMultiLine();
     }
 } // namespace
 

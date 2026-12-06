@@ -40,7 +40,7 @@
 #include "GameFlow/RoomControl.h" // GetRoomObjectList (FUN_005593c0), CRoomObject
 #include "Network/ServerConnect.h"
 #include "Common/Audio/SoundConfig.h" // SetClientAudioMode (FUN_00428030)
-#include "Space/Letterbox.h" // UpdateRoomLetterbox (FUN_0041a140)
+#include "Space/Letterbox.h" // CRoomCamera::UpdateLetterbox (FUN_0041a140)
 #include "Interface/Controls/TextWin.h"
 #include "TypeSelect.h"
 #include "Interface/UIPage/UIPage.h"
@@ -818,7 +818,7 @@ int MenuNavState::Update(float deltaSeconds)
     }
 
     // The material animation tick takes the uncapped argument.
-    UpdateRoomLetterbox(static_cast<CRoomCamera*>(GetClientRoomCamera()), dtFloat);
+    CRoomCamera::UpdateLetterbox(static_cast<CRoomCamera*>(GetClientRoomCamera()), dtFloat);
     UpdateFade(dtFloat);
     TickMaterialAnimationPlayback(deltaSeconds);
 

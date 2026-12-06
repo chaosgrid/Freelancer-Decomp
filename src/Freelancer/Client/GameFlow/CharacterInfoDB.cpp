@@ -280,7 +280,7 @@ void LoadCharacterInfo()
     g_CharacterInfoDB.Load(GetCostumeDescriptions());
 }
 
-void ShutdownCharacterInfo()
+void CharacterInfoDB::Shutdown()
 {
     // FUN_00435500. No test of DALib::g_Anim.
     g_CharacterInfoDB.m_ScriptFiles.clear();
@@ -304,7 +304,7 @@ void PreloadCharacterScripts()
     }
 }
 
-void ResetCharacterScripts()
+void CharacterInfoDB::ResetScripts()
 {
     // FUN_00435630.
     for (std::map<unsigned, CharacterScript>::iterator it = g_CharacterInfoDB.m_Scripts.begin();

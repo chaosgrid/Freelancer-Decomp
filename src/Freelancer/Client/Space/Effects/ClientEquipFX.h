@@ -86,7 +86,9 @@ void CliShieldEquipFXMunitionHit(CClientEquip* wrapper, ClientCollisionRecord co
 // FUN_00516910 uses it. Wrapper must be that type (FUN_00516910 picks it with
 // CETradeLaneEquip::cast on Wrapper->Equip).
 // +0x30 -- ships using the lane, stepped +/-1 by FUN_00516910.
-int* CliTradeLaneEquipFXShipCount(CClientEquip* wrapper);
+int CliTradeLaneEquipFXShipCount(CClientEquip* wrapper);
+// The ship count stepped -1 when ShipLeft, else +1.
+void CliTradeLaneEquipFXStepShipCount(CClientEquip* wrapper, bool shipLeft);
 // FUN_00516d10 -- the lane / shield one-shot effects on the ring's hardpoints.
 void CliTradeLaneEquipFXAttachLaneEffects(CClientEquip* wrapper);
 

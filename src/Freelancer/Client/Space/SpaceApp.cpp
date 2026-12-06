@@ -8,7 +8,7 @@
 #include "SpaceApp.h"
 #include "Common/Geometry.h"           // Geometry::Sphere
 
-#include "GameFlow/CharacterInfoDB.h"         // ResetCharacterScripts (FUN_00435630)
+#include "GameFlow/CharacterInfoDB.h"         // CharacterInfoDB::ResetScripts (FUN_00435630)
 #include "NeuroNet/Chat/ChatInit.h"              // ChatShowMsgWin (FUN_0046a4a0)
 #include "Network/LoginMgr.h"              // WaitForServerResponse (FUN_005a89b0), DAT_0067ecbe
 #include "Core/MainCommandHandler.h"   // SetClientQuitRequested (DAT_0067ecbd)
@@ -853,7 +853,7 @@ bool CSpaceApp::Init(int param)
     {
         char gateTunnelPath[MAX_PATH];
         GetFileSysPath(gateTunnelPath, g_Display.m_GateTunnels.m_Text, nullptr);
-        GateTunnelINILoad(gateTunnelPath);
+        CGateTunnel::LoadINI(gateTunnelPath);
     }
     PreloadClientSoundArchesByCategory(1);
 
@@ -1103,7 +1103,7 @@ void CSpaceApp::Destroy()
 
     // FUN_00435630 -- every character script's reference count back to 0 and a fresh
     // IAnimation2 script for the gf\CharacterInfo.cpp database.
-    ResetCharacterScripts();
+    CharacterInfoDB::ResetScripts();
 
     // FUN_00549bc0(this, 0, 0) -- deactivate the active camera.
     InstallSpaceCamera(nullptr, false);

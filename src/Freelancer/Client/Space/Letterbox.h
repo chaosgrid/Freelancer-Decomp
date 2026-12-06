@@ -50,13 +50,8 @@ float GetLetterboxTarget();
 // frame time. A null camera advances the amount and nothing more.
 void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds);
 
-// FUN_0041a140. The room camera's twin of the above: the same amount step and bar geometry, but
-// the room camera (an CRoomCamera, room runtime +0x500) has no viewport setter, so its viewport,
-// half extents, tangents, half-angles, aspect and side planes are rebuilt inline from its own
-// slot-6 half-angle. Callers: the Gameflow tick with the frame time, the Gameflow letterbox
-// reset FUN_00558d60 with 0, and the menu's intro tick.
-// A null camera advances the amount and nothing more. Shares DAT_006166b8 with UpdateLetterbox.
-void UpdateRoomLetterbox(CRoomCamera* cam, float deltaSeconds);
+// CRoomCamera::UpdateLetterbox (FUN_0041a140) is the room camera's twin of the above and shares
+// DAT_006166b8 with it.
 
 // The bar height in pixels for a given amount, on the current surface. Exposed because it is the
 // whole of the geometry and is worth being able to check on its own:

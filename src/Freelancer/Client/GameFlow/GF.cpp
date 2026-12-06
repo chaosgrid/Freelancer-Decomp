@@ -281,7 +281,7 @@ namespace
 
         // FUN_0041a140 -- the letterbox update for the room camera (the twin of FUN_0041a420,
         // which the space camera uses).
-        UpdateRoomLetterbox(
+        CRoomCamera::UpdateLetterbox(
             static_cast<CRoomCamera*>(GetClientRoomCamera()), dt);
         UpdateFade(dt);              // FUN_00412360
         RefreshHoveredHotspot();     // FUN_00558f80
@@ -635,7 +635,7 @@ void InitGameflowData()
 bool ShutdownGameflow()
 {
     // FUN_00558870.
-    ShutdownCharacterInfo();     // FUN_00435500
+    CharacterInfoDB::Shutdown(); // FUN_00435500
     ClearClientLocationMaps();   // FUN_00439260 on DAT_00668708
     ClearRoomObjectList();       // FUN_00559380
     ResetEngineInstanceCache();  // FUN_004348b0 on DAT_00667e50
@@ -721,7 +721,7 @@ void LeaveGameflowBase()
     LeaveClientLocationBase();                // FUN_0043b3e0 on DAT_00668708
     g_GFScriptManager.Shutdown();             // FUN_004564e0 on DAT_0066d2d0
     ReleaseSharedCharacterLOD();              // FUN_00443e90 (DAT_00668948)
-    ResetCharacterScripts();                  // FUN_00435630
+    CharacterInfoDB::ResetScripts();          // FUN_00435630
     StopAllClientSounds();                    // FUN_004284f0
     UnloadClientSoundArchesByCategory(2);     // FUN_0042ad30
     ReleaseFlashlightTextures();              // FUN_005575e0
@@ -782,7 +782,7 @@ void ResetGameflowRoomLetterbox()
         return;
     ForgetLetterboxCamera(); // FUN_0041a3d0
     // FUN_0041a140(Camera, 0.0f).
-    UpdateRoomLetterbox(static_cast<CRoomCamera*>(camera), 0.0f);
+    CRoomCamera::UpdateLetterbox(static_cast<CRoomCamera*>(camera), 0.0f);
 }
 
 void ResetHotspotTracking()

@@ -70,11 +70,7 @@ bool CNNError::Create(CWin3D* newParent, void* data)
                              0.1335f, 1.25f, 0, FONT_ALIGN_CENTER, 0, 0);
     // Text's Font::String goes multi-line (re-laid out) unless it already is. No null test.
     FontString* const textFont = m_Text->GetFontString();
-    if (textFont->m_MultiLine != 1)
-    {
-        textFont->m_MultiLine = 1;
-        textFont->m_LayoutGen = 0;
-    }
+    textFont->EnableMultiLine();
 
     Vector buttonPosition = {-0.012f, -0.075f, -1.0f};
     Vector buttonExtents = {0.133f, 0.026f, 0.0f};
@@ -92,11 +88,7 @@ bool CNNError::Create(CWin3D* newParent, void* data)
                               1.2f, IDS_NEURAL_NET_PROPERTIES, FONT_ALIGN_CENTER, 0, 1);
     // The same Font::String poke on the title.
     FontString* const titleFont = m_Title->GetFontString();
-    if (titleFont->m_MultiLine != 1)
-    {
-        titleFont->m_MultiLine = 1;
-        titleFont->m_LayoutGen = 0;
-    }
+    titleFont->EnableMultiLine();
 
     // No null test on the title.
     m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(L"Freelancer Encountered an Error"), 0);

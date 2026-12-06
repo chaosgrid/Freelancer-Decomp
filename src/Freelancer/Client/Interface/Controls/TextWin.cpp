@@ -140,22 +140,10 @@ void CTextWin::InitTextDefaults()
 void CTextWin::SetFont(char const* fontName, float scale)
 {
     // FUN_005a1cc0.
-    IFont* const font = FindMenuFontImp(fontName);
-    if (m_Text.m_FontIface != font)
-    {
-        // The call does not look at the child slot's kind byte: a m_FontString child binds the
-        // font (LAB_004148b0), a NumberString child takes it as its face key (FUN_00414fb0);
-        // both are slot +8.
-        m_Text.m_FontIface = font;
-        for (unsigned index = 0;
-             m_Text.m_ChildBegin != nullptr &&
-             index < (unsigned)(m_Text.m_ChildEnd - m_Text.m_ChildBegin);
-             ++index)
-        {
-            m_Text.m_ChildBegin[index].child->BindFont(m_Text.m_FontIface);
-        }
-        m_Text.m_LayoutGen = 0;
-    }
+    // The call does not look at the child slot's kind byte: a m_FontString child binds the font
+    // (LAB_004148b0), a NumberString child takes it as its face key (FUN_00414fb0); both are
+    // slot +8.
+    m_Text.SetFont(FindMenuFontImp(fontName));
     m_TextScale = scale;
 }
 

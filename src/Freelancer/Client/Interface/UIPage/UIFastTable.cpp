@@ -57,67 +57,66 @@ namespace
         DALib::g_Pipeline->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
         DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
     }
-
-    // The Font::String copy FUN_00590b40 inlines.
-    void UIFastTableCopyFontString(FontString* self, FontString const* other)
-    {
-        self->m_Text = nullptr;
-        self->m_Capacity = 0;
-        if (other->m_Text != nullptr)
-        {
-            unsigned const length = (unsigned)wcslen(other->m_Text);
-            // FUN_004142a0(Length + 1): the fresh buffer is empty, so malloc, first char 0.
-            unsigned const need = length + 1;
-            if (need > self->m_Capacity)
-            {
-                if (self->m_Text != nullptr)
-                {
-                    self->m_Text = static_cast<wchar_t*>(realloc(self->m_Text, need * sizeof(wchar_t)));
-                }
-                else
-                {
-                    self->m_Text = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
-                    self->m_Text[0] = L'\0';
-                }
-                self->m_Capacity = need;
-            }
-            wcsncpy(self->m_Text, other->m_Text, length);
-            self->m_Text[length] = L'\0';
-        }
-        self->m_MaxLines = other->m_MaxLines;
-        // +0x0c is the child vector's allocator byte; +0x0d..+0x0f are not written by retail.
-        self->m_ChildAlloc = other->m_ChildAlloc;
-
-        // A zero count still allocates. Each slot copies the pointer and the kind byte and
-        // AddRefs a set pointer.
-        int count = 0;
-        if (other->m_ChildBegin != nullptr)
-            count = (int)(other->m_ChildEnd - other->m_ChildBegin);
-        if (count < 0)
-            count = 0;
-        FontStringChildSlot* const buffer = static_cast<FontStringChildSlot*>(
-            operator new[]((unsigned)count * sizeof(FontStringChildSlot)));
-        for (int index = 0; index < count; ++index)
-        {
-            FontStringChildSlot const& from = other->m_ChildBegin[index];
-            FontStringChildSlot& to = buffer[index];
-            to.child = from.child;
-            to.kind = from.kind;
-            if (to.child != nullptr)
-                to.child->AddRef();
-        }
-        self->m_ChildBegin = buffer;
-        self->m_ChildEnd = buffer + count;
-        self->m_ChildCap = buffer + count;
-
-        self->m_FontIface = other->m_FontIface;
-        self->m_ExtentW = other->m_ExtentW;
-        self->m_ExtentH = other->m_ExtentH;
-        self->m_LayoutGen = other->m_LayoutGen;
-        self->m_ScaleKey = other->m_ScaleKey;
-        self->m_MultiLine = other->m_MultiLine;
-    }
 } // namespace
+
+void FontString::CopyFrom(FontString const* other)
+{
+    m_Text = nullptr;
+    m_Capacity = 0;
+    if (other->m_Text != nullptr)
+    {
+        unsigned const length = (unsigned)wcslen(other->m_Text);
+        // FUN_004142a0(Length + 1): the fresh buffer is empty, so malloc, first char 0.
+        unsigned const need = length + 1;
+        if (need > m_Capacity)
+        {
+            if (m_Text != nullptr)
+            {
+                m_Text = static_cast<wchar_t*>(realloc(m_Text, need * sizeof(wchar_t)));
+            }
+            else
+            {
+                m_Text = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
+                m_Text[0] = L'\0';
+            }
+            m_Capacity = need;
+        }
+        wcsncpy(m_Text, other->m_Text, length);
+        m_Text[length] = L'\0';
+    }
+    m_MaxLines = other->m_MaxLines;
+    // +0x0c is the child vector's allocator byte; +0x0d..+0x0f are not written by retail.
+    m_ChildAlloc = other->m_ChildAlloc;
+
+    // A zero count still allocates. Each slot copies the pointer and the kind byte and
+    // AddRefs a set pointer.
+    int count = 0;
+    if (other->m_ChildBegin != nullptr)
+        count = (int)(other->m_ChildEnd - other->m_ChildBegin);
+    if (count < 0)
+        count = 0;
+    FontStringChildSlot* const buffer = static_cast<FontStringChildSlot*>(
+        operator new[]((unsigned)count * sizeof(FontStringChildSlot)));
+    for (int index = 0; index < count; ++index)
+    {
+        FontStringChildSlot const& from = other->m_ChildBegin[index];
+        FontStringChildSlot& to = buffer[index];
+        to.child = from.child;
+        to.kind = from.kind;
+        if (to.child != nullptr)
+            to.child->AddRef();
+    }
+    m_ChildBegin = buffer;
+    m_ChildEnd = buffer + count;
+    m_ChildCap = buffer + count;
+
+    m_FontIface = other->m_FontIface;
+    m_ExtentW = other->m_ExtentW;
+    m_ExtentH = other->m_ExtentH;
+    m_LayoutGen = other->m_LayoutGen;
+    m_ScaleKey = other->m_ScaleKey;
+m_MultiLine = other->m_MultiLine;
+}
 
 // DAT_0067d924.
 CWinfactory<CUIFastTable> g_UIFastTableFactory("UIFastTable");
@@ -242,7 +241,7 @@ UIFastTableTip::UIFastTableTip(UIFastTableTip const& other)
         wcsncpy(info.m_CaptionW, other.info.m_CaptionW, length);
         info.m_CaptionW[length] = L'\0';
     }
-    UIFastTableCopyFontString(&info.m_Text, &other.info.m_Text);
+    info.m_Text.CopyFrom(&other.info.m_Text);
     info.m_AuxField = other.info.m_AuxField;
     for (int axis = 0; axis < 3; ++axis)
     {

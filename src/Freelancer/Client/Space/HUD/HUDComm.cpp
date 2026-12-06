@@ -1100,11 +1100,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     Vector const textPos = {-0.51f, 0.229f, -1.0f};
     m_CommText->Init("Normal", &textPos, nullptr, 0.129f, 0.06f, 1.0f, 0, 1, 0, 1); // FUN_0058a110
     FontString* const font = m_CommText->GetFontString();
-    if (font->m_MultiLine != 1)
-    {
-        font->m_MultiLine = 1;
-        font->m_LayoutGen = 0;
-    }
+    font->EnableMultiLine();
     m_CommText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(g_HUDChromeColorRGBA), 1);
 
     // Pilot name, group name or object name, then NameIds.

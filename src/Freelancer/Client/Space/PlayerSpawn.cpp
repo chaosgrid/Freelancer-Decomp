@@ -25,7 +25,7 @@
 #include "Server/IServer.h" // IServer (DAT_0067ecd0)
 #include "Common/CmnMisc.h"     // SinglePlayer
 #include "Common/Universe.h"
-#include "Space/Effects/GateTunnel.h"     // GateTunnelINILoad (FUN_004fe1c0)
+#include "Space/Effects/GateTunnel.h"     // CGateTunnel::LoadINI (FUN_004fe1c0)
 #include "Network/LoginMgr.h"       // g_Server (DAT_0067ecd0)
 #include "Interface/KeyMap.h"
 #include "Common/Audio/ClientSoundArch.h"  // PreloadClientSoundArchesByCategory (FUN_0042acb0)

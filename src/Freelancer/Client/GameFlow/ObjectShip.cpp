@@ -140,8 +140,7 @@ ObjectShipEngineFX::ObjectShipEngineFX()
     : m_Instance(ROOM_OBJECT_NO_INSTANCE), m_Stopping(0), m_Lifetime(0.0f)
 {
     // LAB_00446c60. The frame (+0x0c..+0x3b) is not written.
-    m_Particles.m_Effect = nullptr;
-    m_Particles.m_Vis = nullptr;
+    m_Particles.Clear();
 }
 
 ObjectShipEngineFX::~ObjectShipEngineFX()
@@ -197,7 +196,7 @@ void ObjectShipEngineFX::Start(unsigned archID, float inLifetime, InstanceIndex 
 void ObjectShipEngineFX::Update(float delta)
 {
     // FUN_00446d90.
-    if (m_Particles.m_Effect == nullptr)
+    if (m_Particles.GetEffect() == nullptr)
         return;
 
     // The effect's frame = the instance's transform times the local frame.
@@ -210,10 +209,10 @@ void ObjectShipEngineFX::Update(float delta)
     ObjectShipMath()->MulTransform(product, *instanceXform, local);
     Transform xform = product;
 
-    m_Particles.m_Effect->SetTransform(0, &xform);
+    m_Particles.GetEffect()->SetTransform(0, &xform);
     // IFxEffect slots 7 / 8 take the float Delta as a pointer-sized argument.
-    m_Particles.m_Effect->ComposeTransforms(BitCast<void*>(delta));
-    m_Particles.m_Effect->Update(BitCast<void*>(delta));
+    m_Particles.GetEffect()->ComposeTransforms(BitCast<void*>(delta));
+    m_Particles.GetEffect()->Update(BitCast<void*>(delta));
 
     if (m_Stopping == 0)
     {
@@ -225,15 +224,15 @@ void ObjectShipEngineFX::Update(float delta)
         m_Lifetime = (float)remaining;
         if (remaining > 0.0 || remaining != remaining)
             return;
-        if (m_Particles.m_Effect != nullptr)
-            m_Particles.m_Effect->DestroyNodes(reinterpret_cast<void*>(1));
+        if (m_Particles.GetEffect() != nullptr)
+            m_Particles.GetEffect()->DestroyNodes(reinterpret_cast<void*>(1));
         m_Stopping = 1;
         m_Lifetime = 0.0f;
         return;
     }
 
     // Stopping: only the low byte of the result is tested.
-    Genresult const done = m_Particles.m_Effect->IsFinished(reinterpret_cast<void*>(4));
+    Genresult const done = m_Particles.GetEffect()->IsFinished(reinterpret_cast<void*>(4));
     if (((unsigned)done & 0xff) != 0)
         m_Particles.Destroy();
 }
@@ -532,8 +531,8 @@ void CObjectShip::StopEngineEffects()
     for (index = 0; index < m_Visuals.GetCount(); ++index)
     {
         ObjectShipEngineFX& fx = m_EngineFX[index];
-        if (fx.m_Particles.m_Effect != nullptr)
-            fx.m_Particles.m_Effect->DestroyNodes(reinterpret_cast<void*>(1));
+        if (fx.m_Particles.GetEffect() != nullptr)
+            fx.m_Particles.GetEffect()->DestroyNodes(reinterpret_cast<void*>(1));
         fx.m_Stopping = 1;
         fx.m_Lifetime = 0.0f;
     }

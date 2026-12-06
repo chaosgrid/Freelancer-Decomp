@@ -330,7 +330,7 @@ namespace
         FontString* const label = gameobj->GetFontString48();
         label->SetFont(font);
         label->SetScale(LABEL_SCALE, -1.0f);
-        IFont* const measure = label->m_FontIface;
+        IFont* const measure = label->GetFontIface();
         int size[2] = {0, 0};
         measure->MeasureString(size, name, -1);
         // Port-only Hor+: the list is interface, sized by height; its limit follows the width

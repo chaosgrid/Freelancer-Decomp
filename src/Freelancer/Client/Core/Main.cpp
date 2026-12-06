@@ -22,7 +22,7 @@
 #include "Common/DataConfig.h"   // DataConfig::shutdown
 #include "Common/ErrorHandler.h" // ErrorHandler::activate / deactivate / new_log
 #include "Common/CmnMisc.h"         // GetUserLocalDataPath
-#include "GameFlow/CharacterInfoDB.h"   // ShutdownCharacterInfo (FUN_00435500)
+#include "GameFlow/CharacterInfoDB.h"   // CharacterInfoDB::Shutdown (FUN_00435500)
 #include "NeuroNet/Chat/ChatInit.h"        // ChatShutdown (FUN_00469b30)
 #include "Space/Objects/Debris.h"    // ShutdownDebrisArchDB (FUN_00530fa0)
 #include "Network/ConnectFlow.h"
@@ -563,7 +563,7 @@ namespace
         GetGameflowState()->Shutdown();
         GetSpaceState()->Shutdown();
         GetMissionBriefingState()->Shutdown();
-        ShutdownCharacterInfo();    // FUN_00435500
+        CharacterInfoDB::Shutdown(); // FUN_00435500
         // The ToolTip singleton DAT_0067244c -- slot 10 (Destroy), then, re-read and still set,
         // the scalar deleting dtor (FUN_004bd690 clears DAT_0067244c when it is this tooltip).
         if (GetNNToolTipSingleton() != nullptr)

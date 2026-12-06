@@ -112,7 +112,7 @@ public:
     // FUN_0058b770 (thiscall, RET 4) -- the Font::String's +0x08 (sentinel 0x7fff from
     // FUN_004144b0; meaning not recovered) = Value. Caller: HUD_ContactList::Create 0x004cf850
     // (Value 1 on every name text).
-    void SetMaxLines(int value) { m_FontString->m_MaxLines = value; }
+    void SetMaxLines(int value) { m_FontString->SetMaxLines(value); }
 
     float m_Width;                    // +0x32c
     float m_Height;                   // +0x330

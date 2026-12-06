@@ -78,11 +78,7 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     // The text's Font::String goes multi-line (re-laid out) unless it already is. No null test
     // on the text.
     FontString* const font = m_Text->GetFontString();
-    if (font->m_MultiLine != 1)
-    {
-        font->m_MultiLine = 1;
-        font->m_LayoutGen = 0;
-    }
+    font->EnableMultiLine();
     m_Text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(question), 0);
 
     Vector const buttonExtents = {0.09f, 0.021f, 0.0f};

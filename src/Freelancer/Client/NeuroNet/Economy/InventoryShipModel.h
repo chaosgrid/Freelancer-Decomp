@@ -58,6 +58,24 @@ struct InventoryShipModel
     void SortFrom(EquipDescList const* source);
     // FUN_004c6e70 -- hand the loadout to the view again.
     void RefreshView();
+
+    CShipViewControl* GetShipView() const { return m_ShipView; }
+    void SetShipView(CShipViewControl* shipView) { m_ShipView = shipView; }
+    void SetNameText(CWinControl* nameText) { m_NameText = nameText; }
+    CWinControl* GetDamageBar() const { return m_DamageBar; }
+    void SetDamageBar(CWinControl* damageBar) { m_DamageBar = damageBar; }
+    void SetFrame(CWinControl* frame) { m_Frame = frame; }
+    CWinControl* GetToggle() const { return m_Toggle; }
+    void SetToggle(CWinControl* toggle) { m_Toggle = toggle; }
+    CWinControl* GetInfoText() const { return m_InfoText; }
+    void SetInfoText(CWinControl* infoText) { m_InfoText = infoText; }
+    unsigned GetShipArchID() const { return m_ShipArchID; }
+    void SetShipArchID(unsigned shipArchID) { m_ShipArchID = shipArchID; }
+    EquipDescList const& GetLoadout() const { return m_Loadout; }
+    // The inventory window changes and selects loadout items in place.
+    EquipDescList& GetMutableLoadout() { return m_Loadout; }
+
+private:
     CShipViewControl* m_ShipView;  // +0x00
     CWinControl* m_NameText;       // +0x04
     CWinControl* m_DamageBar;      // +0x08

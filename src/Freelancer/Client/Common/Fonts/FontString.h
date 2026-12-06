@@ -239,6 +239,7 @@ struct FontString
     FontString(FontString const&) = delete;
     FontString& operator=(FontString const&) = delete;
 
+private:
     wchar_t* m_Text;              // +0x00
     unsigned m_Capacity;          // +0x04
     int m_MaxLines;                // +0x08  sentinel 0x7fff
@@ -252,6 +253,48 @@ struct FontString
     int m_LayoutGen;              // +0x28
     int m_ScaleKey;               // +0x2c
     unsigned char m_MultiLine;   // +0x30
+
+    // The draw origin lays the children out and draws them (wrap key, layout rebuild, child walk).
+    friend struct FontStringDrawOrigin;
+
+    // FUN_00418610 (thiscall on the child vector at Font::String +0xc, RET 0xc: Where, Count,
+    // Value) -- VC6 vector<child slot>::insert(Where, Count, Value). Both callers pass Where =
+    // last, so only the append paths are kept. The grown capacity is size + max(Count, size),
+    // clamped at 0 when negative.
+    void InsertChildrenAtEnd(unsigned count, FontStringChildSlot const& value);
+
+public:
+    wchar_t* GetText() const { return m_Text; }
+    IFont* GetFontIface() const { return m_FontIface; }
+    void SetFontIface(IFont* fontIface) { m_FontIface = fontIface; }
+    void SetMaxLines(int maxLines) { m_MaxLines = maxLines; }
+    // The child slots exist and are not empty (no layout rebuild).
+    bool HasChildSlots() const { return m_ChildBegin != nullptr && (m_ChildEnd - m_ChildBegin) != 0; }
+    // The layout is rebuilt before the next measure or draw.
+    void InvalidateLayout() { m_LayoutGen = 0; }
+
+    // Multi-line layout on; a change drops the layout.
+    void EnableMultiLine()
+    {
+        if (m_MultiLine != 1)
+        {
+            m_MultiLine = 1;
+            m_LayoutGen = 0;
+        }
+    }
+
+    // The child slot buffer freed and the three pointers zeroed; the children are not released.
+    void FreeChildBuffer()
+    {
+        operator delete[](m_ChildBegin);
+        m_ChildBegin = nullptr;
+        m_ChildEnd = nullptr;
+        m_ChildCap = nullptr;
+    }
+
+    // The Font::String copy FUN_00590b40 inlines, into a string that holds nothing: the text and
+    // child buffers are set without freeing what was there. Defined in UIFastTable.cpp.
+    void CopyFrom(FontString const* other);
 
     void Construct();
 

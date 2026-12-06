@@ -1231,11 +1231,7 @@ namespace
             if (g_BeamEffectLiveCount != 0 && g_BeamEffectTexture != nullptr)
             {
                 didBeamBatch = 1;
-                g_EffectVertexBatch.m_VertCount = 0;
-                g_EffectVertexBatch.m_StripMode = 0;
-                g_EffectVertexBatch.m_CloseLoop = 0;
-                g_EffectVertexBatch.m_StripCounter = 0;
-                g_EffectVertexBatch.m_IndexCount = 0;
+                g_EffectVertexBatch.ClearCounts();
                 g_EffectVertexBatch.GrowVertices();
                 g_EffectVertexBatch.EnsureIndices(1);
             }
@@ -1243,7 +1239,7 @@ namespace
                 EffectTypeBucketWalk(cam, clampedDt, t);
             if (didBeamBatch != 0)
             {
-                EffectVertexBatchFlush(AsCamera(cam));
+                EffectVertexBatch::Flush(AsCamera(cam));
             }
         }
 

@@ -15,7 +15,7 @@
 // FUN_004ffab0 (+ BuildFrame FUN_004ffbb0, EmitLayer FUN_004ffe50), RebuildPath FUN_00500a80,
 // RebuildColorOffsets FUN_00500de0. The nine 0x28-byte spline curves are GateTunnelCurve
 // (FUN_00501720 / FUN_005012e0 / FUN_00501470 / FUN_00501750 / FUN_00501810, the solver
-// FUN_005018a0 and the cubic FUN_00501c40). The list DAT_00674f9c is filled by GateTunnelINILoad
+// FUN_005018a0 and the cubic FUN_00501c40). The list DAT_00674f9c is filled by CGateTunnel::LoadINI
 // (FUN_004fe1c0) and emptied by GateTunnelsClear (FUN_004fe180).
 //
 // Layout note: retail's curves hold VC6 std::vectors (allocator byte, first, last, end); the
@@ -197,12 +197,13 @@ private:
     CGameLight* m_Light;             // +0x2a8
     Vector m_LightDirection;         // +0x2ac
 
-    // The loader fills the tunnel and its layers key by key.
-    friend void GateTunnelINILoad(char const* path);
-
 public:
     // FUN_004ff3b0 -- +0x260 = Ship. Caller: FUN_00503440.
     void SetShip(CClientShipGameobj* ship);
+
+    // FUN_004fe1c0 (the resolved path) -- [gate_tunnel] / [layer] sections into g_GateTunnels.
+    // Caller: the space init.
+    static void LoadINI(char const* path);
 
     IDString const& GetID() const { return m_ID; }
     void SetFrame(Transform const& frame) { m_Frame = frame; }
@@ -226,10 +227,6 @@ extern GateTunnelList g_GateTunnels;
 // FUN_004fedd0 -- the tunnel whose +4 id equals *Id, else an FDUMP warning and null. Caller:
 // FUN_00503440.
 CGateTunnel* GateTunnelFind(IDString const* id);
-
-// FUN_004fe1c0 (the resolved path) -- [gate_tunnel] / [layer] sections into g_GateTunnels.
-// Caller: the space init.
-void GateTunnelINILoad(char const* path);
 
 // FUN_004fe180 -- every tunnel deleted, the list emptied. Caller: the space teardown.
 void GateTunnelsClear();

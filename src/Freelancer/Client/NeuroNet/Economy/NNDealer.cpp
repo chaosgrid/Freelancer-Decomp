@@ -124,11 +124,7 @@ namespace
     void NNDealerMakeMultiLine(CWinControl* control)
     {
         FontString* const text = static_cast<CNNTextControl*>(control)->GetFontString();
-        if (text->m_MultiLine != 1)
-        {
-            text->m_MultiLine = 1; // +0x30
-            text->m_LayoutGen = 0;  // +0x28
-        }
+        text->EnableMultiLine();
     }
 } // namespace
 
@@ -620,7 +616,7 @@ void CNNDealer::Update()
     }
     else if (m_TradeMode == TRADE_MODE_SHIP)
     {
-        RefreshItemList(&m_Ship.m_Loadout, 0, 0); // FUN_0047d2f0
+        RefreshItemList(&m_Ship.GetLoadout(), 0, 0); // FUN_0047d2f0
         EquipDesc* const item = GetSelectedItem();
         if (item != nullptr)
             ShowInfoCard(item->m_ArchID, 0); // FUN_0047ba90
@@ -774,7 +770,7 @@ void CNNDealer::Update()
                         int const filter = m_Inventory->m_Mode;
                         if (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT)
                         {
-                            CShipViewControl* const view = m_Inventory->m_Ship.m_ShipView; // +0x330
+                            CShipViewControl* const view = m_Inventory->m_Ship.GetShipView(); // +0x330
                             if (view->FindHardpointForGood(goodID, true) == nullptr)
                             {
                                 maxCount = 0;
@@ -823,12 +819,12 @@ void CNNDealer::Update()
                     if (archID == g_NanobotArchID || archID == g_ShieldBatteryArchID)
                     {
                         Archetype::CShipArchetype const* const shipArch =
-                            Archetype::GetShip(m_Inventory->m_Ship.m_ShipArchID); // +0x348
+                            Archetype::GetShip(m_Inventory->m_Ship.GetShipArchID()); // +0x348
                         if (shipArch != nullptr)
                         {
                             bool const nanobots = archID == g_NanobotArchID;
                             EquipDesc const* const carried =
-                                m_Inventory->m_Ship.m_Loadout.FindMatchingCargo(archID, 0, 1.0f);
+                                m_Inventory->m_Ship.GetLoadout().FindMatchingCargo(archID, 0, 1.0f);
                             int const carriedCount = carried != nullptr ? carried->m_Count : 0;
                             int const limit = nanobots ? shipArch->m_NanobotLimit       // +0x140
                                                         : shipArch->m_ShieldBatteryLimit; // +0x144
@@ -930,9 +926,9 @@ void CNNDealer::Update()
         else
             m_WelcomeHelp->HideAndDeactivate();
 
-        int const ownResale = NNLoadoutResaleValue(&m_Ship.m_Loadout, &m_Ship,
+        int const ownResale = NNLoadoutResaleValue(&m_Ship.GetLoadout(), &m_Ship,
                                                    &m_Inventory->m_SavedLoadout); // FUN_004c6f70
-        int const partnerResale = NNLoadoutResaleValue(&m_Inventory->m_Ship.m_Loadout, &m_Inventory->m_Ship,
+        int const partnerResale = NNLoadoutResaleValue(&m_Inventory->m_Ship.GetLoadout(), &m_Inventory->m_Ship,
                                                        &m_Inventory->m_SavedLoadout);
         int shipPrice = m_ShipHullPrice - ownResale + partnerResale;
         if (shipPrice < 0) // JNS
@@ -997,7 +993,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     case WIN_NOTIFY_SHIP_VIEW_PICK:
         // The ship view picked an instance -- select the row of its hardpoint.
-        SelectHardpoint(m_Ship.m_ShipView->GetHardpointOfInstance((long)a)); // FUN_00585e20, FUN_0047e270
+        SelectHardpoint(m_Ship.GetShipView()->GetHardpointOfInstance((long)a)); // FUN_00585e20, FUN_0047e270
         return 0;
 
     case WIN_NOTIFY_SHIP_VIEW_DROP:
@@ -1011,7 +1007,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
             EquipDesc* const item = m_Inventory->GetSelectedItem();
             if (item == nullptr)
                 return 0;
-            m_Ship.m_ShipView->CollectHPTypes(hardpoint.m_Value); // FUN_00586560
+            m_Ship.GetShipView()->CollectHPTypes(hardpoint.m_Value); // FUN_00586560
             int const filter = NNItemFilterMode(item->m_ArchID); // FUN_0047e460
             int group = 0;
             if (filter == NN_FILTER_WEAPONS)
@@ -1020,7 +1016,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 group = 1;
             else
                 return 0;
-            if (!m_Ship.m_ShipView->HasHPTypeGroup(group)) // FUN_00586800
+            if (!m_Ship.GetShipView()->HasHPTypeGroup(group)) // FUN_00586800
                 return 0;
             if (m_Ship.MountItem(item, &hardpoint, 0, true)) // FUN_004c6530
                 m_Inventory->m_Ship.RemoveItem(item, 0);       // FUN_004c6430
@@ -1035,7 +1031,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
         EquipDesc* const item = GetSelectedItem();
         if (item == nullptr)
             return 0;
-        m_Ship.m_ShipView->CollectHPTypes(hardpoint.m_Value); // FUN_00586560
+        m_Ship.GetShipView()->CollectHPTypes(hardpoint.m_Value); // FUN_00586560
         int const filter = NNItemFilterMode(item->m_ArchID);
         int group = 0;
         if (filter == NN_FILTER_WEAPONS)
@@ -1044,7 +1040,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
             group = 1;
         else
             return 0;
-        if (!m_Ship.m_ShipView->HasHPTypeGroup(group)) // FUN_00586800
+        if (!m_Ship.GetShipView()->HasHPTypeGroup(group)) // FUN_00586800
             return 0;
         m_Ship.SetItemHardpoint(item, hardpoint.m_Value); // FUN_004c6910
         ClearSelection();
@@ -1206,7 +1202,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 m_Inventory->SetMode(m_Mode, true);
             return 0;
         }
-        if (control == m_Ship.m_InfoText) // +0x344 "ShipView_Info"
+        if (control == m_Ship.GetInfoText()) // +0x344 "ShipView_Info"
         {
             SelectDealerRow(-1, 1);
             m_ShowShipInfoCard = 1;
@@ -1284,7 +1280,7 @@ void CNNDealer::SelectDealerRow(int row, int /*Unused*/)
         if (goodID != 0 && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
         {
             char const* const hardpoint =
-                m_Inventory->m_Ship.m_ShipView->FindHardpointForGood(goodID, false); // FUN_00585f20
+                m_Inventory->m_Ship.GetShipView()->FindHardpointForGood(goodID, false); // FUN_00585f20
             if (hardpoint != nullptr)
                 m_Inventory->m_PendingMountHardpoint.m_Value = StringAlloc(hardpoint, false);
         }
@@ -1305,9 +1301,9 @@ void CNNDealer::BuyShip()
 
     // FUN_00483ae0. The cost: the package's price less the old ship's trade-in, less what the
     // market pays for this window's loadout, plus what it pays for the partner's.
-    int const ownResale = NNLoadoutResaleValue(&m_Ship.m_Loadout, &m_Ship,
+    int const ownResale = NNLoadoutResaleValue(&m_Ship.GetLoadout(), &m_Ship,
                                                &m_Inventory->m_SavedLoadout); // FUN_004c6f70
-    int const partnerResale = NNLoadoutResaleValue(&m_Inventory->m_Ship.m_Loadout, &m_Inventory->m_Ship,
+    int const partnerResale = NNLoadoutResaleValue(&m_Inventory->m_Ship.GetLoadout(), &m_Inventory->m_Ship,
                                                    &m_Inventory->m_SavedLoadout);
     int const cost = m_ShipHullPrice - m_PlayerShipTradeInValue - ownResale + partnerResale;
     if ((int)GetPlayerCreditsRetail() < cost) // FUN_004c4ce0, signed (JGE)
@@ -1327,8 +1323,8 @@ void CNNDealer::BuyShip()
 
     // The new loadout is the partner's (it shows the new ship); the ship
     // archetype is this window's.
-    EquipDescList newLoadout = m_Inventory->m_Ship.m_Loadout; // std::list copy ctor
-    unsigned const shipArchID = m_Ship.m_ShipArchID;      // +0x348
+    EquipDescList newLoadout = m_Inventory->m_Ship.GetLoadout(); // std::list copy ctor
+    unsigned const shipArchID = m_Ship.GetShipArchID();      // +0x348
 
     // The player's collision groups, every one at full health.
     std::list<CollisionGroupDesc> groups;
@@ -1463,7 +1459,7 @@ void CNNDealer::RefreshMarketList()
     {
         unsigned const goodID = GetSelectedMarketGood(); // FUN_00483580
         if (goodID != 0 && m_Inventory != nullptr)
-            m_Inventory->m_Ship.m_ShipView->SelectGood(goodID, true); // FUN_00585d90
+            m_Inventory->m_Ship.GetShipView()->SelectGood(goodID, true); // FUN_00585d90
     }
 }
 
@@ -1503,14 +1499,14 @@ bool CNNDealer::CanBuyGood(unsigned goodID)
     int const filter = (m_Inventory != nullptr) ? m_Inventory->m_Mode : NN_FILTER_NONE;
     if (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT)
     {
-        if (m_Inventory->m_Ship.m_ShipView->FindHardpointForGood(goodID, true) == nullptr)
+        if (m_Inventory->m_Ship.GetShipView()->FindHardpointForGood(goodID, true) == nullptr)
             return false;
     }
 
     // The ammo filter needs a launcher for it in the partner's loadout
     // (FUN_00482d80 on +0x34c with Good2Arch(GoodId)); every other case -- true.
     if (m_Inventory != nullptr && m_Inventory->m_Mode == 1)
-        return NNListHasLauncherFor(&m_Inventory->m_Ship.m_Loadout, Good2Arch(goodID));
+        return NNListHasLauncherFor(&m_Inventory->m_Ship.GetLoadout(), Good2Arch(goodID));
     return true;
 }
 
@@ -1764,7 +1760,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
             if (selected != 0 && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
             {
                 char const* const hardpoint =
-                    m_Inventory->m_Ship.m_ShipView->FindHardpointForGood(selected, false);
+                    m_Inventory->m_Ship.GetShipView()->FindHardpointForGood(selected, false);
                 if (hardpoint != nullptr)
                     m_Inventory->m_PendingMountHardpoint.m_Value = StringAlloc(hardpoint, false);
             }
@@ -1828,7 +1824,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
                 if (archID == g_NanobotArchID)
                 {
                     EquipDesc const* const carried =
-                        m_Inventory->m_Ship.m_Loadout.FindMatchingCargo(g_NanobotArchID, 0, 1.0f);
+                        m_Inventory->m_Ship.GetLoadout().FindMatchingCargo(g_NanobotArchID, 0, 1.0f);
                     int const carriedCount = carried != nullptr ? carried->m_Count : 0;
                     int const limit = playerShipArch->m_NanobotLimit; // retail +0x140
                     int const room = limit - carriedCount;
@@ -1843,7 +1839,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
                 else if (archID == g_ShieldBatteryArchID)
                 {
                     EquipDesc const* const carried =
-                        m_Inventory->m_Ship.m_Loadout.FindMatchingCargo(g_ShieldBatteryArchID, 0, 1.0f);
+                        m_Inventory->m_Ship.GetLoadout().FindMatchingCargo(g_ShieldBatteryArchID, 0, 1.0f);
                     int const carriedCount = carried != nullptr ? carried->m_Count : 0;
                     int const limit = playerShipArch->m_ShieldBatteryLimit; // retail +0x144
                     int const room = limit - carriedCount;
@@ -1867,7 +1863,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, int* outReason)
         if (*outReason != BUY_REASON_NONE)
             return count;
         int room = g_MaxPlayerAmmo;
-        EquipDesc const* const carried = m_Inventory->m_Ship.m_Loadout.FindMatchingCargo(archID, 0, 1.0f);
+        EquipDesc const* const carried = m_Inventory->m_Ship.GetLoadout().FindMatchingCargo(archID, 0, 1.0f);
         if (carried != nullptr)
             room -= carried->m_Count;
         if (count > room)
@@ -1902,12 +1898,12 @@ void CNNDealer::RestorePlayerShipView()
 
     // +0x9fc = FUN_004c6e90(partner ship arch (+0x348), 1), the value of
     // the partner's ship at this base.
-    m_PlayerShipTradeInValue = NNShipResaleValue(m_Inventory->m_Ship.m_ShipArchID, true);
+    m_PlayerShipTradeInValue = NNShipResaleValue(m_Inventory->m_Ship.GetShipArchID(), true);
 
     // The partner shows this dealer's ship and loadout.
-    m_Inventory->m_Ship.m_ShipArchID = m_Ship.m_ShipArchID;
-    m_Inventory->m_Ship.LoadShip(&m_Ship.m_Loadout, 1);
-    m_Inventory->m_Ship.m_ShipView->BuildHardpointList(); // FUN_00586b70
+    m_Inventory->m_Ship.SetShipArchID(m_Ship.GetShipArchID());
+    m_Inventory->m_Ship.LoadShip(&m_Ship.GetLoadout(), 1);
+    m_Inventory->m_Ship.GetShipView()->BuildHardpointList(); // FUN_00586b70
 
     // Tail jump to FUN_0047af30 on the partner.
     m_Inventory->TransferEquipmentFromDealer();
@@ -1920,7 +1916,7 @@ void CNNDealer::ShowShipPackage(unsigned goodID)
         return;
 
     // No ship until the package resolves; the partner's filter mode.
-    m_Ship.m_ShipArchID = 0;
+    m_Ship.SetShipArchID(0);
     m_Mode = m_Inventory->m_Mode;
     CGoodInfo const* const package = GoodList::FindByID(goodID);
     if (package == nullptr)
@@ -1930,7 +1926,7 @@ void CNNDealer::ShowShipPackage(unsigned goodID)
     // null-tested) with the package's first addon list (GoodInfo +0x94).
     m_ShipPackageGoodID = (int)package->m_ID;
     CGoodInfo const* const hull = GoodList::FindByID(package->m_HullGoodID);
-    m_Ship.m_ShipArchID = hull->m_ShipArchID;
+    m_Ship.SetShipArchID(hull->m_ShipArchID);
     // Retail hands the GoodInfo's list itself to FUN_004c62b0; the port's GoodInfo keeps the
     // addons in a vector (GoodList.h), so they are copied into an EquipDescList first.
     EquipDescList addons;

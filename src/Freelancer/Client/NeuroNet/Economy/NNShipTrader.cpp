@@ -68,11 +68,7 @@ namespace
     void MakeMultiLine(CWinControl* control)
     {
         FontString* const text = static_cast<CNNTextControl*>(control)->GetFontString();
-        if (text->m_MultiLine != 1)
-        {
-            text->m_MultiLine = 1; // +0x30
-            text->m_LayoutGen = 0;  // +0x28
-        }
+        text->EnableMultiLine();
     }
 
     // A style node (0x9ca4) and the ids text -- the three info panes of SelectRow.

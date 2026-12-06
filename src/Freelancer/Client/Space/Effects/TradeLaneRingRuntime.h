@@ -40,6 +40,7 @@ struct TlShipListNode
 // Retail size 0x40.
 struct TradeLaneRingRuntime
 {
+private:
     TradeLaneRingRuntime* m_LiveNext; // +0x00  live / free list link (FUN_00404d50 / 00404d90)
     TradeLaneRingRuntime* m_LivePrev; // +0x04
     // +0x08..+0x13 -- a std::list<unsigned> of ship ids. +0x08 is its allocator byte (the new node
@@ -61,6 +62,54 @@ struct TradeLaneRingRuntime
     // +0x30 -- an effect companion {arch, sound, particle, light} (FUN_005154a0): the ring's
     // tl_ring_active effect.
     EffectCompanion m_EffectCompanion; // +0x30
+
+    // FUN_004fcbe0 (on ring + 0x20): the current glow to 1.0f.
+    void InitGlow();
+    // FUN_004fcbf0 (on ring + 0x20): max / min of A and B (A > B keeps A as
+    // the max, anything else -- NaN included -- B), the rate Param when above 0, else 0.
+    void SetGlowRange(float param, float a, float b);
+    // FUN_004fcc40 (on ring + 0x20) -- the glow moves towards its target at
+    // m_GlowParam per second: 0 with no ship probe or the probe outside m_GlowMax, 1 inside m_GlowMin,
+    // a linear ramp in between.
+    float UpdateGlow(float dt, Vector const* probeA, Vector const* probeB);
+    // FUN_00514050 (on ring + 0x30): the companion's particle (+8), when there
+    // is one, gets its own vtable slot +0x0c with the glow -- a tail JMP.
+    void NotifyGlowScale(float glow);
+
+public:
+    TradeLaneRingRuntime* GetLiveNext() const { return m_LiveNext; }
+    void SetLiveNext(TradeLaneRingRuntime* liveNext) { m_LiveNext = liveNext; }
+    TradeLaneRingRuntime* GetLivePrev() const { return m_LivePrev; }
+    void SetLivePrev(TradeLaneRingRuntime* livePrev) { m_LivePrev = livePrev; }
+    TlShipListNode* GetShipListSentinel() const { return m_ShipListSentinel; }
+    int GetShipListCount() const { return m_ShipListCount; }
+    unsigned char GetSideKey() const { return m_SideKey; }
+    void SetActive(unsigned char active) { m_Active = active; }
+    EffectCompanion const& GetEffectCompanion() const { return m_EffectCompanion; }
+    // The ring's tl_ring_active effect stopped and released.
+    void StopRingEffect() { m_EffectCompanion.StopAndClear(); }
+
+    // push_back, inlined twice in retail.
+    void PushShipID(unsigned shipID);
+    // FUN_00516f70 (erase) -- unlink, free (FUN_005b7e1d), size - 1.
+    void EraseShipNode(TlShipListNode* node);
+    // The find loop every leave path inlines: the node holding ShipId, or null.
+    TlShipListNode* FindShipNode(unsigned shipID);
+    // The watched ring gameobj, or null.
+    CClientGameobj* GetRingGameobj() const;
+
+    // The tail FUN_00513b40 and FUN_00516060's leave path share: the glow probe at the ring's
+    // lane hardpoint in world space; with a nearest ship, the ring's tl_ring_active effect
+    // restarted at the lane hardpoint (DAT_00674c60, into ring + 0x30) when its companion is no
+    // longer alive and the node is active; the glow updated against the nearest ship's position;
+    // false when the node has no ship and the glow is at or below 0.001 (double DAT_005c75f8),
+    // else the glow handed to the effect (FUN_00514050) and true.
+    bool GlowTail(CClientGameobj* nearest, float dt);
+
+    // FUN_00515200 -- the live node for (RingGameobj, Side), or a new one (the free list first,
+    // else operator_new) when bCreate; null for a solar that is not a lane ring.
+    static TradeLaneRingRuntime* FindOrCreate(CClientGameobj* ringGameobj, unsigned char side,
+                                              bool create);
 
     // FUN_005139d0 (this is not read) -- the ship's tunnel and lane effects stopped, its flags
     // and node pointer cleared.
@@ -90,12 +139,6 @@ private:
     // FUN_00514260 -- the next ring of the lane in the node's direction, or null.
     CClientGameobj* NextRingGameobj();
 };
-
-// FUN_00515200 -- the live node for (RingGameobj, Side), or a new one (the free list first,
-// else operator_new) when bCreate; null for a solar that is not a lane ring.
-TradeLaneRingRuntime* TradeLaneRingFindOrCreate(CClientGameobj* ringGameobj,
-                                                  unsigned char side,
-                                                  bool create);
 
 // FUN_00514110 -- HpRightLane (Side != 0) / HpLeftLane position of the ring, cached in
 // DAT_006751dc / DAT_006751d0 on the first call for the process (DAT_006751fc).

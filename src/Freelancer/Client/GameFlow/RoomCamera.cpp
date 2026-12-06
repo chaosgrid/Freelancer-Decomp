@@ -448,7 +448,7 @@ void CRoomCamera::SetTransform(Transform const* transform)
     m_Pos = transform->translation;
 }
 
-CRoomCamera* RoomCameraConstruct(float const* posOrient12, Rect const& viewport,
+CRoomCamera* CRoomCamera::Create(float const* posOrient12, Rect const& viewport,
                                  float halfFovXDeg, float zNear, float zFar)
 {
     // FUN_00556280.
@@ -517,7 +517,7 @@ CRoomCamera* RoomCameraCreate()
     posOrient[11] = 1.0f;
     const Rect viewport(0, 0, (int)g_RenderSurfaceWidth,
                         (int)g_RenderSurfaceHeight);
-    return RoomCameraConstruct(posOrient, viewport, 35.0f, 0.25f, 1000000.0f);
+    return CRoomCamera::Create(posOrient, viewport, 35.0f, 0.25f, 1000000.0f);
 }
 
 void RoomCameraDestroy(CRoomCamera* camera)
@@ -547,88 +547,88 @@ void RoomCameraSetTransform(CRoomCamera* camera, Transform const* transform)
 
 void RoomCameraSetHalfFovX(CRoomCamera* camera, float halfFovXDeg)
 {
-    RoomCameraSetHalfFovXValue(camera, &halfFovXDeg);
+    camera->SetHalfFovXValue(&halfFovXDeg);
 }
 
-void RoomCameraSetHalfFovXValue(CRoomCamera* camera, const float* halfFovXDeg)
+void CRoomCamera::SetHalfFovXValue(const float* halfFovXDeg)
 {
     // FUN_00556ce0.
-    int const* edges = camera->GetViewport();
+    int const* edges = GetViewport();
     const double tanValue = tan(((double)(*halfFovXDeg) + *halfFovXDeg) * PI_OVER360);
     // Port-only Hor+: +0x14 keeps the 4:3 angle, +0x24 and the X plane the widened tangent
     // (retail: TanX = Tan).
-    const double tanX = tanValue * HorPlusScale(camera);
-    camera->m_TanHalfFovX = (float)tanX;
-    camera->m_HalfFovXDeg = (float)(atan2(tanValue, 1.0) * RAD_TO_DEG);
-    camera->m_PlaneX.x = 1.0f;
-    camera->m_PlaneX.y = 0.0f;
-    camera->m_PlaneX.z = (float)tanX;
-    NormalizeXyz(&camera->m_PlaneX.x);
-    camera->m_XScale = camera->m_HalfWidth / camera->m_TanHalfFovX;
+    const double tanX = tanValue * HorPlusScale(this);
+    m_TanHalfFovX = (float)tanX;
+    m_HalfFovXDeg = (float)(atan2(tanValue, 1.0) * RAD_TO_DEG);
+    m_PlaneX.x = 1.0f;
+    m_PlaneX.y = 0.0f;
+    m_PlaneX.z = (float)tanX;
+    NormalizeXyz(&m_PlaneX.x);
+    m_XScale = m_HalfWidth / m_TanHalfFovX;
 
     // Inclusive edges, so both extents get +1 here.
     const int width = edges[2] - edges[0] + 1;
     const int height = edges[3] - edges[1] + 1;
     const double edgeAspect = (double)width / (double)height;
-    camera->m_Aspect = (float)edgeAspect;
-    const double tanY = (double)camera->m_TanHalfFovX / edgeAspect;
-    camera->m_TanHalfFovY = (float)tanY;
-    camera->m_HalfFovYDeg = (float)(atan2(tanY, 1.0) * RAD_TO_DEG);
-    camera->m_PlaneY.x = 0.0f;
-    camera->m_PlaneY.y = 1.0f;
-    camera->m_PlaneY.z = (float)tanY;
-    NormalizeXyz(&camera->m_PlaneY.x);
-    camera->m_YScale = -(camera->m_HalfHeight / camera->m_TanHalfFovY);
+    m_Aspect = (float)edgeAspect;
+    const double tanY = (double)m_TanHalfFovX / edgeAspect;
+    m_TanHalfFovY = (float)tanY;
+    m_HalfFovYDeg = (float)(atan2(tanY, 1.0) * RAD_TO_DEG);
+    m_PlaneY.x = 0.0f;
+    m_PlaneY.y = 1.0f;
+    m_PlaneY.z = (float)tanY;
+    NormalizeXyz(&m_PlaneY.x);
+    m_YScale = -(m_HalfHeight / m_TanHalfFovY);
 }
 
 void RoomCameraSetZNear(CRoomCamera* camera, float zNear)
 {
-    RoomCameraSetZNearValue(camera, &zNear);
+    camera->SetZNearValue(&zNear);
 }
 
-void RoomCameraSetZNearValue(CRoomCamera* camera, const float* zNear)
+void CRoomCamera::SetZNearValue(const float* zNear)
 {
     // FUN_00556e00.
     // Retail consumes the raw argument with FLD/FSTP at this callee boundary.
-    camera->m_ZNear = *zNear;
+    m_ZNear = *zNear;
 
     const double tanX =
-        tan(((double)camera->m_HalfFovXDeg + camera->m_HalfFovXDeg) * PI_OVER360);
+        tan(((double)m_HalfFovXDeg + m_HalfFovXDeg) * PI_OVER360);
     // Port-only Hor+: +0x14 keeps the 4:3 angle, +0x24 (and the X plane built from it) widens
     // (retail: +0x24 = TanX).
-    camera->m_TanHalfFovX = (float)(tanX * HorPlusScale(camera));
-    camera->m_HalfFovXDeg = (float)(atan2(tanX, 1.0) * RAD_TO_DEG);
-    camera->m_PlaneX.x = 1.0f;
-    camera->m_PlaneX.z = camera->m_TanHalfFovX;
-    camera->m_PlaneX.y = 0.0f;
-    NormalizeXyz(&camera->m_PlaneX.x);
-    camera->m_XScale = camera->m_HalfWidth / camera->m_TanHalfFovX;
-    camera->m_Aspect = camera->m_TanHalfFovX / camera->m_TanHalfFovY;
+    m_TanHalfFovX = (float)(tanX * HorPlusScale(this));
+    m_HalfFovXDeg = (float)(atan2(tanX, 1.0) * RAD_TO_DEG);
+    m_PlaneX.x = 1.0f;
+    m_PlaneX.z = m_TanHalfFovX;
+    m_PlaneX.y = 0.0f;
+    NormalizeXyz(&m_PlaneX.x);
+    m_XScale = m_HalfWidth / m_TanHalfFovX;
+    m_Aspect = m_TanHalfFovX / m_TanHalfFovY;
 
     const double tanY =
-        tan(((double)camera->m_HalfFovYDeg + camera->m_HalfFovYDeg) * PI_OVER360);
-    camera->m_TanHalfFovY = (float)tanY;
-    camera->m_HalfFovYDeg = (float)(atan2(tanY, 1.0) * RAD_TO_DEG);
-    camera->m_PlaneY.x = 0.0f;
-    camera->m_PlaneY.z = camera->m_TanHalfFovY;
-    camera->m_PlaneY.y = 1.0f;
-    NormalizeYzx(&camera->m_PlaneY);
+        tan(((double)m_HalfFovYDeg + m_HalfFovYDeg) * PI_OVER360);
+    m_TanHalfFovY = (float)tanY;
+    m_HalfFovYDeg = (float)(atan2(tanY, 1.0) * RAD_TO_DEG);
+    m_PlaneY.x = 0.0f;
+    m_PlaneY.z = m_TanHalfFovY;
+    m_PlaneY.y = 1.0f;
+    NormalizeYzx(&m_PlaneY);
 
     // 1 / m_TanHalfFovY is kept unrounded for both products.
-    const double invTanY = 1.0 / (double)camera->m_TanHalfFovY;
-    camera->m_YScale = (float)(-(invTanY * camera->m_HalfHeight));
-    camera->m_Aspect = (float)(invTanY * camera->m_TanHalfFovX);
+    const double invTanY = 1.0 / (double)m_TanHalfFovY;
+    m_YScale = (float)(-(invTanY * m_HalfHeight));
+    m_Aspect = (float)(invTanY * m_TanHalfFovX);
 }
 
 void RoomCameraSetZFar(CRoomCamera* camera, float zFar)
 {
-    RoomCameraSetZFarValue(camera, &zFar);
+    camera->SetZFarValue(&zFar);
 }
 
-void RoomCameraSetZFarValue(CRoomCamera* camera, const float* zFar)
+void CRoomCamera::SetZFarValue(const float* zFar)
 {
     // FUN_00556f10: ordinary floating assignment at the raw input boundary.
-    camera->m_ZFar = *zFar;
+    m_ZFar = *zFar;
 }
 
 void RoomVec3Normalize(Vector* v)

@@ -89,26 +89,9 @@ void CNNRolloverControl::InitRolloverDefaults()
     m_WasVisible = 0;               // +0x178
 
     // TextWin::SetFont's body without the scale store.
-    IFont* const font = FindMenuFontImp("Rollover");
-    if (m_Text.m_FontIface != font)
-    {
-        m_Text.m_FontIface = font;
-        for (unsigned index = 0;
-             m_Text.m_ChildBegin != nullptr &&
-             index < (unsigned)(m_Text.m_ChildEnd - m_Text.m_ChildBegin);
-             ++index)
-        {
-            // vt+8 with +0x98 re-read, no null test.
-            m_Text.m_ChildBegin[index].child->BindFont(m_Text.m_FontIface);
-        }
-        m_Text.m_LayoutGen = 0; // +0xa4
-    }
-    m_Text.m_MaxLines = 4; // +0x84
-    if (m_Text.m_MultiLine != 1)
-    {
-        m_Text.m_MultiLine = 1; // +0xac
-        m_Text.m_LayoutGen = 0;
-    }
+    m_Text.SetFont(FindMenuFontImp("Rollover"));
+    m_Text.SetMaxLines(4); // +0x84
+    m_Text.EnableMultiLine();
 }
 
 bool CNNRolloverControl::HitTest(Vector const* /*Ray*/)

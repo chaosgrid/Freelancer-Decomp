@@ -134,10 +134,7 @@ CNNTextControl::~CNNTextControl()
     if (string != nullptr)
     {
         string->ClearContents();
-        operator delete[](string->m_ChildBegin);
-        string->m_ChildBegin = nullptr;
-        string->m_ChildEnd = nullptr;
-        string->m_ChildCap = nullptr;
+        string->FreeChildBuffer();
         ::operator delete(string);
     }
     m_FontString = nullptr;
@@ -404,15 +401,14 @@ void CNNTextControl::Update()
     // The typewriter runs while +0x362 is set, the Font::String has a child slot (read inline,
     // no layout rebuild), the control is visible and the local server tick is not held
     // (FUN_0042d740).
-    bool const hasChildren =
-        m_FontString->m_ChildBegin != nullptr && (m_FontString->m_ChildEnd - m_FontString->m_ChildBegin) != 0;
+    bool const hasChildren = m_FontString->HasChildSlots();
     if (m_Typewriter != 0 && hasChildren && HasFlag(WIN3D_VISIBLE) && !ShouldSkipLocalServerTick())
     {
         // An empty pending text takes a copy of the Font::String's text; with no text there, a
         // non-empty pending text is emptied.
         if (m_PendingText == nullptr || m_PendingText[0] == L'\0')
         {
-            wchar_t const* const source = m_FontString->m_Text;
+            wchar_t const* const source = m_FontString->GetText();
             if (source != nullptr)
             {
                 unsigned const len = (unsigned)wcslen(source);
@@ -544,18 +540,7 @@ void CNNTextControl::SetNumberText(char const* format)
 void CNNTextControl::SetFont(IFont* font)
 {
     // FUN_0058a740. The kind byte of a child slot is not looked at: every child gets its vt+8.
-    if (m_FontString->m_FontIface == font)
-        return;
-    m_FontString->m_FontIface = font;
-    for (unsigned index = 0;
-         m_FontString->m_ChildBegin != nullptr &&
-         index < (unsigned)(m_FontString->m_ChildEnd - m_FontString->m_ChildBegin);
-         ++index)
-    {
-        // The argument is re-read from +0x1c each pass; no null test.
-        m_FontString->m_ChildBegin[index].child->BindFont(m_FontString->m_FontIface);
-    }
-    m_FontString->m_LayoutGen = 0;
+    m_FontString->SetFont(font);
 }
 
 void CNNTextControl::SetFontByName(char const* styleName)
@@ -630,7 +615,7 @@ void CNNTextControl::Draw()
         if (m_PendingText == nullptr || m_PendingText[0] == L'\0')
         {
             HUDWideText pending = {m_PendingText, m_PendingCapacity};
-            pending.Assign(m_FontString->m_Text, 0xffffffff);
+            pending.Assign(m_FontString->GetText(), 0xffffffff);
             m_PendingText = pending.m_Text;
             m_PendingCapacity = pending.m_Capacity;
         }
@@ -673,9 +658,9 @@ void CNNTextControl::Draw()
     if (m_FontString->ChildCount() == 0) // FUN_004145a0
         return;
     // No font: "Normal", through FUN_004ea670's body inline.
-    if (m_FontString->m_FontIface == nullptr)
+    if (m_FontString->GetFontIface() == nullptr)
         m_FontString->SetFont(FindMenuFontImp("Normal"));
-    if (m_FontString->m_FontIface == nullptr)
+    if (m_FontString->GetFontIface() == nullptr)
     {
         Win3DDisable(WIN3D_DEPTH_TEST);
         return;
@@ -832,11 +817,11 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         SetIDs((unsigned)a);
         break;
     case TEXT_PROP_GET_TEXT:
-        return reinterpret_cast<intptr_t>(m_FontString->m_Text);
+        return reinterpret_cast<intptr_t>(m_FontString->GetText());
     case TEXT_PROP_GET_LENGTH:
-        if (m_FontString->m_Text == nullptr)
+        if (m_FontString->GetText() == nullptr)
             return 0;
-        return (intptr_t)wcslen(m_FontString->m_Text);
+        return (intptr_t)wcslen(m_FontString->GetText());
     case TEXT_PROP_GET_LINE_COUNT:
         return m_LineCount;
     case TEXT_PROP_UNKNOWN_22:
@@ -937,7 +922,7 @@ void CNNEditControl::RemoveCursor()
     // A non-empty copy of the text loses its last character and goes back in (FUN_0058a530's
     // two calls, inlined).
     HUDWideText copy = {nullptr, 0};
-    copy.Assign(m_FontString->m_Text, 0xffffffff); // FUN_00413df0
+    copy.Assign(m_FontString->GetText(), 0xffffffff); // FUN_00413df0
     if (copy.m_Text != nullptr)
     {
         size_t const len = wcslen(copy.m_Text);
@@ -972,7 +957,7 @@ void CNNEditControl::Update()
             {
                 // The text plus '|' (a null text gives just the cursor).
                 HUDWideText copy = {nullptr, 0};
-                copy.Assign(m_FontString->m_Text, 0xffffffff); // FUN_00413df0, as at 0x0058bf3f
+                copy.Assign(m_FontString->GetText(), 0xffffffff); // FUN_00413df0, as at 0x0058bf3f
                 unsigned const len =
                     copy.m_Text != nullptr ? (unsigned)wcslen(copy.m_Text) : 0;
                 copy.Reserve(len + 2);
@@ -1008,7 +993,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
         m_CursorTimer = 0.0f;
         CWinControl* const owner = m_Parent->AsWinControl(); // slot 2
         if (owner != nullptr)
-            owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(m_FontString->m_Text), 1);
+            owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(m_FontString->GetText()), 1);
         return true;
     }
 
@@ -1021,7 +1006,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
         m_CursorTimer = 0.0f;
 
         HUDWideText copy = {nullptr, 0};
-        copy.Assign(m_FontString->m_Text, 0xffffffff); // FUN_00413df0, as at 0x0058b80b
+        copy.Assign(m_FontString->GetText(), 0xffffffff); // FUN_00413df0, as at 0x0058b80b
         int len = 0;
         if (copy.m_Text != nullptr)
         {
@@ -1040,7 +1025,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
         if (len - 1 > 0)
         {
             if (owner != nullptr)
-                owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(m_FontString->m_Text), 0);
+                owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(m_FontString->GetText()), 0);
         }
         else if (owner != nullptr)
         {
@@ -1065,7 +1050,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     if (m_MaxLength > 0)
     {
         HUDWideText copy = {nullptr, 0};
-        copy.Assign(m_FontString->m_Text, 0xffffffff); // FUN_00413df0
+        copy.Assign(m_FontString->GetText(), 0xffffffff); // FUN_00413df0
         int const len = (int)wcslen(copy.m_Text);
         copy.Free();
         if (len + 1 > m_MaxLength)
@@ -1083,7 +1068,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     m_CursorTimer = 0.0f;
 
     HUDWideText copy = {nullptr, 0};
-    copy.Assign(m_FontString->m_Text, 0xffffffff); // FUN_00413df0
+    copy.Assign(m_FontString->GetText(), 0xffffffff); // FUN_00413df0
     unsigned const len = copy.m_Text != nullptr ? (unsigned)wcslen(copy.m_Text) : 0;
     copy.Reserve(len + 2);
     wcsncpy(&copy.m_Text[len], wide, 1);
@@ -1094,7 +1079,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     SetText(copy.m_Text);
     CWinControl* const owner = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;
     if (owner != nullptr)
-        owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(m_FontString->m_Text), 0);
+        owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(m_FontString->GetText()), 0);
     copy.Free();
     return true;
 }

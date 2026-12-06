@@ -30,6 +30,15 @@ struct FLightsCameraParticles
     // it with Camera.
     void Draw(ICamera* camera);
 
+    IFxEffect* GetEffect() const { return m_Effect; }
+    // Both words zeroed; nothing is released.
+    void Clear()
+    {
+        m_Effect = nullptr;
+        m_Vis = nullptr;
+    }
+
+private:
     IFxEffect* m_Effect;   // +0x00
     VisEffectArch* m_Vis; // +0x04
 };

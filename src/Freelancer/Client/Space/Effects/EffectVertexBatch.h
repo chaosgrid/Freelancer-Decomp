@@ -10,7 +10,10 @@
 
 #pragma once
 
+#include <stddef.h>
+
 struct IRenderPipeline;
+struct ICamera;
 
 // One CPU vertex — matches retail stride 0x18 / FVF 0x142.
 struct EffectVertex
@@ -32,6 +35,7 @@ static_assert(sizeof(EffectVertex) == 0x18, "Effect vertex stride 0x18");
 // global g_EffectVertexBatch.
 struct EffectVertexBatch
 {
+private:
     unsigned m_Type;                // +0x00  LAB_004f9360 writes 1
     EffectVertex* m_Vertices;      // +0x04  DAT_00674c80
     int m_VertCount;                // +0x08  DAT_00674c84
@@ -51,6 +55,51 @@ struct EffectVertexBatch
     unsigned char m_ColorA;         // +0x33  DAT_00674caf
     float m_U;                      // +0x34  DAT_00674cb0
     float m_V;                      // +0x38  DAT_00674cb4
+
+    struct LayoutCheck;
+
+    // The index-buffer growth body of FUN_004fcb40, which the reset and push paths repeat
+    // inline. VC6's operator new returns null rather than throwing, and a null leaves the batch
+    // as it is (std::nothrow here). The old buffer is freed even when null.
+    void GrowIndexBuffer(unsigned extraWords);
+
+public:
+    void SetType(unsigned type) { m_Type = type; }
+    void SetCloseLoop(unsigned char closeLoop) { m_CloseLoop = closeLoop; }
+    void SetStripMode(unsigned char stripMode) { m_StripMode = stripMode; }
+    void SetU(float u) { m_U = u; }
+    void SetV(float v) { m_V = v; }
+
+    // One index appended without a capacity check (the caller has made room).
+    void PushIndex(unsigned short index)
+    {
+        m_Indices[m_IndexCount] = index;
+        m_IndexCount = m_IndexCount + 1;
+    }
+
+    // The vertex and index counts and the strip state zeroed; the buffers stay.
+    void ClearCounts();
+
+    // The colour bytes of the beam builders: low byte of the truncated Scale * component * 255.0
+    // for red, green and blue (no clamp), alpha 0xff. Defined in BeamEffect.cpp.
+    void SetColorScaled(float scale, float r, float g, float b);
+
+    // The set-up of the chat background's stack batch: the triangle-list type 1, empty buffers,
+    // DALib::g_Pipeline AddRef'd, growth 0x80, UV 0 and the chat background colour. Defined in
+    // ChatTextInputDisplay.cpp.
+    void InitChatBackground();
+
+    // Draws the vertices unindexed with the batch's primitive type; a closed batch first repeats
+    // its first vertex at the end. Nothing without vertices.
+    void DrawPrimitive();
+
+    // LAB_004f9360 + atexit LAB_004f93f0: set-up and release of g_EffectVertexBatch.
+    static void StaticInit();
+    static void StaticShutdown();
+
+    // FUN_004f9de0 — RS/TSS tables (DAT_005d9a04/9a3c/99dc/99f4), FUN_00425640 texture, the
+    // camera's view as the modelview, DrawIndexedPrimitiveUp of g_EffectVertexBatch, restore.
+    static void Flush(ICamera* cam);
 
     // FUN_0046e9c0 — the batch's destructor: release Pipeline (+0x18) and free both buffers.
     // Retail callers: the texture panels' atexit LAB_0050a020 (DAT_00675018 -- the port's
@@ -84,6 +133,14 @@ struct EffectVertexBatch
 
 static_assert(sizeof(EffectVertexBatch) == 0x3C, "batch object 0x3C");
 
+// The texture panels' batch is destroyed with Destroy, which touches only these three members.
+struct EffectVertexBatch::LayoutCheck
+{
+    static_assert(offsetof(EffectVertexBatch, m_Vertices) == 0x04, "Destroy frees +0x04");
+    static_assert(offsetof(EffectVertexBatch, m_Indices) == 0x10, "Destroy frees +0x10");
+    static_assert(offsetof(EffectVertexBatch, m_Pipeline) == 0x18, "Destroy releases +0x18");
+};
+
 // DAT_00674c7c — Effect.cpp frame batch for beams / cross-billboards.
 extern EffectVertexBatch g_EffectVertexBatch;
 
@@ -93,12 +150,3 @@ extern unsigned char g_EffectVertexBatchDtorOnce;
 // DAT_00674f50 — lazy CI3DMathEngine* cache for Effect/Beam TransformXform (+0x28).
 struct CI3DMathEngine;
 extern CI3DMathEngine* g_EffectMathEngine;
-
-// LAB_004f9360 + atexit LAB_004f93f0.
-void EffectVertexBatchStaticInit();
-void EffectVertexBatchStaticShutdown();
-
-// FUN_004f9de0 — RS/TSS tables (DAT_005d9a04/9a3c/99dc/99f4), FUN_00425640 texture, the
-// camera's view as the modelview, DrawIndexedPrimitiveUp of g_EffectVertexBatch, restore.
-struct ICamera;
-void EffectVertexBatchFlush(ICamera* cam);

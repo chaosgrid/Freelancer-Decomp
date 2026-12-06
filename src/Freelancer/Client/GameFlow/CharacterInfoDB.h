@@ -69,12 +69,15 @@ public:
     // FDUMP, line 0x1c2).
     void FlushQueuedScripts();
 
-private:
-    // The shutdown and the script reset empty and recreate the database's containers and
-    // m_AnimScript.
-    friend void ShutdownCharacterInfo();
-    friend void ResetCharacterScripts();
+    // FUN_00435500: the three containers of g_CharacterInfoDB emptied and m_AnimScript closed.
+    // Callers: FUN_00558870 and WinMain's teardown.
+    static void Shutdown();
+    // FUN_00435630: every reference count of g_CharacterInfoDB back to 0 and, with an
+    // IAnimation2, m_AnimScript replaced by a new empty script. Callers: FUN_0054aec0 and
+    // FUN_00558a50.
+    static void ResetScripts();
 
+private:
     std::list<std::string> m_ScriptFiles;           // +0x00 each "anim =" file once
     std::map<unsigned, CharacterScript> m_Scripts; // +0x0c by CreateID(name)
     std::list<CharacterScript*> m_Queued;          // +0x20 QueueScript's entries
@@ -89,12 +92,6 @@ private:
 CharacterInfoDB* GetCharacterInfoDB();
 // FUN_004354e0: Load(GetCostumeDescriptions()). Caller: FUN_00558850.
 void LoadCharacterInfo();
-// FUN_00435500: the three containers emptied and m_AnimScript closed. Callers: FUN_00558870 and
-// WinMain's teardown.
-void ShutdownCharacterInfo();
 // FUN_004355e0: AcquireScript for every "preload =" name (CostumeDescriptions +0x0c). Caller:
 // FUN_00558850's tail.
 void PreloadCharacterScripts();
-// FUN_00435630: every reference count back to 0 and, with an IAnimation2, m_AnimScript replaced by
-// a new empty script. Callers: FUN_0054aec0 and FUN_00558a50.
-void ResetCharacterScripts();

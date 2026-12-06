@@ -54,11 +54,7 @@ bool CHUD_CruiseProgress::Create(CWin3D* newParent, void* data)
     // The label's Font::String goes multi-line (and its layout is dropped) unless it already
     // is. The factory's result is not tested, as in retail.
     FontString* const text = m_CruiseProgressText->GetFontString();
-    if (text->m_MultiLine != 1)
-    {
-        text->m_MultiLine = 1;   // +0x30
-        text->m_LayoutGen = 0;    // +0x28
-    }
+    text->EnableMultiLine();
 
     SetOffset(0.0f, 0.0f, -1.0f);
 

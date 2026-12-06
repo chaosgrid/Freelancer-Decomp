@@ -81,16 +81,26 @@ public:
     // One edge of m_Viewport (GetViewport is the ICamera slot).
     int GetViewportEdge(int index) const { return m_Viewport[index]; }
 
-private:
-    // The factory and the Thorn setters rebuild the projection key by key; the letterbox
-    // reshapes the viewport and both planes.
-    friend CRoomCamera* RoomCameraConstruct(float const* posOrient12, Rect const& viewport,
-                                            float halfFovXDeg, float zNear, float zFar);
-    friend void RoomCameraSetHalfFovXValue(CRoomCamera* camera, const float* halfFovXDeg);
-    friend void RoomCameraSetZNearValue(CRoomCamera* camera, const float* zNear);
-    friend void RoomCameraSetZFarValue(CRoomCamera* camera, const float* zFar);
-    friend void UpdateRoomLetterbox(CRoomCamera* cam, float deltaSeconds);
+    // FUN_00556280 -- cdecl (Transform12, Rect by value, HalfFovX, ZNear, ZFar). Transform12 is
+    // position (3) then orientation (9), as FUN_00556be0 lays it out on its stack.
+    static CRoomCamera* Create(float const* posOrient12, Rect const& viewport,
+                               float halfFovXDeg, float zNear, float zFar);
+    // Typed raw-word transport for Thorn control callbacks: FUN_00556ce0 (the horizontal
+    // half-angle; the aspect comes from the live viewport), FUN_00556e00 (ZNear, then both planes
+    // rebuilt from the stored half-angles), FUN_00556f10 (ZFar).
+    void SetHalfFovXValue(const float* halfFovXDeg);
+    void SetZNearValue(const float* zNear);
+    void SetZFarValue(const float* zFar);
 
+    // FUN_0041a140. The room camera's twin of UpdateLetterbox: the same amount step and bar
+    // geometry, but the room camera has no viewport setter, so its viewport, half extents,
+    // tangents, half-angles, aspect and side planes are rebuilt inline from its own slot-6
+    // half-angle. Callers: the Gameflow tick with the frame time, the Gameflow letterbox reset
+    // FUN_00558d60 with 0, and the menu's intro tick. A null camera advances the amount and
+    // nothing more. Defined in Letterbox.cpp.
+    static void UpdateLetterbox(CRoomCamera* cam, float deltaSeconds);
+
+private:
     int m_Viewport[4];             // +0x04  ViewRect: left, top, right, bottom
     float m_HalfFovXDeg;           // +0x14
     float m_HalfFovYDeg;           // +0x18
@@ -113,11 +123,6 @@ private:
     struct LayoutCheck;
 };
 
-// FUN_00556280 -- cdecl (Transform12, Rect by value, HalfFovX, ZNear, ZFar). Transform12 is
-// position (3) then orientation (9), as FUN_00556be0 lays it out on its stack.
-CRoomCamera* RoomCameraConstruct(float const* posOrient12, Rect const& viewport,
-                                 float halfFovXDeg, float zNear, float zFar);
-
 // FUN_00556be0 -- origin, identity, Rect {0, 0, DAT_00610850 (640), DAT_00610854 (480)},
 // 35 / 0.25 / 1e6.
 CRoomCamera* RoomCameraCreate();
@@ -132,16 +137,10 @@ void RoomCameraSetTransform(CRoomCamera* camera, Transform const* transform);
 
 // FUN_00556ce0 -- set the horizontal half-angle; the aspect comes from the live viewport.
 void RoomCameraSetHalfFovX(CRoomCamera* camera, float halfFovXDeg);
-// Typed raw-word transport for Thorn control callbacks.
-void RoomCameraSetHalfFovXValue(CRoomCamera* camera, const float* halfFovXDeg);
 // FUN_00556e00 -- store ZNear, then rebuild both planes from the stored half-angles.
 void RoomCameraSetZNear(CRoomCamera* camera, float zNear);
-// Typed raw-word transport for Thorn control callbacks.
-void RoomCameraSetZNearValue(CRoomCamera* camera, const float* zNear);
 // FUN_00556f10 -- store ZFar.
 void RoomCameraSetZFar(CRoomCamera* camera, float zFar);
-// Typed raw-word transport for Thorn control callbacks.
-void RoomCameraSetZFarValue(CRoomCamera* camera, const float* zFar);
 
 // FUN_0041a390 (thiscall on a float[3]) -- scale by 1 / |v|, no zero test.
 void RoomVec3Normalize(Vector* v);

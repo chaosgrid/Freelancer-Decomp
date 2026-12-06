@@ -100,16 +100,12 @@ void CNNToolTipControl::InitToolTipDefaults()
 
     // The Font::String was just constructed, so retail's child notify loop walks nothing.
     IFont* const tipFont = FindMenuFontImp("ToolTip");
-    if (m_Text.m_FontIface != tipFont)
+    if (m_Text.GetFontIface() != tipFont)
     {
-        m_Text.m_FontIface = tipFont;
-        m_Text.m_LayoutGen = 0;
+        m_Text.SetFontIface(tipFont);
+        m_Text.InvalidateLayout();
     }
-    if (m_Text.m_MultiLine != 1)
-    {
-        m_Text.m_MultiLine = 1;
-        m_Text.m_LayoutGen = 0;
-    }
+    m_Text.EnableMultiLine();
 }
 
 bool CNNToolTipControl::HitTest(Vector const* /*Ray*/)

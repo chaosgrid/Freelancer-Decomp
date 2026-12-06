@@ -857,11 +857,7 @@ bool CMissionObjectiveWindow::Create(CWin3D* newParent, void* data)
 
     // No null test.
     FontString* const font = m_Text->GetFontString();
-    if (font->m_MultiLine != 1)
-    {
-        font->m_MultiLine = 1;
-        font->m_LayoutGen = 0;
-    }
+    font->EnableMultiLine();
 
     // The banner sound, unless it announces a rank-up. The only maker (FUN_004bc990) creates
     // it with the pending list non-empty; retail's null test at 0x004bb2e3 is dead.

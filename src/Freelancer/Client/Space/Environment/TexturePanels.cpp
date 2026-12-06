@@ -167,12 +167,10 @@ namespace
     // The destructor retail runs on this batch is the effect batch's FUN_0046e9c0 (one body for
     // both under /OPT:ICF): it touches only +0x04, +0x10 and +0x18, which sit at the same offsets
     // in both port types.
-    static_assert(offsetof(PanelVertexBatcher, m_Verts) == offsetof(EffectVertexBatch, m_Vertices),
-                  "FUN_0046e9c0 frees +0x04");
-    static_assert(offsetof(PanelVertexBatcher, m_Indices) == offsetof(EffectVertexBatch, m_Indices),
-                  "FUN_0046e9c0 frees +0x10");
-    static_assert(offsetof(PanelVertexBatcher, m_Pipeline) == offsetof(EffectVertexBatch, m_Pipeline),
-                  "FUN_0046e9c0 releases +0x18");
+    // EffectVertexBatch::LayoutCheck asserts the same offsets on the effect batch.
+    static_assert(offsetof(PanelVertexBatcher, m_Verts) == 0x04, "FUN_0046e9c0 frees +0x04");
+    static_assert(offsetof(PanelVertexBatcher, m_Indices) == 0x10, "FUN_0046e9c0 frees +0x10");
+    static_assert(offsetof(PanelVertexBatcher, m_Pipeline) == 0x18, "FUN_0046e9c0 releases +0x18");
 
     // DAT_00675010 -- LAB_0050a020's once-flag.
     unsigned char g_PanelBatcherDtorOnce = 0;

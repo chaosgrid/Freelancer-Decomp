@@ -10,7 +10,7 @@
 #include "DALib/DALib.h"
 #include "BeamEffect.h"
 #include "Common/Csys.h"
-#include "Common/CmnMisc.h"   // ICamera (EffectVertexBatchFlush, vt+0x40)
+#include "Common/CmnMisc.h"   // ICamera (EffectVertexBatch::Flush, vt+0x40)
 #include "Shading/Shading.h"
 #include "Common/Graphics/ShapeDB.h"
 #include "X86Math/X86Math.h"
@@ -31,11 +31,11 @@ namespace
     {
         EffectVertexBatchAutoInit()
         {
-            EffectVertexBatchStaticInit();
+            EffectVertexBatch::StaticInit();
         }
         ~EffectVertexBatchAutoInit()
         {
-            EffectVertexBatchStaticShutdown();
+            EffectVertexBatch::StaticShutdown();
         }
     };
 
@@ -85,23 +85,24 @@ namespace
         operator delete(ptr);
     }
 
-    // The index-buffer growth body of FUN_004fcb40, which the reset and push paths repeat
-    // inline. VC6's operator new returns null rather than throwing, and a null leaves the batch
-    // as it is (std::nothrow here). The old buffer is freed even when null.
-    void GrowIndexBuffer(EffectVertexBatch* batch, unsigned extraWords)
-    {
-        unsigned short* newBuf = static_cast<unsigned short*>(operator new(
-            (size_t)(batch->m_IndexCapacity + extraWords) * sizeof(unsigned short), std::nothrow));
-        if (newBuf == nullptr)
-            return;
-        if (batch->m_Indices != nullptr)
-            std::memcpy(newBuf, batch->m_Indices,
-                        (size_t)batch->m_IndexCapacity * sizeof(unsigned short));
-        BatchFree(batch->m_Indices);
-        batch->m_Indices = newBuf;
-        batch->m_IndexCapacity = batch->m_IndexCapacity + extraWords;
-    }
+} // namespace
 
+void EffectVertexBatch::GrowIndexBuffer(unsigned extraWords)
+{
+    unsigned short* newBuf = static_cast<unsigned short*>(operator new(
+        (size_t)(m_IndexCapacity + extraWords) * sizeof(unsigned short), std::nothrow));
+    if (newBuf == nullptr)
+        return;
+    if (m_Indices != nullptr)
+        std::memcpy(newBuf, m_Indices,
+                    (size_t)m_IndexCapacity * sizeof(unsigned short));
+    BatchFree(m_Indices);
+    m_Indices = newBuf;
+    m_IndexCapacity = m_IndexCapacity + extraWords;
+}
+
+namespace
+{
     void ApplyTssTable(IRenderPipeline* pipe, int stage, int const* table)
     {
         int type = table[0];
@@ -135,7 +136,7 @@ namespace
     }
 } // namespace
 
-void EffectVertexBatchStaticInit()
+void EffectVertexBatch::StaticInit()
 {
     g_EffectVertexBatch.m_Vertices = nullptr;
     g_EffectVertexBatch.m_VertCount = 0;
@@ -158,7 +159,7 @@ void EffectVertexBatchStaticInit()
     g_EffectVertexBatch.m_U = 0.0f;
 }
 
-void EffectVertexBatchStaticShutdown()
+void EffectVertexBatch::StaticShutdown()
 {
     if ((g_EffectVertexBatchDtorOnce & 1) != 0)
         return;
@@ -228,7 +229,7 @@ void EffectVertexBatch::Reset()
     m_IndexCount = 0;
     GrowVertices();
     if (m_IndexCapacity < (unsigned)m_IndexCount + 1)
-        GrowIndexBuffer(this, (unsigned)(m_Growth * 3));
+        GrowIndexBuffer((unsigned)(m_Growth * 3));
 }
 
 int EffectVertexBatch::Append(float x, float y, float z)
@@ -266,13 +267,13 @@ void EffectVertexBatch::EnsureIndices(int needed)
 {
     if (m_IndexCapacity >= (unsigned)(m_IndexCount + needed))
         return;
-    GrowIndexBuffer(this, (unsigned)(m_Growth * 3));
+    GrowIndexBuffer((unsigned)(m_Growth * 3));
 }
 
 void EffectVertexBatch::PushTriangle(unsigned short i0, unsigned short i1, unsigned short i2)
 {
     if (m_IndexCapacity < (unsigned)(m_IndexCount + 3))
-        GrowIndexBuffer(this, (unsigned)(m_Growth * 3));
+        GrowIndexBuffer((unsigned)(m_Growth * 3));
 
     m_Indices[m_IndexCount] = i0;
     m_IndexCount = m_IndexCount + 1;
@@ -286,7 +287,7 @@ void EffectVertexBatch::PushQuad(unsigned short i0, unsigned short i1, unsigned 
                                   unsigned short i3)
 {
     if (m_IndexCapacity < (unsigned)(m_IndexCount + 6))
-        GrowIndexBuffer(this, (unsigned)(m_Growth * 3));
+        GrowIndexBuffer((unsigned)(m_Growth * 3));
 
     m_Indices[m_IndexCount] = i0;
     m_IndexCount = m_IndexCount + 1;
@@ -311,9 +312,37 @@ void EffectVertexBatch::SetColor(float r, float g, float b)
     m_ColorA = 0xff;
 }
 
+void EffectVertexBatch::ClearCounts()
+{
+    m_VertCount = 0;
+    m_StripMode = 0;
+    m_CloseLoop = 0;
+    m_StripCounter = 0;
+    m_IndexCount = 0;
+}
+
+void EffectVertexBatch::DrawPrimitive()
+{
+    int count = m_VertCount;
+    if (count == 0)
+        return;
+
+    if (m_CloseLoop != 0)
+    {
+        m_Vertices[count] = m_Vertices[0];
+        ++count;
+        m_VertCount = count;
+    }
+    if (m_Pipeline != nullptr)
+    {
+        m_Pipeline->DrawPrimitive(m_Type, m_Fvf, m_Vertices,
+                                  (unsigned)count, nullptr);
+    }
+}
+
 // FUN_004f9de0. Its sole caller is the beam branch of FUN_004f7480. It works on the Effect.cpp
 // batch DAT_00674c7c directly; DALib::g_Pipeline is re-read for every call and never tested.
-void EffectVertexBatchFlush(ICamera* cam)
+void EffectVertexBatch::Flush(ICamera* cam)
 {
     EffectVertexBatch* const batch = &g_EffectVertexBatch;
 

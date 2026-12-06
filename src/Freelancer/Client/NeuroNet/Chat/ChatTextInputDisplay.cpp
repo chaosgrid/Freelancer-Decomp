@@ -107,30 +107,7 @@ namespace
     // The vertex batch FUN_0045e470 builds on its stack; its destructor is FUN_0046e9c0.
     struct ChatBgBatch
     {
-        ChatBgBatch()
-        {
-            batch.m_Type = 1;
-            batch.m_Vertices = nullptr;
-            batch.m_VertCount = 0;
-            batch.m_Fvf = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
-            batch.m_Indices = nullptr;
-            batch.m_IndexCount = 0;
-            batch.m_Pipeline = DALib::g_Pipeline;
-            if (batch.m_Pipeline != nullptr)
-                batch.m_Pipeline->AddRef();
-            batch.m_Growth = 0x80;
-            batch.m_VertCapacity = 0;
-            batch.m_IndexCapacity = 0;
-            batch.m_CloseLoop = 0;
-            batch.m_StripMode = 0;
-            batch.m_StripCounter = 0;
-            batch.m_V = 0.0f;
-            batch.m_U = 0.0f;
-            batch.m_ColorR = g_ChatBgColor[0];
-            batch.m_ColorG = g_ChatBgColor[1];
-            batch.m_ColorB = g_ChatBgColor[2];
-            batch.m_ColorA = g_ChatBgColor[3];
-        }
+        ChatBgBatch() { batch.InitChatBackground(); }
         ~ChatBgBatch() { batch.Destroy(); } // FUN_0046e9c0
 
         EffectVertexBatch batch;
@@ -140,6 +117,31 @@ namespace
         ChatBgBatch& operator=(ChatBgBatch const&) = delete;
     };
 } // namespace
+
+void EffectVertexBatch::InitChatBackground()
+{
+    m_Type = 1;
+    m_Vertices = nullptr;
+    m_VertCount = 0;
+    m_Fvf = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+    m_Indices = nullptr;
+    m_IndexCount = 0;
+    m_Pipeline = DALib::g_Pipeline;
+    if (m_Pipeline != nullptr)
+        m_Pipeline->AddRef();
+    m_Growth = 0x80;
+    m_VertCapacity = 0;
+    m_IndexCapacity = 0;
+    m_CloseLoop = 0;
+    m_StripMode = 0;
+    m_StripCounter = 0;
+    m_V = 0.0f;
+    m_U = 0.0f;
+    m_ColorR = g_ChatBgColor[0];
+    m_ColorG = g_ChatBgColor[1];
+    m_ColorB = g_ChatBgColor[2];
+    m_ColorA = g_ChatBgColor[3];
+}
 
 bool ChatBackground::Draw(Transform const* placement, float width, float height)
 {
@@ -206,42 +208,28 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
     // A triangle list (type 4) in quad mode -- FUN_0046eab0 turns the fourth vertex into two
     // triangles. UV repeats the tile over the box from (0, 0) to (Width, -Height).
     float const v1 = height / m_TileHeight;
-    batch->m_Type = D3DPT_TRIANGLELIST;
-    batch->m_CloseLoop = 0;
-    batch->m_StripMode = 1;
-    batch->m_U = 0.0f;
-    batch->m_V = v1;
+    batch->SetType(D3DPT_TRIANGLELIST);
+    batch->SetCloseLoop(0);
+    batch->SetStripMode(1);
+    batch->SetU(0.0f);
+    batch->SetV(v1);
     batch->Append(0.0f, 0.0f, 0.0f);
 
-    batch->m_U = width / m_TileWidth;
-    batch->m_V = v1;
+    batch->SetU(width / m_TileWidth);
+    batch->SetV(v1);
     batch->Append(width, 0.0f, 0.0f);
 
-    batch->m_V = 0.0f;
-    batch->m_U = width / m_TileWidth;
+    batch->SetV(0.0f);
+    batch->SetU(width / m_TileWidth);
     float const bottom = -height;
     batch->Append(width, bottom, 0.0f);
 
-    batch->m_U = 0.0f;
-    batch->m_V = 0.0f;
+    batch->SetU(0.0f);
+    batch->SetV(0.0f);
     batch->Append(0.0f, bottom, 0.0f);
 
     // A closed batch (+0x28) repeats its first vertex at the end.
-    int count = batch->m_VertCount;
-    if (count == 0)
-        return true;
-
-    if (batch->m_CloseLoop != 0)
-    {
-        batch->m_Vertices[count] = batch->m_Vertices[0];
-        ++count;
-        batch->m_VertCount = count;
-    }
-    if (batch->m_Pipeline != nullptr)
-    {
-        batch->m_Pipeline->DrawPrimitive(batch->m_Type, batch->m_Fvf, batch->m_Vertices,
-                                       (unsigned)count, nullptr);
-    }
+    batch->DrawPrimitive();
     return true;
 }
 

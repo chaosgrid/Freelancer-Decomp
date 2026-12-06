@@ -158,7 +158,7 @@ namespace
         }
 
         // Nothing to do when the text is empty or already agrees.
-        wchar_t const* const current = text->GetFontString()->m_Text; // FUN_0058a520
+        wchar_t const* const current = text->GetFontString()->GetText(); // FUN_0058a520
         int const last = (int)wcslen(current) - 1;
         if (last < 0)
             return;

@@ -270,11 +270,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
         // The headline goes multi-line (the factory's result is not tested).
         {
             FontString* const text = m_Headlines[row]->GetFontString();
-            if (text->m_MultiLine != 1)
-            {
-                text->m_MultiLine = 1; // +0x30
-                text->m_LayoutGen = 0;  // +0x28
-            }
+            text->EnableMultiLine();
         }
     }
 

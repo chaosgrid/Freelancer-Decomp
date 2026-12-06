@@ -32,8 +32,7 @@ CThornPsys::CThornPsys(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySn
       m_Vis(nullptr),
       m_Sparam(0.0f)
 {
-    m_Particles.m_Effect = nullptr;
-    m_Particles.m_Vis = nullptr;
+    m_Particles.Clear();
     m_Local.m_Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(m_Local.m_Orient);
 }
@@ -115,16 +114,16 @@ Genresult DACOM_API CThornPsys::StopEffect()
 Genresult DACOM_API CThornPsys::Tick(int deltaMs)
 {
     float const dt = (float)((double)deltaMs * 0.001);
-    if (m_Particles.m_Effect == nullptr)
+    if (m_Particles.GetEffect() == nullptr)
         return GR_OK;
 
     Transform xform;
     xform.rotation = m_Local.m_Orient;
     xform.translation = m_Local.m_Pos;
-    m_Particles.m_Effect->SetTransform(1, &xform);
+    m_Particles.GetEffect()->SetTransform(1, &xform);
     // IFxEffect slots 7 / 8 take the float Dt through a pointer-sized argument.
-    m_Particles.m_Effect->ComposeTransforms(BitCast<void*>(dt));
-    m_Particles.m_Effect->Update(BitCast<void*>(dt));
+    m_Particles.GetEffect()->ComposeTransforms(BitCast<void*>(dt));
+    m_Particles.GetEffect()->Update(BitCast<void*>(dt));
     return GR_OK;
 }
 
@@ -132,8 +131,8 @@ Genresult DACOM_API CThornPsys::Tick(int deltaMs)
 Genresult DACOM_API CThornPsys::SetSparam(float value)
 {
     m_Sparam = value;
-    if (m_Particles.m_Effect != nullptr)
-        ForwardAlchemyEffectFloat(m_Particles.m_Effect, &IFxEffect::SetOuterTime, value);
+    if (m_Particles.GetEffect() != nullptr)
+        ForwardAlchemyEffectFloat(m_Particles.GetEffect(), &IFxEffect::SetOuterTime, value);
     return GR_OK;
 }
 

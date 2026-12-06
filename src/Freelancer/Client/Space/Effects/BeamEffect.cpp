@@ -72,16 +72,16 @@ namespace
         double const v = (double)scale * (double)component * BYTE_SCALE;
         return (unsigned char)(long)v;
     }
-
-    void SetBatchColorRGB(EffectVertexBatch* batch, float scale, float r, float g, float b)
-    {
-        // DAT_00674cac..DAT_00674caf.
-        batch->m_ColorR = ColorByte(r, scale);
-        batch->m_ColorG = ColorByte(g, scale);
-        batch->m_ColorB = ColorByte(b, scale);
-        batch->m_ColorA = 0xff;
-    }
 } // namespace
+
+void EffectVertexBatch::SetColorScaled(float scale, float r, float g, float b)
+{
+    // DAT_00674cac..DAT_00674caf.
+    m_ColorR = ColorByte(r, scale);
+    m_ColorG = ColorByte(g, scale);
+    m_ColorB = ColorByte(b, scale);
+    m_ColorA = 0xff;
+}
 
 // FUN_004f9540
 CBeamEffect::CBeamEffect(unsigned typeID) : CEffectBase(typeID)
@@ -438,28 +438,28 @@ int CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float 
 
     // Tip cross: V0 WorldT, V1 tip+X, V2 tip+Y, V3 tip-X, V4 tip-Y.
     // Fan: (0,1,2)(0,3,2)(0,3,4)(0,1,4).
-    SetBatchColorRGB(batch, scale0, arch->m_ColorOuterR, arch->m_ColorOuterG, arch->m_ColorOuterB);
-    batch->m_U = UV_CORE;
-    batch->m_V = uvVMid;
+    batch->SetColorScaled(scale0, arch->m_ColorOuterR, arch->m_ColorOuterG, arch->m_ColorOuterB);
+    batch->SetU(UV_CORE);
+    batch->SetV(uvVMid);
     unsigned short const i0 =
         (unsigned short)batch->Append(worldT.x, worldT.y, worldT.z);
 
-    SetBatchColorRGB(batch, scale0, arch->m_ColorTipR, arch->m_ColorTipG, arch->m_ColorTipB);
-    batch->m_U = HALF;
-    batch->m_V = uvV0;
+    batch->SetColorScaled(scale0, arch->m_ColorTipR, arch->m_ColorTipG, arch->m_ColorTipB);
+    batch->SetU(HALF);
+    batch->SetV(uvV0);
     unsigned short const i1 = (unsigned short)(
         batch->Append(xfTipPosX.x, xfTipPosX.y, xfTipPosX.z));
 
-    batch->m_V = uvV1;
+    batch->SetV(uvV1);
     unsigned short const i2 = (unsigned short)(
         batch->Append(xfTipPosY.x, xfTipPosY.y, xfTipPosY.z));
 
-    batch->m_U = ONE;
-    batch->m_V = uvV1;
+    batch->SetU(ONE);
+    batch->SetV(uvV1);
     unsigned short const i3 = (unsigned short)(
         batch->Append(xfTipNegX.x, xfTipNegX.y, xfTipNegX.z));
 
-    batch->m_V = uvV0;
+    batch->SetV(uvV0);
     unsigned short const i4 = (unsigned short)(
         batch->Append(xfTipNegY.x, xfTipNegY.y, xfTipNegY.z));
 
@@ -470,27 +470,27 @@ int CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float 
     // A2 XfEnd   mid   U=0.25 V=UvU1
     // A3 XfPosX  tip   U=0.25 V=UvU0
     // A4 XfNegX / A5 XfPosY / A6 XfNegY (reuse tip colour/UV)
-    SetBatchColorRGB(batch, scale1, arch->m_ColorOuterR, arch->m_ColorOuterG, arch->m_ColorOuterB);
-    batch->m_U = 0.0f;
-    batch->m_V = uvU0;
+    batch->SetColorScaled(scale1, arch->m_ColorOuterR, arch->m_ColorOuterG, arch->m_ColorOuterB);
+    batch->SetU(0.0f);
+    batch->SetV(uvU0);
     unsigned short const a0 =
         (unsigned short)batch->Append(worldT.x, worldT.y, worldT.z);
 
-    SetBatchColorRGB(batch, scale1, arch->m_ColorCoreR, arch->m_ColorCoreG, arch->m_ColorCoreB);
-    batch->m_U = UV_MID;
-    batch->m_V = uvU1;
+    batch->SetColorScaled(scale1, arch->m_ColorCoreR, arch->m_ColorCoreG, arch->m_ColorCoreB);
+    batch->SetU(UV_MID);
+    batch->SetV(uvU1);
     unsigned short const a1 = (unsigned short)(
         batch->Append(xfStart.x, xfStart.y, xfStart.z));
 
-    SetBatchColorRGB(batch, scale1, arch->m_ColorMidR, arch->m_ColorMidG, arch->m_ColorMidB);
-    batch->m_U = UV_MID;
-    batch->m_V = uvU1;
+    batch->SetColorScaled(scale1, arch->m_ColorMidR, arch->m_ColorMidG, arch->m_ColorMidB);
+    batch->SetU(UV_MID);
+    batch->SetV(uvU1);
     unsigned short const a2 = (unsigned short)(
         batch->Append(xfEnd.x, xfEnd.y, xfEnd.z));
 
-    SetBatchColorRGB(batch, scale1, arch->m_ColorTipR, arch->m_ColorTipG, arch->m_ColorTipB);
-    batch->m_U = UV_MID;
-    batch->m_V = uvU0;
+    batch->SetColorScaled(scale1, arch->m_ColorTipR, arch->m_ColorTipG, arch->m_ColorTipB);
+    batch->SetU(UV_MID);
+    batch->SetV(uvU0);
     unsigned short const a3 = (unsigned short)(
         batch->Append(xfPosX.x, xfPosX.y, xfPosX.z));
 
@@ -503,12 +503,9 @@ int CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float 
 
     // All indices (tip, then second).
     batch->EnsureIndices(3);
-    batch->m_Indices[batch->m_IndexCount] = i0;
-    batch->m_IndexCount = batch->m_IndexCount + 1;
-    batch->m_Indices[batch->m_IndexCount] = i1;
-    batch->m_IndexCount = batch->m_IndexCount + 1;
-    batch->m_Indices[batch->m_IndexCount] = i2;
-    batch->m_IndexCount = batch->m_IndexCount + 1;
+    batch->PushIndex(i0);
+    batch->PushIndex(i1);
+    batch->PushIndex(i2);
     batch->PushTriangle(i0, i3, i2);
     batch->PushTriangle(i0, i3, i4);
     batch->PushTriangle(i0, i1, i4);
@@ -675,48 +672,48 @@ int CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float i
     float const scale1 = intensity * arch->m_IntensityScale1;   // +0x10
 
     // Tip cross, head_brightness. Retail inlines the first eight appends (FUN_0046eab0).
-    SetBatchColorRGB(batch, scale0, arch->m_ColorOuterR, arch->m_ColorOuterG, arch->m_ColorOuterB);
-    batch->m_U = UV_CORE;
-    batch->m_V = uvVMid;
+    batch->SetColorScaled(scale0, arch->m_ColorOuterR, arch->m_ColorOuterG, arch->m_ColorOuterB);
+    batch->SetU(UV_CORE);
+    batch->SetV(uvVMid);
     unsigned short const i0 =                              // +0x90
         (unsigned short)batch->Append(worldT.x, worldT.y, worldT.z);
 
-    SetBatchColorRGB(batch, scale0, arch->m_ColorTipR, arch->m_ColorTipG, arch->m_ColorTipB);
-    batch->m_U = HALF;
-    batch->m_V = uvV0;
+    batch->SetColorScaled(scale0, arch->m_ColorTipR, arch->m_ColorTipG, arch->m_ColorTipB);
+    batch->SetU(HALF);
+    batch->SetV(uvV0);
     unsigned short const i1 = (unsigned short)( // +0x98
         batch->Append(xfTipPosX.x, xfTipPosX.y, xfTipPosX.z));
     // V is read from +0x24 before that slot is reused for the position -- still V0.
-    batch->m_U = ONE;
-    batch->m_V = uvV0;
+    batch->SetU(ONE);
+    batch->SetV(uvV0);
     unsigned short const i2 = (unsigned short)( // +0x2c
         batch->Append(xfTipPosY.x, xfTipPosY.y, xfTipPosY.z));
-    batch->m_U = ONE;
-    batch->m_V = uvV1;
+    batch->SetU(ONE);
+    batch->SetV(uvV1);
     unsigned short const i3 = (unsigned short)( // EBP
         batch->Append(xfTipNegX.x, xfTipNegX.y, xfTipNegX.z));
-    batch->m_U = HALF;
-    batch->m_V = uvV1;
+    batch->SetU(HALF);
+    batch->SetV(uvV1);
     unsigned short const i4 = (unsigned short)( // +0x84
         batch->Append(xfTipNegY.x, xfTipNegY.y, xfTipNegY.z));
 
     // Tube, trail_brightness.
-    SetBatchColorRGB(batch, scale1, arch->m_ColorOuterR, arch->m_ColorOuterG, arch->m_ColorOuterB);
-    batch->m_U = 0.0f;
-    batch->m_V = uvU1;
+    batch->SetColorScaled(scale1, arch->m_ColorOuterR, arch->m_ColorOuterG, arch->m_ColorOuterB);
+    batch->SetU(0.0f);
+    batch->SetV(uvU1);
     unsigned short const a0 =                              // +0x8c
         (unsigned short)batch->Append(worldT.x, worldT.y, worldT.z);
 
-    SetBatchColorRGB(batch, scale1, arch->m_ColorCoreR, arch->m_ColorCoreG, arch->m_ColorCoreB);
-    batch->m_U = UV_MID;
-    batch->m_V = uvU0;
+    batch->SetColorScaled(scale1, arch->m_ColorCoreR, arch->m_ColorCoreG, arch->m_ColorCoreB);
+    batch->SetU(UV_MID);
+    batch->SetV(uvU0);
     unsigned short const a1 = (unsigned short)( // +0x88
         batch->Append(xfStart.x, xfStart.y, xfStart.z));
 
     // outter_color, U 0.25, the second trail V: the NearR ring.
-    SetBatchColorRGB(batch, scale1, arch->m_ColorTipR, arch->m_ColorTipG, arch->m_ColorTipB);
-    batch->m_U = UV_MID;
-    batch->m_V = uvU1;
+    batch->SetColorScaled(scale1, arch->m_ColorTipR, arch->m_ColorTipG, arch->m_ColorTipB);
+    batch->SetU(UV_MID);
+    batch->SetV(uvU1);
     unsigned short const a2 = (unsigned short)( // +0x1c
         batch->Append(xfNearPosX.x, xfNearPosX.y, xfNearPosX.z));
     unsigned short const b0 = (unsigned short)( // +0x18
@@ -727,16 +724,16 @@ int CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float i
         batch->Append(xfNearNegY.x, xfNearNegY.y, xfNearNegY.z));
 
     // sec_core_color, U 0, the first trail V: Mid.
-    SetBatchColorRGB(batch, scale1, arch->m_ColorBand1R, arch->m_ColorBand1G, arch->m_ColorBand1B);
-    batch->m_U = 0.0f;
-    batch->m_V = uvU0;
+    batch->SetColorScaled(scale1, arch->m_ColorBand1R, arch->m_ColorBand1G, arch->m_ColorBand1B);
+    batch->SetU(0.0f);
+    batch->SetV(uvU0);
     unsigned short const b3 = (unsigned short)( // +0xa0
         batch->Append(xfMid.x, xfMid.y, xfMid.z));
 
     // tail_color, U 0.25, the second trail V: Mid + End.
-    SetBatchColorRGB(batch, scale1, arch->m_ColorMidR, arch->m_ColorMidG, arch->m_ColorMidB);
-    batch->m_U = UV_MID;
-    batch->m_V = uvU1;
+    batch->SetColorScaled(scale1, arch->m_ColorMidR, arch->m_ColorMidG, arch->m_ColorMidB);
+    batch->SetU(UV_MID);
+    batch->SetV(uvU1);
     unsigned short const b4 = (unsigned short)( // +0x94 (stored after SUB ESP,0xc)
         batch->Append(xfEndMid.x, xfEndMid.y, xfEndMid.z));
 
@@ -744,8 +741,8 @@ int CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float i
     // the first trail V: the ring pushed forward to Mid.
     batch->SetColor(scale1 * arch->m_ColorBand2R, scale1 * arch->m_ColorBand2G,
                     scale1 * arch->m_ColorBand2B);
-    batch->m_V = uvU0;
-    batch->m_U = UV_MID;
+    batch->SetV(uvU0);
+    batch->SetU(UV_MID);
     unsigned short const c0 = (unsigned short)( // +0x20
         batch->Append(xfNearPosXMid.x, xfNearPosXMid.y, xfNearPosXMid.z));
     unsigned short const c1 = (unsigned short)( // +0x10

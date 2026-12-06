@@ -1636,11 +1636,12 @@ namespace
         static CCliTradeLaneEquipFX* Construct(CEquip* equip, CClientGameobj* host);
 
         float GetSpinAngle() const { return m_SpinAngle; }
+        int GetShipsUsingLane() const { return m_ShipsUsingLane; }
+        // One ship more / fewer using the lane.
+        void AddShipUsingLane() { m_ShipsUsingLane = m_ShipsUsingLane + 1; }
+        void RemoveShipUsingLane() { m_ShipsUsingLane = m_ShipsUsingLane - 1; }
 
     private:
-        // The solar's lane switch reads and writes m_ShipsUsingLane through it.
-        friend int* ::CliTradeLaneEquipFXShipCount(CClientEquip* wrapper);
-
         CTradeLaneRingChannel m_TlrLeft;         // +0x10
         CTradeLaneRingChannel m_TlrRight;         // +0x1c
         float m_SpinAngle;                        // +0x28 degrees, wrapped to (.., 360]
@@ -3181,10 +3182,19 @@ void CClientEquip::Notify(Event code, void* /*Param*/)
 
 // ---- CliTradeLaneEquip access for the solar's lane switch FUN_00516910 ---------------------
 
-int* CliTradeLaneEquipFXShipCount(CClientEquip* wrapper)
+int CliTradeLaneEquipFXShipCount(CClientEquip* wrapper)
 {
-    // FUN_00516910 reads and writes [wrapper+0x30] directly.
-    return &static_cast<CCliTradeLaneEquipFX*>(wrapper)->m_ShipsUsingLane;
+    // FUN_00516910 reads [wrapper+0x30] directly.
+    return static_cast<CCliTradeLaneEquipFX*>(wrapper)->GetShipsUsingLane();
+}
+
+void CliTradeLaneEquipFXStepShipCount(CClientEquip* wrapper, bool shipLeft)
+{
+    // FUN_00516910 writes [wrapper+0x30] directly.
+    if (shipLeft)
+        static_cast<CCliTradeLaneEquipFX*>(wrapper)->RemoveShipUsingLane();
+    else
+        static_cast<CCliTradeLaneEquipFX*>(wrapper)->AddShipUsingLane();
 }
 
 void CliTradeLaneEquipFXAttachLaneEffects(CClientEquip* wrapper)

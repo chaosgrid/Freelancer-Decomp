@@ -63,11 +63,7 @@ bool CNNNetworkOperation::Create(CWin3D* newParent, void* data)
     // The text's Font::String (+0x334) goes multi-line (re-laid out via +0x28 = 0). No null test
     // on the text.
     FontString* const font = m_ExitText->GetFontString();
-    if (font->m_MultiLine != 1)
-    {
-        font->m_MultiLine = 1;
-        font->m_LayoutGen = 0;
-    }
+    font->EnableMultiLine();
 
     m_DrawLayer = 0x6e;
     m_DrawSubLayer = 6;

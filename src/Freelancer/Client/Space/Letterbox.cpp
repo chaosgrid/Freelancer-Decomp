@@ -181,7 +181,7 @@ void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds)
     cam->SetViewportEx(&view.left, 0);
 }
 
-void UpdateRoomLetterbox(CRoomCamera* cam, float deltaSeconds)
+void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
 {
     // FUN_0041a140. The room camera has no two-argument viewport setter, so the viewport and
     // the projection fields are rebuilt inline.
