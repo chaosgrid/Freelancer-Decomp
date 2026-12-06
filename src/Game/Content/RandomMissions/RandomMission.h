@@ -172,9 +172,10 @@ struct RmMissionRequest
 // ---------------------------------------------------------------------------------------
 class CRandomMissionLoader : public CContentRefObject
 {
-public:
+private:
     CRandomMissionData* m_Mission = nullptr;      // +0x08 holds one reference
 
+public:
     ~CRandomMissionLoader() override;           // FUN_06f4d280
 
     // Slot 3. Builds a new random mission from Request into Mission and hands it out

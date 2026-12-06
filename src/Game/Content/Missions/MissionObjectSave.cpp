@@ -136,7 +136,7 @@ namespace
         if (guide != nullptr)
         {
             std::fprintf(file, "\n[MetaBehavior]\n");
-            std::fprintf(file, "%s", static_cast<CFLineGuide*>(guide)->m_Line.data);
+            std::fprintf(file, "%s", static_cast<CFLineGuide*>(guide)->GetLine().data);
             return;
         }
         if (directives->m_Items.empty())

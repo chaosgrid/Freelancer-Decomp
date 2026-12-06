@@ -490,7 +490,7 @@ int __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int c
                 messageID = pub::GetNicknameID("dock_disallowed");
             else
                 messageID = pub::GetNicknameID("info_access_denied");
-            pub::Player::SendNNMessage(player->m_PlayerID, messageID);
+            pub::Player::SendNNMessage(player->GetPlayerID(), messageID);
         }
         *dockIndex = -1;
         return DOCK_HOST_RESPONSE_ACCESS_DENIED;
@@ -511,7 +511,7 @@ int __cdecl CheckDockPermission(std::vector<unsigned int> const* classIDs, int c
         {
             *dockIndex = -1;
             if (player != nullptr)
-                pub::Player::SendNNMessage(player->m_PlayerID,
+                pub::Player::SendNNMessage(player->GetPlayerID(),
                                            pub::GetNicknameID("nnv_dock_denied_destination_hostile"));
             return DOCK_HOST_RESPONSE_DENIED_HOSTILE;
         }
@@ -948,7 +948,7 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
             continue;
         }
         unsigned int memberID = members[index]->m_SpaceObjID;
-        playerMembers.push_back(FindContentPlayerStateByShip(&memberID)->m_ShipObject);
+        playerMembers.push_back(FindContentPlayerStateByShip(&memberID)->GetShipObject());
     }
 
     for (int index = 0; index < (int)npcMembers.size(); ++index)
@@ -986,7 +986,7 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
                                      : nullptr;
             if (dock != nullptr)
             {
-                pub::AI::CDirectiveDockOp op(dock->m_Op);
+                pub::AI::CDirectiveDockOp op(dock->GetOp());
                 if (entry != g_DockingShips.end())
                 {
                     op.m_DockObjectID = entry->dockTargetID;
@@ -1030,7 +1030,8 @@ void __cdecl DropPlayersLockedOutOfGate(unsigned int const* shipID, unsigned int
         CContentPlayerState* player = FindContentPlayerStateByShip(&memberID);
         if (player == nullptr)
             continue;
-        if (IsContentGateLocked(&player->m_PlayerID, dockTargetID))
+        unsigned int const playerID = player->GetPlayerID();
+        if (IsContentGateLocked(&playerID, dockTargetID))
             RemoveFromFormation(members[index]);
     }
 }

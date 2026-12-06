@@ -289,7 +289,7 @@ namespace
              it != states.end(); ++it)
         {
             CContentPlayerState* state = it->second.get();
-            CContentPlayerShip* ship = state->m_ShipObject;
+            CContentPlayerShip* ship = state->GetShipObject();
             if (ship == nullptr || ship->IsInTradeLane())
                 continue;
             CSystemInfo* system = state->GetSystemRecord();
@@ -490,7 +490,7 @@ namespace
             pub::Controller::SystemEnterMessage const* const event =
                 static_cast<pub::Controller::SystemEnterMessage const*>(parms);
             CContentPlayerState* state = FindContentPlayerState(event->playerID);    // FUN_06f49b00
-            CContentPlayerShip* ship = state->m_ShipObject;
+            CContentPlayerShip* ship = state->GetShipObject();
             if (ship == nullptr || event->otherSystemID == 0)
                 break;
             Vector position = event->position;
@@ -505,8 +505,8 @@ namespace
             CContentPlayerState* state =
                 FindContentPlayerState(static_cast<pub::Controller::SpaceEnterMessage const*>(parms)->playerID);
             Vector position;
-            state->m_ShipObject->GetPosition(&position);                      // FUN_06eb70f0
-            PopulateAround(state->GetSystemRecord(), state->m_ShipObject, &position);
+            state->GetShipObject()->GetPosition(&position);                      // FUN_06eb70f0
+            PopulateAround(state->GetSystemRecord(), state->GetShipObject(), &position);
             break;
         }
         case Message::TRADELANE_ENTER:
@@ -546,7 +546,7 @@ namespace
             CContentPlayerState* state = FindContentPlayerStateByShip(&entered->shipID); // FUN_06f49bc0
             if (state == nullptr)
                 break;
-            CContentPlayerShip* ship = state->m_ShipObject;
+            CContentPlayerShip* ship = state->GetShipObject();
             // The indices compare unsigned (-1 is largest).
             if ((unsigned int)entryIndex < (unsigned int)exitIndex)
             {

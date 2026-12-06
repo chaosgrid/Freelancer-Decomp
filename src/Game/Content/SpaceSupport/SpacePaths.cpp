@@ -852,7 +852,7 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const* from, Vector
             CreateObjListDirective(OBJLIST_DOCK, &directive.pointer);
             CObjListDock* dock = static_cast<CObjListDock*>(directive.pointer);
             dock->SetTarget(&leg->objectA, &leg->objectB);                 // FUN_06f276f0
-            dock->m_Op.m_Priority = 1;
+            dock->SetOpPriority(1);
             directives->push_back(directive.pointer);
             directive->AddRef();
         }

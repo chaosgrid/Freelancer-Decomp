@@ -26,6 +26,7 @@ public:
     // Slot 2 (FUN_06ea8cc0 body; LAB_06eacd20 / FUN_06f06eb0 deleting forms).
     virtual ~CContentRefObject() = default;
 
+protected:
     unsigned int m_ReferenceCount = 1;        // +0x04 1 after new
 };
 

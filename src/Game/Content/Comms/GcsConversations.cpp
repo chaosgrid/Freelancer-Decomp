@@ -140,7 +140,7 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
     if (leader->IsInCombat())
     {
         line = new CGcsLinePlayerHailCombatBlowOff(m_System, leader->m_SpaceObjID,
-                                                   m_Player->m_ShipObject->m_SpaceObjID);
+                                                   m_Player->GetShipObject()->m_SpaceObjID);
     }
     else
     {
@@ -156,7 +156,7 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
         if (blowOff)
         {
             line = new CGcsLinePlayerHailBlowOff(m_System, leader->m_SpaceObjID,
-                                                 m_Player->m_ShipObject->m_SpaceObjID);
+                                                 m_Player->GetShipObject()->m_SpaceObjID);
         }
         else
         {
@@ -167,7 +167,7 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
                 return;
             }
 
-            unsigned int const playerShip = m_Player->m_ShipObject->m_SpaceObjID;
+            unsigned int const playerShip = m_Player->GetShipObject()->m_SpaceObjID;
             switch (ship->GetGuideType())
             {
             case GUIDE_TYPE_TRADE:

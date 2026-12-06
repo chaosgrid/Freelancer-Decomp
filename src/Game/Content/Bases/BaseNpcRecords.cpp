@@ -87,7 +87,7 @@ bool BaseNpcRumor::Parse(INIReader* reader)
 // FUN_06ed4100 (06ed4100-06ed415b). Stage bounds are signed; the rumor test is unsigned.
 int BaseNpcRumor::GetWeight(CContentPlayerState const* player, float feeling) const
 {
-    int stage = (int)player->m_MissionNumber;
+    int stage = (int)player->GetMissionNumber();
     if (stage < m_FromStage || stage > m_ToStage)
         return 0;
     if (!(feeling >= g_BaseNpcRepThresholds[m_RepLevel]))

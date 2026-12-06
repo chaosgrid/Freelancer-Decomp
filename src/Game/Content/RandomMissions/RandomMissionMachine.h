@@ -219,6 +219,9 @@ public:
     // can reach the protected MessageHandler slot.
     void SendToOwner(CStateMachineMessage* message);
 
+    unsigned int GetOwnerID() const { return m_OwnerID; }
+
+private:
     unsigned int m_OwnerID;                         // +0x1c the runtime machine's handler id
 };
 
@@ -239,6 +242,11 @@ public:
     // == State and Mask (0 = any) & Flags.
     CRmRecordList Query(int kind, int inState, unsigned int mask);
 
+    CRmRecordList& GetMutableRecords() { return m_Records; }
+    // Appends Record to m_Records' list.
+    void AddRecord(CRmSpawnRecord* record) { m_Records.m_Records.push_back(record); }
+
+private:
     CRmRecordList m_Records;                          // +0x20 (vtable store 06fbc7cc)
 };
 
@@ -258,6 +266,11 @@ public:
     // FUN_06f880c0: the records of Group (-1 gives an empty list).
     CRmRecordList QueryGroup(unsigned int group);
 
+    CRmRecordList& GetMutableRecords() { return m_Records; }
+    // Appends Record to m_Records' list.
+    void AddRecord(CRmSpawnRecord* record) { m_Records.m_Records.push_back(record); }
+
+private:
     CRmRecordList m_Records;                          // +0x20
 };
 
@@ -277,6 +290,11 @@ public:
     CRmRecordList Query(int inCriticalLootMode, int kind, unsigned int inParentID, int inState,
                         unsigned int inHolderID);
 
+    CRmRecordList& GetMutableRecords() { return m_Records; }
+    // Appends Record to m_Records' list.
+    void AddRecord(CRmSpawnRecord* record) { m_Records.m_Records.push_back(record); }
+
+private:
     CRmRecordList m_Records;                          // +0x20
 };
 
@@ -304,6 +322,7 @@ public:
     // Slot 11, LAB_06f92e50: the records with m_Hostile set and State 2.
     virtual int CountAlive();
 
+private:
     CRmRecordList* m_Records;                         // +0x40 the ship machine's list
     int m_Threshold;                                  // +0x44
 };
@@ -325,6 +344,7 @@ public:
     // current / max * 100) of the alive records (m_Hostile, State 2) of Kind; -1 without one.
     virtual int GetLowestHealth();
 
+private:
     CRmRecordList* m_Records;                         // +0x40 the ship machine's list
     int m_Threshold;                                  // +0x44
     int m_Kind;                                       // +0x48 CRmShipRecord::Kind (2)

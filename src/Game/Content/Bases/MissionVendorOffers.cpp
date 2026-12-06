@@ -31,7 +31,7 @@ bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayer
 
     // Difficulty 0.0 = DAT_06fb8030.
     RmMissionRequest request;
-    request.playerID = player->m_PlayerID;
+    request.playerID = player->GetPlayerID();
     request.offerBase = baseID;
     request.offerGroup = (int)group;
     request.difficulty = 0.0f;
@@ -184,7 +184,7 @@ namespace
                     {
                         // Difficulty 0.0 = DAT_06fb8030.
                         RmMissionRequest request;
-                        request.playerID = state->m_PlayerID;
+                        request.playerID = state->GetPlayerID();
                         request.offerBase = base->m_BaseID;
                         request.offerGroup = (int)picked->first;
                         request.difficulty = 0.0f;
@@ -258,7 +258,7 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
     CollectVendorFactions(base, state, &factions);
     if (factions.m_Items.empty())
     {
-        pub::GF::ReportWhyMissionVendorEmpty(state->m_PlayerID, MV_EMPTY_REASON_REPUTATION);
+        pub::GF::ReportWhyMissionVendorEmpty(state->GetPlayerID(), MV_EMPTY_REASON_REPUTATION);
         return;
     }
 
@@ -270,7 +270,7 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
 
     // The reason is reported whatever it is.
     factions.m_Items.clear();
-    pub::GF::ReportWhyMissionVendorEmpty(state->m_PlayerID, (MVEmptyReason)reason);
+    pub::GF::ReportWhyMissionVendorEmpty(state->GetPlayerID(), (MVEmptyReason)reason);
 
     for (std::vector<BarMissionOfferData>::iterator offer = offers.begin();
          offer != offers.end(); ++offer)

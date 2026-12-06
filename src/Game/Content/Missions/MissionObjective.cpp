@@ -57,7 +57,7 @@ CMissionObjective::CMissionObjective(CMissionObject* inMission)
     // The inline MissionObjective ctor sets Type 1; after the vtable store Type = 4.
     m_Objective.type = 4;
     if (m_Mission != nullptr)
-        m_PlayerState = m_Mission->m_PlayerState;
+        m_PlayerState = m_Mission->GetPlayerState();
 }
 
 // Base part of the slot 5 clones (inlined in all eight).
@@ -190,8 +190,8 @@ void CMissionObjective::BuildType56(int const& repInstance, unsigned int const& 
     DestroyAndZero(text);
     text.BeginMadLib((unsigned int)m_IDs);
     text.AppendSystem(systemID);
-    if (FindContentPlayerState(m_Mission->m_PlayerID) != nullptr &&
-        m_PlayerState->m_ShipObject != nullptr && repInstance != -1)
+    if (FindContentPlayerState(m_Mission->GetPlayerID()) != nullptr &&
+        m_PlayerState->GetShipObject() != nullptr && repInstance != -1)
         text.AppendRepInstance(repInstance);
     text.AppendNavMarker(marker);
     text.EndMadLib();

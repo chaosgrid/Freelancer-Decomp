@@ -106,8 +106,8 @@ void CRandEncParams::Spawn(bool forced)
     CreateObjListDirective(OBJLIST_GOTO_SHIP, &leader.pointer);
     CObjListGotoShip* const objListGotoShip = static_cast<CObjListGotoShip*>(leader.pointer);
     objListGotoShip->SetTarget(&m_GotoTargetID, 200.0f, -1.0f);
-    objListGotoShip->m_Op.m_GotoCruise = 0;
-    objListGotoShip->m_Op.m_FlyThrough = 1;
+    objListGotoShip->GetMutableOp().m_GotoCruise = 0;
+    objListGotoShip->GetMutableOp().m_FlyThrough = 1;
     leaderDirectives.m_Items.push_back(leader.pointer);
     leader->AddRef();
 
@@ -849,7 +849,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
         std::vector<TradeLaneRing> rings;
 
         // Only the encounter player's ship.
-        CContentPlayerShip* const ship = lane->m_Player->m_ShipObject;
+        CContentPlayerShip* const ship = lane->m_Player->GetShipObject();
         if (ship == nullptr || entered->shipID != ship->m_SpaceObjID)
             return trigger;
 
@@ -1018,7 +1018,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
         // the truncated 64-bit value) against 100000000, signed.
         if (m_AttackArmed)
         {
-            unsigned int shipID = lane->m_Player->m_ShipObject->m_SpaceObjID;
+            unsigned int shipID = lane->m_Player->GetShipObject()->m_SpaceObjID;
             double const distanceSq = GetObjectDistanceSq(&lane->m_TargetTradelane, &shipID);
             int const truncated = (int)(
                 (unsigned int)(long long)distanceSq);
@@ -1032,7 +1032,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
 
         if (lane->m_TargetShipName.length == 0)
         {
-            lane->m_GotoTargetID = lane->m_Player->m_ShipObject->m_SpaceObjID;
+            lane->m_GotoTargetID = lane->m_Player->GetShipObject()->m_SpaceObjID;
         }
         else
         {
@@ -1041,7 +1041,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
             if (targetID != 0)
                 lane->m_GotoTargetID = targetID;
             else
-                lane->m_GotoTargetID = lane->m_Player->m_ShipObject->m_SpaceObjID;
+                lane->m_GotoTargetID = lane->m_Player->GetShipObject()->m_SpaceObjID;
         }
         return trigger;
     }
@@ -1183,9 +1183,9 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
     CContentPlayerState* const player = space->m_Player;
     if (player == nullptr)
         return trigger;
-    CContentPlayerShip* const ship = player->m_ShipObject;
+    CContentPlayerShip* const ship = player->GetShipObject();
     CSystemInfo* const playerSystem = player->GetSystemRecord();
-    if (player->m_ShipObject == nullptr || playerSystem == nullptr || ship == nullptr)
+    if (player->GetShipObject() == nullptr || playerSystem == nullptr || ship == nullptr)
         return trigger;
     if (ship->IsInTradeLane())
         return trigger;
@@ -1200,13 +1200,13 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
         unsigned int targetID;
         if (space->m_TargetShipName.length == 0)
         {
-            targetID = player->m_ShipObject->m_SpaceObjID;
+            targetID = player->GetShipObject()->m_SpaceObjID;
         }
         else
         {
             targetID = system->FindObjectIDByName(&space->m_TargetShipName, space->m_ControllerID);
             if (targetID == 0)
-                targetID = player->m_ShipObject->m_SpaceObjID;
+                targetID = player->GetShipObject()->m_SpaceObjID;
         }
         space->m_GotoTargetID = targetID;
         space->m_TargetObjectID = targetID;
@@ -1333,7 +1333,7 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
     // Those hostile to the target -- the player's reputation
     // (FUN_06f33f80) when the target is the player's ship, else pub::SpaceObj::GetRep (its
     // result is not tested; the port's GetRep writes 0 before any failure).
-    if (player->m_ShipObject->m_SpaceObjID == space->m_GotoTargetID)
+    if (player->GetShipObject()->m_SpaceObjID == space->m_GotoTargetID)
     {
         int const vibe = player->GetReputation();
         CollectHostilePairs(&populated, vibe, &allowed);

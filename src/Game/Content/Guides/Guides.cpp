@@ -321,7 +321,7 @@ void CTargetGuide::IssueLaunchDirective()
 {
     RefHandle<CObjListDirective> directive;
     CreateObjListDirective(OBJLIST_LAUNCH, &directive.pointer);
-    static_cast<CObjListLaunch*>(directive.pointer)->m_Op.m_Priority = 1;
+    static_cast<CObjListLaunch*>(directive.pointer)->SetOpPriority(1);
     IssueOnlyDirective(m_Ship, directive);
 }
 
@@ -333,7 +333,7 @@ void CTargetGuide::IssueDockDirective()
     unsigned int const zero = 0;                                        // DAT_06fb80e4
     CObjListDock* dock = static_cast<CObjListDock*>(directive.pointer);
     dock->SetTarget(&m_DestinationID, &zero);                                 // FUN_06f276f0
-    dock->m_Op.m_Priority = 1;
+    dock->SetOpPriority(1);
     IssueOnlyDirective(m_Ship, directive);
 }
 
@@ -401,7 +401,7 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
 
     RefHandle<CObjListDirective> typed(first);
     outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
-    outParam = static_cast<CObjListDock*>(typed.pointer)->m_Op.m_DockObjectID;       // +0x118
+    outParam = static_cast<CObjListDock*>(typed.pointer)->GetOp().m_DockObjectID;       // +0x118
     return true;
 }
 

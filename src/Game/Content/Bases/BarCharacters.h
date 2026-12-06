@@ -69,6 +69,9 @@ public:
     // FUN_06ea7b90: a held loader gets slot 5 (the mission), Release, and is cleared.
     ~CBarMissionOffer() override;
 
+    BarMissionOfferData const& GetData() const { return m_Data; }
+
+private:
     BarMissionOfferData m_Data;                  // +0x08
 };
 

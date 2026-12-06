@@ -100,9 +100,9 @@ bool MissionDialog::Start(unsigned int const* playerID)
                 CContentPlayerState* targetPlayer = FindContentPlayerStateByShip(&lineTargetID);
                 if (targetPlayer == nullptr)
                     targetPlayer = FindContentPlayerState(*playerID);
-                if (targetPlayer != nullptr && targetPlayer->m_ShipObject != nullptr)
+                if (targetPlayer != nullptr && targetPlayer->GetShipObject() != nullptr)
                 {
-                    lineTargetID = targetPlayer->m_ShipObject->m_SpaceObjID;
+                    lineTargetID = targetPlayer->GetShipObject()->m_SpaceObjID;
                     targetFound = true;
                 }
             }
@@ -135,7 +135,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
                         }
                         else
                         {
-                            speaker = speakerPlayer->m_ShipObject;
+                            speaker = speakerPlayer->GetShipObject();
                             if (speaker == nullptr)
                                 result = false;
                         }
@@ -162,8 +162,8 @@ bool MissionDialog::Start(unsigned int const* playerID)
             CContentPlayerState* ownerPlayer = FindContentPlayerStateByShip(&ownerID);
             if (ownerPlayer == nullptr)
                 ownerPlayer = FindContentPlayerState(*playerID);
-            if (ownerPlayer != nullptr && ownerPlayer->m_ShipObject != nullptr)
-                owner = ownerPlayer->m_ShipObject;
+            if (ownerPlayer != nullptr && ownerPlayer->GetShipObject() != nullptr)
+                owner = ownerPlayer->GetShipObject();
         }
         else
         {

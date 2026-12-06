@@ -256,11 +256,16 @@ void __cdecl LoadMetaBehavior(INIReader* reader, std::list<CMetaBehavior*>* list
 // owns one at +0x178 (refcounted) and forwards its AI events to it.
 class CContentGuide : public CContentRefObject
 {
-public:
+protected:
     CContentNpcShip* m_Ship;                       // +0x08 desc +0x0c; SetShip
+
+private:
     int m_Type;                                    // +0x0c desc +0x08; GetType
+
+protected:
     bool m_Done = false;                          // +0x10 IsDone
 
+public:
     // FUN_06f06560 (RET 4): refcounted base (CContentRefObject, vtable 06fb43f8, count 1),
     // Ship / Type from the description, m_Done 0, vtable 06fb8240 (slots 0-2 = the base's
     // AddRef 06eacd40, Release 06eacd50, sdd 06f06eb0).

@@ -213,7 +213,7 @@ void __cdecl LoadObjList(INIReader* reader, std::list<CObjListDirective*>* list,
         // own reference.
         RefHandle<CObjListDirective> directive;
         CreateObjListDirective(type, &directive.pointer);
-        directive->m_Name = reader->GetLinePtr();
+        directive->SetName(reader->GetLinePtr());
         directive->Parse(reader);
         list->push_back(directive);
         directive->AddRef();
@@ -1377,7 +1377,7 @@ bool CObjListWaitForPlayerManeuver::Execute(CContentShipBase* ship)
         return true;
     if (pub::AI::GetBehaviorID(playerID) == BEHAVIOR_FORMATION)
     {
-        CContentPlayerShip* playerShip = FindContentPlayerStateByShip(&playerID)->m_ShipObject;
+        CContentPlayerShip* playerShip = FindContentPlayerStateByShip(&playerID)->GetShipObject();
         if (playerShip != nullptr && ship->m_FormationID == playerShip->m_FormationID)
         {
             ship->AdvanceDirective();

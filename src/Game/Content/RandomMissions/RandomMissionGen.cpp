@@ -1849,7 +1849,7 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
                               RmShipBlock const* block, Vector const* position,
                               bool friendly, NpcNameParams* targetName)
 {
-    component->m_Active = true;
+    component->SetActive(true);
     unsigned int const groupID =
         friendly ? (unsigned int)query->offerGroup : query->enemyGroup;
 
@@ -1948,7 +1948,7 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** o
     newOffer->Release();
     CRmVignetteOffer* const offer = holder.Get();
 
-    offer->m_General.m_Active = true;
+    offer->m_General.SetActive(true);
     offer->m_Type = RM_MISSION_TYPE_DESTROY_SOLARS;
     bool success = FillSolarSpawns(query, &offer->m_Solars);
     Vector const position = query->objectivePos;
@@ -2077,7 +2077,7 @@ bool CRmDestroySolarsFilter::FillSolarSpawns(RmOfferQuery const* query,
                                              CRmSolarComponent* solars) const
 {
     solars->m_Position = query->objectivePos;
-    solars->m_Active = true;
+    solars->SetActive(true);
 
     std::vector<int> types;
     if (m_BigSolar)
@@ -2240,7 +2240,7 @@ bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** out
     newOffer->Release();
     CRmVignetteOffer* const offer = holder.Get();
 
-    offer->m_General.m_Active = true;
+    offer->m_General.SetActive(true);
     if (m_Flags[RM_ASN_ASSASSINATE_SHIP])
     {
         if (m_Flags[RM_ASN_BRING_BACK_LOOT])
@@ -2597,7 +2597,7 @@ bool CRmAssassinateFilter::FillDefensiveSolars(RmOfferQuery const* query,
                                                CRmSolarComponent* solars) const
 {
     int const count = RandomIndex(3) + 1;
-    solars->m_Active = true;
+    solars->SetActive(true);
     solars->m_Position = query->objectivePos;
 
     std::vector<int> types;
@@ -2814,10 +2814,10 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffe
 {
     RmRef<CRmOffer> holder(*outOffer);
     CRmVignetteOffer* const offer = static_cast<CRmVignetteOffer*>(holder.Get());
-    CRmObjectiveMap* const generalMap = &offer->m_General.m_Objectives;
-    CRmObjectiveMap* const solarMap = &offer->m_Solars.m_Objectives;
-    CRmObjectiveMap* const targetMap = &offer->m_TargetShips.m_Objectives;
-    CRmObjectiveMap* const shipMap = &offer->m_Ships.m_Objectives;
+    CRmObjectiveMap* const generalMap = &offer->m_General.GetMutableObjectives();
+    CRmObjectiveMap* const solarMap = &offer->m_Solars.GetMutableObjectives();
+    CRmObjectiveMap* const targetMap = &offer->m_TargetShips.GetMutableObjectives();
+    CRmObjectiveMap* const shipMap = &offer->m_Ships.GetMutableObjectives();
 
     for (std::map<int, CRmParamText>::const_iterator it = texts->m_Texts.begin();
          it != texts->m_Texts.end(); ++it)
@@ -2912,10 +2912,10 @@ void CRandomMissionGenerator::BuildCommSequences(CRmTreePath const* path, RmRef<
         {
             {
                 CRmConversation local;
-                vignette->m_General.m_Conversations.insert(vignette->m_General.m_Conversations.end(),
+                vignette->m_General.GetMutableConversations().insert(vignette->m_General.GetMutableConversations().end(),
                                                        local);
             }
-            CRmConversation& conversation = vignette->m_General.m_Conversations.back();
+            CRmConversation& conversation = vignette->m_General.GetMutableConversations().back();
             conversation.SetTrigger(sequence->m_Trigger);
             double const fraction =
                 (double)std::rand() * (double)(3.0517578125e-05f);

@@ -108,7 +108,7 @@ CRandomMissionObject::CRandomMissionObject(unsigned int const* inControllerID,
     ++g_RmMissionObjectCount;
     for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
     {
-        CMissionPlayer* record = CMissionObject::GetOrCreatePlayer(m_PlayerStates[index]->m_PlayerID);
+        CMissionPlayer* record = CMissionObject::GetOrCreatePlayer(m_PlayerStates[index]->GetPlayerID());
         if (record->GetForceResendObjectives())
             record->SetForceResendObjectives(false);
         record->SendPlaceholderObjective();
@@ -197,8 +197,8 @@ void CRandomMissionObject::OnMissionSucceed()
     {
         CContentPlayerState* state = m_PlayerStates[index];
         state->CountRandomMissionCompleted(m_MissionType);
-        if (state->m_ShipObject != nullptr)
-            pub::Audio::SetMusic(state->m_PlayerID, music);
+        if (state->GetShipObject() != nullptr)
+            pub::Audio::SetMusic(state->GetPlayerID(), music);
     }
     unsigned int const group = (unsigned int)m_Data->m_OfferGroup;
     float const rate = GetFactionEventRate(group, 1);
@@ -285,8 +285,8 @@ void CRandomMissionObject::FailMission(int reason)
             state->CountRandomMissionAborted(m_MissionType);
         else
             state->CountRandomMissionFailed(m_MissionType);
-        if (state->m_ShipObject != nullptr)
-            pub::Audio::SetMusic(state->m_PlayerID, music);
+        if (state->GetShipObject() != nullptr)
+            pub::Audio::SetMusic(state->GetPlayerID(), music);
     }
     unsigned int const group = (unsigned int)m_Data->m_OfferGroup;
     float const rate = GetFactionEventRate(group, reason == 1 ? 3 : 2);
@@ -338,7 +338,7 @@ void CRandomMissionObject::RemoveMissionPlayer(unsigned int inPlayerID, int reas
 void CRandomMissionObject::RefreshAllObjectives()
 {
     for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
-        RefreshObjectives(m_PlayerStates[index]->m_PlayerID);
+        RefreshObjectives(m_PlayerStates[index]->GetPlayerID());
 }
 
 // LAB_06f4b720. SendObjectives is FUN_06f1d110.
@@ -364,7 +364,7 @@ bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* c
 {
     *changed = false;
     CMissionObjective* front = player->GetObjectives().GetFront();
-    if (player->GetPlayerState()->m_ShipObject == nullptr)
+    if (player->GetPlayerState()->GetShipObject() == nullptr)
     {
         if (front != nullptr && front->GetIDs() == 0x3319)
             return *changed;
@@ -420,7 +420,7 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
         *changed = false;
         return false;
     }
-    CContentPlayerShip* ship = state->m_ShipObject;
+    CContentPlayerShip* ship = state->GetShipObject();
     if (ship != nullptr && ship->IsInTradeLane())
     {
         if (player->IsTradelanePathChecked())
@@ -534,7 +534,7 @@ void CRandomMissionObject::UpdatePlayerSystemFlags(unsigned int inPlayerID, unsi
     CContentPlayerState* state = entry->second;
     if (systemID == m_Data->m_DestSys)
     {
-        if (state->m_ShipObject != nullptr)
+        if (state->GetShipObject() != nullptr)
             state->SetFlags(state->GetFlags() | PLAYER_FLAG_MISSION_AREA | PLAYER_FLAG_MISSION_DEST_SYSTEM);
         return;
     }
@@ -542,11 +542,11 @@ void CRandomMissionObject::UpdatePlayerSystemFlags(unsigned int inPlayerID, unsi
     pub::GetSystem(offerSystem, m_Data->m_OfferBase);
     if (systemID == offerSystem)
     {
-        if (state->m_ShipObject != nullptr)
+        if (state->GetShipObject() != nullptr)
             state->SetFlags(state->GetFlags() | PLAYER_FLAG_MISSION_AREA);
         return;
     }
-    if (state->m_ShipObject != nullptr)
+    if (state->GetShipObject() != nullptr)
         state->SetFlags(state->GetFlags() &
                         ~(PLAYER_FLAG_MISSION_AREA | PLAYER_FLAG_MISSION_DEST_SYSTEM));
 }
@@ -557,7 +557,7 @@ void CRandomMissionObject::RejoinPlayer(unsigned int inPlayerID)
     CContentPlayerState* state = FindContentPlayerState(inPlayerID);
     if (m_PlayerID == inPlayerID)
         m_PlayerState = state;
-    state->JoinMission(&m_ControllerID, state->m_PlayerID, false, 0);
+    state->JoinMission(&m_ControllerID, state->GetPlayerID(), false, 0);
     m_PlayerStateMap.insert(std::map<unsigned int, CContentPlayerState*>::value_type(inPlayerID, nullptr))
         .first->second = state;
     m_PlayerStates.clear();
@@ -606,8 +606,8 @@ void CRandomMissionObject::AddGroupMember(unsigned int inPlayerID)
     state->GetName(&name);
     AddPlayerName(name);
     state->JoinMission(&m_ControllerID, 0, false, 0);
-    GetOrCreatePlayer(state->m_PlayerID)->SendPlaceholderObjective();
-    unsigned int const target = state->m_PlayerID;
+    GetOrCreatePlayer(state->GetPlayerID())->SendPlaceholderObjective();
+    unsigned int const target = state->GetPlayerID();
     {
         // The empty FmtStr dies before the second message.
         FmtStr empty;
@@ -657,7 +657,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
     case Message::HEARTBEAT:
     {
         bool count = false;
-        if (pub::SinglePlayer() && m_PlayerState->m_ShipObject != nullptr)
+        if (pub::SinglePlayer() && m_PlayerState->GetShipObject() != nullptr)
             count = true;
         else if (!pub::SinglePlayer())
             count = true;

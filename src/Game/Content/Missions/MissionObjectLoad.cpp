@@ -224,37 +224,41 @@ namespace
         }
     }
 
-    // [Mission] values.
-    void LoadMissionHeaderValues(INIReader* reader, CMissionObject* mission)
+} // namespace
+
+// [Mission] values.
+void CMissionObject::LoadMissionHeaderValues(INIReader* reader)
+{
+    while (reader->ReadValue())
     {
-        while (reader->ReadValue())
+        if (reader->IsValue("mission_title"))
         {
-            if (reader->IsValue("mission_title"))
-            {
-                mission->m_MissionTitle.BeginMadLib((unsigned int)reader->GetValueInt(0));
-                mission->m_MissionTitle.EndMadLib();
-            }
-            else if (reader->IsValue("mission_offer"))
-            {
-                mission->m_MissionOffer.BeginMadLib((unsigned int)reader->GetValueInt(0));
-                mission->m_MissionOffer.EndMadLib();
-            }
-            else if (reader->IsValue("reward"))
-            {
-                mission->m_Reward = (unsigned int)reader->GetValueInt(0);
-            }
-            else if (reader->IsValue("npc_ship_file"))
-            {
-                // OpenContentDataINI (FUN_06f24280) is not tested; LoadNpcShipArchs =
-                // FUN_06f32510.
-                INIReader npcShipReader;
-                OpenContentDataINI(reader->GetValueString(0), &npcShipReader);
-                LoadNpcShipArchs(&npcShipReader, &mission->m_NpcShipArchs);
-                npcShipReader.Close();
-            }
+            m_MissionTitle.BeginMadLib((unsigned int)reader->GetValueInt(0));
+            m_MissionTitle.EndMadLib();
+        }
+        else if (reader->IsValue("mission_offer"))
+        {
+            m_MissionOffer.BeginMadLib((unsigned int)reader->GetValueInt(0));
+            m_MissionOffer.EndMadLib();
+        }
+        else if (reader->IsValue("reward"))
+        {
+            m_Reward = (unsigned int)reader->GetValueInt(0);
+        }
+        else if (reader->IsValue("npc_ship_file"))
+        {
+            // OpenContentDataINI (FUN_06f24280) is not tested; LoadNpcShipArchs =
+            // FUN_06f32510.
+            INIReader npcShipReader;
+            OpenContentDataINI(reader->GetValueString(0), &npcShipReader);
+            LoadNpcShipArchs(&npcShipReader, &m_NpcShipArchs);
+            npcShipReader.Close();
         }
     }
+}
 
+namespace
+{
     // FUN_06f18eb0: the values of one [MsnShip]/[MsnFormation] section into Group, the new last
     // record of Groups (+0xb8). The template ship slot is appended first and Current is that
     // slot; "formation" and "ship" drop it (Current = null). The keys that write through Current
@@ -697,7 +701,7 @@ void CMissionObject::LoadMission(INIReader* reader)
         }
         else if (reader->IsHeader("Mission"))
         {
-            LoadMissionHeaderValues(reader, this);
+            LoadMissionHeaderValues(reader);
         }
         else if (reader->IsHeader("NNObjective"))
         {

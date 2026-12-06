@@ -238,7 +238,7 @@ namespace
     // stage / tolerance, 1 when above stage * tolerance, else 0.
     int CompareRmOfferDifficulty(CContentPlayerState const* player, float difficulty)
     {
-        int const stage = (int)player->m_MissionNumber;
+        int const stage = (int)player->GetMissionNumber();
         std::vector<RmRankDifficulty>::const_iterator previous = g_RmRankDifficulties.begin();
         float stageDifficulty = 0.0f;
         bool found = false;
@@ -340,7 +340,7 @@ namespace
         // Loader slot 7 (+0x1c); retail writes the code into the Posture argument slot (the
         // posture itself stays in a register), so a code left unwritten is the posture.
         int code = posture;
-        if (!offer->m_Data.loader->CanAccept(offer->m_Data.mission, &reason, &code))
+        if (!offer->GetData().loader->CanAccept(offer->GetData().mission, &reason, &code))
         {
             if (code == 1)
                 AppendGenericScript(behavior, GSEG_F04DG, character, posture, SCRIPT_ENTRY_PLAIN);
@@ -357,7 +357,7 @@ namespace
         {
             AppendGenericScript(behavior, GSEG_F04GP, character, posture, SCRIPT_ENTRY_PLAIN);
             // FUN_06f4b050 of the mission's difficulty (+0x4c).
-            int const fit = CompareRmOfferDifficulty(state, offer->m_Data.mission->m_Difficulty);
+            int const fit = CompareRmOfferDifficulty(state, offer->GetData().mission->m_Difficulty);
             int const segment = (fit < 0) ? GSEG_F05AG : ((fit == 0) ? GSEG_F05BG : GSEG_F05CG);
             AppendGenericScript(behavior, segment, character, posture, SCRIPT_ENTRY_PLAIN);
         }
@@ -368,7 +368,7 @@ namespace
         AppendGenericScript(behavior, pub::SinglePlayer() ? GSEG_F10BR : GSEG_F10BRM, character, posture, SCRIPT_ENTRY_DECLINE);
         AppendGenericScript(behavior, GSEG_F04FG, character, posture, SCRIPT_ENTRY_OFFER_TAKEN);
         // The mission's description (+0x24).
-        behavior->nameFmtStr = offer->m_Data.mission->m_Description;
+        behavior->nameFmtStr = offer->GetData().mission->m_Description;
     }
 
     // FUN_06f01420 (06f01420-06f015dd, cdecl): the bartender's scripts. VnpcTalkCount is

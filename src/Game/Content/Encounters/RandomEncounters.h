@@ -254,6 +254,7 @@ public:
     // LAB_06f83280.
     void Reset(CRandEncParams* params) override;
 
+private:
     // +0x08: an attack is armed (Accept 0x16); 0x20 then tests the distance.
     // Reset clears it.
     bool m_AttackArmed = false;
@@ -273,6 +274,7 @@ public:
     // LAB_06f818d0.
     void Reset(CRandEncParams* params) override;
 
+private:
     // +0x08: seconds accumulated towards the time activation (Accept); Reset clears it.
     float m_ElapsedTime = 0.0f;
 };

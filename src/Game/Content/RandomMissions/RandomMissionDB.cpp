@@ -151,7 +151,7 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
     // The difficulty of the player's stage -- the exact record, else the last one below it
     // (signed compare), else the first; an empty table reads begin() (retail does not test
     // it).
-    int const stage = (int)player->m_MissionNumber;
+    int const stage = (int)player->GetMissionNumber();
     std::vector<RmRankDifficulty>::const_iterator previous = g_RmRankDifficulties.begin();
     float stageDifficulty = 0.0f;
     bool found = false;

@@ -637,7 +637,7 @@ namespace
             if (!pub::SinglePlayer())
                 break;
             CContentPlayerState* player = FindContentPlayerStateByShip(&request->shipID);
-            if (player != nullptr && player->m_ManeuverBehaviorID == BEHAVIOR_FORMATION)                   // FUN_06f48c10
+            if (player != nullptr && player->GetManeuverBehaviorID() == BEHAVIOR_FORMATION)                   // FUN_06f48c10
                 player->SetManeuverBehaviorID(0);                                        // FUN_06f48c20
             break;
         }
@@ -845,7 +845,7 @@ namespace
                  players.begin();
              it != players.end(); ++it)
         {
-            CContentPlayerShip* ship = it->second->m_ShipObject;
+            CContentPlayerShip* ship = it->second->GetShipObject();
             if (ship != nullptr)
                 ship->UpdateHostileContacts(deltaTime);                   // FUN_06f47590
         }
@@ -903,12 +903,12 @@ namespace
             return;
         // Not null-tested.
         CContentPlayerState* player = FindContentPlayerState(systemExit->playerID);
-        if (player->m_ShipObject != nullptr)
+        if (player->GetShipObject() != nullptr)
         {
             // The docking entry of the ship is finished unless its system is the one the
             // player goes to.
             std::list<DockQueueEntry>::iterator it =
-                FindDockingShip(player->m_ShipObject->m_SpaceObjID);
+                FindDockingShip(player->GetShipObject()->m_SpaceObjID);
             if (it != g_DockingShips.end() && it->systemID != systemExit->toSystemID)
                 FinishDocking(&it);
         }
@@ -923,10 +923,10 @@ namespace
         {
             CContentPlayerState* player = FindContentPlayerState(systemEnter->playerID);
             system->AddPlayer(player);                                    // FUN_06f72a20
-            if (player->m_ShipObject != nullptr)
+            if (player->GetShipObject() != nullptr)
             {
-                player->m_ShipObject->m_ScanTarget = 0;
-                player->m_ShipObject->ResetHostileState();                  // FUN_06f47850
+                player->GetShipObject()->m_ScanTarget = 0;
+                player->GetShipObject()->ResetHostileState();                  // FUN_06f47850
             }
         }
         // Arriving through an airlock (type & 0x400): the player's ship enters the docking
@@ -972,7 +972,7 @@ namespace
                  players.begin();
              it != players.end(); ++it)
         {
-            if (it->second->m_ManeuverTargetID == objectID)                              // FUN_06f48c30
+            if (it->second->GetManeuverTargetID() == objectID)                              // FUN_06f48c30
                 it->second->SetManeuverTargetID(0);                                    // FUN_06f48c40
         }
 

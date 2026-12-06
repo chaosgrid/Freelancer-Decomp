@@ -191,6 +191,7 @@ public:
     virtual bool OnDone(CSMEventData const* event, int const& state);    // [9] LAB_06f9a6f0
     virtual void Fire();                                            // [10] LAB_06f71240
 
+private:
     unsigned int m_OwnerID;           // +0x1c handler id the fired message goes to
     unsigned int m_Activator = 0;     // +0x20 SetActivator (a ship id from the subclasses)
     bool m_OneShot;                  // +0x24 fired -> state 4 instead of re-arming
@@ -210,6 +211,7 @@ public:
                         std::vector<CContentPlayerState*> const* inPlayers);
     bool OnArmed(CSMEventData const* event, int const& state) override;
 
+private:
     Vector m_Center;                  // +0x40
     float m_RadiusSq;                 // +0x4c
     unsigned int m_SystemID;          // +0x50
@@ -225,6 +227,7 @@ public:
     CRmTimerTrigger(unsigned int inCookie, unsigned int inOwnerID, float inDelay);
     bool OnArmed(CSMEventData const* event, int const& state) override;
 
+private:
     float m_Delay;                    // +0x40
 };
 
@@ -241,6 +244,7 @@ public:
                              std::vector<CContentPlayerState*> const* inPlayers);
     bool OnArmed(CSMEventData const* event, int const& state) override;
 
+private:
     Vector m_Center;                  // +0x40
     float m_RadiusSq;                 // +0x4c
     unsigned int m_SystemID;          // +0x50

@@ -206,7 +206,7 @@ namespace
         CContentBase* base = state->GetBaseRecord();
         if (base == nullptr)
             return;
-        unsigned int roomID = state->m_LocationID;
+        unsigned int roomID = state->GetLocationID();
         BaseRoomState* room = base->FindRoomState(&roomID);
         if (room == nullptr)
             return;
@@ -222,7 +222,7 @@ namespace
     void __cdecl OnRumorTold(CContentPlayerState* state, BarCharacterList::iterator teller)
     {
         CContentBase* base = state->GetBaseRecord();
-        unsigned int roomID = state->m_LocationID;
+        unsigned int roomID = state->GetLocationID();
         BaseRoomState* room = base->FindRoomState(&roomID);
         if (room == nullptr)
             return;
@@ -264,7 +264,7 @@ namespace
             // Signed stage bounds.
             if (std::find(item->bases.begin(), item->bases.end(), baseID) == item->bases.end())
                 continue;
-            int const stage = (int)state->m_MissionNumber;
+            int const stage = (int)state->GetMissionNumber();
             if (stage < item->fromStage || stage > item->toStage)
                 continue;
             item->desc.baseID = baseID;
@@ -340,7 +340,7 @@ namespace
         {
             // A bar character's offer. Base and room are not null-tested here.
             CContentBase* base = state->GetBaseRecord();
-            unsigned int roomID = state->m_LocationID;
+            unsigned int roomID = state->GetLocationID();
             BaseRoomState* room = base->FindRoomState(&roomID);
             for (BarCharacterList::iterator it = room->m_Characters.begin();
                  it != room->m_Characters.end(); ++it)
@@ -466,7 +466,7 @@ std::map<unsigned int, BaseVisit> g_BaseVisits;
 // FUN_06eb55c0 (06eb55c0-06eb562a).
 void __cdecl RefreshMissionVendorOffers(CContentPlayerState* state)
 {
-    std::map<unsigned int, BaseVisit>::iterator visit = g_BaseVisits.find(state->m_PlayerID);
+    std::map<unsigned int, BaseVisit>::iterator visit = g_BaseVisits.find(state->GetPlayerID());
     if (visit == g_BaseVisits.end())
         return;
     ClearMissionVendorOffers(&visit->second);                                  // FUN_06f04a40

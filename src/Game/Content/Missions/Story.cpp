@@ -181,7 +181,7 @@ namespace
             return;
 
         // The player's live mission controller (FUN_06f487c0).
-        if ((playerState->m_LiveMissionID & ID_VALUE_MASK) != 0)
+        if ((playerState->GetLiveMission() & ID_VALUE_MASK) != 0)
             return;
 
         switch (m_MissionNum)

@@ -599,9 +599,9 @@ bool CRmVignetteOffer::GetTextParam(int param, FmtStr* out)
     case RM_TEXT_PARAM_TARGET_ZONE:
     {
         Vector position;
-        if (m_TargetShips.m_Active)
+        if (m_TargetShips.IsActive())
             position = m_TargetShips.m_Position;
-        else if (m_Ships.m_Active)
+        else if (m_Ships.IsActive())
             position = m_Ships.m_Position;
         else
             position = m_Solars.m_Position;

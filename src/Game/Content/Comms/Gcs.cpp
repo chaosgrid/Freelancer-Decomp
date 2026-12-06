@@ -890,13 +890,13 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
          playerIt != players.end(); ++playerIt)
     {
         CContentPlayerState* const player = playerIt->second.get();
-        if (player->m_ShipObject == nullptr)
+        if (player->GetShipObject() == nullptr)
             continue;
         if (std::find(handled.begin(), handled.end(), player) != handled.end())
             continue;
         if (!IsRandBelow(0.0083333338f)) // DAT_06fb6230 (1/120)
             continue;
-        CContentPlayerShip* const playerShip = player->m_ShipObject;
+        CContentPlayerShip* const playerShip = player->GetShipObject();
         if (!IsGcsCommAllowed(GCS_EVENT_FIDGET, playerShip->GetSystem(), 0, playerShip->m_SpaceObjID))
             continue;
 
@@ -965,10 +965,10 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
                         CContentPlayerState* const other = otherIt->second.get();
                         if (std::find(handled.begin(), handled.end(), other) != handled.end())
                             continue;
-                        if (other->m_ShipObject == nullptr)
+                        if (other->GetShipObject() == nullptr)
                             continue;
                         Vector otherPosition;
-                        other->m_ShipObject->GetPosition(&otherPosition);
+                        other->GetShipObject()->GetPosition(&otherPosition);
                         // Here retail inlines the difference, rounding each component to
                         // float.
                         Vector difference;

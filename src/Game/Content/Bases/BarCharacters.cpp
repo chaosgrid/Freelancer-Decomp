@@ -273,10 +273,10 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
     {
         // Retail reads the cash into the State argument slot; the compare is unsigned.
         int cash = (int)reinterpret_cast<intptr_t>(state);
-        pub::Player::InspectCash(state->m_PlayerID, cash);
+        pub::Player::InspectCash(state->GetPlayerID(), cash);
         if ((unsigned int)cash < (unsigned int)know->m_Price)
             return false;
-        pub::Player::AdjustCash(state->m_PlayerID, -know->m_Price);
+        pub::Player::AdjustCash(state->GetPlayerID(), -know->m_Price);
         state->AddRumor((unsigned int)know->m_InfoIDs);       // FUN_06f48db0
         return true;
     }
@@ -285,9 +285,9 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
     {
         // Retail builds a zeroed FmtStr local and never uses it.
         CBarMissionOffer* missionOffer = static_cast<CBarMissionOffer*>(object);
-        BarMissionOfferData* data = &missionOffer->m_Data;
+        BarMissionOfferData const* data = &missionOffer->GetData();
         FmtStr unused;
-        FindContentPlayerState(state->m_PlayerID);                            // result unused
+        FindContentPlayerState(state->GetPlayerID());                            // result unused
         if (state->GetGroupLiveMission() == 0)                               // FUN_06f487d0
         {
             unsigned int controller = pub::Controller::Create(
@@ -298,7 +298,7 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
             msg.offerID = controller;
             msg.kind = pub::Controller::MISSION_OFFER_CONTROLLER;
             msg.accepted = true;
-            msg.playerID = state->m_PlayerID;
+            msg.playerID = state->GetPlayerID();
             pub::Controller::_SendMessage(controller, pub::Controller::Message::MISSION_RESPONSE, &msg);
         }
         return true;
@@ -309,10 +309,10 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
         // Retail reads the cash into the Character argument slot.
         CBarBribeOffer* bribe = static_cast<CBarBribeOffer*>(object);
         int cash = (int)reinterpret_cast<intptr_t>(character);
-        pub::Player::InspectCash(state->m_PlayerID, cash);
+        pub::Player::InspectCash(state->GetPlayerID(), cash);
         if ((unsigned int)cash < (unsigned int)bribe->m_Price)
             return false;
-        pub::Player::AdjustCash(state->m_PlayerID, -bribe->m_Price);
+        pub::Player::AdjustCash(state->GetPlayerID(), -bribe->m_Price);
         ApplyFactionReputationChange(state->GetReputation(), bribe->m_Discount, bribe->m_Group,
                                      true);                                // FUN_06f50c50
         RefreshMissionVendorOffers(state);                                  // FUN_06eb55c0
@@ -733,7 +733,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
     case BAR_OFFER_MISSION:
     {
         std::vector<BaseNpcMission>::const_iterator mission = PickRandom(m_Missions);
-        unsigned int playerID = player->m_PlayerID;
+        unsigned int playerID = player->GetPlayerID();
         // The original leaves this unset when the query fails; here it starts at 0 (no offer).
         unsigned int shipID = 0;
         pub::Player::GetShipID(playerID, shipID);

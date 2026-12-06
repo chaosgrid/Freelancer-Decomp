@@ -34,24 +34,10 @@ namespace
         CMissionShip* const slot = mission->FindMissionShip(speaker);
         if (slot == nullptr)
             return nullptr;
-        std::map<unsigned int, MsnNpc>::iterator it = mission->m_MissionNpcs.find(slot->m_NpcID.m_ID);
-        if (it == mission->m_MissionNpcs.end())
+        std::map<unsigned int, MsnNpc>::iterator it = mission->GetMutableMissionNpcs().find(slot->m_NpcID.m_ID);
+        if (it == mission->GetMutableMissionNpcs().end())
             return nullptr;
         return &it->second;
-    }
-
-    // FUN_06ecf050 (thiscall on the +0x204 map).
-    void ReplaceNag(CMissionScript* mission, unsigned int id, CMissionNag* nag)
-    {
-        std::map<unsigned int, CMissionNag*>::iterator it = mission->m_Nags.find(id);
-        if (it != mission->m_Nags.end())
-        {
-            if (it->second != nullptr)
-                delete it->second;
-            mission->m_Nags.erase(it);
-        }
-        if (!mission->m_Nags.insert(std::map<unsigned int, CMissionNag*>::value_type(id, nag)).second)
-            delete nag;
     }
 
     // The combat-mode tail of FUN_06ecb550 / LAB_06ecba90.
@@ -86,6 +72,20 @@ namespace
     }
 } // namespace
 
+// FUN_06ecf050 (thiscall on the +0x204 map).
+void CMissionScript::ReplaceNag(unsigned int id, CMissionNag* nag)
+{
+    std::map<unsigned int, CMissionNag*>::iterator it = m_Nags.find(id);
+    if (it != m_Nags.end())
+    {
+        if (it->second != nullptr)
+            delete it->second;
+        m_Nags.erase(it);
+    }
+    if (!m_Nags.insert(std::map<unsigned int, CMissionNag*>::value_type(id, nag)).second)
+        delete nag;
+}
+
 // Inlined in the nag ctors. Retail leaves +0x10 unset; every creator writes it.
 CMissionNag::CMissionNag()
     : m_SpeakerID(0)
@@ -108,8 +108,8 @@ CMissionNag::~CMissionNag()
 // null-tested.
 void CMissionNag::FillSpeaker(CMissionScript* mission, MsnNpc* npc)
 {
-    m_PlayerID = mission->m_PlayerID;
-    m_SystemID = mission->m_PlayerState->GetSystemRecord()->m_SystemID;
+    m_PlayerID = mission->GetPlayerID();
+    m_SystemID = mission->GetPlayerState()->GetSystemRecord()->m_SystemID;
     m_SpeakerCostume = npc != nullptr ? &npc->appearance : nullptr;
     m_VoiceID = npc != nullptr ? npc->voice : 0;
     m_SpeakerNameID = npc != nullptr ? (unsigned int)npc->individualName : 1;
@@ -232,7 +232,7 @@ void CMissionNagDist::Say(char const* name)
     CContentPlayerState* const state = FindContentPlayerState(GetPlayerID());
     CContentNpcShip* const npc =
         (m_SpeakerID & ID_VALUE_MASK) != 0 ? m_Mission->FindNpcByID(&m_SpeakerID) : nullptr;
-    CContentPlayerShip* const ship = state != nullptr ? state->m_ShipObject : nullptr;
+    CContentPlayerShip* const ship = state != nullptr ? state->GetShipObject() : nullptr;
     bool const sameGroup = npc != nullptr && ship != nullptr &&
                             npc->m_FormationID == ship->m_FormationID && npc->m_FormationID != NO_FORMATION_ID;
     if (!sameGroup)
@@ -256,7 +256,7 @@ void CMissionNagDist::StartTimer()
     pub::Controller::TimerExpired timer;
     timer.param1 = id;
     timer.param2 = 0;
-    pub::SetTimer(m_Mission->m_ControllerID, timer, 20.0f);
+    pub::SetTimer(m_Mission->GetControllerID(), timer, 20.0f);
 }
 
 // LAB_06ecf5d0. True on every path but message 0xb, which returns CountDown's result.
@@ -517,7 +517,7 @@ void CActNagGreet::Parse(INIReader& reader)
 // LAB_06ecc080.
 bool CActNagGreet::Execute()
 {
-    if (FindContentPlayerState(m_Mission->m_PlayerID) == nullptr)
+    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
         return true;
     CMissionNagGreet* const nag = new CMissionNagGreet();
     // DAT_06fb57a0 = "none".
@@ -528,7 +528,7 @@ bool CActNagGreet::Execute()
     nag->SetSpeakerID(m_Mission->GetLabelObjectID(&m_Speaker));
     nag->FillSpeaker(m_Mission, npc);
     // Unlike the distance nags, an existing id keeps its nag and the new one is deleted.
-    if (!m_Mission->m_Nags.insert(std::map<unsigned int, CMissionNag*>::value_type(m_NagID, nag)).second)
+    if (!m_Mission->GetMutableNags().insert(std::map<unsigned int, CMissionNag*>::value_type(m_NagID, nag)).second)
         delete nag;
     return true;
 }
@@ -586,7 +586,7 @@ void CActNagDistLeaving::Parse(INIReader& reader)
 // LAB_06ecb800.
 bool CActNagDistLeaving::Execute()
 {
-    if (FindContentPlayerState(m_Mission->m_PlayerID) == nullptr)
+    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
         return true;
     MsnNpc* npc = nullptr;
     if (_stricmp(m_Speaker.data, "none") != 0)
@@ -614,7 +614,7 @@ bool CActNagDistLeaving::Execute()
     nag->SetPositionMode(m_HasPosition);
     if (m_HasPosition != 0)
         nag->SetPosition(m_Position);
-    ReplaceNag(m_Mission, m_NagID, nag);
+    m_Mission->ReplaceNag(m_NagID, nag);
     return true;
 }
 
@@ -675,7 +675,7 @@ void CActNagDistTowards::Parse(INIReader& reader)
 // LAB_06ecbda0.
 bool CActNagDistTowards::Execute()
 {
-    if (FindContentPlayerState(m_Mission->m_PlayerID) == nullptr)
+    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
         return true;
     MsnNpc* npc = nullptr;
     if (_stricmp(m_Speaker.data, "none") != 0)
@@ -700,7 +700,7 @@ bool CActNagDistTowards::Execute()
     }
     nag->SetDistance(m_Distance);
     nag->SetFailMadLibID(m_FailMadLibID);
-    ReplaceNag(m_Mission, m_NagID, nag);
+    m_Mission->ReplaceNag(m_NagID, nag);
     return true;
 }
 
@@ -724,11 +724,11 @@ void CActNagOff::Parse(INIReader& reader)
 // LAB_06ecc370.
 bool CActNagOff::Execute()
 {
-    std::map<unsigned int, CMissionNag*>::iterator it = m_Mission->m_Nags.find(m_NagID);
-    if (it == m_Mission->m_Nags.end())
+    std::map<unsigned int, CMissionNag*>::iterator it = m_Mission->GetMutableNags().find(m_NagID);
+    if (it == m_Mission->GetMutableNags().end())
         return true;
     if (it->second != nullptr)
         delete it->second;
-    m_Mission->m_Nags.erase(it);
+    m_Mission->GetMutableNags().erase(it);
     return true;
 }

@@ -190,7 +190,10 @@ bool IsGateLockedForShip(unsigned int shipID, unsigned int gateID)
 
     CContentPlayerState* player = FindContentPlayerStateByShip(&shipID);
     if (player != nullptr)
-        return IsContentGateLocked(&player->m_PlayerID, &gateID);
+    {
+        unsigned int const playerID = player->GetPlayerID();
+        return IsContentGateLocked(&playerID, &gateID);
+    }
 
     unsigned int systemID = 0;
     pub::SpaceObj::GetSystem(gateID, systemID);

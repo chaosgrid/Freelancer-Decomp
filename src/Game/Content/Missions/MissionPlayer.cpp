@@ -51,13 +51,13 @@ void CMissionPlayer::SendObjectives()
     // The player's live mission must be this one or none.
     if (m_Mission == nullptr)
         return;
-    if (FindContentPlayerState(m_Mission->m_PlayerID) == nullptr)
+    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
         return;
-    unsigned int liveMission = m_PlayerState->m_LiveMissionID;
-    if (liveMission != m_Mission->m_ControllerID && liveMission != 0)
+    unsigned int liveMission = m_PlayerState->GetLiveMission();
+    if (liveMission != m_Mission->GetControllerID() && liveMission != 0)
         return;
 
-    m_Mission->m_ObjectiveResendTimer = 0.0f;
+    m_Mission->SetObjectiveResendTimer(0.0f);
 
     // Visible objectives whose BuildDescription succeeds.
     unsigned int count = 0;
@@ -72,9 +72,9 @@ void CMissionPlayer::SendObjectives()
 
     if (count == 0)
     {
-        pub::Player::SetMissionObjectives(m_PlayerID, m_Mission->m_ControllerID, nullptr, 0,
-                                          m_Mission->m_MissionTitle, m_Mission->m_MissionType,
-                                          m_Mission->m_MissionOffer);
+        pub::Player::SetMissionObjectives(m_PlayerID, m_Mission->GetControllerID(), nullptr, 0,
+                                          m_Mission->GetMissionTitle(), m_Mission->GetMissionType(),
+                                          m_Mission->GetMissionOffer());
         return;
     }
 
@@ -143,9 +143,9 @@ void CMissionPlayer::SendObjectives()
         ++index;
     }
 
-    pub::Player::SetMissionObjectives(m_PlayerID, m_Mission->m_ControllerID, sent, count,
-                                      m_Mission->m_MissionTitle, m_Mission->m_MissionType,
-                                      m_Mission->m_MissionOffer);
+    pub::Player::SetMissionObjectives(m_PlayerID, m_Mission->GetControllerID(), sent, count,
+                                      m_Mission->GetMissionTitle(), m_Mission->GetMissionType(),
+                                      m_Mission->GetMissionOffer());
     delete[] sent;
 }
 

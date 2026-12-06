@@ -617,7 +617,7 @@ namespace
             if (state != nullptr)
             {
                 state->SetShipObject(nullptr);
-                state->m_ShipDestroyed = 1;
+                state->SetShipDestroyed(1);
             }
             break;
         }
@@ -691,7 +691,7 @@ namespace
                 static_cast<pub::Controller::ShipLeftSystemMessage const*>(parms);
             CContentPlayerState* state = FindContentPlayerStateByShip(&left->shipID); // FUN_06f49bc0
             if (state != nullptr)
-                state->m_ShipObject->OnTargetChanged(&left->gateID);                // FUN_06f47430
+                state->GetShipObject()->OnTargetChanged(&left->gateID);                // FUN_06f47430
             break;
         }
         case Message::SPACE_ENTER:

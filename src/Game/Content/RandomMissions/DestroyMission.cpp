@@ -142,7 +142,7 @@ void CDestroyMission::FailMission(int reason)
     text.BeginMadLib(GetReasonIDs(reason));
     if (!m_PlayerStates.empty())
     {
-        unsigned int const target = m_PlayerStates[0]->m_PlayerID;
+        unsigned int const target = m_PlayerStates[0]->GetPlayerID();
         pub::Player::DisplayMissionMessage(target, text, MISSION_MSG_RANDOM_FAILURE, true);
     }
     CRandomMissionObject::FailMission(reason);
@@ -250,7 +250,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
             {
                 pub::Controller::PlayerSaveMessage const* save =
                     static_cast<pub::Controller::PlayerSaveMessage const*>(controller->m_DataPtr);
-                if (pub::SinglePlayer() && save->playerID == m_PlayerState->m_PlayerID)
+                if (pub::SinglePlayer() && save->playerID == m_PlayerState->GetPlayerID())
                 {
                     // CanSave: FUN_06f8a590.
                     if (m_RunningMachines.empty() || DmLookupMachine(m_RunningMachines[0])->CanSave())

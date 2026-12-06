@@ -98,8 +98,10 @@ struct ContentPlayerStats
 // 1) -- and +8 reputation = -1.
 struct CContentPlayerStateBase : public CContentRefObject
 {
+protected:
     int m_Reputation;                 // +0x08
 
+public:
     CContentPlayerStateBase();
 
     // FUN_06eb6bb0 (TU19, 21 callers): pub::Reputation::GetAffiliation(&Reputation, &Out);
@@ -170,6 +172,7 @@ struct CContentBase;
 
 struct CContentPlayerState : CContentPlayerStateBase
 {
+private:
     unsigned int m_PlayerID;                                    // +0x0c
     CContentPlayerShip* m_ShipObject = nullptr;                 // +0x10 owned
     unsigned int m_LocationID = 0;                              // +0x14
@@ -201,9 +204,17 @@ struct CContentPlayerState : CContentPlayerStateBase
     std::vector<VnpcRecord> m_Vnpcs;                           // +0xec
     std::vector<RumorRecord> m_Rumors;                         // +0xfc
 
+public:
     // FUN_06f46b90. The retail dtor FUN_06f47060 only destroys the containers:
     // it does not delete m_ShipObject (no vtable call on +0x10).
     explicit CContentPlayerState(unsigned int inPlayerID);
+
+    unsigned int GetPlayerID() const { return m_PlayerID; }
+    CContentPlayerShip* GetShipObject() const { return m_ShipObject; }
+    unsigned int GetLocationID() const { return m_LocationID; }
+    void SetShipDestroyed(unsigned char value) { m_ShipDestroyed = value; }
+    ContentPlayerStats& GetMutableStats() { return m_Stats; }
+    unsigned int GetMissionNumber() const { return m_MissionNumber; }
 
     // Vtable 06fbb02c slot 1, LAB_06f479a0: --count only (the map DAT_06fd0bbc owns
     // the object; GameSupport msg 8 deletes it through slot 2 FUN_06f46ec0).
@@ -363,6 +374,11 @@ struct CContentPlayerState : CContentPlayerStateBase
     // FUN_06f47a30 (RET 8): store +0xdc; with bAdvanceRank, the chapters that finish a rank
     // step the player rank first.
     void SetMissionNumber(unsigned int missionNumber, unsigned int advanceRank);
+
+private:
+    // FUN_06f48a20's leave-mission step: m_LiveMissionID = 0, the PLAYER_MISSION_CHANGED
+    // message, then pub::Player::SetMsnID.
+    void LeaveLiveMission();
 };
 
 CContentPlayerState* FindContentPlayerState(unsigned int playerID);

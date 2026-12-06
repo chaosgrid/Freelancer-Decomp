@@ -44,9 +44,9 @@ namespace
     // FUN_06f49b00 followed by the mission's cached player state (+0x08, FUN_06f1ca50).
     CContentPlayerState* GetMissionPlayerState(CMissionScript* mission)
     {
-        if (FindContentPlayerState(mission->m_PlayerID) == nullptr)
+        if (FindContentPlayerState(mission->GetPlayerID()) == nullptr)
             return nullptr;
-        return mission->m_PlayerState;
+        return mission->GetPlayerState();
     }
 
     // Shared Parse of Cnd_BaseEnter/Cnd_BaseExit (FUN_06ebf770). "ANY" (DAT_06fb579c) is
@@ -84,9 +84,9 @@ namespace
     {
         if (eventParms == nullptr)
             return false;
-        if (FindContentPlayerState(mission->m_PlayerID) == nullptr)
+        if (FindContentPlayerState(mission->GetPlayerID()) == nullptr)
             return false;
-        CContentBase* const base = mission->m_PlayerState->m_BaseRecord;
+        CContentBase* const base = mission->GetPlayerState()->GetBaseRecord();
         if (base == nullptr)
             return false;
         if (base->m_BaseID != baseID)
@@ -384,23 +384,24 @@ bool CCndCharSelect::Matches(pub::Controller::Message /*EventId*/, void const* e
 {
     if (eventParms == nullptr)
         return false;
-    if (FindContentPlayerState(m_Mission->m_PlayerID) == nullptr)
+    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
         return false;
     // No null test on this base record, as in retail; the second lookup below is the tested
     // one.
-    if (m_Mission->m_PlayerState->GetBaseRecord()->m_BaseID != m_BaseID)
+    if (m_Mission->GetPlayerState()->GetBaseRecord()->m_BaseID != m_BaseID)
         return false;
     // The mission's current location is +0x308.
-    if (m_LocationID != m_Mission->m_CurrentLocationID)
+    if (m_LocationID != m_Mission->GetCurrentLocationID())
         return false;
-    CContentBase* const base = m_Mission->m_PlayerState->GetBaseRecord();
+    CContentBase* const base = m_Mission->GetPlayerState()->GetBaseRecord();
     if (base == nullptr)
         return false;
-    BaseRoomState* const room = base->FindRoomState(&m_Mission->m_CurrentLocationID);
+    unsigned int const locationID = m_Mission->GetCurrentLocationID();
+    BaseRoomState* const room = base->FindRoomState(&locationID);
     if (room == nullptr)
         return false;
     BarCharacterList::iterator found;
-    if (!room->FindCharacter(&m_Character, m_Mission->m_PlayerID, &found))
+    if (!room->FindCharacter(&m_Character, m_Mission->GetPlayerID(), &found))
         return false;
     return found->m_CharacterID ==
         static_cast<pub::Controller::BarCharacterSelectMessage const*>(eventParms)->characterID;
@@ -489,9 +490,9 @@ bool CCndCmpToPlane::Matches(pub::Controller::Message /*EventId*/, void const* /
     CContentPlayerState* player = GetMissionPlayerState(m_Mission);
     if (player == nullptr)
         return false;
-    if (m_Mission->m_PlayerState->m_ShipObject == nullptr)
+    if (m_Mission->GetPlayerState()->GetShipObject() == nullptr)
         return false;
-    if (m_Mission->m_PlayerState->GetSystemRecord() == nullptr)
+    if (m_Mission->GetPlayerState()->GetSystemRecord() == nullptr)
         return false;
     if ((m_ObjectID & ID_VALUE_MASK) == 0)
         m_ObjectID = m_Mission->GetLabelShipID(&m_ObjectLabel);
@@ -559,7 +560,7 @@ bool CCndDestroyed::Matches(pub::Controller::Message /*EventId*/, void const* ev
 {
     if (eventParms == nullptr)
         return false;
-    if (FindContentPlayerState(m_Mission->m_PlayerID) == nullptr)
+    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
         return false;
     ObjectDestroyedMessage const* destroyed =
         static_cast<ObjectDestroyedMessage const*>(eventParms);
@@ -567,7 +568,7 @@ bool CCndDestroyed::Matches(pub::Controller::Message /*EventId*/, void const* ev
     // player has a ship.
     if (destroyed->kind != m_Mode && m_Mode != CND_DESTROYED_ALL)
     {
-        if (m_Mission->m_PlayerState->m_ShipObject == nullptr)
+        if (m_Mission->GetPlayerState()->GetShipObject() == nullptr)
             return false;
         if (m_Mode != CND_DESTROYED_ALL_IGNORE_LANDING)
             return false;
@@ -582,7 +583,7 @@ bool CCndDestroyed::Matches(pub::Controller::Message /*EventId*/, void const* ev
     {
         // Retail takes the equal_range in the mission +0xec multimap: true unless more than
         // one entry is left.
-        return m_Mission->m_LabelObjects.count(m_Label) <= 1;
+        return m_Mission->GetLabelObjects().count(m_Label) <= 1;
     }
     ++m_Count;
     return m_Count == m_Needed;
@@ -642,11 +643,11 @@ void CCndDistCircle::Parse(INIReader& reader)
 bool CCndDistCircle::Matches(pub::Controller::Message /*EventId*/, void const* /*EventParms*/)
 {
     unsigned int const objectID = m_Mission->GetLabelShipID(&m_ObjectLabel);
-    if (FindContentPlayerState(m_Mission->m_PlayerID) == nullptr)
+    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
         return false;
-    if (m_Mission->m_PlayerState->m_ShipObject == nullptr)
+    if (m_Mission->GetPlayerState()->GetShipObject() == nullptr)
         return false;
-    if (m_Mission->m_PlayerState->GetSystemRecord() == nullptr)
+    if (m_Mission->GetPlayerState()->GetSystemRecord() == nullptr)
         return false;
     if ((objectID & ID_VALUE_MASK) == 0)
         return false;
@@ -770,11 +771,11 @@ bool CCndDistShip::Matches(pub::Controller::Message /*EventId*/, void const* eve
 {
     if (eventParms == nullptr)
         return false;
-    if (FindContentPlayerState(m_Mission->m_PlayerID) == nullptr)
+    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
         return false;
-    if (m_Mission->m_PlayerState->m_ShipObject == nullptr)
+    if (m_Mission->GetPlayerState()->GetShipObject() == nullptr)
         return false;
-    if (m_Mission->m_PlayerState->GetSystemRecord() == nullptr)
+    if (m_Mission->GetPlayerState()->GetSystemRecord() == nullptr)
         return false;
     m_ObjectAID = m_Mission->GetLabelObjectID(&m_ObjectA);
     if ((m_ObjectAID & ID_VALUE_MASK) == 0)
@@ -882,11 +883,11 @@ bool CCndDistVec::Matches(pub::Controller::Message /*EventId*/, void const* even
 {
     if (eventParms == nullptr)
         return false;
-    if (FindContentPlayerState(m_Mission->m_PlayerID) == nullptr)
+    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
         return false;
-    if (m_Mission->m_PlayerState->m_ShipObject == nullptr)
+    if (m_Mission->GetPlayerState()->GetShipObject() == nullptr)
         return false;
-    if (m_Mission->m_PlayerState->GetSystemRecord() == nullptr)
+    if (m_Mission->GetPlayerState()->GetSystemRecord() == nullptr)
         return false;
     m_ObjectID = m_Mission->GetLabelObjectID(&m_ObjectLabel);
     if ((m_ObjectID & ID_VALUE_MASK) == 0)
@@ -976,11 +977,11 @@ bool CCndDistVecLbl::Matches(pub::Controller::Message /*EventId*/, void const* e
 {
     if (eventParms == nullptr)
         return false;
-    if (FindContentPlayerState(m_Mission->m_PlayerID) == nullptr)
+    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
         return false;
-    if (m_Mission->m_PlayerState->m_ShipObject == nullptr)
+    if (m_Mission->GetPlayerState()->GetShipObject() == nullptr)
         return false;
-    if (m_Mission->m_PlayerState->GetSystemRecord() == nullptr)
+    if (m_Mission->GetPlayerState()->GetSystemRecord() == nullptr)
         return false;
     float const deltaSeconds = *static_cast<float const*>(eventParms);
     if (m_Any != 0)
@@ -992,9 +993,9 @@ bool CCndDistVecLbl::Matches(pub::Controller::Message /*EventId*/, void const* e
 // of range) or ticks it; the first tick that reaches <= 0 wins.
 bool CCndDistVecLbl::MatchesAny(float deltaSeconds)
 {
-    typedef std::multimap<unsigned int, unsigned int>::iterator MemberIterator;
-    MemberIterator it = m_Mission->m_LabelObjects.lower_bound(m_Label);
-    while (it != m_Mission->m_LabelObjects.upper_bound(m_Label))
+    typedef std::multimap<unsigned int, unsigned int>::const_iterator MemberIterator;
+    MemberIterator it = m_Mission->GetLabelObjects().lower_bound(m_Label);
+    while (it != m_Mission->GetLabelObjects().upper_bound(m_Label))
     {
         Vector position;
         Matrix orientation;
@@ -1026,10 +1027,10 @@ bool CCndDistVecLbl::MatchesAny(float deltaSeconds)
 // the two counts agree (an empty range ticks), else reloads the timer.
 bool CCndDistVecLbl::MatchesAll(float deltaSeconds)
 {
-    typedef std::multimap<unsigned int, unsigned int>::iterator MemberIterator;
+    typedef std::multimap<unsigned int, unsigned int>::const_iterator MemberIterator;
     int inRange = 0;
-    MemberIterator it = m_Mission->m_LabelObjects.lower_bound(m_Label);
-    while (it != m_Mission->m_LabelObjects.upper_bound(m_Label))
+    MemberIterator it = m_Mission->GetLabelObjects().lower_bound(m_Label);
+    while (it != m_Mission->GetLabelObjects().upper_bound(m_Label))
     {
         Vector position;
         Matrix orientation;
@@ -1046,7 +1047,7 @@ bool CCndDistVecLbl::MatchesAll(float deltaSeconds)
         }
         ++it;
     }
-    int const total = (int)m_Mission->m_LabelObjects.count(m_Label);
+    int const total = (int)m_Mission->GetLabelObjects().count(m_Label);
     if (inRange != total)
     {
         m_TickTimer = m_TickInterval;
@@ -1142,7 +1143,7 @@ bool CCndHasMsn::Matches(pub::Controller::Message /*EventId*/, void const* /*Eve
     CContentPlayerState* player = GetMissionPlayerState(m_Mission);
     if (player == nullptr)
         return false;
-    if ((player->m_LiveMissionID & ID_VALUE_MASK) != 0)
+    if ((player->GetLiveMission() & ID_VALUE_MASK) != 0)
         return m_Wanted == 0;
     return m_Wanted == 1;
 }
@@ -1185,7 +1186,7 @@ bool CCndHealthDec::Matches(pub::Controller::Message /*EventId*/, void const* ev
         CContentPlayerState* player = GetMissionPlayerState(m_Mission);
         if (player == nullptr)
             return false;
-        if (player->m_ShipObject == nullptr)
+        if (player->GetShipObject() == nullptr)
             return false;
         m_ObjectID = m_Mission->GetLabelObjectID(&m_ObjectLabel);
         if ((m_ObjectID & ID_VALUE_MASK) == 0)
@@ -1258,8 +1259,8 @@ bool CCndInSpace::Matches(pub::Controller::Message /*EventId*/, void const* /*Ev
     if (player == nullptr)
         return false;
     if (m_InSpace != 0)
-        return player->m_ShipObject != nullptr;
-    return player->m_ShipObject == nullptr;
+        return player->GetShipObject() != nullptr;
+    return player->GetShipObject() == nullptr;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1285,13 +1286,13 @@ void CCndInTradelane::Parse(INIReader& reader)
 // as in retail.
 bool CCndInTradelane::Matches(pub::Controller::Message /*EventId*/, void const* /*EventParms*/)
 {
-    if (FindContentPlayerState(m_Mission->m_PlayerID) == nullptr)
+    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
         return false;
-    if (m_Mission->m_PlayerState->m_ShipObject == nullptr)
+    if (m_Mission->GetPlayerState()->GetShipObject() == nullptr)
         return false;
     CContentShipBase* object = nullptr;
     if (_stricmp("Player", m_ObjectLabel.data) == 0)
-        object = m_Mission->m_PlayerState->m_ShipObject;
+        object = m_Mission->GetPlayerState()->GetShipObject();
     else
         object = m_Mission->FindNpcByName(&m_ObjectLabel);
     if (object == nullptr)
@@ -1346,14 +1347,14 @@ void CCndInZone::Parse(INIReader& reader)
 // LAB_06ec2980.
 bool CCndInZone::Matches(pub::Controller::Message /*EventId*/, void const* /*EventParms*/)
 {
-    if (FindContentPlayerState(m_Mission->m_PlayerID) == nullptr)
+    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
         return false;
-    if (m_Mission->m_PlayerState->m_ShipObject == nullptr)
+    if (m_Mission->GetPlayerState()->GetShipObject() == nullptr)
         return false;
     m_ObjectID = m_Mission->GetLabelShipID(&m_ObjectLabel);
     if ((m_ObjectID & ID_VALUE_MASK) == 0)
         return false;
-    CSystemInfo* const systemRecord = m_Mission->m_PlayerState->GetSystemRecord();
+    CSystemInfo* const systemRecord = m_Mission->GetPlayerState()->GetSystemRecord();
     if (systemRecord == nullptr)
         return false;
     unsigned int const systemID = systemRecord->m_SystemID;
@@ -1573,7 +1574,7 @@ bool CCndLootAcquired::Matches(pub::Controller::Message /*EventId*/, void const*
     // With no explicit count, done once every entry of the label in the mission +0xec
     // multimap is picked up.
     if (shipID == acquired->shipID && m_Needed == -1 &&
-        m_Count == (int)m_Mission->m_LabelObjects.count(m_LootLabel))
+        m_Count == (int)m_Mission->GetLabelObjects().count(m_LootLabel))
         return true;
     return m_Needed == m_Count;
 }
@@ -1730,9 +1731,9 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
             return false;
         // The player's own ship entering through a gate or hole (object type bit 0x800 or
         // 0x40) starts a 10 s delay instead.
-        if (FindContentPlayerState(m_Mission->m_PlayerID) == nullptr)
+        if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
             return true;
-        CContentPlayerShip* const ship = m_Mission->m_PlayerState->m_ShipObject;
+        CContentPlayerShip* const ship = m_Mission->GetPlayerState()->GetShipObject();
         if (ship == nullptr)
             return true;
         if (ship->m_SpaceObjID != msg->shipID)
@@ -1744,7 +1745,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         if ((type & OBJ_JUMP_HOLE) == 0 && (type & OBJ_JUMP_GATE) == 0)
             return true;
         m_DelayRunning = 1;
-        m_DelayStart = m_Mission->m_ElapsedTime;
+        m_DelayStart = m_Mission->GetElapsedTime();
         m_DelayElapsed = 0.0f;
         m_Delay = 10.0f;
         return false;
@@ -1753,7 +1754,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
     {
         if (m_Awaited.empty())
             return false;
-        if (m_Mission->m_PlayerState->GetSystemID() != m_SystemID && m_AnySystem == 0)
+        if (m_Mission->GetPlayerState()->GetSystemID() != m_SystemID && m_AnySystem == 0)
             return false;
         CContentNpcShip const* const npc =
             *static_cast<CContentNpcShip* const*>(eventParms);
@@ -1769,7 +1770,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         if (m_Awaited.empty())
         {
             m_DelayRunning = 1;
-            m_DelayStart = m_Mission->m_ElapsedTime;
+            m_DelayStart = m_Mission->GetElapsedTime();
             m_DelayElapsed = 0.0f;
             m_Delay = 2.0f;
             return false;
@@ -1780,7 +1781,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
 
         m_Awaited.clear();
         m_DelayRunning = 1;
-        m_DelayStart = m_Mission->m_ElapsedTime;
+        m_DelayStart = m_Mission->GetElapsedTime();
         m_DelayElapsed = 0.0f;
         m_Delay = 2.0f;
         return false;
@@ -1790,7 +1791,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
 
     // Retail compares the unrounded difference, not the stored float.
     double const elapsed =
-        (double)m_Mission->m_ElapsedTime - (double)m_DelayStart;
+        (double)m_Mission->GetElapsedTime() - (double)m_DelayStart;
     m_DelayElapsed = (float)elapsed;
     return !(elapsed < m_Delay);
 }
@@ -1993,7 +1994,7 @@ bool CCndPlayerLaunch::Matches(pub::Controller::Message /*EventId*/, void const*
     if (eventParms == nullptr)
         return false;
     return static_cast<pub::Controller::PlayerLaunchMessage const*>(eventParms)->playerID ==
-        m_Mission->m_PlayerID;
+        m_Mission->GetPlayerID();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -2026,9 +2027,9 @@ void CCndPlayerManeuver::Parse(INIReader& reader)
 bool CCndPlayerManeuver::Matches(pub::Controller::Message /*EventId*/, void const* /*EventParms*/)
 {
     bool result = false;
-    if (FindContentPlayerState(m_Mission->m_PlayerID) != nullptr)
+    if (FindContentPlayerState(m_Mission->GetPlayerID()) != nullptr)
     {
-        unsigned int const shipID = m_Mission->m_PlayerState->GetShipID();
+        unsigned int const shipID = m_Mission->GetPlayerState()->GetShipID();
         int const behavior = pub::AI::GetBehaviorID(shipID);
         unsigned int target = 0;
         pub::SpaceObj::GetTarget(shipID, target);
@@ -2038,7 +2039,7 @@ bool CCndPlayerManeuver::Matches(pub::Controller::Message /*EventId*/, void cons
             {
                 // Formation behaviour: the targeted NPC and the player ship must share the
                 // formation (+0x154).
-                CContentPlayerShip* const ship = m_Mission->m_PlayerState->m_ShipObject;
+                CContentPlayerShip* const ship = m_Mission->GetPlayerState()->GetShipObject();
                 CContentNpcShip* const npc = m_Mission->FindNpcByID(&target);
                 if (npc != nullptr && ship != nullptr)
                     result = npc->m_FormationID == ship->m_FormationID;
@@ -2267,8 +2268,8 @@ bool CCndRTCDone::Matches(pub::Controller::Message /*EventId*/, void const* even
         return false;
     pub::Controller::RTCDoneMessage const* rtcDone =
         static_cast<pub::Controller::RTCDoneMessage const*>(eventParms);
-    std::list<MissionRTC>::iterator it = m_Mission->m_RTCScripts.begin();
-    while (it != m_Mission->m_RTCScripts.end())
+    std::list<MissionRTC>::const_iterator it = m_Mission->GetRTCScripts().begin();
+    while (it != m_Mission->GetRTCScripts().end())
     {
         CharacterEncounter* script = it->encounter;
         if (script != nullptr && rtcDone->rtcID == script->m_SequenceID &&
@@ -2308,9 +2309,9 @@ bool CCndRumorHeard::Matches(pub::Controller::Message /*EventId*/, void const* e
         return false;
     pub::Controller::RumorHeardMessage const* const msg =
         static_cast<pub::Controller::RumorHeardMessage const*>(eventParms);
-    if (m_Mission->m_PlayerID != msg->playerID)
+    if (m_Mission->GetPlayerID() != msg->playerID)
         return false;
-    if (m_LocationID != m_Mission->m_CurrentLocationID)
+    if (m_LocationID != m_Mission->GetCurrentLocationID())
         return false;
     return _stricmp(m_Rumor.data, msg->role.data) == 0;
 }
@@ -2387,7 +2388,7 @@ bool CCndSystemEnter::Matches(pub::Controller::Message /*EventId*/, void const* 
     // Activation (null parms): FUN_06f478b0 on the cached player state directly, without the
     // FUN_06f49b00 lookup gate (as retail).
     if (eventParms == nullptr)
-        return m_Mission->m_PlayerState->GetSystemID() == m_SystemID;
+        return m_Mission->GetPlayerState()->GetSystemID() == m_SystemID;
     pub::Controller::SystemEnterMessage const* systemEnter =
         static_cast<pub::Controller::SystemEnterMessage const*>(eventParms);
     if (systemEnter->systemID != m_SystemID && (m_SystemID & ID_VALUE_MASK) != 0)
@@ -2466,11 +2467,11 @@ void CCndTetherBroke::Parse(INIReader& reader)
 // LAB_06ec1330. Parms (optional): +0 ship A, +4 ship B, +0xc byte "tether released".
 bool CCndTetherBroke::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
-    if (FindContentPlayerState(m_Mission->m_PlayerID) == nullptr)
+    if (FindContentPlayerState(m_Mission->GetPlayerID()) == nullptr)
         return false;
-    if (m_Mission->m_PlayerState->m_ShipObject == nullptr)
+    if (m_Mission->GetPlayerState()->GetShipObject() == nullptr)
         return false;
-    if (m_Mission->m_PlayerState->GetSystemRecord() == nullptr)
+    if (m_Mission->GetPlayerState()->GetSystemRecord() == nullptr)
         return false;
     m_ShipAID = m_Mission->GetLabelShipID(&m_ShipA);
     m_ShipBID = m_Mission->GetLabelShipID(&m_ShipB);
@@ -2492,7 +2493,7 @@ bool CCndTetherBroke::Matches(pub::Controller::Message /*EventId*/, void const* 
     // Only while the limit is <= the distance (unordered fails).
     if (!(m_DistanceSq <= distance))
         return false;
-    double const now = m_Mission->m_ElapsedTime;
+    double const now = m_Mission->GetElapsedTime();
     // No step on the first check (+0x94 == 0).
     float timeStep = 0.0f;
     if (!(m_LastCheckTime == 0.0f))
@@ -2607,7 +2608,7 @@ bool CCndTimer::Matches(pub::Controller::Message /*EventId*/, void const* eventP
     CContentPlayerState* player = GetMissionPlayerState(m_Mission);
     if (player == nullptr)
         return false;
-    if (player->m_ShipObject == nullptr && m_RunOnBase == 0)
+    if (player->GetShipObject() == nullptr && m_RunOnBase == 0)
         return false;
     float const* delta = static_cast<float const*>(eventParms);
     if (delta != nullptr)
@@ -2782,8 +2783,8 @@ void CCndWatchTrigger::Parse(INIReader& reader)
 // COMPLETE.
 bool CCndWatchTrigger::Matches(pub::Controller::Message /*EventId*/, void const* /*EventParms*/)
 {
-    TriggerMap::iterator found = m_Mission->m_TriggerMap.find(m_WatchedTriggerID);
-    if (found == m_Mission->m_TriggerMap.end())
+    TriggerMap::const_iterator found = m_Mission->GetTriggerMap().find(m_WatchedTriggerID);
+    if (found == m_Mission->GetTriggerMap().end())
         return false;
     int const state = found->second.m_State;
     if (m_WantedState == ID_STATE_ACTIVE && state == TRIGGER_STATE_ACTIVE)

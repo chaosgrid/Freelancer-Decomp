@@ -331,18 +331,18 @@ void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
         CObjListDock* dock = dynamic_cast<CObjListDock*>(items.front());
         if (dock != nullptr)
         {
-            if (GetShipDockingTarget(&ownID, &dock->m_Op.m_DockObjectID, &dockIndex, nullptr))
+            if (GetShipDockingTarget(&ownID, &dock->GetMutableOp().m_DockObjectID, &dockIndex, nullptr))
             {
-                dock->m_Op.m_HasDockPortIndex = 1;
-                dock->m_Op.m_DockPortIndex = dockIndex;
+                dock->GetMutableOp().m_HasDockPortIndex = 1;
+                dock->GetMutableOp().m_DockPortIndex = dockIndex;
             }
         }
         else
         {
             CObjListInstantTradelane* lane =
                 static_cast<CObjListInstantTradelane*>(items.front());
-            if (GetShipDockingTarget(&ownID, &lane->m_Op.m_TradeLaneID, &dockIndex, nullptr))
-                reinterpret_cast<unsigned char*>(&lane->m_Op.m_LaneSpeed)[0] = 1;
+            if (GetShipDockingTarget(&ownID, &lane->GetMutableOp().m_TradeLaneID, &dockIndex, nullptr))
+                reinterpret_cast<unsigned char*>(&lane->GetMutableOp().m_LaneSpeed)[0] = 1;
         }
     }
 

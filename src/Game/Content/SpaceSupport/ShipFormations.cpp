@@ -48,7 +48,7 @@ void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsign
              players.begin();
          playerIt != players.end(); ++playerIt)
     {
-        CContentShipBase* ship = playerIt->second->m_ShipObject;
+        CContentShipBase* ship = playerIt->second->GetShipObject();
         if (ship != nullptr && ship->m_FormationID == formationID)
             out->push_back(ship);
     }
@@ -83,7 +83,7 @@ CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID)
                  players.begin();
              playerIt != players.end(); ++playerIt)
         {
-            CContentShipBase* ship = playerIt->second->m_ShipObject;
+            CContentShipBase* ship = playerIt->second->GetShipObject();
             if (ship != nullptr && ship->m_FormationID == formationID &&
                 (ship->m_FormationSlot == 0 || ship->m_FormationID == NO_FORMATION_ID))
                 return ship;
@@ -168,8 +168,8 @@ void __cdecl ReleaseFormationMembers(CContentShipBase* ship, std::list<CContentS
         if (memberID == ship->m_SpaceObjID)
             continue;
         CContentPlayerState* player = FindContentPlayerStateByShip(&memberID);
-        if (player != nullptr && player->m_ShipObject != nullptr)
-            ships->push_back(player->m_ShipObject);
+        if (player != nullptr && player->GetShipObject() != nullptr)
+            ships->push_back(player->GetShipObject());
         RemoveFromFormation(member);
     }
 }
@@ -317,7 +317,7 @@ int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int cons
             pub::SpaceObj::GetType(dockTargetID, targetType);
             if (player != nullptr)
             {
-                unsigned int playerID = player->m_PlayerID;
+                unsigned int playerID = player->GetPlayerID();
                 if (IsContentGateLocked(&playerID, &dockTargetID) ||
                     (targetType & (OBJ_DOCKING_RING | OBJ_STATION)) != 0)
                     return -9;
@@ -351,7 +351,7 @@ int __cdecl HandleFormationRequest(unsigned int const* shipID, unsigned int cons
     }
 
     if (shipPlayer != nullptr && leaderPlayer != nullptr &&
-        !shipPlayer->IsGroupMember(leaderPlayer->m_PlayerID))
+        !shipPlayer->IsGroupMember(leaderPlayer->GetPlayerID()))
         return -8;
     if (shipLeader != nullptr && shipLeader == leaderLeader)
         return -1;

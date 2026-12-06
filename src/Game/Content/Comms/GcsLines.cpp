@@ -184,7 +184,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
         // A player: unsigned (PlayerId - 1) % 20 + 1; the state is not null-tested.
         unsigned int shipID = object->m_SpaceObjID;
         CContentPlayerState* const player = FindContentPlayerStateByShip(&shipID);
-        FormatTString64(&result, "gcs_misc_number_%d", (player->m_PlayerID - 1) % 20 + 1);
+        FormatTString64(&result, "gcs_misc_number_%d", (player->GetPlayerID() - 1) % 20 + 1);
         return result;
     }
     case GCS_OBJECT_REFERENCE_ROLLED_NUMBER:
@@ -468,7 +468,7 @@ bool CGcsPlayerListLine::CanPlay()
     for (std::vector<unsigned int>::iterator it = m_PlayerIDs.begin(); it != m_PlayerIDs.end(); ++it)
     {
         CContentPlayerState* const state = FindContentPlayerState(*it);
-        if (state == nullptr || state->m_ShipObject == nullptr)
+        if (state == nullptr || state->GetShipObject() == nullptr)
             continue;
         if (m_Speaker != 0 && pub::SpaceObj::ExistsAndAlive(m_Speaker) != 0)
             return false;
@@ -507,7 +507,7 @@ void CGcsPlayerListLine::Play()
         lastState = FindContentPlayerState(*it);
         if (lastState == nullptr)
             continue;
-        if (lastState->m_ShipObject == nullptr)
+        if (lastState->GetShipObject() == nullptr)
         {
             lastState = nullptr;
             continue;
@@ -537,7 +537,7 @@ bool CGcsPlayerListLine::IsDone(pub::Controller::CommCompleteMessage const* done
     for (std::vector<unsigned int>::iterator it = m_PlayerIDs.begin(); it != m_PlayerIDs.end(); ++it)
     {
         CContentPlayerState* const state = FindContentPlayerStateByShip(&done->listenerID);
-        if (state != nullptr && state->m_PlayerID == *it && m_Speaker == done->speakerID &&
+        if (state != nullptr && state->GetPlayerID() == *it && m_Speaker == done->speakerID &&
             m_TextIDs.back() == done->lastTextID)
             return true;
     }

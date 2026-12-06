@@ -79,6 +79,7 @@ public:
     // FUN_06f26020 (caller TU21): m_FlagID = 0, m_Value = bAvoid.
     void SetAvoidance(bool avoid);
 
+private:
     pub::AI::CSetFlagParams m_Op;                       // +0x10c
 };
 
@@ -102,6 +103,7 @@ public:
     bool Execute(CContentShipBase* ship) override;   // 06f27900 (ICF with Delay)
     int GetType() override;                          // 06ee9660: 2
 
+private:
     pub::AI::CDirectiveIdleOp m_Op;                     // +0x10c
 };
 
@@ -116,6 +118,13 @@ public:
     // FUN_06f26150 (callers TU31, TU37): m_GotoKind = 0 (target
     // object), TargetId = *TargetId, bFlyThrough = 0, m_ArrivalRange = Range, MaxSpeed = Param3.
     void SetTarget(unsigned int const* targetID, float range, float param3);
+
+    pub::AI::CDirectiveGotoOp& GetMutableOp() { return m_Op; }
+    void SetOpPriority(uint32_t priority) { m_Op.m_Priority = priority; }
+    int GetFailTextID() const { return m_FailTextID; }
+
+private:
+    struct LayoutCheck;
 
     pub::AI::CDirectiveGotoOp m_Op;                     // +0x10c
     // The text the mission fails with when the player does not follow this ship
@@ -135,7 +144,12 @@ public:
     void Parse(INIReader* reader) override;         // 06f26e60
     int GetType() override;                          // 06f25080: 4
 
-    pub::AI::CDirectiveGotoOp m_Op;                     // +0x10c
+    int GetFailTextID() const { return m_FailTextID; }
+
+private:
+    struct LayoutCheck;
+
+    pub::AI::CDirectiveGotoOp m_Op;                    // +0x10c
     int m_FailTextID = 0;                             // +0x17c Parse: 1, value 20
     FixedString<0x30> m_ObjectName;                        // +0x180 -> Op.m_TetherObjectID
 };
@@ -171,6 +185,9 @@ public:
     // FUN_06f275b0 (caller TU37).
     void SetTarget(unsigned int const* targetID, float distance);
 
+    void SetOpPriority(uint32_t priority) { m_Op.m_Priority = priority; }
+
+private:
     pub::AI::CDirectiveTrailOp m_Op;                    // +0x10c
     FixedString<0x30> m_TargetName;                        // +0x128 -> Op.TargetId
 };
@@ -183,6 +200,11 @@ public:
     bool Execute(CContentShipBase* ship) override;   // 06f27340
     void Parse(INIReader* reader) override;         // 06f27400
     int GetType() override;                          // 06f250d0: 7
+
+    int GetFailTextID() const { return m_FailTextID; }
+
+private:
+    struct LayoutCheck;
 
     int m_FailTextID = 0;                             // +0x10c Parse: 1 (no value)
     FixedString<0x30> m_TargetName;                        // +0x110 -> Op.TargetId
@@ -202,6 +224,12 @@ public:
                   Vector const* destination, float range, bool noCruise, bool cruise,
                   bool startFollowing, bool flyThrough);
 
+    void SetOpPriority(uint32_t priority) { m_Op.m_Priority = priority; }
+    int GetFailTextID() const { return m_FailTextID; }
+
+private:
+    struct LayoutCheck;
+
     pub::AI::CDirectiveGuideOp m_Op;                    // +0x10c
     int m_FailTextID = 0;                             // +0x1c8 Parse: 1, value 19
     FixedString<0x30> m_TargetName;                        // +0x1cc -> m_GotoParams.m_TetherObjectID
@@ -215,6 +243,11 @@ public:
     bool Execute(CContentShipBase* ship) override;   // 06f26a90
     void Parse(INIReader* reader) override;         // 06f26bb0
     int GetType() override;                          // 06ee99a0: 5
+
+    int GetFailTextID() const { return m_FailTextID; }
+
+private:
+    struct LayoutCheck;
 
     pub::AI::CDirectiveGuideOp m_Op;                    // +0x10c
     int m_FailTextID = 0;                             // +0x1c8 Parse: 1, value 17
@@ -231,6 +264,7 @@ public:
     void Parse(INIReader* reader) override;         // 06f271f0
     int GetType() override;                          // 06f25070: 0xa
 
+private:
     pub::AI::CDirectiveFaceOp m_Op;                     // +0x10c
     FixedString<0x30> m_TargetName;                        // +0x154 -> Op.TargetId
 };
@@ -243,6 +277,7 @@ public:
     void Parse(INIReader* reader) override;         // 06f28390
     int GetType() override;                          // 06f250e0: 0xb
 
+private:
     int m_LifeTime = 0;                                // +0x10c
 };
 
@@ -254,6 +289,7 @@ public:
     void Parse(INIReader* reader) override;         // 06f28280
     int GetType() override;                          // 06f250b0: 0xc
 
+private:
     int m_Priority = 0;                                // +0x10c NORMAL 1, ALWAYS_EXECUTE 0
 };
 
@@ -272,6 +308,7 @@ public:
     // TargetPoint = *Center, Radius = Radius.
     void SetSphere(Vector const* center, float radius);
 
+private:
     pub::AI::CSetZoneBehaviorParams m_Op;               // +0x10c
     FixedString<0x30> m_ObjectName;                        // +0x14c -> Op.TargetId
 };
@@ -284,6 +321,7 @@ public:
     void Parse(INIReader* reader) override;         // 06f280a0
     int GetType() override;                          // 06f25100: 0xe
 
+private:
     pub::AI::CSetZoneBehaviorParams m_Op;               // +0x10c
     FixedString<0x30> m_ObjectName;                        // +0x14c -> Op.TargetId
 };
@@ -296,6 +334,7 @@ public:
     void Parse(INIReader* reader) override;         // 06f28560
     int GetType() override;                          // 06f25110: 0xf
 
+private:
     Formation* m_Formation = nullptr;                 // +0x10c
     std::vector<FixedString<0x30>> m_MemberNames;          // +0x110 (alloc byte, +0x114..+0x11c)
     bool m_AddFollowers = false;                      // +0x120 "ADD_FOLLOWERS"
@@ -309,6 +348,7 @@ public:
     void Parse(INIReader* reader) override;         // 06f28ae0
     int GetType() override;                          // 06f25110: 0xf
 
+private:
     Formation* m_Formation = nullptr;                 // +0x10c
     std::vector<FixedString<0x30>> m_MemberNames;          // +0x110
 };
@@ -340,6 +380,11 @@ public:
     // FUN_06f276f0 (callers TU37, TU53).
     void SetTarget(unsigned int const* dockObjectID, unsigned int const* nextRingID);
 
+    pub::AI::CDirectiveDockOp const& GetOp() const { return m_Op; }
+    pub::AI::CDirectiveDockOp& GetMutableOp() { return m_Op; }
+    void SetOpPriority(uint32_t priority) { m_Op.m_Priority = priority; }
+
+private:
     pub::AI::CDirectiveDockOp m_Op;                     // +0x10c
     FixedString<0x30> m_ObjectName;                        // +0x138 -> Op.m_TetherObjectID
 };
@@ -355,6 +400,9 @@ public:
     void SetLane(unsigned int const* tradeLaneID, float offset,
                  unsigned int const* nextRingID);
 
+    pub::AI::CDirectiveInstantTradelaneOp& GetMutableOp() { return m_Op; }
+
+private:
     pub::AI::CDirectiveInstantTradelaneOp m_Op;         // +0x10c
 };
 
@@ -368,6 +416,9 @@ public:
     // FUN_06f27a10 (caller TU53).
     void SetLaunch(unsigned int const* launchObjectID, int dockIndex, int terminalType);
 
+    void SetOpPriority(uint32_t priority) { m_Op.m_Priority = priority; }
+
+private:
     pub::AI::CDirectiveLaunchOp m_Op;                   // +0x10c
 };
 
@@ -380,6 +431,7 @@ public:
     void Parse(INIReader* reader) override;         // 06f27c80
     int GetType() override;                          // 06f251a0: 0x16
 
+private:
     pub::AI::CDirectiveWaitForPlayerManeuverOp m_Op;    // +0x10c (m_BehaviorName -> +0x11c)
     char m_BehaviorName[0x20];                         // +0x11c
 };
@@ -394,6 +446,9 @@ public:
     // FUN_06f28df0 (caller TU37).
     void SetTarget(unsigned int targetID, bool field10);
 
+    void SetOpPriority(uint32_t priority) { m_Op.m_Priority = priority; }
+
+private:
     pub::AI::CDirectiveTractorBeamOp m_Op;              // +0x10c
 };
 
@@ -402,15 +457,30 @@ public:
 // 7 -> +0x10c, 8/9 -> +0x1c8). GetType 5 is shared by GotoVec, Guide and GuideShip (all
 // three vtables' slot +0x14 are 06ee99a0), so the +0x17c read also lands on the Guide ops'
 // m_GotoParams.m_TetherFarRange. These asserts pin the offsets that read depends on.
-static_assert(offsetof(CObjListGotoShip, m_FailTextID) == 0x17c, "GotoShip +0x17c");
-static_assert(offsetof(CObjListGotoSpline, m_FailTextID) == 0x17c, "GotoSpline +0x17c");
+struct CObjListGotoShip::LayoutCheck
+{
+    static_assert(offsetof(CObjListGotoShip, m_FailTextID) == 0x17c, "GotoShip +0x17c");
+};
+struct CObjListGotoSpline::LayoutCheck
+{
+    static_assert(offsetof(CObjListGotoSpline, m_FailTextID) == 0x17c, "GotoSpline +0x17c");
+};
 static_assert(offsetof(CObjListGotoVec, m_FailTextID) == 0x17c, "GotoVec +0x17c");
-static_assert(offsetof(CObjListFollow, m_FailTextID) == 0x10c, "Follow +0x10c");
-static_assert(offsetof(CObjListGuide, m_Op) + offsetof(pub::AI::CDirectiveGuideOp, m_GotoParams) +
-                  offsetof(pub::AI::CDirectiveGotoOp, m_TetherFarRange) == 0x17c,
-              "Guide +0x17c is GotoParams.TetherFarRange");
-static_assert(offsetof(CObjListGuideShip, m_Op) + offsetof(pub::AI::CDirectiveGuideOp, m_GotoParams) +
-                  offsetof(pub::AI::CDirectiveGotoOp, m_TetherFarRange) == 0x17c,
-              "GuideShip +0x17c is GotoParams.TetherFarRange");
-static_assert(offsetof(CObjListGuide, m_FailTextID) == 0x1c8, "Guide +0x1c8");
-static_assert(offsetof(CObjListGuideShip, m_FailTextID) == 0x1c8, "GuideShip +0x1c8");
+struct CObjListFollow::LayoutCheck
+{
+    static_assert(offsetof(CObjListFollow, m_FailTextID) == 0x10c, "Follow +0x10c");
+};
+struct CObjListGuide::LayoutCheck
+{
+    static_assert(offsetof(CObjListGuide, m_Op) + offsetof(pub::AI::CDirectiveGuideOp, m_GotoParams) +
+                      offsetof(pub::AI::CDirectiveGotoOp, m_TetherFarRange) == 0x17c,
+                  "Guide +0x17c is GotoParams.TetherFarRange");
+    static_assert(offsetof(CObjListGuide, m_FailTextID) == 0x1c8, "Guide +0x1c8");
+};
+struct CObjListGuideShip::LayoutCheck
+{
+    static_assert(offsetof(CObjListGuideShip, m_Op) + offsetof(pub::AI::CDirectiveGuideOp, m_GotoParams) +
+                      offsetof(pub::AI::CDirectiveGotoOp, m_TetherFarRange) == 0x17c,
+                  "GuideShip +0x17c is GotoParams.TetherFarRange");
+    static_assert(offsetof(CObjListGuideShip, m_FailTextID) == 0x1c8, "GuideShip +0x1c8");
+};

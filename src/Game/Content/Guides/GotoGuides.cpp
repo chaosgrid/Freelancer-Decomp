@@ -65,17 +65,17 @@ namespace
             return false;
         return static_cast<CContentShipBase*>(target)->m_FormationID == group;
     }
-
-    // The smart replacement of the guide's +0x170 member (FUN_06f0de80), then the list takes
-    // one reference (FUN_06f1e390 + AddRef). The caller's ref-holding local (FuncInfo
-    // 06fc1efc states 1..3, 5, 6: FUN_06f28e10) releases the creation reference.
-    void KeepAndQueue(CGotoGuide* guide, CObjListDirective* newObject, MissionDirectiveList* list)
-    {
-        AssignDirective(&guide->m_Directive.pointer, newObject);
-        list->m_Items.push_back(guide->m_Directive);
-        guide->m_Directive->AddRef();
-    }
 } // namespace
+
+// The smart replacement of the guide's +0x170 member (FUN_06f0de80), then the list takes
+// one reference (FUN_06f1e390 + AddRef). The caller's ref-holding local (FuncInfo
+// 06fc1efc states 1..3, 5, 6: FUN_06f28e10) releases the creation reference.
+void CGotoGuide::KeepAndQueue(CObjListDirective* newObject, MissionDirectiveList* list)
+{
+    AssignDirective(&m_Directive.pointer, newObject);
+    list->m_Items.push_back(m_Directive);
+    m_Directive->AddRef();
+}
 
 // ---------------------------------------------------------------------------------------
 // CFLineGuide (06fb827c)
@@ -751,8 +751,8 @@ void CGotoGuide::Start()
         CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.pointer);
         guide->SetGuide(&m_TargetID, &m_FirstPosition, &leg.pointA, 500.0f, m_NoCruise != 0,
                         m_Cruise != 0, m_StartFollowing != 0, false);         // FUN_06f26770
-        guide->m_Op.m_Priority = (uint32_t)m_Priority;
-        KeepAndQueue(this, newObject, &directives);
+        guide->SetOpPriority((uint32_t)m_Priority);
+        KeepAndQueue(newObject, &directives);
         break;
     }
     case GOTO_WAIT_FOR_TARGET:
@@ -765,7 +765,7 @@ void CGotoGuide::Start()
         CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.pointer);
         guide->SetGuide(&m_TargetID, &m_FirstPosition, &m_Waypoint, 500.0f, m_NoCruise != 0,
                         m_Cruise != 0, m_StartFollowing != 0, false);
-        KeepAndQueue(this, newObject, &directives);
+        KeepAndQueue(newObject, &directives);
         break;
     }
     case GOTO_LEAD_TO_LEG_END:
@@ -775,8 +775,8 @@ void CGotoGuide::Start()
         CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.pointer);
         guide->SetGuide(&m_TargetID, &m_FirstPosition, &leg.pointB, 500.0f, m_NoCruise != 0,
                         m_Cruise != 0, m_StartFollowing != 0, true);
-        guide->m_Op.m_Priority = (uint32_t)m_Priority;
-        KeepAndQueue(this, newObject, &directives);
+        guide->SetOpPriority((uint32_t)m_Priority);
+        KeepAndQueue(newObject, &directives);
         break;
     }
     case GOTO_TRADE_LANE:
@@ -792,7 +792,7 @@ void CGotoGuide::Start()
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_DOCK, &newObject.pointer);
         static_cast<CObjListDock*>(newObject.pointer)->SetTarget(&entry.m_ObjectID, &leg.objectB);   // FUN_06f276f0
-        KeepAndQueue(this, newObject, &directives);
+        KeepAndQueue(newObject, &directives);
         break;
     }
     case GOTO_FOLLOW_PATH:
@@ -811,8 +811,8 @@ void CGotoGuide::Start()
         CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.pointer);
         guide->SetGuide(&m_TargetID, &m_FirstPosition, &m_Destination, m_Range, m_NoCruise != 0,
                         m_Cruise != 0, m_StartFollowing != 0, false);
-        guide->m_Op.m_Priority = (uint32_t)m_Priority;
-        KeepAndQueue(this, newObject, &directives);
+        guide->SetOpPriority((uint32_t)m_Priority);
+        KeepAndQueue(newObject, &directives);
         break;
     }
     default:
@@ -1004,7 +1004,7 @@ void CDockGuide::Start()
         CreateObjListDirective(OBJLIST_DOCK, &newObject.pointer);
         unsigned int const zero = 0;
         static_cast<CObjListDock*>(newObject.pointer)->SetTarget(&m_DockTargetID, &zero);
-        KeepAndQueue(this, newObject, &directives);
+        KeepAndQueue(newObject, &directives);
         m_Ship->SetDirectives(&directives.m_Items, 0);
     }
     m_DockRestart = false;

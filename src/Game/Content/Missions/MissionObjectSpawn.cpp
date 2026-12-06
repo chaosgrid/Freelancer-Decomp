@@ -163,7 +163,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
             if (_stricmp(group->relPosObj.data, "Player") == 0)
             {
                 if (FindContentPlayerState(m_PlayerID) != nullptr)
-                    anchorObject = m_PlayerState->m_ShipObject;
+                    anchorObject = m_PlayerState->GetShipObject();
             }
             else
             {

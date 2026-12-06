@@ -714,17 +714,17 @@ void CContentNpcShip::OnCommLineDone()
         CObjListDirective* first = m_Directives.m_Items.front();
         int directiveType = first->GetType();
         if (directiveType == OBJLIST_GOTO_SHIP)
-            msg.failTextID = (unsigned int)static_cast<CObjListGotoShip*>(first)->m_FailTextID;
+            msg.failTextID = (unsigned int)static_cast<CObjListGotoShip*>(first)->GetFailTextID();
         else if (directiveType == OBJLIST_GOTO_SPLINE)
-            msg.failTextID = (unsigned int)static_cast<CObjListGotoSpline*>(first)->m_FailTextID;
+            msg.failTextID = (unsigned int)static_cast<CObjListGotoSpline*>(first)->GetFailTextID();
         else if (directiveType == OBJLIST_GOTO_VEC)
             msg.failTextID = ReadDirectiveDword(first, 0x17c);
         else if (directiveType == OBJLIST_FOLLOW)
-            msg.failTextID = (unsigned int)static_cast<CObjListFollow*>(first)->m_FailTextID;
+            msg.failTextID = (unsigned int)static_cast<CObjListFollow*>(first)->GetFailTextID();
         else if (directiveType == OBJLIST_GUIDE)
-            msg.failTextID = (unsigned int)static_cast<CObjListGuide*>(first)->m_FailTextID;
+            msg.failTextID = (unsigned int)static_cast<CObjListGuide*>(first)->GetFailTextID();
         else if (directiveType == OBJLIST_GUIDE_SHIP)
-            msg.failTextID = (unsigned int)static_cast<CObjListGuideShip*>(first)->m_FailTextID;
+            msg.failTextID = (unsigned int)static_cast<CObjListGuideShip*>(first)->GetFailTextID();
     }
     unsigned int controller = m_ControllerID;
     pub::Controller::_SendMessage(controller, pub::Controller::Message::GUIDE_NOT_FOLLOWED, &msg);

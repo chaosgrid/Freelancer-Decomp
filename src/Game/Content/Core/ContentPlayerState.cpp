@@ -123,7 +123,7 @@ void CContentPlayerShip::OnTargetChanged(unsigned int const* newTargetID)
         return;
 
     // The hole and its jump target, each once, into holes_visited.
-    std::vector<unsigned int>& holes = owner->m_Stats.m_HolesVisited;
+    std::vector<unsigned int>& holes = owner->GetMutableStats().m_HolesVisited;
     unsigned int hole = *newTargetID;
     AppendUnique(&holes, hole);
     unsigned int jumpSystem = 0;
@@ -576,7 +576,7 @@ CContentPlayerState* FindContentPlayerStateByShip(unsigned int const* shipID)
              g_ContentPlayerStates.begin();
          it != g_ContentPlayerStates.end(); ++it)
     {
-        CContentPlayerShip* ship = it->second->m_ShipObject;
+        CContentPlayerShip* ship = it->second->GetShipObject();
         if (ship != nullptr && ship->m_SpaceObjID == *shipID)
             return it->second.get();
     }
@@ -590,7 +590,7 @@ CContentPlayerState* FindContentPlayerStateByLiveMission(unsigned int const* con
              g_ContentPlayerStates.begin();
          it != g_ContentPlayerStates.end(); ++it)
     {
-        if (it->second->m_LiveMissionID == *controllerID)
+        if (it->second->GetLiveMission() == *controllerID)
             return it->second.get();
     }
     return nullptr;
@@ -675,20 +675,16 @@ unsigned int CContentPlayerState::GetLiveMission() const
     return m_LiveMissionID;
 }
 
-// Helpers local to this file.
-namespace
+// FUN_06f48a20's leave-mission step for one state (inlined twice: per group member and
+// for the player alone).
+void CContentPlayerState::LeaveLiveMission()
 {
-    // FUN_06f48a20's leave-mission step for one state (inlined twice: per group member and
-    // for the player alone).
-    void LeaveLiveMission(CContentPlayerState* state)
-    {
-        state->m_LiveMissionID = 0;
-        pub::Controller::PlayerMissionChangedMessage const message = {0, state->m_PlayerID};
-        unsigned int const noController = 0;
-        pub::Controller::_SendMessage(noController, pub::Controller::Message::PLAYER_MISSION_CHANGED, &message);
-        pub::Player::SetMsnID(state->m_PlayerID, state->m_LiveMissionID, state->m_PlayerID, false, 0);
-    }
-} // namespace
+    m_LiveMissionID = 0;
+    pub::Controller::PlayerMissionChangedMessage const message = {0, m_PlayerID};
+    unsigned int const noController = 0;
+    pub::Controller::_SendMessage(noController, pub::Controller::Message::PLAYER_MISSION_CHANGED, &message);
+    pub::Player::SetMsnID(m_PlayerID, m_LiveMissionID, m_PlayerID, false, 0);
+}
 
 // FUN_06f48a20 (06f48a20-06f48b93, RET 0xc). The first argument is never read.
 void CContentPlayerState::EndLiveMission(unsigned int unused, int vnpcState, bool group)
@@ -701,7 +697,7 @@ void CContentPlayerState::EndLiveMission(unsigned int unused, int vnpcState, boo
     }
     if (!group)
     {
-        LeaveLiveMission(this);
+        LeaveLiveMission();
         return;
     }
     // Every group member with a state, in member order.
@@ -712,7 +708,7 @@ void CContentPlayerState::EndLiveMission(unsigned int unused, int vnpcState, boo
         CContentPlayerState* member = FindContentPlayerState(members[index]);
         if (member == nullptr)
             continue;
-        LeaveLiveMission(member);
+        member->LeaveLiveMission();
     }
 }
 

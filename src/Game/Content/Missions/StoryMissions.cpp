@@ -107,7 +107,7 @@ namespace
             CMissionScript::HandleMissionMessage(Message::BASE_ENTER, messageParms);
             pub::Controller::BaseMessage const* baseEnter =
                 static_cast<pub::Controller::BaseMessage const*>(messageParms);
-            if (baseEnter->playerID != m_PlayerState->m_PlayerID)
+            if (baseEnter->playerID != m_PlayerState->GetPlayerID())
                 return;
             if (baseEnter->baseID != g_Li0101BaseID)
                 return;
@@ -122,7 +122,7 @@ namespace
         {
             pub::Controller::PlayerSaveMessage const* save =
                 static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
-            if (save->playerID != m_PlayerState->m_PlayerID)
+            if (save->playerID != m_PlayerState->GetPlayerID())
                 return;
             if (!pub::SinglePlayer())
                 return;
@@ -137,7 +137,7 @@ namespace
         {
             pub::Controller::PlayerLoadMessage const* load =
                 static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
-            if (load->playerID != m_PlayerState->m_PlayerID)
+            if (load->playerID != m_PlayerState->GetPlayerID())
                 return;
             CMissionScript::HandleMissionMessage(Message::PLAYER_LOAD, messageParms);
             INIReader* reader = load->reader;
@@ -205,7 +205,7 @@ namespace
             CMissionScript::HandleMissionMessage(Message::BASE_ENTER, messageParms);
             pub::Controller::BaseMessage const* baseEnter =
                 static_cast<pub::Controller::BaseMessage const*>(messageParms);
-            if (m_PlayerState->m_PlayerID != baseEnter->playerID)
+            if (m_PlayerState->GetPlayerID() != baseEnter->playerID)
                 return;
             if (m_BaseEnterHandled != 0)
                 return;
@@ -215,21 +215,21 @@ namespace
             IDString vnpc;
             vnpc.Clear();
             m_PlayerState->JoinMissionAsGroup(m_ControllerID, 0, &vnpc, false, 0);
-            m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)m_JoinedChapter,
+            GetStoryEvents()->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)GetJoinedChapter(),
                                         m_ControllerID);
             SpacePopSetAttackClamp(1);                // DAT_06fd1c78 = 1
             m_BaseEnterHandled = 1;
             MissionRTC node;
             node.path = "missions\\m01a\\M001a_s006x_Li01_02_nrml.ini";
             StartRTCScript(&node);
-            m_RTCScripts.push_back(node);
+            AddRTCScript(node);
             return;
         }
         if (messageID == Message::PLAYER_SAVE)
         {
             pub::Controller::PlayerSaveMessage const* save =
                 static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
-            if (save->playerID != m_PlayerState->m_PlayerID)
+            if (save->playerID != m_PlayerState->GetPlayerID())
                 return;
             if (!pub::SinglePlayer())
                 return;
@@ -242,7 +242,7 @@ namespace
         {
             pub::Controller::PlayerLoadMessage const* load =
                 static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
-            if (load->playerID != m_PlayerState->m_PlayerID)
+            if (load->playerID != m_PlayerState->GetPlayerID())
                 return;
             CMissionScript::HandleMissionMessage(Message::PLAYER_LOAD, messageParms);
             INIReader::State savedState;
@@ -262,7 +262,7 @@ namespace
         IDString vnpc;
         vnpc.Clear();
         m_PlayerState->JoinMissionAsGroup(m_ControllerID, 0, &vnpc, false, 0);
-        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)m_JoinedChapter,
+        GetStoryEvents()->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)GetJoinedChapter(),
                                     m_ControllerID);
         SpacePopSetAttackClamp(1);                    // DAT_06fd1c78 = 1
         // CMissionScript::RemoveRTC = FUN_06eba430.

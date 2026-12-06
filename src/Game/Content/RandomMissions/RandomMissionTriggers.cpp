@@ -29,7 +29,7 @@ namespace
     double RmTriggerDistanceSq(CContentPlayerState const* player, Vector const& center)
     {
         Vector position;
-        player->m_ShipObject->GetPosition(&position);
+        player->GetShipObject()->GetPosition(&position);
         double const dx = (double)position.x - (double)center.x;
         double const dy = (double)position.y - (double)center.y;
         double const dz = (double)position.z - (double)center.z;
@@ -184,7 +184,7 @@ bool CRmProximityTrigger::OnArmed(CSMEventData const* event, int const& state)
          it != m_Players->end(); ++it)
     {
         CContentPlayerState* const player = *it;
-        if (player->m_ShipObject == nullptr || player->GetSystemRecord()->m_SystemID != m_SystemID)
+        if (player->GetShipObject() == nullptr || player->GetSystemRecord()->m_SystemID != m_SystemID)
             continue;
         if (RmTriggerDistanceSq(player, m_Center) <= (double)m_RadiusSq)
         {
@@ -253,7 +253,7 @@ bool CRmProximityLeaveTrigger::OnArmed(CSMEventData const* event, int const& sta
          it != m_Players->end(); ++it)
     {
         CContentPlayerState* const player = *it;
-        if (player->m_ShipObject == nullptr || player->GetSystemRecord()->m_SystemID != m_SystemID)
+        if (player->GetShipObject() == nullptr || player->GetSystemRecord()->m_SystemID != m_SystemID)
             continue;
         double const distanceSq = RmTriggerDistanceSq(player, m_Center);
         if (distanceSq <= (double)m_RadiusSq)

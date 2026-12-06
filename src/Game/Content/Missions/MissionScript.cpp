@@ -513,11 +513,11 @@ void CMissionScript::SetDesiredMissionState(int state, unsigned int madLibID)
 }
 
 // FUN_06eb8f50 case 0x1000.
-void ActivateInitialMissionTriggers(CMissionScript* script)
+void CMissionScript::ActivateInitialMissionTriggers()
 {
-    std::map<unsigned int, unsigned int>::iterator it = script->m_InitiallyActive.begin();
-    for (; it != script->m_InitiallyActive.end(); ++it)
-        script->ActivateTrigger(&it->first);
+    std::map<unsigned int, unsigned int>::iterator it = m_InitiallyActive.begin();
+    for (; it != m_InitiallyActive.end(); ++it)
+        ActivateTrigger(&it->first);
 }
 
 // Helpers local to this file.
@@ -568,7 +568,7 @@ void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
 {
     if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
-    CContentPlayerShip* const ship = m_PlayerState->m_ShipObject;
+    CContentPlayerShip* const ship = m_PlayerState->GetShipObject();
     if (ship == nullptr)
         return;
     // Each delta is stored as a float.
@@ -589,7 +589,7 @@ void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
     Matrix currentOrientation;
     pub::SpaceObj::GetLocation(ship->m_SpaceObjID, currentPosition, currentOrientation);
     unsigned int const systemID = m_PlayerState->GetSystemRecord()->m_SystemID;
-    unsigned int const shipID = m_PlayerState->m_ShipObject->m_SpaceObjID;
+    unsigned int const shipID = m_PlayerState->GetShipObject()->m_SpaceObjID;
     RelocateShip(&shipID, &systemID, position, &currentOrientation);
 }
 
@@ -717,11 +717,11 @@ void CMissionScript::RevertStaticCam()
     m_CutsceneActive = 0;
     pub::SpaceObj::SetInvincible(m_PlayerState->GetShipID(), false, true, 0.0f);
     m_NagClamp = 0;
-    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = m_NpcObjects.begin();
-    for (; npcIt != m_NpcObjects.end(); ++npcIt)
+    std::map<unsigned int, CContentNpcShip*>::const_iterator npcIt = GetNpcObjects().begin();
+    for (; npcIt != GetNpcObjects().end(); ++npcIt)
         npcIt->second->SetCommMuted(false);
     // The player ship gets one new Avoidance(true) directive.
-    CContentPlayerShip* const ship = m_PlayerState->m_ShipObject;
+    CContentPlayerShip* const ship = m_PlayerState->GetShipObject();
     if (ship != nullptr)
     {
         MissionDirectiveList directives;
@@ -814,8 +814,8 @@ void CMissionScript::OnMissionFail()
     missionMsg.BeginMadLib(m_StateMessageID);
     missionMsg.EndMadLib();
     pub::Player::DisplayMissionMessage(m_PlayerID, missionMsg, MISSION_MSG_FAILURE, true);
-    std::map<unsigned int, CContentNpcShip*>::iterator it = m_NpcObjects.begin();
-    for (; it != m_NpcObjects.end(); ++it)
+    std::map<unsigned int, CContentNpcShip*>::const_iterator it = GetNpcObjects().begin();
+    for (; it != GetNpcObjects().end(); ++it)
         it->second->SetCommMuted(true);
     DestroyMissionObjects();
     CMissionObject::OnMissionFail();
@@ -1159,7 +1159,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         break;
     }
     case Message::MISSION_START:
-        ActivateInitialMissionTriggers(this);
+        ActivateInitialMissionTriggers();
         baseBody = false;
         break;
     case Message::DAMAGE_REPUTATION:
@@ -1448,7 +1448,7 @@ void CMissionScript::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
         }
     }
     if (!IsPlayerDocked(m_PlayerID) && FindContentPlayerState(m_PlayerID) != nullptr
-        && m_PlayerState->m_ShipObject == nullptr)
+        && m_PlayerState->GetShipObject() == nullptr)
         m_PendingDestroy = 1;
 }
 
@@ -1459,7 +1459,7 @@ void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const* sy
         return;
     Message eventID = Message::SYSTEM_ENTER;
     DispatchTriggerEvent(&eventID, systemEnter);
-    CContentPlayerShip* const ship = m_PlayerState->m_ShipObject;
+    CContentPlayerShip* const ship = m_PlayerState->GetShipObject();
     if (ship == nullptr)
         return;
     // NPC_SYSTEM_ENTER for the player's ship; the arrival object only on a system change.
@@ -1508,7 +1508,7 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
 {
     if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
-    CContentPlayerShip* const ship = m_PlayerState->m_ShipObject;
+    CContentPlayerShip* const ship = m_PlayerState->GetShipObject();
     if (ship == nullptr)
         return;
     if (reputation->attackerID != ship->m_SpaceObjID || reputation->provoked != 1)
@@ -1540,7 +1540,7 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
 // FUN_06eba8f0.
 void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChangedMessage const* changed)
 {
-    if (FindContentPlayerState(m_PlayerID) != nullptr && m_PlayerState->m_ShipObject != nullptr
+    if (FindContentPlayerState(m_PlayerID) != nullptr && m_PlayerState->GetShipObject() != nullptr
         && changed->missionControllerID != m_ControllerID)
     {
         MissionRTC restart;

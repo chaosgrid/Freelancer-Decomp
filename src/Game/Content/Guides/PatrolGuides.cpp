@@ -422,7 +422,7 @@ void CCargoScanRoute::AddTractorBeamDirective(unsigned int inTargetID,
     CreateObjListDirective(OBJLIST_TRACTOR_BEAM, &directive.pointer);
     CObjListTractorBeam* tractor = static_cast<CObjListTractorBeam*>(directive.pointer);
     tractor->SetTarget(inTargetID, false);                             // FUN_06f28df0
-    tractor->m_Op.m_Priority = 0;
+    tractor->SetOpPriority(0);
     list->push_back(directive.pointer);
     directive->AddRef();
 }
@@ -436,7 +436,7 @@ void CCargoScanRoute::AddGotoShipDirective(unsigned int inTargetID,
     CreateObjListDirective(OBJLIST_GOTO_SHIP, &directive.pointer);
     CObjListGotoShip* objListGotoShip = static_cast<CObjListGotoShip*>(directive.pointer);
     objListGotoShip->SetTarget(&inTargetID, 50.0f, -1.0f);                         // FUN_06f26150
-    objListGotoShip->m_Op.m_Priority = 0;
+    objListGotoShip->SetOpPriority(0);
     list->push_back(directive.pointer);
     directive->AddRef();
     pub::AI::SubmitForcedTarget(m_Ship->m_SpaceObjID, inTargetID);
@@ -737,7 +737,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
             static_cast<pub::Controller::SystemExitMessage const*>(parms)->playerID);
         if (player == nullptr)
             break;
-        if (player->m_ShipObject == nullptr)                              // +0x10
+        if (player->GetShipObject() == nullptr)                              // +0x10
             break;
         if (player->GetShipID() != m_TargetID)                            // FUN_06f481e0
             break;
@@ -806,7 +806,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
             CreateObjListDirective(OBJLIST_TRAIL, &directive.pointer);
             CObjListTrail* trail = static_cast<CObjListTrail*>(directive.pointer);
             trail->SetTarget(&m_TargetID, (float)m_ScanRange);  // FUN_06f275b0
-            trail->m_Op.m_Priority = 1;
+            trail->SetOpPriority(1);
             m_Directives.m_Items.push_back(directive.pointer);              // FUN_06f1e390
             directive->AddRef();
             continue;

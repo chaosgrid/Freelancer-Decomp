@@ -204,6 +204,46 @@ struct CMissionScript : CMissionObject
     // Returns ObjA's attitude. Act_SetVibe / SetVibeLbl / SetVibeLblToShip / SetVibeShipToLbl.
     float SetObjectVibe(unsigned int objA, unsigned int objB, float lo, float hi);
 
+    // FUN_06eb8f50 case 0x1000: every trigger of m_InitiallyActive is activated.
+    void ActivateInitialMissionTriggers();
+    // FUN_06ecf050 (thiscall on the +0x204 map): the nag with Id deleted and erased, then Nag
+    // inserted under Id (deleted when the insert fails).
+    void ReplaceNag(unsigned int id, CMissionNag* nag);
+
+    TriggerMap const& GetTriggerMap() const { return m_TriggerMap; }
+    // Queues Target's activation by Source (unique keys: no insert when Target is queued).
+    void AddPendingActivation(unsigned int target, unsigned int source)
+    {
+        m_PendingActivations.insert(std::map<unsigned int, unsigned int>::value_type(target, source));
+    }
+    void AddTimer(MissionTimer const& timer) { m_Timers.push_back(timer); }
+    std::map<unsigned int, CMissionNag*>& GetMutableNags() { return m_Nags; }
+    void SetNagClamp(unsigned char value) { m_NagClamp = value; }
+    MissionNNPath const& GetNNPath() const { return m_NNPath; }
+    MissionNNPath& GetNNPath() { return m_NNPath; }
+    IStoryMissionEvents* GetStoryEvents() const { return m_StoryEvents; }
+    int GetJoinedChapter() const { return m_JoinedChapter; }
+    void SetCutsceneActive(unsigned char value) { m_CutsceneActive = value; }
+    // The four reputation pop-up members, stored in this order.
+    void SetRepPopUp(unsigned char shown, unsigned char armed, unsigned int systemID,
+                     std::vector<unsigned int> const& groups)
+    {
+        m_RepPopUpShown = shown;
+        m_RepPopUpArmed = armed;
+        m_RepPopUpSystemID = systemID;
+        m_RepPopUpGroups = groups;
+    }
+    void SetSaveTriggerID(unsigned int value) { m_SaveTriggerID = value; }
+    std::list<MissionRTC> const& GetRTCScripts() const { return m_RTCScripts; }
+    void AddRTCScript(MissionRTC const& script) { m_RTCScripts.push_back(script); }
+    std::list<FixedString<0x30>> const& GetFriendlyFireOffLabels() const { return m_FriendlyFireOffLabels; }
+    void AddFriendlyFireOffLabel(FixedString<0x30> const& label) { m_FriendlyFireOffLabels.push_back(label); }
+    unsigned int GetCurrentLocationID() const { return m_CurrentLocationID; }
+    float GetElapsedTime() const { return m_ElapsedTime; }
+    std::list<MissionAmbientScene>& GetMutableAmbientScenes() { return m_AmbientScenes; }
+    void AddAmbientScene(MissionAmbientScene const& scene) { m_AmbientScenes.push_back(scene); }
+
+private:
     // Trigger engine members.
     TriggerMap m_TriggerMap;                                   // +0x1b0 all triggers by id
     std::list<TriggerMap::iterator> m_ActiveTriggers;          // +0x1c4 active (map nodes)
@@ -217,8 +257,12 @@ struct CMissionScript : CMissionObject
     unsigned char m_NagClamp = 0;                               // +0x218 (ctor 0)
     MissionNNPath m_NNPath;                                    // +0x21c (0x88 bytes)
     IStoryMissionEvents* m_StoryEvents;                         // +0x2a4 = CreateParms +8
+
+protected:
     int m_PreviousMissionState;                                 // +0x2a8 (ctor 2)
     int m_MissionState;                                         // +0x2ac desired (ctor 2)
+
+private:
     // +0x2b0: when 1, SetDesiredMissionState drops FAIL requests (06eb9730). The ctor's 0
     // (06eb7793) is the only write in content.dll; the port's ctor stores freelancer.ini
     // [Developer] missions_cannot_fail there (ContentMissionsCannotFail).
@@ -275,6 +319,7 @@ struct CMissionScript : CMissionObject
     // FUN_06eb8ef0), sent as CostumeHint on space enter (FUN_06eba720).
     std::vector<Costume> m_DialogCostumes;
 
+public:
     // The unique push_back of a speaker costume into mission +0x31c (FUN_06eb8ef0 test,
     // FUN_06ed1d30 insert), inlined by FUN_06eb84c0 [Dialog] and the comm Acts.
     void AddDialogCostume(Costume const* speakerCostume);
@@ -315,6 +360,3 @@ struct CMissionScript : CMissionObject
 
 // FUN_06eb8ef0 (thiscall on A): the four parts, the accessory count and the first
 // count accessories are equal.
-
-// FUN_06eb8f50 case 0x1000: activate every InitState ACTIVE trigger.
-void ActivateInitialMissionTriggers(CMissionScript* script);

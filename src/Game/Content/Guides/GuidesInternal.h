@@ -75,8 +75,11 @@ public:
     // +0x48, FUN_06f06920: a Dock directive at m_DestinationID as the ship's only directive.
     virtual void IssueDockDirective();
 
+private:
     unsigned int m_OriginID = 0;                  // +0x14
+protected:
     unsigned int m_DestinationID = 0;                  // +0x18
+private:
     CContentBase* m_OriginBase = nullptr;         // +0x1c
     CContentBase* m_DestinationBase = nullptr;         // +0x20
 };
@@ -99,6 +102,7 @@ public:
     void Start() override;                                             // FUN_06f06fa0
     void OnDirectivesDone(int completedBehavior, int directiveResult) override;   // LAB_06f0af30
 
+private:
     RefHandle<CObjListDirective> m_DelayDirective;   // +0x24 ref-holding member
 };
 
@@ -235,6 +239,7 @@ public:
     // +0x50, LAB_06f07150.
     virtual unsigned int GetReturnGood();
 
+private:
     int m_State = 0;                               // +0x24 0..3
     CTradeRoute* m_Route = nullptr;                // +0x28
     unsigned int m_TradeGood = 0;                  // +0x2c desc +0x4c
@@ -419,6 +424,7 @@ public:
     // +0x4c, LAB_06f0b2d0. GCS FUN_06edae70 (the patrol status line) reads it.
     virtual int GetPathPointsToGo();
 
+private:
     bool m_Undocked = true;                       // +0x24 0 from the dock directive to the launch
     bool m_ScanState = true;                      // +0x25 the ship's scan_state_change
     int m_State = 0;                               // +0x28 0..5
@@ -445,6 +451,7 @@ public:
     void Reset() override;                                             // LAB_06f061a0
     void OnDirectivesDone(int completedBehavior, int directiveResult) override;   // LAB_06f0af30
 
+private:
     int m_State = 0;                               // +0x24 set to 1 by Start
     // +0x28: the directive Start hands out (ref-holding member).
     RefHandle<CObjListDirective> m_Directive;
@@ -466,6 +473,9 @@ public:
     explicit CFLineGuide(CMetaBehavior const* desc);
     CFLineGuide(CFLineGuide const& other) = default;
 
+    FixedString<0x100> const& GetLine() const { return m_Line; }
+
+private:
     FixedString<0x100> m_Line;                         // +0x14
 };
 
@@ -525,21 +535,34 @@ public:
     // Path yields the zeroed leg here, see the .cpp).
     NNPathLeg GetFirstLeg() const;
 
+protected:
+    // m_Directive takes NewObject (AssignDirective), then List takes one more reference.
+    void KeepAndQueue(CObjListDirective* newObject, MissionDirectiveList* list);
+
+private:
     Vector m_FirstPosition = {};                   // +0x118 desc +0x124 (SetGuide follow offset)
+protected:
     Vector m_Destination = {};                     // +0x124 desc +0x130
+private:
     float m_Range = 0.0f;                          // +0x130 desc +0x13c
+protected:
     FixedString<0x30> m_TargetName;                    // +0x134 desc +0x140
     unsigned int m_TargetID = 0;                   // +0x168 FindObjectIDByName(m_TargetName)
+private:
     unsigned char m_Cruise = 0;                   // +0x16c desc +0x174 -> SetGuide m_Cruise
     unsigned char m_NoCruise = 0;                 // +0x16d desc +0x175 -> SetGuide m_NoCruise
     unsigned char m_StartFollowing = 1;               // +0x16e desc +0x176 -> SetGuide m_StartFollowing
     // +0x170: the last directive handed out; a ref-holding member, released after +0x180 and
     // +0x1a0 (member order).
     RefHandle<CObjListDirective> m_Directive;
+protected:
     int m_State = 1;                               // +0x174 1..10 (dock guide also 12, 13)
     int m_PrevState = 0;                           // +0x178
+private:
     int m_Priority = 0;                            // +0x17c desc +0x114 -> Op.Priority
+protected:
     std::list<NNPathLeg> m_Path;                  // +0x180
+private:
     Vector m_Waypoint = {};                        // +0x18c (not set by the ctor in retail)
     float m_Timer = 0.0f;                          // +0x198 state 3 nag timer
     int m_NagCount = 0;                            // +0x19c state 3 "get going" count
@@ -566,6 +589,7 @@ public:
     void HandleEvent(pub::Controller::Message msgID, void const* parms) override;           // LAB_06f0a620
     void RefreshTarget() override;                                     // LAB_06f0a5d0
 
+private:
     unsigned int m_DockTargetID = 0;               // +0x1b0 desc +0x178
     bool m_DockRestart = false;                   // +0x1b4 Start issues the dock directive
     bool m_Docking = false;                       // +0x1b5 the goto part is finished

@@ -23,9 +23,10 @@ class CContentShipBase;
 // Slots 0-2 and +0x04 are the ref-counted base CContentRefObject (vtable 06fb43f8).
 class CObjListDirective : public CContentRefObject
 {
-public:
+private:
     FixedString<0x100> m_Name;           // +0x08
 
+public:
     CObjListDirective()
     {
         m_Name.Clear();
@@ -33,6 +34,8 @@ public:
 
     // Slot 2 (06f06eb0 -> FUN_06ea8cc0).
     ~CObjListDirective() override = default;
+
+    void SetName(char const* name) { m_Name = name; }
 
     // Slot 3 (+0x0c): false = finished at once (the ship advances to the next one,
     // FUN_06f57b00).

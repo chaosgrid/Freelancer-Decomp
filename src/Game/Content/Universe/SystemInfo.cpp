@@ -416,7 +416,7 @@ void CSystemInfo::DestroyObjectsIfUnoccupied()
 {
     for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        if ((*it)->m_ShipObject != nullptr)
+        if ((*it)->GetShipObject() != nullptr)
             return;
     }
 
@@ -527,7 +527,7 @@ CContentSpaceObj* CSystemInfo::FindShip(unsigned int spaceObjID)
 {
     for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        CContentPlayerShip* ship = (*it)->m_ShipObject;
+        CContentPlayerShip* ship = (*it)->GetShipObject();
         if (ship != nullptr && ship->m_SpaceObjID == spaceObjID)
             return ship;
     }
@@ -586,7 +586,7 @@ void CSystemInfo::SendPendingComms(unsigned int arg1, unsigned int unused2, unsi
         npc->SendPendingComm(arg1, key, 1);
     for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        CContentPlayerShip* ship = (*it)->m_ShipObject;
+        CContentPlayerShip* ship = (*it)->GetShipObject();
         if (ship != nullptr)
             ship->SendPendingComm(arg1, key, 1);
     }
@@ -615,7 +615,7 @@ bool CSystemInfo::IsPlayerShipNear(Vector const* point, float const* radius, flo
     *outDistanceSq = -1.0f;
     for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        CContentPlayerShip* ship = (*it)->m_ShipObject;
+        CContentPlayerShip* ship = (*it)->GetShipObject();
         if (ship == nullptr)
             continue;
         Vector position;
@@ -641,7 +641,7 @@ void CSystemInfo::FindPlayersNear(Vector const* point, float const* radius,
     float const radiusSq = static_cast<float>(static_cast<double>(*radius) * *radius);
     for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        CContentPlayerShip* ship = (*it)->m_ShipObject;
+        CContentPlayerShip* ship = (*it)->GetShipObject();
         if (ship == nullptr)
             continue;
         Vector position;
@@ -657,7 +657,7 @@ bool CSystemInfo::IsSeenByPlayerShip(Vector const* point, float const* maxDistan
 {
     for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        CContentPlayerShip* ship = (*it)->m_ShipObject;
+        CContentPlayerShip* ship = (*it)->GetShipObject();
         if (ship == nullptr)
             continue;
         SpaceObjPlacement placement;
@@ -675,7 +675,7 @@ bool CSystemInfo::IsNearPlayerTradeLaneEndRing(Vector const* point, float const*
     float const radiusSq = (float)((double)(*radius) * *radius);
     for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        CContentPlayerShip* ship = (*it)->m_ShipObject;
+        CContentPlayerShip* ship = (*it)->GetShipObject();
         if (ship == nullptr || !ship->IsInTradeLane())                      // FUN_06f57710
             continue;
         unsigned int entryRing;
@@ -696,7 +696,7 @@ bool CSystemInfo::IsNearPlayerTradeLaneSegment(Vector const* point, float const*
     float const radiusSq = static_cast<float>(static_cast<double>(*radius) * *radius);
     for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
-        CContentPlayerShip* ship = (*it)->m_ShipObject;
+        CContentPlayerShip* ship = (*it)->GetShipObject();
         if (ship == nullptr || !ship->IsInTradeLane())                      // FUN_06f57710
             continue;
         unsigned int entryRing;
@@ -798,7 +798,7 @@ double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip* ship)
         ship->GetPosition(&position);
         for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
         {
-            CContentPlayerShip* playerShip = (*it)->m_ShipObject;
+            CContentPlayerShip* playerShip = (*it)->GetShipObject();
             if (playerShip == nullptr)
                 continue;
             SpaceObjPlacement placement;
@@ -879,7 +879,7 @@ namespace
     {
         for (std::vector<CContentPlayerState*>::const_iterator it = players.begin(); it != players.end(); ++it)
         {
-            CContentPlayerShip* playerShip = (*it)->m_ShipObject;
+            CContentPlayerShip* playerShip = (*it)->GetShipObject();
             if (playerShip == nullptr)
                 continue;
             unsigned int const playerShipID = playerShip->m_SpaceObjID;
@@ -1377,7 +1377,7 @@ unsigned int CSystemInfo::FindObjectIDByName(FixedString<0x30> const* name, unsi
             if (state == nullptr)
                 return 0;
         }
-        CContentPlayerShip* ship = state->m_ShipObject;
+        CContentPlayerShip* ship = state->GetShipObject();
         if (ship == nullptr)
             return 0;
         return ship->m_SpaceObjID;

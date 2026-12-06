@@ -113,7 +113,7 @@ namespace
         for (std::vector<CContentPlayerState*>::iterator player = players->begin();
              player != players->end(); ++player)
         {
-            CContentPlayerShip* ship = (*player)->m_ShipObject;
+            CContentPlayerShip* ship = (*player)->GetShipObject();
             if (ship == nullptr || ship->m_SpaceObjID == request->playerShip->m_SpaceObjID)
                 continue;
             Vector position;

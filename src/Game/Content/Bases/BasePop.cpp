@@ -115,7 +115,7 @@ namespace
                                                        int placement, BaseNpc const* npc)
     {
         BarCharacterDesc desc;                                             // FUN_06ea7bf0
-        desc.playerID = player->m_PlayerID;
+        desc.playerID = player->GetPlayerID();
         desc.affiliation = npc->m_Desc.m_Affiliation;
         desc.individualName = npc->m_Desc.m_IndividualName;
         desc.appearance.m_PartIDs[0] = npc->m_Desc.m_Appearance.m_PartIDs[0];
@@ -150,7 +150,7 @@ namespace
         int present = 0;
         BaseRoomState* roomState = base->FindRoomState(&roomID);           // FUN_06eac110
         if (roomState != nullptr)
-            present = roomState->CountCharacters(player->m_PlayerID);         // FUN_06eac2a0
+            present = roomState->CountCharacters(player->GetPlayerID());         // FUN_06eac2a0
         int wanted = base->GetRoomDensity(roomID) - present;                // FUN_06eac2c0
         if (wanted <= 0 || placements->empty())
             return;
@@ -245,8 +245,8 @@ namespace
                 std::vector<int>::iterator placement = placements.begin();
                 while (placement != placements.end())
                 {
-                    if (roomState->HasCharacter(state->m_PlayerID, *placement)     // FUN_06eac190
-                        || roomState->HasLock(state->m_PlayerID, *placement))      // FUN_06eac160
+                    if (roomState->HasCharacter(state->GetPlayerID(), *placement)     // FUN_06eac190
+                        || roomState->HasLock(state->GetPlayerID(), *placement))      // FUN_06eac160
                         placement = placements.erase(placement);            // FUN_06f6a640
                     else
                         ++placement;

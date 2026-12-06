@@ -271,7 +271,13 @@ public:
     virtual bool ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
                              CContentPlayerState* player);
 
-    bool m_Active = false;                       // +0x0c set by the filter that fills it
+    bool IsActive() const { return m_Active; }
+    void SetActive(bool value) { m_Active = value; }
+    std::list<CRmConversation>& GetMutableConversations() { return m_Conversations; }
+    CRmObjectiveMap& GetMutableObjectives() { return m_Objectives; }
+
+private:
+    bool m_Active = false;                     // +0x0c set by the filter that fills it
     // +0x10: the comm sequence conversations (FUN_06f9e770 appends to the vignette offer's
     // General component).
     std::list<CRmConversation> m_Conversations;

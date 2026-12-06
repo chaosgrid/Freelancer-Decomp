@@ -168,8 +168,8 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
     if (pub::SinglePlayer())
     {
         CContentPlayerState* first = GetFirstContentPlayerState();
-        if (first != nullptr && first->GetLiveMission() != 0 && first->m_ShipObject != nullptr
-            && first->m_ShipObject->IsInCombat())
+        if (first != nullptr && first->GetLiveMission() != 0 && first->GetShipObject() != nullptr
+            && first->GetShipObject()->IsInCombat())
         {
             return;
         }
@@ -289,7 +289,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
         for (std::vector<CContentPlayerState*>::iterator playerIt = players->begin();
              playerIt != players->end(); ++playerIt)
         {
-            CContentPlayerShip* playerShip = (*playerIt)->m_ShipObject;
+            CContentPlayerShip* playerShip = (*playerIt)->GetShipObject();
             if (playerShip == nullptr)
                 continue;
 
@@ -317,7 +317,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                 for (std::vector<CContentPlayerState*>::iterator it = players->begin();
                      it != players->end(); ++it)
                 {
-                    CContentPlayerShip* ship = (*it)->m_ShipObject;
+                    CContentPlayerShip* ship = (*it)->GetShipObject();
                     if (ship != nullptr && ship->m_SpaceObjID == entry.spaceObjID)
                         entry.player = 1;
                 }
