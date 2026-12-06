@@ -126,17 +126,32 @@ bool CRepairManager::Enumerate(unsigned short const& id, Archetype::CEquipmentAr
     int const classType = (int)arch->GetClassType();
     if (classType == Archetype::A_CLASS_REPAIR_KIT)
     {
-        m_Hull.m_EquipID = id;
-        m_Hull.m_Count = m_Hull.m_Count + inCount;
+        m_Hull.AddCargo(id, inCount);
         return true;
     }
     if (classType == Archetype::A_CLASS_SHIELD_BATTERY)
 
     {
-        m_Shield.m_EquipID = id;
-        m_Shield.m_Count = m_Shield.m_Count + inCount;
+        m_Shield.AddCargo(id, inCount);
     }
     return true;
+}
+
+// Called by SystemManager::Update. Every three seconds (strictly past 3.0f) the cargo is
+// re-tallied; then both helpers run their use cycle.
+void CRepairManager::Update(float dt)
+{
+    double const checkTimer = (double)dt + (double)m_CheckTimer;
+    m_CheckTimer = (float)checkTimer;
+    if (checkTimer > 3.0)
+    {
+        m_CheckTimer = 0.0f;
+        m_Hull.ClearCount();
+        m_Shield.ClearCount();
+        (void)m_Owner->OwnerObject()->EnumerateCargo(this);
+    }
+    m_Hull.Update(dt, m_Owner->OwnerObject());
+    m_Shield.Update(dt, m_Owner->OwnerObject());
 }
 
 // ============================================================================
@@ -157,10 +172,10 @@ bool CRepairManager::RefreshFromPersonality()
 
     if (!owner->m_SelfTarget.m_Iface->IsPlayer()
         && owner->m_PersonalityData.m_FormationParams.leaderMakesMeTougher != 0
-        && owner->m_FormationLeaders.m_LeaderSuppressed == 0)
+        && !owner->m_FormationLeaders.IsLeaderSuppressed())
     {
         // +0x1370 watcher; the node is tested against null and the literal 8 (node - 8).
-        CWatchable const* const node = owner->m_FormationLeaders.m_FormationLeaderWatcher.Target();
+        CWatchable const* const node = owner->m_FormationLeaders.GetFormationLeaderWatcher().Target();
         if (IsLiveWatchable(node))
         {
             IObjRW* const handle = ObjRwFromWatchable(node);
@@ -181,12 +196,10 @@ bool CRepairManager::RefreshFromPersonality()
 
     // Retail's copy order.
     pub::AI::Personality::RepairUseStruct const& r = source->m_PersonalityData.m_RepairParams;
-    m_Hull.m_PreUseDelay = r.useHullRepairPreDelay;                // [EDI+0x16f4] -> [ESI+0x1c]
-    m_Hull.m_PostUseDelay = r.useHullRepairPostDelay;              // [EDI+0x16fc] -> [ESI+0x20]
-    m_Hull.m_UseAtRatio = r.useHullRepairAtDamagePercent;          // [EDI+0x16f8] -> [ESI+0x24]
-    m_Shield.m_PreUseDelay = r.useShieldRepairPreDelay;            // [EDI+0x16e8] -> [ESI+0x40]
-    m_Shield.m_PostUseDelay = r.useShieldRepairPostDelay;          // [EDI+0x16f0] -> [ESI+0x44]
-    m_Shield.m_UseAtRatio = r.useShieldRepairAtDamagePercent;      // [EDI+0x16ec] -> [ESI+0x48]
+    m_Hull.SetUseParams(r.useHullRepairPreDelay, r.useHullRepairPostDelay,
+                        r.useHullRepairAtDamagePercent);
+    m_Shield.SetUseParams(r.useShieldRepairPreDelay, r.useShieldRepairPostDelay,
+                          r.useShieldRepairAtDamagePercent);
 
     return true;
 }

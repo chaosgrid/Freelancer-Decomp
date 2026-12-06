@@ -166,7 +166,7 @@ class CCharacterRecord : public CBroadcastRecord  // retail: CharacterRecord
 public:
     void SendUpdate(unsigned int sessionID) override;
     void SendDestroy(unsigned int sessionID) override;
-    bool Matches(unsigned int const& key) const override { return m_Props.m_Key == key; }
+    bool Matches(unsigned int const& key) const override { return m_Props.GetKey() == key; }
 
     CharacterProperties m_Props; // +0x0c
 };
@@ -178,7 +178,7 @@ class CBehaviorRecord : public CBroadcastRecord  // retail: BehaviorRecord
 public:
     void SendUpdate(unsigned int sessionID) override;
     void SendDestroy(unsigned int sessionID) override;
-    bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.m_BehaviorID == key; }
+    bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.GetBehaviorID() == key; }
 
     ScriptBehavior m_Props; // +0x0c
 };
@@ -190,7 +190,7 @@ class CAmbientScriptRecord : public CBroadcastRecord  // retail: AmbientScriptRe
 public:
     void SendUpdate(unsigned int sessionID) override;
     void SendDestroy(unsigned int sessionID) override;
-    bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.m_Key == key; }
+    bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.GetKey() == key; }
 
     AmbientScriptProperties m_Props; // +0x0c
 };
@@ -202,7 +202,7 @@ class CMissionComputerRecord : public CBroadcastRecord  // retail: MissionComput
 public:
     void SendUpdate(unsigned int sessionID) override;
     void SendDestroy(unsigned int sessionID) override;
-    bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.m_Key == key; }
+    bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.GetKey() == key; }
 
     MissionVendorProperties m_Props; // +0x0c
 };
@@ -214,7 +214,7 @@ class CNewsBroadcastRecord : public CBroadcastRecord  // retail: NewsBroadcastRe
 public:
     void SendUpdate(unsigned int sessionID) override;
     void SendDestroy(unsigned int sessionID) override;
-    bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.m_Key == key; }
+    bool Matches(unsigned int const& key) const override { return (unsigned int)m_Props.GetKey() == key; }
 
     NewsBroadcastProperties m_Props; // +0x0c
 };

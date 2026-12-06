@@ -138,7 +138,7 @@ int CDodgeIdea::Update(float deltaTime)
 
     // Reroll runs only when the unrounded difference is <= 0 (unordered skips).
     double const timerLeft = (double)m_IntervalTimeLeft - (double)deltaTime;
-    PathfindManager* const pathfind = manager->m_Pathfind;
+    PathfindManager* const pathfind = manager->GetPathfind();
     m_IntervalTimeLeft = (float)timerLeft;
     float turnAngle3c = 0.0f;
     if (timerLeft <= 0.0)
@@ -302,10 +302,10 @@ int CDodgeIdea::Update(float deltaTime)
     }
 
     // caseD_4 (062d8178).
-    if (pathfind->m_AvoidRecordKind == AVOID_RECORD_POINT)
+    if (pathfind->GetAvoidRecordKind() == AVOID_RECORD_POINT)
     {
         sys->m_SelfTarget.RefreshPos();
-        Vector const recomputeDir = Sub(pathfind->m_AvoidTargetPoint, CachedIfacePosition(sys));
+        Vector const recomputeDir = Sub(pathfind->GetAvoidTargetPoint(), CachedIfacePosition(sys));
         BuildOrientationBasis(m_WorkingFrame, *IfaceOrientation(sys), recomputeDir, nullptr);
     }
 
@@ -384,7 +384,7 @@ int CDodgeIdea::Update(float deltaTime)
 
     case DODGE_STYLE_SLIDE:
     {
-        if (pathfind->m_AvoidRecordKind != AVOID_RECORD_NONE)
+        if (pathfind->GetAvoidRecordKind() != AVOID_RECORD_NONE)
             return IDEA_RESULT_RUNNING;
 
         // Dot summed z, y, x in double; compared against (double)0.9999f, unordered

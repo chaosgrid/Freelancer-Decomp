@@ -178,7 +178,7 @@ int CLootBehavior::OnEvaluateReadiness(float unused)
 {
     (void)unused;
     // Only with a tractor and the TargetManager in attack state 2.
-    if (m_HasTractor != 0 && m_SysMgr->m_Targeting.m_AttackState == CTargetManager::ATTACK_STATE_COMBAT_OVER)
+    if (m_HasTractor != 0 && m_SysMgr->m_Targeting.GetAttackState() == CTargetManager::ATTACK_STATE_COMBAT_OVER)
     {
         if (WatchedObject(m_Target.watcher) == nullptr)
             (void)AcquireLootTarget(&m_Target);
@@ -225,10 +225,10 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
             const_cast<CEqObj*>(static_cast<CEqObj const*>(otherShip))->GetBehaviorInterface();
         if (manager == nullptr)
             continue;
-        if (manager->m_CurrentBehaviorIndex != BEHAVIOR_LOOT)                  // currently looting
+        if (manager->GetCurrentBehaviorIndex() != BEHAVIOR_LOOT)                  // currently looting
             continue;
         // Its LootBehavior (dispatch slot 16, +0x1b4) chases this loot.
-        CLootBehavior const* const otherLoot = static_cast<CLootBehavior const*>(manager->m_BehaviorDispatchTable[16]);
+        CLootBehavior const* const otherLoot = static_cast<CLootBehavior const*>(manager->GetBehaviorDispatchTable()[16]);
         if (WatchedObject(otherLoot->m_Target.watcher) == loot)
             return false;
     }

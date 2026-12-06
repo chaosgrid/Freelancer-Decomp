@@ -882,6 +882,7 @@ struct FollowerDirectiveOrder
 // Retail size 0xc8.
 struct FormationLeaderState
 {
+private:
     // +0x00: += Dt every Update while bForceAttackFormation; zeroed once the unrounded sum
     // exceeds m_FormationParams.forceAttackFormationActiveTime + ...UnactiveTime. Gate A
     // compares it with the active time.
@@ -922,6 +923,7 @@ struct FormationLeaderState
     unsigned char m_LeaderSuppressed;      // +0xC5 SuppressCurrentLeader; hides both leaders
     unsigned char m_ReleaseRequested;      // +0xC6 RequestRelease
 
+public:
     // FUN_062ebbc0.
     FormationLeaderState();
     ~FormationLeaderState();
@@ -997,6 +999,19 @@ struct FormationLeaderState
     // one speed / throttle / angular envelope; false (leaving *Out as written so far) when the
     // owner has no watched object or no followers.
     bool ComputeFormationFollowerEnvelope(FormationFollowerEnvelope* out);
+
+    SystemManager* GetOwner() const { return m_Owner; }
+    void SetOwner(SystemManager* value) { m_Owner = value; }
+    BaseWatcher const& GetFormationLeaderWatcher() const { return m_FormationLeaderWatcher; }
+    // SystemManager::ClearFormationLeaderWatcherIfTarget clears either watcher in place.
+    BaseWatcher& GetMutableFormationLeaderWatcher() { return m_FormationLeaderWatcher; }
+    BaseWatcher& GetMutableFollowLeaderWatcher() { return m_FollowLeaderWatcher; }
+    unsigned char GetLeaderIdleFormation() const { return m_LeaderIdleFormation; }
+    bool IsLeaderSuppressed() const { return m_LeaderSuppressed != 0; }
+
+private:
+    // Zeroes the per-leader bytes +0xBC..+0xC4 (SetFormationLeader / SetFollowLeader).
+    void ClearLeaderStateBytes();
 };
 
 // ---------------------------------------------------------------------------

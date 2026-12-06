@@ -444,7 +444,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
             if (elemCObj != nullptr && IsObjectClass(elemCObj, CObject::CLASS_SHIP))
             {
                 IBehaviorManager* const elemMgr = ((CEqObj*)elemCObj)->GetBehaviorInterface();
-                if (elemMgr != nullptr && elemMgr->m_ContentCbCreationType == pub::AI::CContentCallback::CREATION_MISSION && !selfMayEngage)
+                if (elemMgr != nullptr && elemMgr->GetContentCbCreationType() == pub::AI::CContentCallback::CREATION_MISSION && !selfMayEngage)
                     continue;
             }
 

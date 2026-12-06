@@ -113,7 +113,7 @@ void CTargetManager::SetAttackState(int newState)
 
     SystemManager* const sys = m_Owner;
     m_AttackState = newState;
-    pub::AI::CContentCallback* const listener = sys->m_Owner->m_ContentCbPtr;
+    pub::AI::CContentCallback* const listener = sys->m_Owner->GetContentCbPtr();
 
     switch (newState)
     {
@@ -691,7 +691,7 @@ void CTargetManager::UpdateAttackTargetOverride()
     SystemManager* const sys = m_Owner;
     IBehaviorManager* behaviorMgr = sys->m_Owner;
     // Loaded at entry; the receiver of the two user-zone probes.
-    PathfindManager* const probe = behaviorMgr->m_Pathfind;
+    PathfindManager* const probe = behaviorMgr->GetPathfind();
     IObjRW* const owner0 = sys->OwnerObject();
     // Sys+0x1584, the personality; m_JobParams is at +0x2A0 (Sys+0x1824).
     pub::AI::Personality::JobStruct const& job = sys->m_PersonalityData.m_JobParams;
@@ -713,7 +713,7 @@ void CTargetManager::UpdateAttackTargetOverride()
     IObjRW* directiveProbeTarget = nullptr;
     if (overrideTarget != nullptr && overrideTarget != owner0)
     {
-        unsigned char const committedFlag = sys->m_FormationLeaders.m_LeaderIdleFormation;
+        unsigned char const committedFlag = sys->m_FormationLeaders.GetLeaderIdleFormation();
         if (committedFlag == 1)
         {
             NotifyOverrideCommitTail(sys);
@@ -768,7 +768,7 @@ void CTargetManager::UpdateAttackTargetOverride()
         // m_JobParams.combatDriftDistance (Sys+0x1830); below or unordered skips.
         if (dist >= (double)job.combatDriftDistance)
         {
-            pub::AI::CContentCallback* const listener = behaviorMgr->m_ContentCbPtr;
+            pub::AI::CContentCallback* const listener = behaviorMgr->GetContentCbPtr();
             if (listener != nullptr)
             {
                 listener->CombatDriftEvent();

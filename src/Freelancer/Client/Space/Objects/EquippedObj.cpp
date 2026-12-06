@@ -561,7 +561,7 @@ void CClientEquippedObj::Explode(Vector const* pos)
         ArchGroup* const group = eqObj->m_ArchGroups.Traverse(groups);
         if (group == nullptr)
             break;
-        if (group->m_State == ArchGroup::STATE_DESTROYED)
+        if (group->GetState() == ArchGroup::STATE_DESTROYED)
             continue;
         group->Kill(DamageEntry::SubObjFate::DESTROYED);
     }

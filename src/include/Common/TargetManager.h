@@ -147,6 +147,12 @@ public:
         ATTACK_STATE_COMBAT_OVER = 2,  // not in combat (Attach starts here, a combat drift ends there)
     };
 
+public:
+    int GetAttackState() const { return m_AttackState; }
+    float GetAggressionRatio() const { return m_AggressionRatio; }
+    int GetSelectionPriority() const { return m_SelectionPriority; }
+
+private:
     // +0x00: vfptr (IObjInspect::SubtargetEnumerator).
     SystemManager* m_Owner;                  // +0x04 Attach; FUN_062ee600 / EnumerateEquip read SystemManager through it
     int m_AttackState;                       // +0x08 SetAttackState (062ee280) compares and stores it; Attach sets 2.

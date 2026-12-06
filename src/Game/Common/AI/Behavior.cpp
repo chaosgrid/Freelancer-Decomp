@@ -252,9 +252,9 @@ void CBehavior::OnEngage()
 // Vtable slot 4 (+0x10), FUN_062d20f0. The manager pointer itself is not null-tested.
 void CBehavior::OnDisengage()
 {
-    PathfindManager* const pathfind = m_BehaviorMgr->m_Pathfind;
+    PathfindManager* const pathfind = m_BehaviorMgr->GetPathfind();
     if (pathfind != nullptr)
-        pathfind->m_AvoidExcludeID = 0;
+        pathfind->SetAvoidExcludeID(0);
     m_Disabled = 0;
 }
 
@@ -280,7 +280,7 @@ int CBehavior::GetStatus()
 // FUN_062d21d0: tail-jump to FUN_062dd3d0 (PathfindManager::SetAvoidanceAllowed); no null tests.
 void CBehavior::SetAvoidanceAllowed(int value, int mask)
 {
-    m_BehaviorMgr->m_Pathfind->SetAvoidanceAllowed(value, (unsigned int)mask);
+    m_BehaviorMgr->GetPathfind()->SetAvoidanceAllowed(value, (unsigned int)mask);
 }
 
 // ----------------------------------------------------------------------------

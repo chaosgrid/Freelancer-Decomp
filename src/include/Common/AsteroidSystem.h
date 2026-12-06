@@ -378,6 +378,7 @@ namespace CmnAsteroid
         int AddRef();
         int Release();
 
+    private:
         int m_RefCount;
         std::map<unsigned long, AsteroidCube> m_Cubes;
         // Retail field+0x28: IZone pointer, assigned by set_zone (exe CliAsteroid path);
@@ -408,6 +409,9 @@ namespace CmnAsteroid
         // section when a "zone" key resolved a zone (.text:062a5205..062a5235) and walked by
         // get_lootable_zone (.text:062a5e80).
         std::list<Universe::IZone*> m_LootZones;
+
+    public:
+        const AxisRotations& GetRotations() const { return m_Rotations; }
 
     private:
         // CmnAsteroid::CAsteroidField::populate_asteroids_internal (private per retail's

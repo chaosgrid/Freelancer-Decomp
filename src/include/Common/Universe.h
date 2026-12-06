@@ -261,10 +261,9 @@ namespace Universe
     // src/Game/Common/Universe/Zone.cpp); nothing outside Common.dll constructs one.
     //
     // Retail interfaces carry no data. The data members below are the port's storage for the
-    // getter slots: they stay on the interface, in retail ZONE's offset order, because about
-    // a hundred and fifty readers across Common, Server and freelancer read them directly
-    // (the same arrangement as ISystem above). Every slot that returns one of them returns
-    // exactly that field, so both paths agree. The offsets in the comments are retail ZONE's.
+    // getter slots: they stay on the interface, in retail ZONE's offset order, protected for
+    // ZONE (CZone) and read elsewhere through the non-virtual getters below. Every slot that
+    // returns one of them returns exactly that field, so both paths agree. The offsets in the comments are retail ZONE's.
     //
     // Slot names come from the Server.dll pub::Zone export that forwards to the slot (for
     // example ?InZone@Zone@pub@@ calls slot +0x34 and nothing else) or, where no export
@@ -339,6 +338,20 @@ namespace Universe
         virtual void SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry) = 0;
         virtual void SetVisit(unsigned char newVisit) = 0;      // +0x90 0633ae70  +0x9c = v | 0x20
 
+        // Non-virtual reads of the stored fields (the slots above with the same meaning are
+        // virtual; these names follow the members).
+        unsigned GetNicknameID() const { return m_NicknameID; }
+        unsigned GetSystemID() const { return m_SystemID; }
+        void SetSystemID(unsigned value) { m_SystemID = value; }
+        Matrix const& GetOrientationMatrix() const { return m_Orientation; }
+        Vector const& GetPosition() const { return m_Pos; }
+        unsigned GetShapeType() const { return m_Shape; }
+        unsigned GetPropertyFlags() const { return m_PropertyFlags; }
+        Vector const& GetDimensions() const { return m_Size; }
+        WeightedVector<unsigned int> const& GetPopulationWeights() const { return m_Population; }
+        int GetIDsName() const { return m_IDsName; }
+
+    protected:
         unsigned m_NicknameID;               // +0x04 ID_String "nickname"
         unsigned m_SystemID;                 // +0x08
         Matrix m_Orientation;                // +0x0c EulerMatrix("rotate"); identity by default
@@ -365,6 +378,8 @@ namespace Universe
         unsigned char m_Visit;               // +0x9c
         int m_IDsName;                       // +0xa0
         int m_IDsInfo;                       // +0xa4
+
+    public:
         // (No nickname text: retail ZONE keeps only the id at +0x04; get_zone(system, name)
         // hashes the name it is given.)
     };

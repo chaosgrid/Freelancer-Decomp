@@ -68,7 +68,7 @@ bool CSplineMoveIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBeh
     m_Spline = nullptr;
 
     // Context is dereferenced unguarded, as retail does.
-    m_Context->m_Pathfind->m_AvoidExcludeID = 0;
+    m_Context->GetPathfind()->SetAvoidExcludeID(0);
 
     m_PersistedT = 0.0f;
     return true;
@@ -77,7 +77,7 @@ bool CSplineMoveIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBeh
 // Own vtable slot 4 override -- LAB_062da310.
 void CSplineMoveIdea::Commit()
 {
-    m_Context->m_Pathfind->m_AvoidExcludeID = 0;
+    m_Context->GetPathfind()->SetAvoidExcludeID(0);
 
     m_Move.Commit();
     m_Face.Commit();
@@ -250,9 +250,9 @@ int CSplineMoveIdea::Update(float dt)
 
     // Retail dereferences the Context->Pathfind chain unconditionally.
     m_Move.m_Position = m_Spline->m_P2;
-    m_Move.m_Context->m_Pathfind->m_CachedTargetPosition = m_Move.m_Position;
+    m_Move.m_Context->GetPathfind()->SetCachedTargetPosition(m_Move.m_Position);
 
-    m_Move.m_Context->m_Pathfind->m_NudgeObstacleTypeMask = OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_MISSION_SATELLITE | OBJ_SATELLITE | OBJ_LOOT | OBJ_ASTEROID;
+    m_Move.m_Context->GetPathfind()->SetNudgeObstacleTypeMask(OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_MISSION_SATELLITE | OBJ_SATELLITE | OBJ_LOOT | OBJ_ASTEROID);
 
     int const moveResult = m_Move.Update(dt);
 

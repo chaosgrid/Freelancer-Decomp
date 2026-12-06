@@ -67,8 +67,28 @@ struct CPotionHelper  // retail: PotionHelper
     // FUN_062eceb0, non-virtual.
     void Update(float dt, IObjRW* object);
 
+    // A matching cargo item: remembers its id and adds its count.
+    void AddCargo(unsigned short id, int count)
+    {
+        m_EquipID = id;
+        m_Count = m_Count + count;
+    }
+    void ClearCount() { m_Count = 0; }
+    // The three thresholds of the use cycle, stored in this order.
+    void SetUseParams(float preUseDelay, float postUseDelay, float useAtRatio)
+    {
+        m_PreUseDelay = preUseDelay;
+        m_PostUseDelay = postUseDelay;
+        m_UseAtRatio = useAtRatio;
+    }
+
+private:
     int m_State;                  // +0x04  PotionState
+
+protected:
     int m_Type;                   // +0x08  Archetype class type (0x1a / 0x1b), written by SetType
+
+private:
     unsigned short m_EquipID;     // +0x0C  id of the last matching cargo item enumerate() saw
     int m_Count;                  // +0x10  matching cargo count, re-tallied every m_CheckTimer period
     float m_PreUseDelay;          // +0x14  state 1 -> use once Timer >= this
@@ -102,11 +122,25 @@ struct CRepairManager : IObjInspect::CCargoEnumerator  // retail: RepairManager
     // FUN_062ecf60, the single slot. Returns 1 on every path.
     bool Enumerate(unsigned short const& id, Archetype::CEquipmentArchetype const* arch, int count) override;
 
+    // SystemManager::Init: binds the owner, restarts the check timer and clears both counts.
+    void Attach(SystemManager* owner)
+    {
+        m_Owner = owner;
+        m_CheckTimer = 0.0f;
+        m_Hull.ClearCount();
+        m_Shield.ClearCount();
+    }
+    // SystemManager::Update: every three seconds the cargo is re-tallied, then both helpers
+    // run their use cycle.
+    void Update(float dt);
+
+private:
     SystemManager* m_Owner;       // +0x04
     CHullHelper m_Hull;            // +0x08
     CShieldHelper m_Shield;        // +0x2C
     float m_CheckTimer;           // +0x50
 
+public:
     // FUN_062ecfb0, thiscall on the RepairManager. Re-seeds both helpers'
     // m_PreUseDelay / m_PostUseDelay / m_UseAtRatio from a pub::AI::Personality's m_RepairParams --
     // normally the owning SystemManager's own, but, when the owner is not player-controlled, its

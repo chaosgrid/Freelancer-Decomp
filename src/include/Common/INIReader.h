@@ -104,6 +104,19 @@ struct COMMON_API FileMap
     bool ReadPtr(BINI_Value*& out);  // retail: read_ptr
     void HandoffTo(FileMap& other);  // retail: handoff_to
 
+    // Inline reads of the view and the raw cursor (Tell returns 0 without a view).
+    char* GetView() const { return m_View; }
+    unsigned int GetCursor() const { return m_Cursor; }
+    // The handles were copied to another map: forget them without closing (view, mapping,
+    // file handle, in this order).
+    void ForgetHandles()
+    {
+        m_View = nullptr;
+        m_MappingHandle = nullptr;
+        m_FileHandle = reinterpret_cast<HANDLE>(-1);  // INVALID_HANDLE_VALUE
+    }
+
+protected:
     std::string m_FileName;
     HANDLE m_FileHandle;
     HANDLE m_MappingHandle;
@@ -134,6 +147,16 @@ struct COMMON_API LineParser32
 
     LineParser32& operator=(LineParser32 const& other);
 
+    // True while the read position is inside the line.
+    bool HasMore() const { return m_Position < m_Length; }
+    // The character at the read position (no bounds check; see HasMore).
+    char PeekChar() const { return m_Buffer[m_Position]; }
+    void Advance() { m_Position += 1; }
+
+    // TextFile32::ReadLine fills the buffer, the length and the position in place.
+    friend struct TextFile32;
+
+private:
     char m_Buffer[0x400];
     unsigned int m_Length;
     unsigned int m_Position;

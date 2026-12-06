@@ -114,7 +114,7 @@ int CBreakAwayIdea::Update(float deltaTime)
     // Volume probe: a zero return means "avoid, go this way instead" and takes over
     // the whole tick. Pathfind is unguarded.
     Vector probeDir;
-    if (manager->m_Pathfind->GetUserZoneApproachDirection(&probeDir) == 0)
+    if (manager->GetPathfind()->GetUserZoneApproachDirection(&probeDir) == 0)
     {
         Matrix frame;
         BuildOrientationBasis(frame, m_Handle->m_SelfTarget.m_Iface->GetTransform().rotation,

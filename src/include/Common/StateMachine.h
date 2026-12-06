@@ -55,6 +55,10 @@ struct CSMEventData  // retail: SMEventData
     // retail: is_user_event
     COMMON_API bool IsUserEvent() const;                             // 0x06333070
 
+public:
+    void SetEventType(StateMachineEventType value) { m_EventType = value; }
+
+private:
     StateMachineEventType m_EventType;  // +0x04
 };
 

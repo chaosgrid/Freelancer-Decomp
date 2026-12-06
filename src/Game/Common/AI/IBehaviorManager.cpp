@@ -1147,7 +1147,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     // stored in +0xF8 and reported through scan_state_change (ContentCallback slot +0x18).
     if (m_ContentCbPtr != nullptr)
     {
-        bool newContentFlag = (m_Sys->m_Targeting.m_AttackState == CTargetManager::ATTACK_STATE_COMBAT_OVER) && (m_CurrentBehaviorIndex == BEHAVIOR_GOTO)
+        bool newContentFlag = (m_Sys->m_Targeting.GetAttackState() == CTargetManager::ATTACK_STATE_COMBAT_OVER) && (m_CurrentBehaviorIndex == BEHAVIOR_GOTO)
                              && (m_DirectiveStorage.m_Kind == DIRECTIVE_INFO_CANCEL || m_DirectiveStorage.m_Priority == pub::AI::DIR_PRI_LOW);
         if (newContentFlag != (m_ScanState != 0))
         {
@@ -1567,7 +1567,7 @@ bool IBehaviorManager::NotifyFollowEvent(Uint objectID1, Uint objectID2,
                                          pub::AI::CContentCallback::FollowStatusType status,
                                          float distance)
 {
-    if (m_Sys->m_Targeting.m_AttackState == CTargetManager::ATTACK_STATE_ENGAGED || m_CurrentBehaviorIndex != BEHAVIOR_FOLLOW)
+    if (m_Sys->m_Targeting.GetAttackState() == CTargetManager::ATTACK_STATE_ENGAGED || m_CurrentBehaviorIndex != BEHAVIOR_FOLLOW)
         return false;
     // The callback's slot 0.
     if (m_ContentCbPtr != nullptr)
@@ -1585,7 +1585,7 @@ bool IBehaviorManager::NotifyTetherEvent(Uint objectID1, Uint objectID2,
                                          pub::AI::CContentCallback::TetherStatusType status,
                                          Vector const& position)
 {
-    if (m_Sys->m_Targeting.m_AttackState == CTargetManager::ATTACK_STATE_ENGAGED)
+    if (m_Sys->m_Targeting.GetAttackState() == CTargetManager::ATTACK_STATE_ENGAGED)
         return false;
     if (m_CurrentBehaviorIndex != BEHAVIOR_GOTO && m_CurrentBehaviorIndex != BEHAVIOR_DOCK)
         return false;
@@ -1605,7 +1605,7 @@ bool IBehaviorManager::NotifyGuideEvent(unsigned selfID, unsigned watchedID, int
                                         float clearance, Vector const* point)
 {
     // Only while attacking (+0x1434) and Guide (0xe) is the current behavior.
-    if (m_Sys->m_Targeting.m_AttackState == CTargetManager::ATTACK_STATE_ENGAGED || m_CurrentBehaviorIndex != BEHAVIOR_GUIDE)
+    if (m_Sys->m_Targeting.GetAttackState() == CTargetManager::ATTACK_STATE_ENGAGED || m_CurrentBehaviorIndex != BEHAVIOR_GUIDE)
         return false;
 
     // m_ContentCbPtr (+0x110) slot 2.

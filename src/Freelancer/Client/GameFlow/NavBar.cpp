@@ -931,9 +931,9 @@ void CNavBar::Rebuild()
     // One button per hotspot of the current room (runtime +0x40).
     RoomData* const data = GetRoomRuntimeRoomData(CurrentRoomRuntime());
     size_t hotspotIndex = 0;
-    for (hotspotIndex = 0; hotspotIndex < data->m_Hotspots.size(); ++hotspotIndex)
+    for (hotspotIndex = 0; hotspotIndex < data->GetHotspots().size(); ++hotspotIndex)
     {
-        RoomButtonInfo const* const hotspot = data->m_Hotspots[hotspotIndex];
+        RoomButtonInfo const* const hotspot = data->GetHotspots()[hotspotIndex];
 
         // A hotspot of another virtual room is skipped, except the
         // Deck / Planetscape ones outside any virtual room.
@@ -969,7 +969,7 @@ void CNavBar::Rebuild()
         }
         else if (hotspot->m_RoomSwitch != nullptr)
         {
-            int const thisRoom = strcmp(hotspot->m_RoomSwitch, data->m_Nickname) == 0 ? 1 : 0;
+            int const thisRoom = strcmp(hotspot->m_RoomSwitch, data->GetNickname()) == 0 ? 1 : 0;
             unsigned const location = MakeLocationID(CurrentBaseID(), hotspot->m_RoomSwitch);
             button = AddButton(location, thisRoom, 1, hotspot->m_RoomSwitch, hotspot->m_Name);
         }
@@ -988,7 +988,7 @@ void CNavBar::Rebuild()
 
     // The launch tab in the Cityscape / Deck / Planetscape rooms outside
     // any other virtual room, with a ship to launch.
-    char const* const nickname = data->m_Nickname;
+    char const* const nickname = data->GetNickname();
     if (strcmp(nickname, "Cityscape") == 0 || strcmp(nickname, "Deck") == 0 ||
         strcmp(nickname, "Planetscape") == 0)
     {

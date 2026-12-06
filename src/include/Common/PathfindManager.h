@@ -203,6 +203,7 @@ public:
         ObstacleAvoidance::Slot m_ActiveSlot;    // +0x18  (+0x184) never written by the ctor
     };
 
+private:
     // +0x000: rebuilt by Update's zone probe: 1 when the probe sphere's zone properties have a
     // bit of 0x7000, | 8 while Avoidance has a contact. ctor: 0 (.text:062db54c).
     int m_ZoneStatusFlags;                       // +0x000
@@ -274,41 +275,67 @@ public:
     bool m_HasCachedObstacle;                   // +0x264 ctor: 0
     ObstacleAvoidance m_Avoidance;               // +0x268 (0x318 bytes -- ends exactly at 0x580)
 
+public:
+    void SetAvoidExcludeID(int value) { m_AvoidExcludeID = value; }
+    const Vector& GetCachedTargetPosition() const { return m_CachedTargetPosition; }
+    void SetCachedTargetPosition(const Vector& value) { m_CachedTargetPosition = value; }
+    // Stores x, y, z one component at a time.
+    void SetCachedTargetPosition(float x, float y, float z)
+    {
+        m_CachedTargetPosition.x = x;
+        m_CachedTargetPosition.y = y;
+        m_CachedTargetPosition.z = z;
+    }
+    int GetAvoidRecordKind() const { return m_AvoidRecordKind; }
+    const Vector& GetAvoidTargetPoint() const { return m_AvoidTargetPoint; }
+    float GetAvoidPointScale() const { return m_AvoidPointScale; }
+    AvoidSource GetAvoidRecordSource() const { return m_AvoidRecordSource; }
+    void SetObstacleAvoidanceEnabled(unsigned char value) { m_ObstacleAvoidanceEnabled = value; }
+    void SetNudgeObstacleTypeMask(int value) { m_NudgeObstacleTypeMask = value; }
+    unsigned int GetCachedObstacleID() const { return m_CachedObstacleID; }
+    bool HasCachedObstacle() const { return m_HasCachedObstacle; }
+
     void SetObjectDB(IObjDB* objectDB);
+
+private:
+    struct LayoutCheck;
 };
 
-static_assert(offsetof(PathfindManager, m_UserZoneActive) == 0x008, "PathfindManager+0x008 bUserZoneActive");
-static_assert(offsetof(PathfindManager, m_Zone) == 0x00C, "PathfindManager+0x00C Zone");
-static_assert(offsetof(PathfindManager, m_AvoidExcludeID) == 0x064, "PathfindManager+0x064");
-static_assert(offsetof(PathfindManager, m_NextDeflectionSlot) == 0x068, "PathfindManager+0x068");
-static_assert(offsetof(PathfindManager, m_RecentObstacleIDs) == 0x06C, "PathfindManager+0x06C");
-static_assert(offsetof(PathfindManager, m_DeflectionSlots) == 0x08C, "PathfindManager+0x08C");
-static_assert(offsetof(PathfindManager, m_Reaction) == 0x16C, "PathfindManager+0x16C");
-static_assert(offsetof(PathfindManager, m_BlendTimer) == 0x1A0, "PathfindManager+0x1A0");
-static_assert(offsetof(PathfindManager, m_BlendStart) == 0x1A4, "PathfindManager+0x1A4");
-static_assert(offsetof(PathfindManager, m_BlendEnabled) == 0x1B0, "PathfindManager+0x1B0");
-static_assert(offsetof(PathfindManager, m_TargetPosition) == 0x1B4, "PathfindManager+0x1B4");
-static_assert(offsetof(PathfindManager, m_Owner) == 0x1C0, "PathfindManager+0x1C0 Owner");
-static_assert(offsetof(PathfindManager, m_OwnerType) == 0x1C4, "PathfindManager+0x1C4");
-static_assert(offsetof(PathfindManager, m_Watcher1C8) == 0x1C8, "PathfindManager+0x1C8");
-static_assert(offsetof(PathfindManager, m_Field1D0) == 0x1D0, "PathfindManager+0x1D0");
-static_assert(offsetof(PathfindManager, m_ZoneProbeTimer) == 0x1E0, "PathfindManager+0x1E0");
-static_assert(offsetof(PathfindManager, m_MaxEngineSpeed) == 0x1F4, "PathfindManager+0x1F4");
-static_assert(offsetof(PathfindManager, m_CachedTargetPosition) == 0x200, "PathfindManager+0x200");
-static_assert(offsetof(PathfindManager, m_AvoidRecordTimer) == 0x20C, "PathfindManager+0x20C");
-static_assert(offsetof(PathfindManager, m_AvoidRecordKind) == 0x214, "PathfindManager+0x214");
-static_assert(offsetof(PathfindManager, m_AvoidObstacleWatcher) == 0x218, "PathfindManager+0x218");
-static_assert(offsetof(PathfindManager, m_AvoidPointContact) == 0x238, "PathfindManager+0x238");
-static_assert(offsetof(PathfindManager, m_BlendAvoidNudge) == 0x244, "PathfindManager+0x244");
-static_assert(offsetof(PathfindManager, m_ObstacleAvoidanceEnabled) == 0x245, "PathfindManager+0x245");
-static_assert(offsetof(PathfindManager, m_NudgeObstacleTypeMask) == 0x248, "PathfindManager+0x248");
-static_assert(offsetof(PathfindManager, m_Field250) == 0x250, "PathfindManager+0x250");
-static_assert(offsetof(PathfindManager, m_NudgeObstacleFound) == 0x255, "PathfindManager+0x255");
-static_assert(offsetof(PathfindManager, m_CachedObstacleID) == 0x260, "PathfindManager+0x260");
-static_assert(offsetof(PathfindManager, m_HasCachedObstacle) == 0x264, "PathfindManager+0x264");
-static_assert(offsetof(PathfindManager, m_Avoidance) == 0x268, "PathfindManager+0x268 Avoidance");
-static_assert(offsetof(PathfindManager, m_Avoidance) + offsetof(ObstacleAvoidance, m_HasContact) == 0x574,
-              "PathfindManager+0x574 Avoidance.HasContact (FUN_062de160)");
+struct PathfindManager::LayoutCheck
+{
+    static_assert(offsetof(PathfindManager, m_UserZoneActive) == 0x008, "PathfindManager+0x008 bUserZoneActive");
+    static_assert(offsetof(PathfindManager, m_Zone) == 0x00C, "PathfindManager+0x00C Zone");
+    static_assert(offsetof(PathfindManager, m_AvoidExcludeID) == 0x064, "PathfindManager+0x064");
+    static_assert(offsetof(PathfindManager, m_NextDeflectionSlot) == 0x068, "PathfindManager+0x068");
+    static_assert(offsetof(PathfindManager, m_RecentObstacleIDs) == 0x06C, "PathfindManager+0x06C");
+    static_assert(offsetof(PathfindManager, m_DeflectionSlots) == 0x08C, "PathfindManager+0x08C");
+    static_assert(offsetof(PathfindManager, m_Reaction) == 0x16C, "PathfindManager+0x16C");
+    static_assert(offsetof(PathfindManager, m_BlendTimer) == 0x1A0, "PathfindManager+0x1A0");
+    static_assert(offsetof(PathfindManager, m_BlendStart) == 0x1A4, "PathfindManager+0x1A4");
+    static_assert(offsetof(PathfindManager, m_BlendEnabled) == 0x1B0, "PathfindManager+0x1B0");
+    static_assert(offsetof(PathfindManager, m_TargetPosition) == 0x1B4, "PathfindManager+0x1B4");
+    static_assert(offsetof(PathfindManager, m_Owner) == 0x1C0, "PathfindManager+0x1C0 Owner");
+    static_assert(offsetof(PathfindManager, m_OwnerType) == 0x1C4, "PathfindManager+0x1C4");
+    static_assert(offsetof(PathfindManager, m_Watcher1C8) == 0x1C8, "PathfindManager+0x1C8");
+    static_assert(offsetof(PathfindManager, m_Field1D0) == 0x1D0, "PathfindManager+0x1D0");
+    static_assert(offsetof(PathfindManager, m_ZoneProbeTimer) == 0x1E0, "PathfindManager+0x1E0");
+    static_assert(offsetof(PathfindManager, m_MaxEngineSpeed) == 0x1F4, "PathfindManager+0x1F4");
+    static_assert(offsetof(PathfindManager, m_CachedTargetPosition) == 0x200, "PathfindManager+0x200");
+    static_assert(offsetof(PathfindManager, m_AvoidRecordTimer) == 0x20C, "PathfindManager+0x20C");
+    static_assert(offsetof(PathfindManager, m_AvoidRecordKind) == 0x214, "PathfindManager+0x214");
+    static_assert(offsetof(PathfindManager, m_AvoidObstacleWatcher) == 0x218, "PathfindManager+0x218");
+    static_assert(offsetof(PathfindManager, m_AvoidPointContact) == 0x238, "PathfindManager+0x238");
+    static_assert(offsetof(PathfindManager, m_BlendAvoidNudge) == 0x244, "PathfindManager+0x244");
+    static_assert(offsetof(PathfindManager, m_ObstacleAvoidanceEnabled) == 0x245, "PathfindManager+0x245");
+    static_assert(offsetof(PathfindManager, m_NudgeObstacleTypeMask) == 0x248, "PathfindManager+0x248");
+    static_assert(offsetof(PathfindManager, m_Field250) == 0x250, "PathfindManager+0x250");
+    static_assert(offsetof(PathfindManager, m_NudgeObstacleFound) == 0x255, "PathfindManager+0x255");
+    static_assert(offsetof(PathfindManager, m_CachedObstacleID) == 0x260, "PathfindManager+0x260");
+    static_assert(offsetof(PathfindManager, m_HasCachedObstacle) == 0x264, "PathfindManager+0x264");
+    static_assert(offsetof(PathfindManager, m_Avoidance) == 0x268, "PathfindManager+0x268 Avoidance");
+    static_assert(offsetof(PathfindManager, m_Avoidance) + offsetof(ObstacleAvoidance, m_HasContact) == 0x574,
+                  "PathfindManager+0x574 Avoidance.HasContact (FUN_062de160)");
+};
 static_assert(sizeof(PathfindManager) == 0x580,
     "PathfindManager must match retail's operator_new(0x580) at .text:062d2327");
 

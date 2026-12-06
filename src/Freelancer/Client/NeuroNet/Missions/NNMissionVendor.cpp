@@ -85,10 +85,10 @@ namespace
     void FormatReward(MissionVendorProperties const& offer, wchar_t* buffer)
     {
         FmtStr reward;
-        if (offer.m_IconTextureID != 0)
+        if (offer.GetIconTextureID() != 0)
         {
             reward.BeginMadLib(0x732);
-            reward.AppendInt(offer.m_IconTextureID);
+            reward.AppendInt(offer.GetIconTextureID());
         }
         else
         {
@@ -167,9 +167,9 @@ void CNNMissionVendor::RevealSelectedOffer()
 {
     // Inlined in retail, e.g. 0x0048c3e2.
     MissionVendorProperties const& offer = m_Offers[m_Selected];
-    KnowledgeMapRevealFmtStr(&offer.m_Title);
-    KnowledgeMapRevealFmtStr(&offer.m_Description);
-    KnowledgeMapRevealFmtStr(&offer.m_Briefing);
+    KnowledgeMapRevealFmtStr(&offer.GetTitle());
+    KnowledgeMapRevealFmtStr(&offer.GetDescription());
+    KnowledgeMapRevealFmtStr(&offer.GetBriefing());
 }
 
 bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
@@ -434,19 +434,19 @@ void CNNMissionVendor::RefreshRows()
         // An unknown class keeps path 0 and ids 0 (unsigned compare).
         char const* path = m_IconPaths[0];
         int ids = 0;
-        if (offer.m_MissionClass < m_IconPathCount)
+        if (offer.GetMissionClass() < m_IconPathCount)
         {
-            path = m_IconPaths[offer.m_MissionClass];
-            ids = g_MissionVendorIconIDs[offer.m_MissionClass];
+            path = m_IconPaths[offer.GetMissionClass()];
+            ids = g_MissionVendorIconIDs[offer.GetMissionClass()];
         }
         m_SummaryIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(path), 0);
         m_IconFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
         m_SummaryBoxes[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
 
         // The offer's +0x14 and +0x2c texts.
-        offer.m_Title.Sprintf(buffer, 0x400);
+        offer.GetTitle().Sprintf(buffer, 0x400);
         m_SummaryDests[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
-        offer.m_Description.Sprintf(buffer, 0x400);
+        offer.GetDescription().Sprintf(buffer, 0x400);
         m_SummaryTitles[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 
         FormatReward(offer, buffer);
@@ -497,14 +497,14 @@ void CNNMissionVendor::ShowSelected()
     // Selected is not range-checked (a click below the last offer selects past the array, as in
     // retail).
     MissionVendorProperties const& offer = m_Offers[m_Selected];
-    offer.m_Title.Sprintf(buffer, 0x400);
+    offer.GetTitle().Sprintf(buffer, 0x400);
     m_MissionDest->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
-    offer.m_Description.Sprintf(buffer, 0x400);
+    offer.GetDescription().Sprintf(buffer, 0x400);
     m_MissionTitle->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
     FormatReward(offer, buffer);
     m_MissionReward->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
     m_MissionReject->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-    offer.m_Briefing.Sprintf(buffer, 0x400);
+    offer.GetBriefing().Sprintf(buffer, 0x400);
     SetFullText(m_FullText, buffer);
     UpdateVideo(); // FUN_0048d140
 }
@@ -530,10 +530,10 @@ void CNNMissionVendor::UpdateVideo()
 
     char const* path = m_IconPaths[0];
     int ids = 0;
-    if (offer.m_MissionClass < m_IconPathCount)
+    if (offer.GetMissionClass() < m_IconPathCount)
     {
-        path = m_IconPaths[offer.m_MissionClass];
-        ids = g_MissionVendorIconIDs[offer.m_MissionClass];
+        path = m_IconPaths[offer.GetMissionClass()];
+        ids = g_MissionVendorIconIDs[offer.GetMissionClass()];
     }
     m_MissionIcon->SetProperty(WIN_PROP_MESH, PointerArg(path), 0);
     m_MissionIcon->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
@@ -653,7 +653,7 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t a, uintptr_t b)
             if (m_ResultCallback != nullptr)
                 m_ResultCallback(m_ResultContext, 1);
             MissionVendorProperties const& offer = m_Offers[m_Selected];
-            g_Server->MissionResponse(offer.m_OfferID, offer.m_OfferKind, true, GetPlayerConnectionID());
+            g_Server->MissionResponse(offer.GetOfferID(), offer.GetOfferKind(), true, GetPlayerConnectionID());
             return 0;
         }
 
@@ -709,7 +709,7 @@ void CNNMissionVendor::OnAcceptResult(MissionVendorAcceptanceInfo const& result)
         return;
 
     // Accepted (+0x08): close at the next Update.
-    if (result.m_Accepted)
+    if (result.IsAccepted())
     {
         window->m_CloseRequested = 1;
         return;
@@ -718,7 +718,7 @@ void CNNMissionVendor::OnAcceptResult(MissionVendorAcceptanceInfo const& result)
     // Refused: no selection, the reason (+0x0c) as the status text.
     window->m_Selected = -1;
     window->m_StatusText.Destroy();
-    window->m_StatusText = result.m_Reason;
+    window->m_StatusText = result.GetReason();
     window->RefreshRows();
     window->ShowSelected();
     if (window->m_Selected != -1)

@@ -217,8 +217,8 @@ inline bool ClampToBoxSurface(ZoneFrame& frame, Vector const& src, Vector& dst)
 inline ZoneFrame GetZoneFrame(Universe::IZone const& zone)
 {
     ZoneFrame frame;
-    frame.xform.rotation = zone.m_Orientation;
-    frame.xform.translation = zone.m_Pos;
+    frame.xform.rotation = zone.GetOrientationMatrix();
+    frame.xform.translation = zone.GetPosition();
     frame.dim[0] = 0.0f;
     frame.dim[1] = 0.0f;
     frame.dim[2] = 0.0f;

@@ -334,7 +334,7 @@ void BaseDataList::Load()
         for (std::list<RoomData*>::iterator roomIt = data->m_Rooms.begin();
              roomIt != data->m_Rooms.end(); ++roomIt)
         {
-            m_RoomByID.insert(std::pair<unsigned const, RoomData*>((*roomIt)->m_RoomID, *roomIt));
+            m_RoomByID.insert(std::pair<unsigned const, RoomData*>((*roomIt)->GetRoomID(), *roomIt));
         }
     }
 }

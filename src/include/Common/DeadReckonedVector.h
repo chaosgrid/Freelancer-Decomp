@@ -114,6 +114,12 @@ public:
     void Reset();
     void SetMaxCorrectiveConvergeTime(double time);
 
+public:
+    const Vector& GetTrackedPosition() const { return m_TrackedPosition; }
+    const Vector& GetVelocity() const { return m_Velocity; }
+    const Vector& GetAcceleration() const { return m_Acceleration; }
+
+private:
     // Offsets are past the vptr the virtual destructor introduces.
     Vector m_Samples[3];            // +0x08 raw samples: [0]=newest, [1]=middle, [2]=oldest
     double m_Timestamps[3];         // +0x30 (compiler-padded to 8-byte align) timestamps, same order

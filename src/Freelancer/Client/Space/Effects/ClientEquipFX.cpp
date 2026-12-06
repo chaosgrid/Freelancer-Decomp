@@ -3016,7 +3016,7 @@ namespace
                     if (group->GetHitPoints() <= node.value1)
                     {
                         static_cast<CClientEquippedObj*>(host)->LightFuse(
-                            0, &node.fuse, group->m_Arch->id, node.value2, -1.0f);
+                            0, &node.fuse, group->GetID(), node.value2, -1.0f);
                     }
                     // FUN_0052c7a0 (a find) in DAT_00675400.
                     CClientFuse* proto = ClientFuseDB::Find(node.fuse.m_ID);

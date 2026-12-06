@@ -243,7 +243,7 @@ unsigned short CSrvRepairDroid::PickTarget() const
         if (relative < lowest)
         {
             lowest = (float)relative;
-            best = group->m_Arch->id;
+            best = group->GetID();
         }
     }
     return best;

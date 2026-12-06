@@ -164,7 +164,15 @@ public:
     void Marshal(class MarshalBuffer* buf) const;  // retail: marshal
     void Unmarshal(class MarshalBuffer* buf);  // retail: unmarshal
 
-    int m_Field00;                    // +0x00 default 0; marshaled and forwarded (Server TradeResponse 06d45840, message
+public:
+    int GetField00() const { return m_Field00; }
+    int GetField04() const { return m_Field04; }
+    bool GetFlag08() const { return m_Flag08; }
+    const CGoodDescList& GetOfferedGoods() const { return m_OfferedGoods; }
+    const CGoodDescList& GetRequestedGoods() const { return m_RequestedGoods; }
+
+private:
+    int m_Field00;                   // +0x00 default 0; marshaled and forwarded (Server TradeResponse 06d45840, message
                                     // 0x3f), never read
     int m_Field04;                    // +0x04 not set by the ctor; marshaled and forwarded with message 0x3f, never read
     bool m_Flag08;                   // +0x08  default false

@@ -373,7 +373,7 @@ void CEqObj::GetEquipDescList(EquipDescVector& outList) const
     // Inlined VC6 reserve(size() + m_ExternalCount (+0xf0) + m_InternalCount (+0xfc)), to exactly
     // that many elements.
     unsigned const oldSize = (outList.m_Begin != nullptr) ? (unsigned)(outList.m_End - outList.m_Begin) : 0;
-    unsigned const wanted = m_EquipManager.m_InternalCount + m_EquipManager.m_ExternalCount + oldSize;
+    unsigned const wanted = m_EquipManager.GetInternalCount() + m_EquipManager.GetExternalCount() + oldSize;
     unsigned const capacity = (outList.m_Begin != nullptr) ? (unsigned)(outList.m_Cap - outList.m_Begin) : 0;
     if (capacity < wanted)
     {
@@ -1104,7 +1104,7 @@ int CEqObj::EnumerateSubObjs() const
 {
     // FUN_062aba80. Reads +0x158 (m_ArchGroups.Count), +0xfc (m_InternalCount), +0xf0
     // (m_ExternalCount).
-    return (int)m_ArchGroups.m_Count + (int)m_EquipManager.m_InternalCount + (int)m_EquipManager.m_ExternalCount;
+    return (int)m_ArchGroups.Size() + (int)m_EquipManager.GetInternalCount() + (int)m_EquipManager.GetExternalCount();
 }
 
 unsigned CEqObj::GetBaseName() const
@@ -1130,7 +1130,7 @@ float CEqObj::GetTotalHitPts() const
     for (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav); group != nullptr;
          group = m_ArchGroups.Traverse(groupTrav))
     {
-        if (group->m_State != ArchGroup::STATE_KILLED && group->m_State != ArchGroup::STATE_DESTROYED)
+        if (group->GetState() != ArchGroup::STATE_KILLED && group->GetState() != ArchGroup::STATE_DESTROYED)
             total += group->GetHitPoints();
     }
     return total;
@@ -1150,7 +1150,7 @@ float CEqObj::GetTotalMaxHitPts() const
     for (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav); group != nullptr;
          group = m_ArchGroups.Traverse(groupTrav))
     {
-        if (group->m_State != ArchGroup::STATE_KILLED && group->m_State != ArchGroup::STATE_DESTROYED)
+        if (group->GetState() != ArchGroup::STATE_KILLED && group->GetState() != ArchGroup::STATE_DESTROYED)
             total = (float)(total + group->GetMaxHitPoints());
     }
     return total;
@@ -1174,7 +1174,7 @@ float CEqObj::GetTotalRelativeHealth() const
     for (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav); group != nullptr;
          group = m_ArchGroups.Traverse(groupTrav))
     {
-        if (group->m_State != ArchGroup::STATE_KILLED && group->m_State != ArchGroup::STATE_DESTROYED)
+        if (group->GetState() != ArchGroup::STATE_KILLED && group->GetState() != ArchGroup::STATE_DESTROYED)
         {
             hit += group->GetHitPoints();
             maximum = (float)(maximum + group->GetMaxHitPoints());

@@ -292,7 +292,7 @@ int CStrafeBehavior::OnUpdate()
 
         // The PhySys system id via the manager's object database; one hit at most.
         IBehaviorManager* const manager = sys->m_Owner;
-        Universe::ISystem const* const system = manager->m_ObjectDB->GetZoneDB();
+        Universe::ISystem const* const system = manager->GetObjectDB()->GetZoneDB();
         PhySys::RayHit hit;
         int const hitCount = PhySys::FindRayCollisions(system->GetID(), ahead, rayEnd, &hit, 1);
 

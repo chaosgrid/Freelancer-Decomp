@@ -726,7 +726,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
                 {
                     IBehaviorManager* const behavior =
                         static_cast<CEqObj*>(obj)->GetBehaviorInterface();
-                    if (behavior != nullptr && behavior->m_CurrentBehaviorIndex == BEHAVIOR_FORMATION)
+                    if (behavior != nullptr && behavior->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION)
                         hud->RequestManeuver(BEHAVIOR_FREE_FLIGHT, false);
                 }
             }

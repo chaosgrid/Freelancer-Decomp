@@ -104,7 +104,7 @@ bool ThrustManager::CheckSteeringGate()
 
     if (m_Owner->m_SelfTarget.m_Iface->IsPlayer())
     {
-        int const behaviorIndex = m_Owner->m_Owner->m_CurrentBehaviorIndex;
+        int const behaviorIndex = m_Owner->m_Owner->GetCurrentBehaviorIndex();
         if (behaviorIndex == BEHAVIOR_FORMATION || behaviorIndex == BEHAVIOR_DOCK)
             return true;
     }

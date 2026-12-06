@@ -659,7 +659,7 @@ void CCliGunFX::Notify(Event code, void* param)
         {
             CEGun const* const gun = static_cast<CEGun const*>(m_Equip);
             unsigned msgID = 0;
-            if (gun->GunArch()->m_AutoTurret)
+            if (gun->GunArch()->IsAutoTurret())
                 msgID = TURRET_DESTROYED_ID;
             else if (gun->MunitionArch()->m_Seeker != 0)
                 msgID = LAUNCHER_DESTROYED_ID;

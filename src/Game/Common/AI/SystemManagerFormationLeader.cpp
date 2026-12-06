@@ -438,23 +438,19 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
 // identity.
 // ----------------------------------------------------------------------------
 
-// Helpers local to this file.
-namespace
+// Nine byte stores of 0 to +0xBC..+0xC4, inlined in both callers.
+void FormationLeaderState::ClearLeaderStateBytes()
 {
-    // Nine byte stores of 0 to +0xBC..+0xC4, inlined in both callers.
-    void ClearLeaderStateBytes(FormationLeaderState& b)
-    {
-        b.Field_0xBC = 0;
-        b.m_OrderPending = 0;
-        b.m_LeaderExitGateIDValid = 0;
-        b.m_LeaderDockTargetIDValid = 0;
-        b.m_BreakingFormation = 0;
-        b.m_LeaderIdleFormation = 0;
-        b.m_OrderCommitDirectly = 0;
-        b.m_ForceAttackFormation = 0;
-        b.m_BreakApartNotified = 0;
-    }
-} // namespace
+    Field_0xBC = 0;
+    m_OrderPending = 0;
+    m_LeaderExitGateIDValid = 0;
+    m_LeaderDockTargetIDValid = 0;
+    m_BreakingFormation = 0;
+    m_LeaderIdleFormation = 0;
+    m_OrderCommitDirectly = 0;
+    m_ForceAttackFormation = 0;
+    m_BreakApartNotified = 0;
+}
 
 // FUN_062ec870. The get_id call orders below are retail's.
 void FormationLeaderState::SetFormationLeader(IObjRW* target)
@@ -484,7 +480,7 @@ void FormationLeaderState::SetFormationLeader(IObjRW* target)
 
         if (!sameLeader)
         {
-            ClearLeaderStateBytes(*this);
+            ClearLeaderStateBytes();
             m_LeaderSuppressed = 0;
         }
     }
@@ -526,7 +522,7 @@ void FormationLeaderState::SetFollowLeader(IObjRW* target)
 
             if (!sameLeader)
             {
-                ClearLeaderStateBytes(*this);
+                ClearLeaderStateBytes();
                 m_LeaderSuppressed = 0;
             }
 
@@ -713,14 +709,14 @@ bool FormationLeaderState::FollowerDirectiveGateA() const
     {
         IBehaviorManager* const mgr = GetBehaviorManager(watched);
         // The leader's current behavior.
-        if (mgr != nullptr && mgr->m_CurrentBehaviorIndex == BEHAVIOR_FACE)
+        if (mgr != nullptr && mgr->GetCurrentBehaviorIndex() == BEHAVIOR_FACE)
             return false;
         // Sys+0x17cc; strictly greater or unordered is false.
         return m_ForceAttackCycleTimer <= sys->m_PersonalityData.m_FormationParams.forceAttackFormationActiveTime;
     }
 
     // Sys->Owner (the IBehaviorManager), no null test.
-    if (sys->m_Owner->m_CurrentBehaviorIndex != BEHAVIOR_FORMATION)
+    if (sys->m_Owner->GetCurrentBehaviorIndex() != BEHAVIOR_FORMATION)
         return false;
     if (sys->m_SelfTarget.m_Iface->IsPlayer())
         return false;

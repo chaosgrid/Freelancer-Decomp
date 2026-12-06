@@ -100,7 +100,7 @@ float ObstacleAvoidance::GetCloseRateScale() const
         return 1.0f;
     }
     // Retail tests both `W == 0` and `W - 8 == 0`.
-    if (m_Owner->m_WatchablePtr == nullptr || m_Owner->OwnerObject() == nullptr)
+    if (m_Owner->GetWatchablePtr() == nullptr || m_Owner->OwnerObject() == nullptr)
     {
         return 1.0f;
     }
@@ -273,7 +273,7 @@ void ObstacleAvoidance::Update(float dt)
     }
 
     // The steering target cached at PathfindManager+0x200.
-    Vector const target = m_Owner->m_Pathfind->m_CachedTargetPosition;
+    Vector const target = m_Owner->GetPathfind()->GetCachedTargetPosition();
     bool const haveTarget = ((double)(target.z) * target.z + (double)(target.y) * target.y
                               + (double)(target.x) * target.x) > 1.0;
 
@@ -873,11 +873,11 @@ int PathfindManager::ClassifyObstaclePhase()
     m_HasCachedObstacle = false;
 
     IBehaviorManager* const owner = this->m_Owner;
-    Vector workingTarget = owner->m_Pathfind->m_CachedTargetPosition;
+    Vector workingTarget = owner->GetPathfind()->GetCachedTargetPosition();
     m_TargetPosition = workingTarget;
 
     // Behaviour 10 never reacts.
-    int const behaviorIndex = owner->m_CurrentBehaviorIndex;
+    int const behaviorIndex = owner->GetCurrentBehaviorIndex();
     if (behaviorIndex == BEHAVIOR_FORMATION)
         return 4;
 
@@ -924,14 +924,14 @@ int PathfindManager::ClassifyObstaclePhase()
 
     // The return value is ignored; only a null list returns 4.
     ScanList const* candidateList = nullptr;
-    owner->m_Sys->m_Timers.GetOwnScanList(candidateList, OBSTACLE_SOLAR_TYPE_MASK);
+    owner->GetSys()->m_Timers.GetOwnScanList(candidateList, OBSTACLE_SOLAR_TYPE_MASK);
     if (candidateList == nullptr)
         return 4;
 
     SpatialQueryResult nearby;
     nearby.count = 0;
     nearby.capacity = 0x800;
-    ISpatialPartition* const bucket = owner->m_ObjectDB->GetBucket(7);
+    ISpatialPartition* const bucket = owner->GetObjectDB()->GetBucket(7);
     if (bucket != nullptr)
     {
         Geometry::Sphere query;

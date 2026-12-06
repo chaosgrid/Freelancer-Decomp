@@ -192,7 +192,7 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
 
     SystemManager* const sys = m_Handle;
     IBehaviorManager* const manager = m_Context;
-    PathfindManager* const pathfind = manager->m_Pathfind;
+    PathfindManager* const pathfind = manager->GetPathfind();
 
     // Every consumer re-reads the cached position after its own refresh; there is
     // no entry-time snapshot.
@@ -372,12 +372,12 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
     // DodgeIdea uses at its analogous site), recompute the frame toward
     // Pathfind->m_AvoidTargetPoint. Retail writes the same stack frame every case filled.
     Matrix& throttleFrame = workingFrame;
-    if (((unsigned char)pathfind->m_AvoidRecordKind & AVOID_RECORD_POINT) != 0)
+    if (((unsigned char)pathfind->GetAvoidRecordKind() & AVOID_RECORD_POINT) != 0)
     {
         bool const gate = sys->m_Thrust.CheckSteeringGate();
         sys->m_SelfTarget.RefreshPos();
 
-        Vector const recomputeDir = Sub(pathfind->m_AvoidTargetPoint, CachedIfacePosition(sys));
+        Vector const recomputeDir = Sub(pathfind->GetAvoidTargetPoint(), CachedIfacePosition(sys));
 
         Matrix const* const recomputeReference = IfaceOrientation(sys);
         if (gate)

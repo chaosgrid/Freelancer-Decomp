@@ -609,11 +609,11 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
         unsigned int sessionID;       // +0x34
     };
     TradeResponseMessage message;
-    message.field00 = info.m_Field00;
-    message.flag08 = info.m_Flag08;
-    message.field04 = info.m_Field04;
-    message.offeredGoods = info.m_OfferedGoods;                     // appending operator=
-    message.requestedGoods = info.m_RequestedGoods;
+    message.field00 = info.GetField00();
+    message.flag08 = info.GetFlag08();
+    message.field04 = info.GetField04();
+    message.offeredGoods = info.GetOfferedGoods();                     // appending operator=
+    message.requestedGoods = info.GetRequestedGoods();
     message.sessionID = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::TRADE_RESPONSE, &message);
 }

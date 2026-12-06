@@ -110,7 +110,7 @@ public:
     // Summation order is retail's: (Dx^2 + Dz^2) + Dy^2.
     double CalcPositionError(Vector const& point)
     {
-        Vector const& tracked = m_PositionDRV.m_TrackedPosition;      // this+0x74
+        Vector const& tracked = m_PositionDRV.GetTrackedPosition();      // this+0x74
         double const dx = (double)point.x - tracked.x;
         double const dy = (double)point.y - tracked.y;
         double const dz = (double)point.z - tracked.z;
@@ -120,13 +120,13 @@ public:
     // Common .text:06283550: the position DRV's Samples[0].
     Vector GetLatestUpdate()
     {
-        return m_PositionDRV.m_Samples[0];                             // this+0x10
+        return m_PositionDRV.GetSample(0);                             // this+0x10
     }
 
     // Common .text:06283570. No bounds check.
     Vector GetSample(int index)
     {
-        return m_PositionDRV.m_Samples[index];                         // this+0x10+Index*0xc
+        return m_PositionDRV.GetSample(index);                         // this+0x10+Index*0xc
     }
 
     // Common .text:06283540.

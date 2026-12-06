@@ -453,8 +453,8 @@ int CGotoBehavior::Update()
         {
             cruise = m_FarEnoughToCruise;
         }
-        if (cruise != 0 && m_BehaviorMgr->m_Pathfind != nullptr)
-            cruise = m_BehaviorMgr->m_Pathfind->IsCruiseUnobstructed() ? 1 : 0;
+        if (cruise != 0 && m_BehaviorMgr->GetPathfind() != nullptr)
+            cruise = m_BehaviorMgr->GetPathfind()->IsCruiseUnobstructed() ? 1 : 0;
         if (m_GotoCruise != 0)
             cruise = 1;
         if (m_GotoNoCruise != 0)

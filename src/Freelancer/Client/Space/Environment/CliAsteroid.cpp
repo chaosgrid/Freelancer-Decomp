@@ -633,7 +633,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
             m_CmnField->SetFillDist((int)(
                 (double)m_FillDist * (double)m_FillDetailScale));
             m_CmnField->SetEmptyFreq(m_EmptyCubeFreq);
-            m_ExclusionMgr = m_CmnField->m_ExclusionMgr;
+            m_ExclusionMgr = m_CmnField->GetExclusionMgr();
         }
         else
         {
@@ -1859,7 +1859,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                     playerCubeSeen = 1;
 
                 Matrix orient(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-                if (!CmnAsteroid::ComputeCubeOrientation(cubeID, &orient, cmn->m_Rotations,
+                if (!CmnAsteroid::ComputeCubeOrientation(cubeID, &orient, cmn->GetRotations(),
                                                            freq))
                     continue;
 
@@ -1923,7 +1923,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
             }
             Matrix orient(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
             if (notExcluded != 0 &&
-                CmnAsteroid::ComputeCubeOrientation(playerCubeID, &orient, cmn->m_Rotations,
+                CmnAsteroid::ComputeCubeOrientation(playerCubeID, &orient, cmn->GetRotations(),
                                                       freq))
             {
                 if (first != 0 && !UploadMesh(&desc, 0x580))

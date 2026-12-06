@@ -267,7 +267,7 @@ void SrvAsteroidSystem::Load(const char* path) {
         entry->m_Field = field;
         if (field != nullptr) {
             field->AddRef();
-            entry->m_CubeSize = entry->m_Field->m_CubeSize;
+            entry->m_CubeSize = entry->m_Field->GetCubeSize();
         }
         entry->m_SystemID = m_SystemID;
 
@@ -277,7 +277,7 @@ void SrvAsteroidSystem::Load(const char* path) {
                   g_SrvAsteroidSource, 0xa1, zoneName);
         // Zone vtable +0x18, the shape id; retail discards the result. A null zone faults
         // here, as in retail.
-        (void)zone->m_Shape;
+        (void)zone->GetShapeType();
         field->SetZone(zone);
         entry->Load(fileName);
     }
@@ -362,8 +362,8 @@ void SrvAsteroidField::Load(char const* path) {
         return;
     reader.SetState(start);
     m_Field->Load(reader, m_CubeSize);
-    m_Field->m_FillDist = fillDist;
-    m_Field->m_EmptyFreq = (float)emptyFreq;
+    m_Field->SetFillDist(fillDist);
+    m_Field->SetEmptyFreq((float)emptyFreq);
 }
 
 // FUN_06d04480 (thiscall on the entry); callers SrvAsteroidSystem::update and FUN_06d03480.
@@ -405,7 +405,7 @@ void SrvAsteroidField::SetField(CmnAsteroid::AsteroidField* inField) {
     m_Field = inField;
     if (inField != nullptr) {
         inField->AddRef();
-        m_CubeSize = m_Field->m_CubeSize;
+        m_CubeSize = m_Field->GetCubeSize();
     }
 }
 

@@ -226,8 +226,8 @@ void CEShield::Destroy()
         // is never destroyed, and leaves m_IntruderChecker pointing at the deleted checker. The
         // port destroys a live phantom and clears the pointer. Nothing creates a checker, so
         // this does not run.
-        if (m_IntruderChecker->m_Phantom != nullptr)
-            PhySys::DestroyPhantom(m_IntruderChecker->m_Phantom);
+        if (m_IntruderChecker->GetPhantom() != nullptr)
+            PhySys::DestroyPhantom(m_IntruderChecker->GetPhantom());
         delete m_IntruderChecker;
         m_IntruderChecker = nullptr;
     }
@@ -254,7 +254,7 @@ bool CEShield::CanActivate() const
         return false;
     if (!(GetRelativeHealth() > m_OfflineThreshold))
         return false;
-    if (m_IntruderChecker != nullptr && m_IntruderChecker->m_IntruderCount != 0)
+    if (m_IntruderChecker != nullptr && m_IntruderChecker->GetIntruderCount() != 0)
         return false;
     return true;
 }
@@ -269,7 +269,7 @@ bool CEShield::ActivateInternal(bool on)
     {
         m_Attachment->EnableCollisions(on);
         if (m_IntruderChecker != nullptr)
-            PhySys::SetCollisionStatePhantom(m_IntruderChecker->m_Phantom, !on);
+            PhySys::SetCollisionStatePhantom(m_IntruderChecker->GetPhantom(), !on);
         m_Online = on ? 1 : 0;
         Notify(INotify::SHIELD_OFFLINE_STATE_CHANGED, &m_Online);
         return m_Online != 0;
@@ -349,7 +349,7 @@ bool CEShield::Connect(char const* hpName)
     {
         // AttachIntruderChecker inlined.
         m_IntruderChecker->Attach(this);
-        PhySys::SetCollisionStatePhantom(m_IntruderChecker->m_Phantom, m_Online == 0);
+        PhySys::SetCollisionStatePhantom(m_IntruderChecker->GetPhantom(), m_Online == 0);
     }
 
     // Publish the shield's physical sphere as the root instance's local-space extent. The
@@ -381,7 +381,7 @@ void CEShield::AttachIntruderChecker()
     if (m_IntruderChecker != nullptr)
     {
         m_IntruderChecker->Attach(this);
-        PhySys::SetCollisionStatePhantom(m_IntruderChecker->m_Phantom, m_Online == 0);
+        PhySys::SetCollisionStatePhantom(m_IntruderChecker->GetPhantom(), m_Online == 0);
     }
 }
 
@@ -391,9 +391,9 @@ void CEShield::DestroyIntruderChecker()
     CEShieldIntruderChecker* checker = m_IntruderChecker;
     if (checker != nullptr)
     {
-        checker->m_IntruderCount = -1;
-        PhySys::DestroyPhantom(checker->m_Phantom);
-        checker->m_Phantom = nullptr;
+        checker->SetIntruderCount(-1);
+        PhySys::DestroyPhantom(checker->GetPhantom());
+        checker->SetPhantom(nullptr);
     }
 }
 

@@ -474,11 +474,11 @@ void CBaseFollowerBehavior::OnEngage()
     m_SysMgr->m_Thrust.SetThrustersActive(false);                    // FUN_062e9120
     SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                            // FUN_062d21d0
     m_DockDelegateActive = 0;
-    m_DockDelegate = m_BehaviorMgr->m_BehaviorDispatchTable[7];        // Manager+0x190
+    m_DockDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[7];        // Manager+0x190
     m_GotoDelegateActive = 0;
     if (m_SysMgr->m_SelfTarget.m_Iface->IsPlayer())
         m_PlayerCatchUp = 1;
-    m_GotoDelegate = m_BehaviorMgr->m_BehaviorDispatchTable[2];        // Manager+0x17c
+    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];        // Manager+0x17c
 }
 
 // Slot 4, FUN_062cb5e0.

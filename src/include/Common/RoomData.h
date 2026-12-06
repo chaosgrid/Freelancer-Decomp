@@ -64,6 +64,17 @@ struct COMMON_API SetpointProperties
     void ExtractFromName(char const* name);  // retail: extract_from_name
     char const* CombineToName() const;  // retail: combine_to_name
 
+public:
+    unsigned char GetValid() const { return m_Valid; }
+    unsigned char GetZoneScript() const { return m_ZoneScript; }
+    void SetZoneScript(unsigned char value) { m_ZoneScript = value; }
+    int GetCharType() const { return m_CharType; }
+    void SetCharType(int value) { m_CharType = value; }
+    char const* GetSegment() const { return m_Segment; }
+    int GetPosture() const { return m_Posture; }
+    void SetPosture(int value) { m_Posture = value; }
+
+private:
     unsigned char m_Valid;       // +0x00  0 or 1 -- name matched zs/zg naming convention
     unsigned char m_ZoneScript;  // +0x01  1="zs/" prefix (zone/solar setpoint), 0="zg/" prefix (zone group)
     int m_CharType;               // +0x04  -1=none, 0=npc, 1=pc, 2=rpc
@@ -353,7 +364,20 @@ private:
     void AddLightCsys(Csys const& lightFrame);  // retail: add_light_csys
 
 public:
+    // The [FlashlightSet] / [FlashlightLine] keys of one block (RoomData's two block readers).
+    void ReadFlashLightKeys(INIReader& reader, bool acceptNumLights);
 
+    // The three colour floats read as one Vector.
+    Vector const* GetColor() const { return reinterpret_cast<Vector const*>(&m_ColorR); }
+    float GetScale() const { return m_Scale; }
+    float GetGap() const { return m_Gap; }
+    float GetBlink() const { return m_Blink; }
+    float GetEndPause() const { return m_EndPause; }
+    void SetMode(long value) { m_Mode = value; }
+    long GetCursor() const { return m_Cursor; }
+    Csys const* GetFinalFrames() const { return m_FinalFrames; }
+
+private:
     // clear() (0x06273c30): 7 floats + a mode, defaulting to 1.0f, 1.0f, 1.0f, 2.0f, 0.1f,
     // 0.2f, 1.0f, 0. The floats are the [FlashlightSet] / [FlashlightLine] keys color (or
     // icolor / 255), scale, gap, blink, endpause (read_FlashLightSet_block 0x06276c00); only
@@ -387,15 +411,19 @@ public:
     // +0xE2C: second bank of 64 Csys, also default-identity. add_light_csys() appends to
     // m_FinalFrames[Cursor++].
     Csys m_FinalFrames[64];            // +0xE2C
+    struct LayoutCheck;
 };
 
-static_assert(offsetof(FlashLightSetInfo, m_Mode) == 0x1C, "FlashLightSetInfo Mode at +0x1C");
-static_assert(offsetof(FlashLightSetInfo, m_HardpointNames) == 0x20, "FlashLightSetInfo HardpointNames at +0x20");
-static_assert(offsetof(FlashLightSetInfo, m_SetpointNames) == 0x120, "FlashLightSetInfo SetpointNames at +0x120");
-static_assert(offsetof(FlashLightSetInfo, m_LightFrames) == 0x220, "FlashLightSetInfo LightFrames at +0x220");
-static_assert(offsetof(FlashLightSetInfo, m_NumLights) == 0xE20, "FlashLightSetInfo NumLights at +0xE20");
-static_assert(offsetof(FlashLightSetInfo, m_Cursor) == 0xE28, "FlashLightSetInfo Cursor at +0xE28");
-static_assert(offsetof(FlashLightSetInfo, m_FinalFrames) == 0xE2C, "FlashLightSetInfo FinalFrames at +0xE2C");
+struct FlashLightSetInfo::LayoutCheck
+{
+    static_assert(offsetof(FlashLightSetInfo, m_Mode) == 0x1C, "FlashLightSetInfo Mode at +0x1C");
+    static_assert(offsetof(FlashLightSetInfo, m_HardpointNames) == 0x20, "FlashLightSetInfo HardpointNames at +0x20");
+    static_assert(offsetof(FlashLightSetInfo, m_SetpointNames) == 0x120, "FlashLightSetInfo SetpointNames at +0x120");
+    static_assert(offsetof(FlashLightSetInfo, m_LightFrames) == 0x220, "FlashLightSetInfo LightFrames at +0x220");
+    static_assert(offsetof(FlashLightSetInfo, m_NumLights) == 0xE20, "FlashLightSetInfo NumLights at +0xE20");
+    static_assert(offsetof(FlashLightSetInfo, m_Cursor) == 0xE28, "FlashLightSetInfo Cursor at +0xE28");
+    static_assert(offsetof(FlashLightSetInfo, m_FinalFrames) == 0xE2C, "FlashLightSetInfo FinalFrames at +0xE2C");
+};
 static_assert(sizeof(FlashLightSetInfo) == 0x1A2C, "FlashLightSetInfo sizeof 0x1A2C");
 
 // ---------------------------------------------------------------------------
@@ -504,7 +532,40 @@ private:
     void UnfixupFlashLightList();  // retail: unfixup_FlashLight_list
 
 public:
+    unsigned GetBaseID() const { return m_BaseID; }
+    void SetBaseID(unsigned value) { m_BaseID = value; }
+    unsigned GetRoomID() const { return m_RoomID; }
+    void SetRoomID(unsigned value) { m_RoomID = value; }
+    bool IsLoaded() const { return m_Loaded; }
+    char* GetNickname() const { return m_Nickname; }
+    char* const* GetAnimations() const { return m_Animations; }
+    const bool* GetAnimationLoop() const { return m_AnimationLoop; }
+    int GetAnimationCount() const { return m_AnimationCount; }
+    char* GetGoodscartScript() const { return m_GoodscartScript; }
+    unsigned GetGoodscartPriorityID() const { return m_GoodscartPriorityID; }
+    const IDString& GetMusic() const { return m_Music; }
+    const IDString& GetAmbient() const { return m_Ambient; }
+    bool IsMusicLoop() const { return m_MusicLoop; }
+    bool IsAmbientLoop() const { return m_AmbientLoop; }
+    const Vector& GetAmbientColor() const { return m_AmbientColor; }
+    bool HasShadowLight() const { return m_ShadowLight; }
+    bool HasGlareLight() const { return m_GlareLight; }
+    bool IsGlareLightWorldSpaceDir() const { return m_GlareLightWorldSpaceDir; }
+    const Vector& GetGlareLightPosition() const { return m_GlareLightPosition; }
+    const Vector& GetGlareLightDirection() const { return m_GlareLightDirection; }
+    const Vector& GetGlareLightColor() const { return m_GlareLightColor; }
+    const std::vector<RoomCameraInfo*>& GetCameras() const { return m_Cameras; }
+    const std::vector<RoomLightInfo*>& GetLights() const { return m_Lights; }
+    const std::vector<RoomPropInfo*>& GetProps() const { return m_Props; }
+    const std::vector<SetpointInfo*>& GetSetpoints() const { return m_Setpoints; }
+    const std::vector<CharPlaceInfo*>& GetCharacterPlacements() const { return m_CharacterPlacements; }
+    const std::vector<ShipPlaceInfo*>& GetShipPlacements() const { return m_ShipPlacements; }
+    const std::vector<RoomButtonInfo*>& GetHotspots() const { return m_Hotspots; }
+    const std::vector<FlashLightSetInfo*>& GetFlashLightSets() const { return m_FlashLightSets; }
+    const std::vector<AmbientScriptInfo*>& GetAmbientScripts() const { return m_AmbientScripts; }
+    const RoomCameraInfo& GetCamera() const { return m_Camera; }
 
+private:
     // Retail field map, in retail order. init (06277c10) writes +0x00..+0x10, read_RoomInfo_block
     // (06275490) +0x14..+0xc8, read_Sound_block (06275860) +0xcc..+0xd5, read_set_script
     // (06274b40) +0xd8..+0x130 and the record vectors, read_Camera_block (06275aa0) +0x1c4,

@@ -169,8 +169,8 @@ void CNNNews::RevealSelected()
     // Inlined at 0x004a4ca6 and 0x004a4f54. Retail does not test Selected first (a click below
     // the last item reveals past the array).
     NewsBroadcastProperties const& item = m_News[m_Selected];
-    KnowledgeMapRevealFmtStr(&item.m_Headline); // +0x28, FUN_00459950
-    KnowledgeMapRevealFmtStr(&item.m_Text);     // +0x40
+    KnowledgeMapRevealFmtStr(&item.GetHeadline()); // +0x28, FUN_00459950
+    KnowledgeMapRevealFmtStr(&item.GetText());     // +0x40
 }
 
 bool CNNNews::Create(CWin3D* newParent, void* data)
@@ -370,9 +370,9 @@ void CNNNews::LoadNews()
             bool take = false;
             switch (pass)
             {
-            case 0: take = item.m_Autoselect; break;      // byte +9
-            case 1: take = (item.m_Icon == NEWS_ICON_CRITICAL); break;      // dword +0xc
-            case 2: take = item.m_Breaking; break;        // byte +8
+            case 0: take = item.IsAutoselect(); break;      // byte +9
+            case 1: take = (item.GetIcon() == NEWS_ICON_CRITICAL); break;      // dword +0xc
+            case 2: take = item.IsBreaking(); break;        // byte +8
             default: take = true; break;
             }
             if (!take)
@@ -408,11 +408,11 @@ void CNNNews::RefreshRows()
 
         char const* path = nullptr;
         int ids = 0;
-        NewsIconFor(*this, item.m_Icon, &path, &ids);
+        NewsIconFor(*this, item.GetIcon(), &path, &ids);
         m_HeadlineIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(path), 0);
         m_IconFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
 
-        item.m_Headline.Sprintf(buffer, 0x400); // +0x28
+        item.GetHeadline().Sprintf(buffer, 0x400); // +0x28
         m_Headlines[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 
         // A headline of fewer than two lines (unsigned) moves 0.016 down. For each of Create's
@@ -458,11 +458,11 @@ void CNNNews::ShowSelected()
 
     wchar_t buffer[0x1000];
     NewsBroadcastProperties const& item = m_News[m_Selected];
-    item.m_Headline.Sprintf(buffer, 0x1000); // +0x28
+    item.GetHeadline().Sprintf(buffer, 0x1000); // +0x28
     m_StoryHeadline->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 
     // +0x40 as the story.
-    item.m_Text.Sprintf(buffer, 0x1000);
+    item.GetText().Sprintf(buffer, 0x1000);
     {
         RenderDisplayList text;
         {
@@ -491,7 +491,7 @@ void CNNNews::ShowSelected()
         // Not shown or hidden here.
         char const* path = nullptr;
         int ids = 0;
-        NewsIconFor(*this, item.m_Icon, &path, &ids);
+        NewsIconFor(*this, item.GetIcon(), &path, &ids);
         m_StoryIcon->SetProperty(WIN_PROP_MESH, PointerArg(path), 0);
         m_StoryIcon->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
     }
@@ -519,9 +519,9 @@ void CNNNews::BuildTicker()
         for (int index = 0; index < m_NewsCount; ++index)
         {
             NewsBroadcastProperties const& item = m_News[index];
-            if (!item.m_Breaking)
+            if (!item.IsBreaking())
                 continue;
-            item.m_Headline.Sprintf(part, 0x100);
+            item.GetHeadline().Sprintf(part, 0x100);
             wcscpy(space, L" --- ");
             int const length = (int)wcslen(space) + (int)wcslen(part) + total;
             if (length >= 0x400)

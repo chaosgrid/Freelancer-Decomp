@@ -50,76 +50,76 @@ namespace
         std::memcpy(&code, &method, sizeof(code));
         return code;
     }
-
-    // Shared body of RoomData::read_FlashLightSet_block (0x06276c00) and
-    // read_FlashLightLine_block (0x06276df0), which differ only in the Mode they stamp and in
-    // whether they accept the "numlights" key.
-    void ReadFlashLightKeys(INIReader& reader, FlashLightSetInfo& set, bool acceptNumLights)
-    {
-        // 1.0f/255.0f, the .rdata float at 0639ac78.
-        const float BYTE_TO_UNIT = 0.003921568859368563f;
-
-        if (!reader.ReadValue())
-            return;
-
-        do
-        {
-            if (reader.IsValue("color"))
-            {
-                set.m_ColorR = reader.GetValueFloat(0);
-                set.m_ColorG = reader.GetValueFloat(1);
-                set.m_ColorB = reader.GetValueFloat(2);
-            }
-            else if (reader.IsValue("icolor"))
-            {
-                // Values 0 and 1 are rounded to float before the multiply; value 2 is still
-                // the unrounded x87 result when its multiply runs (value_num).
-                set.m_ColorR = reader.GetValueFloat(0) * BYTE_TO_UNIT;
-                set.m_ColorG = reader.GetValueFloat(1) * BYTE_TO_UNIT;
-                set.m_ColorB = (float)(reader.ValueNum(2) * (double)BYTE_TO_UNIT);
-            }
-            else if (reader.IsValue("scale"))
-            {
-                set.m_Scale = reader.GetValueFloat(0);   // +0x0c
-            }
-            else if (reader.IsValue("gap"))
-            {
-                set.m_Gap = reader.GetValueFloat(0);   // +0x10
-            }
-            else if (reader.IsValue("blink"))
-            {
-                set.m_Blink = reader.GetValueFloat(0);   // +0x14
-            }
-            else if (reader.IsValue("endpause"))
-            {
-                set.m_EndPause = reader.GetValueFloat(0);   // +0x18
-            }
-            else if (reader.IsValue("hardpoint"))
-            {
-                // Retail quirk: "hardpoint" and "setpoint" share ONE counter at +0xe20, so they
-                // advance the same slot index. The 64-slot arrays are not bound-checked: a 65th
-                // name runs on into the next bank, reproduced as is.
-                MallocStrcpy(const_cast<char**>(&set.m_HardpointNames[set.m_NumLights]),
-                              reader.GetValueString());
-                set.m_NumLights += 1;
-            }
-            else if (reader.IsValue("setpoint"))
-            {
-                // m_SetpointNames at +0x120.
-                MallocStrcpy(const_cast<char**>(&set.m_SetpointNames[set.m_NumLights]),
-                              reader.GetValueString());
-                set.m_NumLights += 1;
-            }
-            else if (acceptNumLights && reader.IsValue("numlights"))
-            {
-                // Line blocks only. +0xe24, truncated from the unrounded x87 value.
-                set.m_NumLineLights = (long)reader.ValueNum(0);
-            }
-            // Retail's final else calls get_file_name and discards the result (a gutted
-            // diagnostic).
-        } while (reader.ReadValue());
-    }
 } // namespace
+
+// Shared body of RoomData::read_FlashLightSet_block (0x06276c00) and
+// read_FlashLightLine_block (0x06276df0), which differ only in the Mode they stamp and in
+// whether they accept the "numlights" key.
+void FlashLightSetInfo::ReadFlashLightKeys(INIReader& reader, bool acceptNumLights)
+{
+    // 1.0f/255.0f, the .rdata float at 0639ac78.
+    const float BYTE_TO_UNIT = 0.003921568859368563f;
+
+    if (!reader.ReadValue())
+        return;
+
+    do
+    {
+        if (reader.IsValue("color"))
+        {
+            m_ColorR = reader.GetValueFloat(0);
+            m_ColorG = reader.GetValueFloat(1);
+            m_ColorB = reader.GetValueFloat(2);
+        }
+        else if (reader.IsValue("icolor"))
+        {
+            // Values 0 and 1 are rounded to float before the multiply; value 2 is still
+            // the unrounded x87 result when its multiply runs (value_num).
+            m_ColorR = reader.GetValueFloat(0) * BYTE_TO_UNIT;
+            m_ColorG = reader.GetValueFloat(1) * BYTE_TO_UNIT;
+            m_ColorB = (float)(reader.ValueNum(2) * (double)BYTE_TO_UNIT);
+        }
+        else if (reader.IsValue("scale"))
+        {
+            m_Scale = reader.GetValueFloat(0);   // +0x0c
+        }
+        else if (reader.IsValue("gap"))
+        {
+            m_Gap = reader.GetValueFloat(0);   // +0x10
+        }
+        else if (reader.IsValue("blink"))
+        {
+            m_Blink = reader.GetValueFloat(0);   // +0x14
+        }
+        else if (reader.IsValue("endpause"))
+        {
+            m_EndPause = reader.GetValueFloat(0);   // +0x18
+        }
+        else if (reader.IsValue("hardpoint"))
+        {
+            // Retail quirk: "hardpoint" and "setpoint" share ONE counter at +0xe20, so they
+            // advance the same slot index. The 64-slot arrays are not bound-checked: a 65th
+            // name runs on into the next bank, reproduced as is.
+            MallocStrcpy(const_cast<char**>(&m_HardpointNames[m_NumLights]),
+                          reader.GetValueString());
+            m_NumLights += 1;
+        }
+        else if (reader.IsValue("setpoint"))
+        {
+            // m_SetpointNames at +0x120.
+            MallocStrcpy(const_cast<char**>(&m_SetpointNames[m_NumLights]),
+                          reader.GetValueString());
+            m_NumLights += 1;
+        }
+        else if (acceptNumLights && reader.IsValue("numlights"))
+        {
+            // Line blocks only. +0xe24, truncated from the unrounded x87 value.
+            m_NumLineLights = (long)reader.ValueNum(0);
+        }
+        // Retail's final else calls get_file_name and discards the result (a gutted
+        // diagnostic).
+    } while (reader.ReadValue());
+}
 
 // Helpers local to this file.
 namespace
@@ -368,14 +368,14 @@ void RoomData::ReadSetScript(char const* relPath)
     for (setpointIndex = 0; setpointIndex < m_Setpoints.size(); ++setpointIndex)
     {
         SetpointInfo const* const setpoint = m_Setpoints[setpointIndex];
-        if (!setpoint->m_Props.m_Valid)
+        if (!setpoint->m_Props.GetValid())
             continue;
         CharPlaceInfo* const place = AppendRoomRecord(m_CharacterPlacements);
         MallocStrcpy(const_cast<char**>(&place->m_Name), setpoint->m_Name);
         place->m_Frame = setpoint->m_Frame;
-        place->m_CharType = setpoint->m_Props.m_CharType;
-        place->m_Posture = setpoint->m_Props.m_Posture;
-        place->m_ZoneScript = setpoint->m_Props.m_ZoneScript;
+        place->m_CharType = setpoint->m_Props.GetCharType();
+        place->m_Posture = setpoint->m_Props.GetPosture();
+        place->m_ZoneScript = setpoint->m_Props.GetZoneScript();
     }
 }
 
@@ -1189,16 +1189,16 @@ void RoomData::ReadFlashLightSetBlock(INIReader* reader)
 {
     // 0x06276c00 (append FUN_06279670, Mode at +0x1c).
     FlashLightSetInfo* const set = AppendRoomRecord(m_FlashLightSets);
-    set->m_Mode = FLASH_LIGHT_MODE_SET;
-    ReadFlashLightKeys(*reader, *set, false);
+    set->SetMode(FLASH_LIGHT_MODE_SET);
+    set->ReadFlashLightKeys(*reader, false);
 }
 
 void RoomData::ReadFlashLightLineBlock(INIReader* reader)
 {
     // 0x06276df0
     FlashLightSetInfo* const set = AppendRoomRecord(m_FlashLightSets);
-    set->m_Mode = FLASH_LIGHT_MODE_LINE;
-    ReadFlashLightKeys(*reader, *set, true);
+    set->SetMode(FLASH_LIGHT_MODE_LINE);
+    set->ReadFlashLightKeys(*reader, true);
 }
 
 // 06275960. Direction into +0x30, the D3DLIGHT8 into +0x3c, Type into +0xa4. Id is never read.

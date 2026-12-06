@@ -123,7 +123,7 @@ public:
     void Marshal(MarshalBuffer* buf) const;  // retail: marshal
     void Unmarshal(MarshalBuffer* buf);  // retail: unmarshal
 
-public:
+private:
     int m_BehaviorID;               // +0x00  default -1
     unsigned m_LocationID;          // +0x04
     unsigned char m_ApplySpatial;  // +0x08  default 1
@@ -152,5 +152,31 @@ public:
     FmtStr m_NameFmtStr;            // +0x22C  (FmtStr is 0x18, FmtStr.h)
     FmtStr m_DescFmtStr;            // +0x244
     unsigned m_RTCID;                // +0x25C retail trailing dword (source: CharacterBehaviorDescription's
+
+public:
+    int GetBehaviorID() const { return m_BehaviorID; }
+    void SetBehaviorID(int value) { m_BehaviorID = value; }
+    unsigned GetLocationID() const { return m_LocationID; }
+    unsigned char GetApplySpatial() const { return m_ApplySpatial; }
+    void SetApplySpatial(unsigned char value) { m_ApplySpatial = value; }
+    unsigned char GetAutoplay() const { return m_Autoplay; }
+    unsigned char GetGenericScript() const { return m_GenericScript; }
+    unsigned GetRelocateLocationID() const { return m_RelocateLocationID; }
+    unsigned GetStartRoomLocationID() const { return m_StartRoomLocationID; }
+    unsigned char GetBindSingleCharacter() const { return m_BindSingleCharacter; }
+    const unsigned* GetIDArray() const { return m_IDArray; }
+    char* const* GetStringArray() const { return m_StringArray; }
+    int GetIDArrayCount() const { return m_IDArrayCount; }
+    char* const* GetStringArray2() const { return m_StringArray2; }
+    const unsigned* GetStringArray2Dword() const { return m_StringArray2Dword; }
+    int GetStringArray2Count() const { return m_StringArray2Count; }
+    unsigned GetDialogType() const { return m_DialogType; }
+    unsigned GetOfferID() const { return m_OfferID; }
+    unsigned GetOfferKind() const { return m_OfferKind; }
+    const FmtStr& GetNameFmtStr() const { return m_NameFmtStr; }
+    const FmtStr& GetDescFmtStr() const { return m_DescFmtStr; }
+    unsigned GetRTCID() const { return m_RTCID; }
+    void SetRTCID(unsigned value) { m_RTCID = value; }
+
                                     // own trailing dword right after DescFmtStr).
 };

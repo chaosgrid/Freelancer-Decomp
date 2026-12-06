@@ -477,6 +477,18 @@ public:
     // +0x174 .. +0x1C7: m_BehaviorDispatchTable[21] (array of behavior object pointers)
     // +0x1C8: m_CombatAIFlags (byte)
 
+public:
+    PathfindManager* GetPathfind() const { return m_Pathfind; }
+    int GetCurrentBehaviorIndex() const { return m_CurrentBehaviorIndex; }
+    IObjDB* GetObjectDB() const { return m_ObjectDB; }
+    CWatchable* GetWatchablePtr() const { return m_WatchablePtr; }
+    pub::AI::CContentCallback* GetContentCbPtr() const { return m_ContentCbPtr; }
+    unsigned GetContentCbCreationType() const { return m_ContentCbCreationType; }
+    unsigned char GetAllowUserSteering() const { return m_AllowUserSteering; }
+    DockingPortStatus GetDockingPortStatus() const { return m_DockingPortStatus; }
+    CBehavior* const* GetBehaviorDispatchTable() const { return m_BehaviorDispatchTable; }
+
+private:
     // +0x00 is the compiler's vptr (virtual Slot00 above), matching retail's vftable 063a037c.
     IStateGraph* m_StateGraph;            // +0x04
     SystemManager* m_Sys;                 // +0x08
@@ -580,49 +592,53 @@ public:
     // constant-folded (guarded by m_CurrentBehaviorIndex == 7 / 0xa).
     CBehavior* m_BehaviorDispatchTable[21]; // +0x174 .. +0x1C7
     unsigned char m_CombatAIFlags;        // +0x1C8 CombatAIFlags bits
+    struct LayoutCheck;
 };
 
-static_assert(offsetof(IBehaviorManager, m_InSightsTargetID) == 0xE8, "IBehaviorManager+0xE8 InSightsTargetId");
-static_assert(offsetof(IBehaviorManager, m_NotificationQueueHead) == 0x15C,
-              "IBehaviorManager+0x15C NotificationQueueHead");
-static_assert(offsetof(IBehaviorManager, m_NotificationCount) == 0x160,
-              "IBehaviorManager+0x160 NotificationCount");
-static_assert(offsetof(IBehaviorManager, m_TickSuppressedFlag) == 0x170,
-              "IBehaviorManager+0x170 TickSuppressedFlag");
-// m_BehaviorScores / m_BehaviorDispatchTable extents: each array is pinned at both ends.
-static_assert(offsetof(IBehaviorManager, m_BehaviorScores) == 0x10,
-              "IBehaviorManager+0x10 BehaviorScores");
-static_assert(offsetof(IBehaviorManager, m_ManeuverMask) == 0xB8,
-              "IBehaviorManager+0xB8 ManeuverMask -- pins BehaviorScores[21]'s end");
-static_assert(offsetof(IBehaviorManager, m_BehaviorDispatchTable) == 0x174,
-              "IBehaviorManager+0x174 BehaviorDispatchTable");
-static_assert(offsetof(IBehaviorManager, m_CombatAIFlags) == 0x1C8,
-              "IBehaviorManager+0x1C8 Flags1c8 -- pins BehaviorDispatchTable[21]'s end");
-static_assert(offsetof(IBehaviorManager, m_PendingDirectiveResult) == 0x118,
-              "IBehaviorManager+0x118 PendingDirectiveResult");
-static_assert(offsetof(IBehaviorManager, m_PendingCompletedBehavior) == 0x11C,
-              "IBehaviorManager+0x11C PendingCompletedBehavior");
-static_assert(offsetof(IBehaviorManager, m_ObjectDB) == 0xEC,
-              "IBehaviorManager+0xEC ObjectDb");
-static_assert(sizeof(IBehaviorManager) == 0x1CC,
-              "IBehaviorManager sizeof 0x1CC (CEqObj::create_behavior_interface, operator_new(0x1cc))");
+struct IBehaviorManager::LayoutCheck
+{
+    static_assert(offsetof(IBehaviorManager, m_InSightsTargetID) == 0xE8, "IBehaviorManager+0xE8 InSightsTargetId");
+    static_assert(offsetof(IBehaviorManager, m_NotificationQueueHead) == 0x15C,
+                  "IBehaviorManager+0x15C NotificationQueueHead");
+    static_assert(offsetof(IBehaviorManager, m_NotificationCount) == 0x160,
+                  "IBehaviorManager+0x160 NotificationCount");
+    static_assert(offsetof(IBehaviorManager, m_TickSuppressedFlag) == 0x170,
+                  "IBehaviorManager+0x170 TickSuppressedFlag");
+    // m_BehaviorScores / m_BehaviorDispatchTable extents: each array is pinned at both ends.
+    static_assert(offsetof(IBehaviorManager, m_BehaviorScores) == 0x10,
+                  "IBehaviorManager+0x10 BehaviorScores");
+    static_assert(offsetof(IBehaviorManager, m_ManeuverMask) == 0xB8,
+                  "IBehaviorManager+0xB8 ManeuverMask -- pins BehaviorScores[21]'s end");
+    static_assert(offsetof(IBehaviorManager, m_BehaviorDispatchTable) == 0x174,
+                  "IBehaviorManager+0x174 BehaviorDispatchTable");
+    static_assert(offsetof(IBehaviorManager, m_CombatAIFlags) == 0x1C8,
+                  "IBehaviorManager+0x1C8 Flags1c8 -- pins BehaviorDispatchTable[21]'s end");
+    static_assert(offsetof(IBehaviorManager, m_PendingDirectiveResult) == 0x118,
+                  "IBehaviorManager+0x118 PendingDirectiveResult");
+    static_assert(offsetof(IBehaviorManager, m_PendingCompletedBehavior) == 0x11C,
+                  "IBehaviorManager+0x11C PendingCompletedBehavior");
+    static_assert(offsetof(IBehaviorManager, m_ObjectDB) == 0xEC,
+                  "IBehaviorManager+0xEC ObjectDb");
+    static_assert(sizeof(IBehaviorManager) == 0x1CC,
+                  "IBehaviorManager sizeof 0x1CC (CEqObj::create_behavior_interface, operator_new(0x1cc))");
 
-static_assert(offsetof(IBehaviorManager, m_AttackOverrideTimer) == 0xE0,
-              "IBehaviorManager+0xE0 AttackOverrideTimer");
-static_assert(offsetof(IBehaviorManager, m_AttackOverridePeriod) == 0xE4,
-              "IBehaviorManager+0xE4 AttackOverridePeriod");
-static_assert(offsetof(IBehaviorManager, m_DirectiveStorage) == 0xC4,
-              "IBehaviorManager+0xC4 DirectiveStorage");
-static_assert(offsetof(IBehaviorManager, m_BehaviorTimerA) == 0xD0,
-              "IBehaviorManager+0xD0 BehaviorTimerA");
-static_assert(offsetof(IBehaviorManager, m_BehaviorTimerB) == 0xD4,
-              "IBehaviorManager+0xD4 BehaviorTimerB");
-static_assert(offsetof(IBehaviorManager, m_BehaviorDirty) == 0xD8,
-              "IBehaviorManager+0xD8 BehaviorDirty");
-static_assert(offsetof(IBehaviorManager, m_BehaviorTimerC) == 0xDC,
-              "IBehaviorManager+0xDC BehaviorTimerC");
-static_assert(offsetof(IBehaviorManager, m_ScanState) == 0xF8,
-              "IBehaviorManager+0xF8 bScanState");
+    static_assert(offsetof(IBehaviorManager, m_AttackOverrideTimer) == 0xE0,
+                  "IBehaviorManager+0xE0 AttackOverrideTimer");
+    static_assert(offsetof(IBehaviorManager, m_AttackOverridePeriod) == 0xE4,
+                  "IBehaviorManager+0xE4 AttackOverridePeriod");
+    static_assert(offsetof(IBehaviorManager, m_DirectiveStorage) == 0xC4,
+                  "IBehaviorManager+0xC4 DirectiveStorage");
+    static_assert(offsetof(IBehaviorManager, m_BehaviorTimerA) == 0xD0,
+                  "IBehaviorManager+0xD0 BehaviorTimerA");
+    static_assert(offsetof(IBehaviorManager, m_BehaviorTimerB) == 0xD4,
+                  "IBehaviorManager+0xD4 BehaviorTimerB");
+    static_assert(offsetof(IBehaviorManager, m_BehaviorDirty) == 0xD8,
+                  "IBehaviorManager+0xD8 BehaviorDirty");
+    static_assert(offsetof(IBehaviorManager, m_BehaviorTimerC) == 0xDC,
+                  "IBehaviorManager+0xDC BehaviorTimerC");
+    static_assert(offsetof(IBehaviorManager, m_ScanState) == 0xF8,
+                  "IBehaviorManager+0xF8 bScanState");
+};
 
 // ============================================================================
 // BehaviorTypes — static lookup table for behavior IDs/names

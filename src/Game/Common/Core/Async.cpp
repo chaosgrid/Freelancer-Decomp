@@ -67,18 +67,18 @@ namespace Async
     bool __cdecl AddWork(CAction* work)
     {
         // 0x062fd580
-        if (!work->m_DeleteWhenDone)
-            work->m_Event = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+        if (!work->IsDeleteWhenDone())
+            work->SetEvent(CreateEventA(nullptr, FALSE, FALSE, nullptr));
 
         work->Run();
 
-        if (work->m_DeleteWhenDone)
+        if (work->IsDeleteWhenDone())
         {
             delete work;
             return true;
         }
 
-        SetEvent(work->m_Event);
+        SetEvent(work->GetEvent());
         return true;
     }
 

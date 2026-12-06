@@ -493,7 +493,7 @@ bool CThornDeformable::FindActor(char const* inActorName, void** outActorField, 
         return false;
     if (_stricmp(m_ActorName, inActorName) != 0)
         return false;
-    *outActorField = reinterpret_cast<void*>((uintptr_t)m_Character->m_Props.m_VoiceID);
+    *outActorField = reinterpret_cast<void*>((uintptr_t)m_Character->m_Props.GetVoiceID());
     *outActor = m_Character;
     return true;
 }

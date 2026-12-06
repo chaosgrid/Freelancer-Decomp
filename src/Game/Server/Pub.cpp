@@ -65,7 +65,7 @@ SERVER_API bool __cdecl VerifyID(unsigned int zoneID) {  // retail: VerifyId
 SERVER_API unsigned int __cdecl GetID(unsigned int systemID, const char* name) {  // retail: GetId
     Universe::IZone const* zone = Universe::GetZone(systemID, name);
     if (zone != nullptr) {
-        return zone->m_NicknameID;
+        return zone->GetNicknameID();
     }
     return 0;
 }
@@ -74,7 +74,7 @@ SERVER_API unsigned int __cdecl GetID(unsigned int systemID, const char* name) {
 SERVER_API unsigned int __cdecl GetSystem(unsigned int zoneID) {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr) {
-        return zone->m_SystemID;
+        return zone->GetSystemID();
     }
     return 0;
 }
@@ -85,7 +85,7 @@ SERVER_API int __cdecl GetPopulation(unsigned int zoneID, const WeightedVector<u
 
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr) {
-        outPopulation = &zone->m_Population;
+        outPopulation = &zone->GetPopulationWeights();
         return 0;
     }
     outPopulation = nullptr;
@@ -97,7 +97,7 @@ SERVER_API Vector __cdecl GetPos(unsigned int zoneID) {
     Vector result = {};
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (!zone) return result;
-    result = zone->m_Pos;
+    result = zone->GetPosition();
     return result;
 }
 
@@ -124,7 +124,7 @@ SERVER_API float __cdecl GetRadius(unsigned int zoneID) {
 SERVER_API int __cdecl GetSize(unsigned int zoneID, Vector& outSize) {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr) {
-        outSize = zone->m_Size;
+        outSize = zone->GetDimensions();
         return 0;
     }
     return -2;
@@ -134,7 +134,7 @@ SERVER_API int __cdecl GetSize(unsigned int zoneID, Vector& outSize) {
 SERVER_API int __cdecl GetShape(unsigned int zoneID, ZoneShape& outShape) {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr) {
-        outShape = (ZoneShape)zone->m_Shape;
+        outShape = (ZoneShape)zone->GetShapeType();
         return 0;
     }
     outShape = (ZoneShape)0;
@@ -182,7 +182,7 @@ SERVER_API bool __cdecl Intersect(unsigned int zoneID, const Vector& start, cons
 SERVER_API int __cdecl GetProperties(unsigned int zoneID, unsigned long& outProps) {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr) {
-        outProps = (unsigned long)zone->m_PropertyFlags;
+        outProps = (unsigned long)zone->GetPropertyFlags();
         return 0;
     }
     return -2;
@@ -219,7 +219,7 @@ SERVER_API int __cdecl GetLootableInfo(unsigned int zoneID, IDString& outAsteroi
 SERVER_API int __cdecl GetName(unsigned int zoneID, unsigned int& outNameID) {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr) {
-        outNameID = (unsigned int)zone->m_IDsName;
+        outNameID = (unsigned int)zone->GetIDsName();
         return 0;
     }
     return -2;

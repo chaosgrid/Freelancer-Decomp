@@ -929,13 +929,13 @@ bool CSrvEqObj::DamageShield(CEShield* shield, float damage, DamageList& out)
 void CSrvEqObj::DestroyGroup(ArchGroup* group, DamageEntry::SubObjFate fate, DamageList& out,
                           bool withChildren)
 {
-    if (group->m_State == ArchGroup::STATE_KILLED || group->m_State == ArchGroup::STATE_DESTROYED)
+    if (group->GetState() == ArchGroup::STATE_KILLED || group->GetState() == ArchGroup::STATE_DESTROYED)
         return;
 
     // A group with hit points left (or unordered) is destroyed regardless; an
     // empty one only when the fate changes.
     float const hitPts = group->GetHitPoints();
-    if (!(hitPts > 0.0f) && !(hitPts != hitPts) && group->m_Fate == (int)fate)
+    if (!(hitPts > 0.0f) && !(hitPts != hitPts) && (int)group->GetFate() == (int)fate)
         return;
 
     // A group that takes its parent with it only marks the list destroyed.
@@ -949,7 +949,7 @@ void CSrvEqObj::DestroyGroup(ArchGroup* group, DamageEntry::SubObjFate fate, Dam
     if (withChildren)
         DestroyGroupContents(group, out);                        // vt +0x230
 
-    out.AddDamageEntry(group->m_Arch->id, 0.0f, fate);
+    out.AddDamageEntry(group->GetID(), 0.0f, fate);
 }
 
 // +0x218 -- .text:06ceaa80.
@@ -958,13 +958,13 @@ bool CSrvEqObj::DamageGroup(ArchGroup* group, float damage, DamageList& out)
     if (damage == 0.0f)
         return false;
     // Killed (2) or destroyed (3) groups are done.
-    if (group->m_State == ArchGroup::STATE_KILLED || group->m_State == ArchGroup::STATE_DESTROYED)
+    if (group->GetState() == ArchGroup::STATE_KILLED || group->GetState() == ArchGroup::STATE_DESTROYED)
         return false;
     // Only a group with hit points above 0 (or unordered) takes damage.
     if (!(group->GetHitPoints() > 0.0f) && !(group->GetHitPoints() != group->GetHitPoints()))
         return false;
 
-    unsigned short const groupID = group->m_Arch->id;
+    unsigned short const groupID = group->GetID();
     float current = out.GetHitPtsLeft(groupID);
     if (current < 0.0f)
         current = group->GetHitPoints();
@@ -1103,7 +1103,7 @@ void CSrvEqObj::DestroyGroupContents(ArchGroup* group, DamageList& out)
     for (ArchGroup const* child = groupManager.Traverse(groups); child != nullptr;
          child = groupManager.Traverse(groups))
     {
-        if (group->m_Arch->id == child->m_Arch->id)
+        if (group->GetID() == child->GetID())
             continue;
         if (!group->IsInstInGroup(child->GetRootIndex()))
             continue;
@@ -1477,7 +1477,7 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
     {
         SweepFuses(*group->FuseIgnitions().items,
                     [group]() { return group->GetHitPoints(); },
-                    entry.m_HitPts, group->m_Arch->id, damage.m_InflictorID);
+                    entry.m_HitPts, group->GetID(), damage.m_InflictorID);
     }
 
     // A burning death fuse keeps low-cause groups attached: the entry's fate

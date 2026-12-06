@@ -311,7 +311,7 @@ void CStateMachine::HandleStateChange()
         OnStateEvent(&event, m_CurrentState);
         m_CurrentState = m_PendingState;
         m_PendingChange = 0;
-        event.m_EventType = SMET_ENTER;
+        event.SetEventType(SMET_ENTER);
         OnStateEvent(&event, m_CurrentState);
     }
 }

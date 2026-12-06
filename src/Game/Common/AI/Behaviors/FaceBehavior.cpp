@@ -132,8 +132,8 @@ int CFaceBehavior::OnEvaluateReadiness(float unused)
     {
         // A cached pathfind obstacle skips the scan. Retail also copies m_CachedObstacleID into
         // a local that nothing reads.
-        PathfindManager* const pathfind = m_BehaviorMgr->m_Pathfind;
-        if (!(pathfind->m_CachedObstacleID != 0 && pathfind->m_HasCachedObstacle))
+        PathfindManager* const pathfind = m_BehaviorMgr->GetPathfind();
+        if (!(pathfind->GetCachedObstacleID() != 0 && pathfind->HasCachedObstacle()))
         {
             IObjInspect* const closest = sys->m_Timers.FindClosestHostileTarget(sys->m_PersonalityData.m_EngineKillParams.engineKillMaxTargetDistance);
             m_TargetWatcher.Set(static_cast<IObjRW*>(closest));

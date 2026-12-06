@@ -147,8 +147,20 @@ public:
     unsigned long GetKey() const;  // retail ?get_key@...@@QBEKXZ (K = unsigned long)
     char const* GetIconTexture() const;  // retail: get_icon_texture
 
-    // Public: Server.dll's BaseDB stamps the handle into Key (FUN_06d13070 .text:06d131c3)
-    // and keys the offer by BaseId; retail has no setter or getter for either.
+public:
+    void SetKey(int value) { m_Key = value; }
+    unsigned GetBaseID() const { return m_BaseID; }
+    unsigned GetOfferID() const { return m_OfferID; }
+    unsigned GetOfferKind() const { return m_OfferKind; }
+    unsigned GetMissionClass() const { return m_MissionClass; }
+    const FmtStr& GetTitle() const { return m_Title; }
+    const FmtStr& GetDescription() const { return m_Description; }
+    const FmtStr& GetBriefing() const { return m_Briefing; }
+    unsigned GetIconTextureID() const { return m_IconTextureID; }
+
+private:
+    // Server.dll's BaseDB stamps the handle into Key (FUN_06d13070 .text:06d131c3)
+    // and keys the offer by BaseId.
     int m_Key;                    // +0x00  default -1
     unsigned m_BaseID;            // +0x04
     unsigned m_OfferID;           // +0x08
@@ -187,7 +199,16 @@ public:
     // with AmbientScriptProperties::get_key and other "return the first dword" getters).
     unsigned long GetKey() const;  // retail: get_key
 
-    // Public: Server.dll's FUN_06d13270 fills a local one field by field (.text:06d1329f)
+public:
+    void SetKey(int value) { m_Key = value; }
+    void SetTargetID(unsigned value) { m_TargetID = value; }
+    bool IsAccepted() const { return m_Accepted; }
+    void SetAccepted(bool value) { m_Accepted = value; }
+    const FmtStr& GetReason() const { return m_Reason; }
+    void SetReason(const FmtStr& value) { m_Reason = value; }
+
+private:
+    // Server.dll's FUN_06d13270 fills a local one field by field (.text:06d1329f)
     // before marshalling it.
     int m_Key;              // +0x00  default -1
     unsigned m_TargetID;     // +0x04
@@ -213,7 +234,17 @@ public:
     unsigned long GetKey() const;  // retail ?get_key@...@@QBEKXZ (K = unsigned long)
     char const* GetLogoTexture() const;  // retail: get_logo_texture
 
-    // Public: Server.dll's BaseDB stamps Key (FUN_06d13350 .text:06d134a3) and keys the
+public:
+    void SetKey(int value) { m_Key = value; }
+    unsigned GetBaseID() const { return m_BaseID; }
+    bool IsBreaking() const { return m_Breaking; }
+    bool IsAutoselect() const { return m_Autoselect; }
+    unsigned GetIcon() const { return m_Icon; }
+    const FmtStr& GetHeadline() const { return m_Headline; }
+    const FmtStr& GetText() const { return m_Text; }
+
+private:
+    // Server.dll's BaseDB stamps Key (FUN_06d13350 .text:06d134a3) and keys the
     // broadcast by BaseId.
     int m_Key;                    // +0x00  default -1
     unsigned m_BaseID;            // +0x04
@@ -241,8 +272,37 @@ public:
     // retail: get_key
     unsigned long GetKey() const;  // retail ?get_key@...@@QBEKXZ (K = unsigned long)
 
-    // Public: Server.dll's BaseDB writes these directly (FUN_06d11ee0 / FUN_06d120b0 /
-    // FUN_06d14ac0); retail has no setters.
+public:
+    void SetKey(unsigned value) { m_Key = value; }
+    unsigned GetSessionID() const { return m_SessionID; }
+    void SetSessionID(unsigned value) { m_SessionID = value; }
+    unsigned GetRoomID() const { return m_RoomID; }
+    void SetRoomID(unsigned value) { m_RoomID = value; }
+    unsigned GetNameIDs() const { return m_NameIDs; }
+    void SetNameIDs(unsigned value) { m_NameIDs = value; }
+    unsigned GetFactionID() const { return m_FactionID; }
+    void SetFactionID(unsigned value) { m_FactionID = value; }
+    wchar_t* GetNameWide() const { return m_NameWide; }
+    char* GetNameAnsi() const { return m_NameAnsi; }
+    void SetNameAnsi(char* value) { m_NameAnsi = value; }
+    unsigned GetCharType() const { return m_CharType; }
+    void SetCharType(unsigned value) { m_CharType = value; }
+    unsigned GetPosture() const { return m_Posture; }
+    void SetPosture(unsigned value) { m_Posture = value; }
+    const Costume& GetCost() const { return m_Cost; }
+    char* GetScript() const { return m_Script; }
+    unsigned GetBehaviorID() const { return m_BehaviorID; }
+    void SetBehaviorID(unsigned value) { m_BehaviorID = value; }
+    unsigned GetVoiceID() const { return m_VoiceID; }
+    void SetVoiceID(unsigned value) { m_VoiceID = value; }
+    // For the functions that fill these members in place (MallocStrcpy, a costume lookup).
+    wchar_t*& GetMutableNameWide() { return m_NameWide; }
+    Costume& GetMutableCost() { return m_Cost; }
+    char*& GetMutableScript() { return m_Script; }
+
+private:
+    // Server.dll's BaseDB writes these directly (FUN_06d11ee0 / FUN_06d120b0 /
+    // FUN_06d14ac0).
     //   +0x00 the pool handle FUN_06d120b0 / FUN_06d11ee0 store (get_key()),
     //   +0x04 the owning player's session (FUN_06d11ee0 .text:06d11f51, matched
     //         by BaseDB::ExitLocation, FUN_06d143e0),
@@ -312,6 +372,14 @@ public:
     // retail: get_key
     unsigned long GetKey() const;  // retail ?get_key@...@@QBEKXZ (K = unsigned long)
 
+public:
+    void SetKey(int value) { m_Key = value; }
+    unsigned GetRoomID() const { return m_RoomID; }
+    unsigned GetScriptID() const { return m_ScriptID; }
+    bool HasFlag() const { return m_Flag; }
+    char* GetName() const { return m_Name; }
+
+private:
     // Key defaults to -1; init() resets it to 0 (retail quirk). The registration helper
     // (Server.dll FUN_06d12520, RoomEntry::CreateAmbientScript) then stores the allocated
     // handle directly (.text:06d1267d); there is no setter.

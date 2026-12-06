@@ -20,6 +20,8 @@
 
 #include "Common/Universe.h"
 
+class INIReader;
+
 struct CZone : Universe::IZone  // retail: ZONE
 {
     CZone();
@@ -67,6 +69,9 @@ struct CZone : Universe::IZone  // retail: ZONE
     int GetIDsInfo() const override;
     void SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry) override;
     void SetVisit(unsigned char newVisit) override;
+
+    // The [Zone] block's values (Universe.cpp); the caller sets the system id.
+    void ReadZoneValues(INIReader& reader);
 
 private:
     // FUN_0633a917: slot +0x48's box case (a JZ tail), returned unrounded like the slot.

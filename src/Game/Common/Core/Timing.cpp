@@ -36,48 +36,52 @@ namespace
         }
         return counter.QuadPart;
     }
+} // namespace
 
-    void CaptureStart(Timing::Delta* self)
+void Timing::Delta::CaptureStart()
+{
+    Timing::Init();
+    m_StartTicks = ReadPerformanceCounterOrZero();
+    m_StartTickCount = GetTickCount();
+    m_Started = true;
+    m_Stopped = false;
+}
+
+void Timing::Delta::CaptureStop()
+{
+    Timing::Init();
+    m_StopTicks = ReadPerformanceCounterOrZero();
+    m_StopTickCount = GetTickCount();
+    m_Stopped = true;
+}
+
+double Timing::Delta::CalculateDeltaSeconds()
+{
+    if (!m_Started || !m_Stopped)
     {
-        Timing::Init();
-        self->m_StartTicks = ReadPerformanceCounterOrZero();
-        self->m_StartTickCount = GetTickCount();
-        self->m_Started = true;
-        self->m_Stopped = false;
+        m_Dt = 0.0;
+        return m_Dt;
     }
 
-    void CaptureStop(Timing::Delta* self)
-    {
-        Timing::Init();
-        self->m_StopTicks = ReadPerformanceCounterOrZero();
-        self->m_StopTickCount = GetTickCount();
-        self->m_Stopped = true;
-    }
+    const long long qpcDelta = m_StopTicks - m_StartTicks;
+    m_Dt = (double)qpcDelta * g_TimingPeriod;
 
-    double CalculateDeltaSeconds(Timing::Delta* self)
-    {
-        if (!self->m_Started || !self->m_Stopped)
-        {
-            self->m_Dt = 0.0;
-            return self->m_Dt;
-        }
+    // _ftol keeps the low 32 bits; the difference and its abs wrap in 32 bits and the test
+    // is signed. More than 50 ms of disagreement between QPC and GetTickCount falls back
+    // to the tick count (unsigned) * 0.001.
+    const unsigned long ftolNegMs = (unsigned long)(long long)(m_Dt * -1000.0);
+    const unsigned long tickDelta = m_StopTickCount - m_StartTickCount;
+    int absDiff = (int)(0UL - ftolNegMs - tickDelta);
+    if (absDiff < 0)
+        absDiff = (int)(0UL - (unsigned long)absDiff);
+    if (absDiff > 50)
+        m_Dt = (double)tickDelta * 0.001;
 
-        const long long qpcDelta = self->m_StopTicks - self->m_StartTicks;
-        self->m_Dt = (double)qpcDelta * g_TimingPeriod;
+    return m_Dt;
+}
 
-        // _ftol keeps the low 32 bits; the difference and its abs wrap in 32 bits and the test
-        // is signed. More than 50 ms of disagreement between QPC and GetTickCount falls back
-        // to the tick count (unsigned) * 0.001.
-        const unsigned long ftolNegMs = (unsigned long)(long long)(self->m_Dt * -1000.0);
-        const unsigned long tickDelta = self->m_StopTickCount - self->m_StartTickCount;
-        int absDiff = (int)(0UL - ftolNegMs - tickDelta);
-        if (absDiff < 0)
-            absDiff = (int)(0UL - (unsigned long)absDiff);
-        if (absDiff > 50)
-            self->m_Dt = (double)tickDelta * 0.001;
-
-        return self->m_Dt;
-    }
+namespace
+{
 
     // FUN_06307ff0. Each round takes six RDTSC deltas across a 20 ms Sleep (a sample that goes
     // backward is retaken), drops the smallest and largest, and converges when the rest
@@ -229,21 +233,21 @@ namespace Timing
         // RVA 0xa8520
         if (m_Started)
             return;
-        CaptureStart(this);
+        CaptureStart();
     }
 
     void Delta::Start()
     {
         // RVA 0xa8620
-        CaptureStart(this);
+        CaptureStart();
     }
 
     void Delta::Stop()
     {
         // RVA 0xa8720
         if (!m_Started)
-            CaptureStart(this);
-        CaptureStop(this);
+            CaptureStart();
+        CaptureStop();
     }
 
     void Delta::swap()
@@ -260,7 +264,7 @@ namespace Timing
     double Delta::CalcDt()
     {
         // RVA 0xa8930
-        return CalculateDeltaSeconds(this);
+        return CalculateDeltaSeconds();
     }
 
     double Delta::ReadDt()

@@ -919,8 +919,8 @@ void CHUD_Status::Update()
         IBehaviorManager* const behavior = ship->GetBehaviorInterface();
         if (behavior != nullptr)
         {
-            if (behavior->m_AllowUserSteering == 0 && !ship->IsUsingTradelane() &&
-                behavior->m_DockingPortStatus != 0)
+            if (behavior->GetAllowUserSteering() == 0 && !ship->IsUsingTradelane() &&
+                behavior->GetDockingPortStatus() != 0)
             {
                 // Ids 0x63b shown, the cancel caption hidden; with a target whose m_TypeBits has
                 // bit 7, the cancel caption gets the target's caption.
@@ -1127,7 +1127,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
             tradelane = true;
         }
         IBehaviorManager* const behavior = ship->GetBehaviorInterface();
-        if (behavior != nullptr && behavior->m_CurrentBehaviorIndex == BEHAVIOR_FORMATION)
+        if (behavior != nullptr && behavior->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION)
         {
             hideText = true;
         }
@@ -1271,7 +1271,7 @@ bool CHUD_Status::IsLootInReach()
     {
         return false;
     }
-    if (behavior->m_AllowUserSteering == 0)
+    if (behavior->GetAllowUserSteering() == 0)
     {
         return false;
     }

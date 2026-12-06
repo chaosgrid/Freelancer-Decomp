@@ -98,7 +98,7 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
 
     if (op->m_OpType == OP_TYPE_SET_ZONE_BEHAVIOR_PARAMS) {
         CSetZoneBehaviorParams* params = static_cast<CSetZoneBehaviorParams*>(op);
-        PathfindManager* pathfind = behavior->m_Pathfind;                // IBehaviorManager+0x0c
+        PathfindManager* pathfind = behavior->GetPathfind();                // IBehaviorManager+0x0c
 
         // The inline ctor sets the box's rotation = identity, its centre = 0 (PathfindManager.h).
         PathfindManager::UserZone zone;
@@ -155,11 +155,11 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
     CSetFlagParams* params = static_cast<CSetFlagParams*>(op);
     if (params->m_FlagID == 0) {
         // Byte PathfindManager+0x245 (PathfindManager.h m_ObstacleAvoidanceEnabled).
-        behavior->m_Pathfind->m_ObstacleAvoidanceEnabled = params->m_Value;
+        behavior->GetPathfind()->SetObstacleAvoidanceEnabled(params->m_Value);
     } else if (params->m_FlagID == 1) {
         // Byte SystemManager+0x11c0 == m_GunGroups (+0x12c) + 0x1094, the "fire control
         // active" byte AIFireControl.cpp tests.
-        behavior->m_Sys->m_GunGroups.m_Enabled = params->m_Value;
+        behavior->GetSys()->m_GunGroups.m_Enabled = params->m_Value;
     }
     return (OpRtype)4;
 
@@ -333,7 +333,7 @@ SERVER_API int __cdecl GetBehaviorID(unsigned int flid) {
     if (obj == nullptr) return -1;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
     if (behavior == nullptr) return -1;
-    return behavior->m_CurrentBehaviorIndex;
+    return behavior->GetCurrentBehaviorIndex();
 }
 
 // pub::AI::get_state_graph_id -- retail 0x7dbe0. State graph at IBehaviorManager+0x04.
@@ -342,7 +342,7 @@ SERVER_API int __cdecl GetStateGraphID(unsigned int flid) {
     if (obj == nullptr) return -1;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
     if (behavior == nullptr) return -1;
-    IStateGraph const* graph = behavior->m_StateGraph;
+    IStateGraph const* graph = behavior->GetStateGraph();
     if (graph == nullptr) return -1;
     return graph->id;
 }
@@ -414,8 +414,8 @@ SERVER_API int __cdecl SubmitForcedTarget(unsigned int shipID, unsigned int targ
     if (obj == nullptr) return 0;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
     if (behavior == nullptr) return 0;
-    if (behavior->m_Sys == nullptr) return 0;
-    return behavior->m_Sys->m_Targeting.SubmitForcedTarget(targetID);
+    if (behavior->GetSys() == nullptr) return 0;
+    return behavior->GetSys()->m_Targeting.SubmitForcedTarget(targetID);
 }
 
 // pub::AI::remove_forced_target -- retail 0x7de00. As submit_forced_target, over
@@ -425,8 +425,8 @@ SERVER_API int __cdecl RemoveForcedTarget(unsigned int shipID, unsigned int targ
     if (obj == nullptr) return 0;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
     if (behavior == nullptr) return 0;
-    if (behavior->m_Sys == nullptr) return 0;
-    return behavior->m_Sys->m_Targeting.RemoveForcedTarget(targetID);
+    if (behavior->GetSys() == nullptr) return 0;
+    return behavior->GetSys()->m_Targeting.RemoveForcedTarget(targetID);
 }
 
 // pub::AI::set_player_enemy_clamp -- retail 0x7de40. As submit_forced_target, over
@@ -437,8 +437,8 @@ SERVER_API bool __cdecl SetPlayerEnemyClamp(unsigned int playerID, int minRep, i
     if (obj == nullptr) return false;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
     if (behavior == nullptr) return false;
-    if (behavior->m_Sys == nullptr) return false;
-    behavior->m_Sys->m_Targeting.SetPlayerEnemyClamp(minRep, maxRep);
+    if (behavior->GetSys() == nullptr) return false;
+    behavior->GetSys()->m_Targeting.SetPlayerEnemyClamp(minRep, maxRep);
     return true;
 }
 

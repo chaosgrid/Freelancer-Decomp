@@ -135,6 +135,10 @@ public:
         STATE_DESTROYED = 3,
     };
 
+public:
+    int GetState() const { return m_State; }
+
+private:
     CEqObj* m_Owner;                              // +0x00
     Archetype::CollisionGroup const* m_Arch;      // +0x04
     int m_RootIndex;                              // +0x08 FindChild, -1
@@ -234,7 +238,7 @@ protected:
     // 1835, .rdata 0x0639d9dc = 0x7fff. No reader in Common.dll.
     static int const MAX_GROUP_DEPTH;
 
-public:
+private:
     CEqObj* m_Owner;                                      // +0x00
     unsigned char m_TreeAllocator;                        // +0x04 never read
     unsigned char m_TreeCompare;                          // +0x05 never read

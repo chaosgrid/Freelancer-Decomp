@@ -64,7 +64,7 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
     if (m_Enabled == 0)
         return false;
     SystemManager* const sys = m_Owner;
-    if (sys->m_Targeting.m_AttackState != CTargetManager::ATTACK_STATE_ENGAGED)
+    if (sys->m_Targeting.GetAttackState() != CTargetManager::ATTACK_STATE_ENGAGED)
         return false;
 
     // No spread for the player's ship.
@@ -420,7 +420,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
 {
     SystemManager* const sys = m_Owner;
 
-    if ((sys->m_Targeting.m_SelectionPriority & 1) == 0)
+    if ((sys->m_Targeting.GetSelectionPriority() & 1) == 0)
         return 8;
 
     if (!IsWatcherLive(sys->m_Watcher))
@@ -534,7 +534,7 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
     if (!IsWatcherLive(sys->m_Watcher))
         return 0;
 
-    unsigned const shipFlags = (unsigned)sys->m_Targeting.m_SelectionPriority;
+    unsigned const shipFlags = (unsigned)sys->m_Targeting.GetSelectionPriority();
     if ((m_TargetType & 0x30000000) != 0)
         return 2;
 

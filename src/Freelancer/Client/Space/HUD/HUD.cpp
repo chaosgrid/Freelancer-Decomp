@@ -594,7 +594,7 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
     {
         IBehaviorManager* const behavior = ship->GetBehaviorInterface();
         if (behavior != nullptr)
-            show = behavior->m_AllowUserSteering;
+            show = behavior->GetAllowUserSteering();
         if (static_cast<CShip*>(ship)->IsUsingTradelane())
             show = 0;
         else if (IsLetterboxVisible())

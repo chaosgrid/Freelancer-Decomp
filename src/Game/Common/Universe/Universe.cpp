@@ -328,157 +328,160 @@ namespace
         }
     }
 
-    // FUN_06337250's [Zone] value loop; the caller sets the system id.
-    void ReadZoneValues(INIReader& reader, CZone& zone)
+} // namespace
+
+// FUN_06337250's [Zone] value loop; the caller sets the system id.
+void CZone::ReadZoneValues(INIReader& reader)
+{
+    if (!reader.ReadValue())
+        return;
+
+    do
     {
-        Universe::IZone* const record = &zone;
-        if (!reader.ReadValue())
-            return;
-
-        do
+        if (reader.IsValue("nickname") || reader.IsValue("name"))
         {
-            if (reader.IsValue("nickname") || reader.IsValue("name"))
+            // Only the id (ZONE +0x04); the text is not kept.
+            m_NicknameID = CreateID(reader.GetValueString());
+        }
+        else if (reader.IsValue("pos"))
+        {
+            m_Pos.x = reader.GetValueFloat(0);
+            m_Pos.y = reader.GetValueFloat(1);
+            m_Pos.z = reader.GetValueFloat(2);
+        }
+        else if (reader.IsValue("rotate"))
+        {
+            Vector angles;
+            angles.x = reader.GetValueFloat(0);
+            angles.y = reader.GetValueFloat(1);
+            angles.z = reader.GetValueFloat(2);
+            m_Orientation = EulerMatrix(angles);
+        }
+        else if (reader.IsValue("shape"))
+        {
+            m_Shape = ParseZoneShape(reader.GetValueString(0));
+        }
+        else if (reader.IsValue("size"))
+        {
+            m_Size.x = reader.GetValueFloat(0);
+            if (reader.IsValueEmpty(1))
+                m_Size.y = 0.0f;
+            else
+                m_Size.y = reader.GetValueFloat(1);
+            if (reader.IsValueEmpty(2))
+                m_Size.z = 0.0f;
+            else
+                m_Size.z = reader.GetValueFloat(2);
+        }
+        else if (reader.IsValue("mesh"))
+        {
+            // The result is dropped.
+            Archetype::LoadMesh(reader.GetValueString(0), &m_MeshHandle, nullptr);
+        }
+        else if (reader.IsValue("edge_fraction"))
+        {
+            // Compared unrounded; unordered clamps to 1.0.
+            double const value = reader.GetValueFloat(0);
+            if (value < 0.0)
+                m_EdgeFraction = 0.0f;
+            else if (value < 1.0)
+                m_EdgeFraction = (float)value;
+            else
+                m_EdgeFraction = 1.0f;
+        }
+        else if (reader.IsValue("property_flags"))
+        {
+            m_PropertyFlags |= (unsigned)reader.GetValueInt(0);
+        }
+        else if (reader.IsValue("property_fog_color"))
+        {
+            // 1/255 is the double DAT_0639a1b8.
+            double const INV255 = 0.00392156862745098;
+            m_FogColor.x = (float)(reader.GetValueFloat(0) * INV255);
+            m_FogColor.y = (float)(reader.GetValueFloat(1) * INV255);
+            m_FogColor.z = (float)(reader.GetValueFloat(2) * INV255);
+        }
+        else if (reader.IsValue("drag_modifier"))
+        {
+            // The error test uses the UNROUNDED value (unordered passes); the later tests
+            // read the stored float.
+            double const unrounded = reader.GetValueFloat(0);
+            float const value = (float)unrounded;
+            if (unrounded < 1.0)
             {
-                // Only the id (ZONE +0x04); the text is not kept.
-                record->m_NicknameID = CreateID(reader.GetValueString());
+                char const* const fileName = reader.GetFileName();
+                IDString zoneID;
+                zoneID.m_ID = m_NicknameID;
+                g_Fdump(FDUMP_ERROR,
+                      "%s(%d) : *** ERROR: drag modifier should be >= 1.0  in zone (%s) in file (%s)",
+                      g_SystemsSource, 0x9cd, zoneID.GetString(), fileName);
             }
-            else if (reader.IsValue("pos"))
-            {
-                record->m_Pos.x = reader.GetValueFloat(0);
-                record->m_Pos.y = reader.GetValueFloat(1);
-                record->m_Pos.z = reader.GetValueFloat(2);
-            }
-            else if (reader.IsValue("rotate"))
-            {
-                Vector angles;
-                angles.x = reader.GetValueFloat(0);
-                angles.y = reader.GetValueFloat(1);
-                angles.z = reader.GetValueFloat(2);
-                record->m_Orientation = EulerMatrix(angles);
-            }
-            else if (reader.IsValue("shape"))
-            {
-                record->m_Shape = ParseZoneShape(reader.GetValueString(0));
-            }
-            else if (reader.IsValue("size"))
-            {
-                record->m_Size.x = reader.GetValueFloat(0);
-                if (reader.IsValueEmpty(1))
-                    record->m_Size.y = 0.0f;
-                else
-                    record->m_Size.y = reader.GetValueFloat(1);
-                if (reader.IsValueEmpty(2))
-                    record->m_Size.z = 0.0f;
-                else
-                    record->m_Size.z = reader.GetValueFloat(2);
-            }
-            else if (reader.IsValue("mesh"))
-            {
-                // The result is dropped.
-                Archetype::LoadMesh(reader.GetValueString(0), &record->m_MeshHandle, nullptr);
-            }
-            else if (reader.IsValue("edge_fraction"))
-            {
-                // Compared unrounded; unordered clamps to 1.0.
-                double const value = reader.GetValueFloat(0);
-                if (value < 0.0)
-                    record->m_EdgeFraction = 0.0f;
-                else if (value < 1.0)
-                    record->m_EdgeFraction = (float)value;
-                else
-                    record->m_EdgeFraction = 1.0f;
-            }
-            else if (reader.IsValue("property_flags"))
-            {
-                record->m_PropertyFlags |= (unsigned)reader.GetValueInt(0);
-            }
-            else if (reader.IsValue("property_fog_color"))
-            {
-                // 1/255 is the double DAT_0639a1b8.
-                double const INV255 = 0.00392156862745098;
-                record->m_FogColor.x = (float)(reader.GetValueFloat(0) * INV255);
-                record->m_FogColor.y = (float)(reader.GetValueFloat(1) * INV255);
-                record->m_FogColor.z = (float)(reader.GetValueFloat(2) * INV255);
-            }
-            else if (reader.IsValue("drag_modifier"))
-            {
-                // The error test uses the UNROUNDED value (unordered passes); the later tests
-                // read the stored float.
-                double const unrounded = reader.GetValueFloat(0);
-                float const value = (float)unrounded;
-                if (unrounded < 1.0)
-                {
-                    char const* const fileName = reader.GetFileName();
-                    IDString zoneID;
-                    zoneID.m_ID = record->m_NicknameID;
-                    g_Fdump(FDUMP_ERROR,
-                          "%s(%d) : *** ERROR: drag modifier should be >= 1.0  in zone (%s) in file (%s)",
-                          g_SystemsSource, 0x9cd, zoneID.GetString(), fileName);
-                }
-                if (value < 1.0f)
-                    record->m_DragModifier = 1.0f;
-                else
-                    record->m_DragModifier = value;
-                if (value > 1.0f)
-                    record->m_PropertyFlags |= Universe::ZONE_PROP_DRAG;
-            }
-            else if (reader.IsValue("damage"))
-            {
-                // The flag test uses the unrounded value.
-                double const value = reader.GetValueFloat(0);
-                record->m_Damage = (float)value;
-                if (value > 0.0)
-                    record->m_PropertyFlags |= Universe::ZONE_PROP_DAMAGE;
-            }
-            else if (reader.IsValue("interference"))
-            {
-                // The flag test uses the unrounded value; unordered sets it.
-                double const value = reader.GetValueFloat(0);
-                record->m_Interference = (float)value;
-                if (value != 0.0)
-                    record->m_PropertyFlags |= Universe::ZONE_PROP_INTERFERENCE;
-            }
-            else if (reader.IsValue("music"))
-            {
-                record->m_MusicID = CreateID(reader.GetValueString());
-                record->m_PropertyFlags |= Universe::ZONE_PROP_MUSIC;
-            }
-            else if (reader.IsValue("spacedust"))
-            {
-                // CacheString at +0x70.
-                record->m_Spacedust = StringAlloc(reader.GetValueString(), false);
-                record->m_PropertyFlags |= Universe::ZONE_PROP_SPACEDUST;
-            }
-            else if (reader.IsValue("spacedust_maxparticles"))
-            {
-                record->m_SpacedustMaxParticles = reader.GetValueInt(0);
-            }
-            else if (reader.IsValue("faction"))
-            {
-                unsigned int const factionID = MakeID(reader.GetValueString(0));
-                float const weight = reader.GetValueFloat(1);
-                record->m_Population.m_Items.push_back(std::pair<unsigned int, float>(factionID, weight));
-            }
-            else if (reader.IsValue("path_label"))
-            {
-                record->m_PathLabel = true;
-            }
-            else if (reader.IsValue("visit"))
-            {
-                // Through vt+0x90, which ORs in 0x20.
-                record->SetVisit((unsigned char)reader.GetValueInt(0));
-            }
-            else if (reader.IsValue("ids_name"))
-            {
-                record->m_IDsName = reader.GetValueInt(0);
-            }
-            else if (reader.IsValue("ids_info"))
-            {
-                record->m_IDsInfo = reader.GetValueInt(0);
-            }
-        } while (reader.ReadValue());
-    }
+            if (value < 1.0f)
+                m_DragModifier = 1.0f;
+            else
+                m_DragModifier = value;
+            if (value > 1.0f)
+                m_PropertyFlags |= Universe::ZONE_PROP_DRAG;
+        }
+        else if (reader.IsValue("damage"))
+        {
+            // The flag test uses the unrounded value.
+            double const value = reader.GetValueFloat(0);
+            m_Damage = (float)value;
+            if (value > 0.0)
+                m_PropertyFlags |= Universe::ZONE_PROP_DAMAGE;
+        }
+        else if (reader.IsValue("interference"))
+        {
+            // The flag test uses the unrounded value; unordered sets it.
+            double const value = reader.GetValueFloat(0);
+            m_Interference = (float)value;
+            if (value != 0.0)
+                m_PropertyFlags |= Universe::ZONE_PROP_INTERFERENCE;
+        }
+        else if (reader.IsValue("music"))
+        {
+            m_MusicID = CreateID(reader.GetValueString());
+            m_PropertyFlags |= Universe::ZONE_PROP_MUSIC;
+        }
+        else if (reader.IsValue("spacedust"))
+        {
+            // CacheString at +0x70.
+            m_Spacedust = StringAlloc(reader.GetValueString(), false);
+            m_PropertyFlags |= Universe::ZONE_PROP_SPACEDUST;
+        }
+        else if (reader.IsValue("spacedust_maxparticles"))
+        {
+            m_SpacedustMaxParticles = reader.GetValueInt(0);
+        }
+        else if (reader.IsValue("faction"))
+        {
+            unsigned int const factionID = MakeID(reader.GetValueString(0));
+            float const weight = reader.GetValueFloat(1);
+            m_Population.m_Items.push_back(std::pair<unsigned int, float>(factionID, weight));
+        }
+        else if (reader.IsValue("path_label"))
+        {
+            m_PathLabel = true;
+        }
+        else if (reader.IsValue("visit"))
+        {
+            // Through vt+0x90, which ORs in 0x20.
+            SetVisit((unsigned char)reader.GetValueInt(0));
+        }
+        else if (reader.IsValue("ids_name"))
+        {
+            m_IDsName = reader.GetValueInt(0);
+        }
+        else if (reader.IsValue("ids_info"))
+        {
+            m_IDsInfo = reader.GetValueInt(0);
+        }
+    } while (reader.ReadValue());
+}
 
+namespace
+{
     // FUN_06337250 after the [Zone] value loop. Returns the map's zone, or null when it was not
     // inserted (empty id, or a duplicate: no overwrite, no error), which decides whether it goes
     // onto its CSystem's zone list. Retail quirk kept: the pair's destructor (FUN_06339010)
@@ -486,12 +489,12 @@ namespace
     // again -- a zone mesh is released twice for the one Archetype::Load.
     Universe::IZone* InsertZone(CZone const& record)
     {
-        if (record.m_NicknameID == 0)
+        if (record.GetNicknameID() == 0)
             return nullptr;
 
         std::pair<std::map<unsigned, CZone>::iterator, bool> inserted;
         {
-            std::pair<unsigned, CZone> const pair(record.m_NicknameID, record);
+            std::pair<unsigned, CZone> const pair(record.GetNicknameID(), record);
             inserted = g_Zones.insert(pair);
         }
         if (!inserted.second)
@@ -781,8 +784,8 @@ namespace
 
                 // The system id is the CSystem's nickname id so far (+0x4c).
                 CZone stack;
-                stack.m_SystemID = system.m_NicknameID;
-                ReadZoneValues(reader, stack);
+                stack.SetSystemID(system.m_NicknameID);
+                stack.ReadZoneValues(reader);
                 Universe::IZone* const inserted = InsertZone(stack);
                 if (inserted != nullptr)
                 {

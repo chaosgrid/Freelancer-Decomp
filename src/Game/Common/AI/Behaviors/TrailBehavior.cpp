@@ -436,7 +436,7 @@ int CTrailBehavior::OnUpdate()
             m_SightTimer = static_cast<float>(static_cast<double>(m_DeltaTime) + m_SightTimer);
             if (m_SightTimer > m_SightTime && wasBelow)
             {
-                pub::AI::CContentCallback* const callback = sys->m_Owner->m_ContentCbPtr;
+                pub::AI::CContentCallback* const callback = sys->m_Owner->GetContentCbPtr();
                 if (callback != nullptr)
                     callback->ShipInSightsEvent(leader->GetID());
             }

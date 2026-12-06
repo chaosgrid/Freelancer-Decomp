@@ -85,9 +85,9 @@ bool CFleeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 // The three loads slots 3/4/5/22 each open with (inlined in retail).
 void CFleeBehavior::RefreshDelegates()
 {
-    m_GotoDelegate = m_BehaviorMgr->m_BehaviorDispatchTable[2];    // +0x17c
-    m_DockDelegate = m_BehaviorMgr->m_BehaviorDispatchTable[7];    // +0x190
-    m_FormationDelegate = m_BehaviorMgr->m_BehaviorDispatchTable[10];   // +0x19c
+    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];    // +0x17c
+    m_DockDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[7];    // +0x190
+    m_FormationDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[10];   // +0x19c
 }
 
 // ============================================================================
@@ -109,7 +109,7 @@ int CFleeBehavior::OnEvaluateReadiness(float unused)
         {
             // GetBehaviorManager(obj)->m_CurrentBehaviorIndex == 4: the target is fleeing.
             IBehaviorManager* const targetMgr = GetBehaviorManager(watched);
-            if (targetMgr->m_CurrentBehaviorIndex == BEHAVIOR_FLEE)
+            if (targetMgr->GetCurrentBehaviorIndex() == BEHAVIOR_FLEE)
             {
                 m_FollowFleeingTarget = 1;
                 m_FleeActive = 1;
@@ -165,7 +165,7 @@ int CFleeBehavior::OnEvaluateReadiness(float unused)
     }
 
     // Targeting.m_AggressionRatio (Sys+0x1438) strictly above the per-level threshold.
-    if ((double)sys->m_Targeting.m_AggressionRatio >
+    if ((double)sys->m_Targeting.GetAggressionRatio() >
         (double)FleeHostileRatioThreshold(job.fleeSceneThreatStyle))   // Sys+0x1948
     {
         flee = true;

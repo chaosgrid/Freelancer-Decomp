@@ -175,7 +175,7 @@ SERVER_API int __cdecl GetNumCharacterPlacements(unsigned int locationID) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return 0;
     RoomData* room = entry->m_Data;
-    return (int)room->m_CharacterPlacements.size();
+    return (int)room->GetCharacterPlacements().size();
 }
 
 // pub::GF::GetCharacterPlacementByName -- retail 0x38100 (FUN_06d12740). Only the record's
@@ -184,8 +184,8 @@ SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, cons
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return -2;
     RoomData* room = entry->m_Data;
-    for (unsigned int i = 0; i < room->m_CharacterPlacements.size(); i++) {
-        CharPlaceInfo* cp = room->m_CharacterPlacements[i];
+    for (unsigned int i = 0; i < room->GetCharacterPlacements().size(); i++) {
+        CharPlaceInfo* cp = room->GetCharacterPlacements()[i];
         if (cp->m_Name && _stricmp(cp->m_Name, name) == 0) {
             outIndex = (int)i;
             return 0;
@@ -201,7 +201,7 @@ SERVER_API const char* __cdecl GetCharacterPlacementName(unsigned int locationID
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return "";
     RoomData* room = entry->m_Data;
-    return room->m_CharacterPlacements[index]->m_Name;
+    return room->GetCharacterPlacements()[index]->m_Name;
 }
 
 // pub::GF::GetCharacterPlacementOccupancy -- retail 0x38170. CharPlaceInfo+0x34 m_CharType
@@ -210,7 +210,7 @@ SERVER_API unsigned long __cdecl GetCharacterPlacementOccupancy(unsigned int loc
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return 0;
     RoomData* room = entry->m_Data;
-    return (unsigned long)room->m_CharacterPlacements[index]->m_CharType;
+    return (unsigned long)room->GetCharacterPlacements()[index]->m_CharType;
 }
 
 // pub::GF::GetCharacterPlacementPosture -- retail 0x381a0. CharPlaceInfo+0x38 Posture
@@ -219,7 +219,7 @@ SERVER_API int __cdecl GetCharacterPlacementPosture(unsigned int locationID, int
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return -2;
     RoomData* room = entry->m_Data;
-    outPosture = (unsigned long)room->m_CharacterPlacements[index]->m_Posture;
+    outPosture = (unsigned long)room->GetCharacterPlacements()[index]->m_Posture;
     return 0;
 }
 
@@ -229,7 +229,7 @@ SERVER_API bool __cdecl IsCharacterPlacementNormal(unsigned int locationID, int 
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return true;
     RoomData* room = entry->m_Data;
-    return room->m_CharacterPlacements[index]->m_ZoneScript == 0;
+    return room->GetCharacterPlacements()[index]->m_ZoneScript == 0;
 }
 
 // pub::GF::IsCharacterPlacementSpecial -- retail 0x38210 (m_ZoneScript == 1).
@@ -237,7 +237,7 @@ SERVER_API bool __cdecl IsCharacterPlacementSpecial(unsigned int locationID, int
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return false;
     RoomData* room = entry->m_Data;
-    return room->m_CharacterPlacements[index]->m_ZoneScript == 1;
+    return room->GetCharacterPlacements()[index]->m_ZoneScript == 1;
 }
 
 // pub::GF::EnumerateCharacterPlacementIni -- retail 0x38250 (FUN_06d12850). The mangled
@@ -264,10 +264,10 @@ SERVER_API bool __cdecl GetCharacterPlacementProperties(unsigned int locationID,
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return false;
     RoomData* room = entry->m_Data;
-    CharPlaceInfo* cp = room->m_CharacterPlacements[index];
+    CharPlaceInfo* cp = room->GetCharacterPlacements()[index];
     if (!cp->m_Name) return false;
     outProps->ExtractFromName(cp->m_Name);
-    return outProps->m_Valid != 0;
+    return outProps->GetValid() != 0;
 }
 
 // pub::GF::FormCharacterPlacementName -- retail .text:06d18300, a tail jump to

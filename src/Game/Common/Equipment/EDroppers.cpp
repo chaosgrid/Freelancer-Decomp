@@ -107,7 +107,7 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
         (flags & *reinterpret_cast<unsigned int const volatile*>(&CObject::NO_COUNTERMEASURE_AI)) == 0)
     {
         Archetype::CCounterMeasureDropperArchetype const* cmArch = static_cast<Archetype::CCounterMeasureDropperArchetype const*>(m_Arch);
-        if (cmArch->m_AIRangeSq > 0.0f)
+        if (cmArch->GetAIRangeSq() > 0.0f)
         {
             // FindFirst's result is used as the scanner with no cast and no null test.
             CEScanner const* scanner = static_cast<CEScanner const*>(m_Owner->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
@@ -138,7 +138,7 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
                 double const dx = (double)trackedPos.x - shipPos.x;
                 double const dy = (double)trackedPos.y - shipPos.y;
                 double const dz = (double)trackedPos.z - shipPos.z;
-                if (dz * dz + dy * dy + dx * dx < cmArch->m_AIRangeSq)
+                if (dz * dz + dy * dy + dx * dx < cmArch->GetAIRangeSq())
                 {
                     Notify(INotify::INCOMING_MISSILE_DETECTED, nullptr);
                     break;

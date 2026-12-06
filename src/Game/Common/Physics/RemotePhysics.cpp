@@ -311,11 +311,11 @@ void CRemotePhysicsSimulation::RemoteUpdate(Vector const& position,
 
     // Read after AddSample re-fitted the quadratic. x87: the window is used once as a double
     // and once as a float copy.
-    double const windowD = m_PositionDRV.m_ConvergeWindow;
+    double const windowD = m_PositionDRV.ConvergeTime();
     float const windowF = (float)windowD;
 
-    Vector const& accel = m_PositionDRV.m_Acceleration;
-    Vector const& velocity = m_PositionDRV.m_Velocity;
+    Vector const& accel = m_PositionDRV.GetAcceleration();
+    Vector const& velocity = m_PositionDRV.GetVelocity();
 
     float const halfAccelX = accel.x * 0.5f;
     float const halfAccelY = accel.y * 0.5f;
@@ -334,7 +334,7 @@ void CRemotePhysicsSimulation::RemoteUpdate(Vector const& position,
                productZ + velocity.z);
 
     // The window Doit's blend test compares the simulation clock against.
-    m_ConvergeWindow = m_PositionDRV.m_ConvergeWindow;
+    m_ConvergeWindow = m_PositionDRV.ConvergeTime();
     m_SimulationTime = 0.0;
 }
 
@@ -357,8 +357,8 @@ void CRemotePhysicsSimulation::Doit(double dt)
     m_OrientAxisYDRV.NormalizeTrackedPosition();
 
     // Gram-Schmidt, then a cross product.
-    Vector const& u = m_OrientAxisXDRV.m_ProjectedPosition;
-    Vector const& w = m_OrientAxisYDRV.m_ProjectedPosition;
+    Vector const& u = m_OrientAxisXDRV.GetProjectedPosition();
+    Vector const& w = m_OrientAxisYDRV.GetProjectedPosition();
 
     // x87: summed z, y, x and never stored.
     double const dot = ((double)w.z * u.z + (double)w.y * u.y) + (double)w.x * u.x;
@@ -393,7 +393,7 @@ void CRemotePhysicsSimulation::Doit(double dt)
     CI3DMathEngine* const math = Acquire3DMathEngine();
     math->MatrixToQuaternion(m_Orientation, basis);
 
-    m_ProjectedPosition = m_PositionDRV.m_ProjectedPosition;
+    m_ProjectedPosition = m_PositionDRV.GetProjectedPosition();
 
     // Blend strictly inside the window; at or past it (NaN included) ProjectVelocity.
     Vector published;
@@ -456,7 +456,7 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& param1,
     // are rounded to float first.
     bool forceSync = false;
     {
-        Vector const& tracked = m_PositionDRV.m_TrackedPosition;
+        Vector const& tracked = m_PositionDRV.GetTrackedPosition();
         float const ex = param2.x - tracked.x;
         float const ey = param2.y - tracked.y;
         float const ez = param2.z - tracked.z;
@@ -477,7 +477,7 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& param1,
         double const axisThreshold = g_RemoteSyncOrientTolerance * blendScale;
 
         // Column 0 against the world-X dead-reckoner's m_TrackedPosition. (Xy^2 + Xz^2) + Xx^2.
-        Vector const& axisXTracked = m_OrientAxisXDRV.m_TrackedPosition;
+        Vector const& axisXTracked = m_OrientAxisXDRV.GetTrackedPosition();
         float const xx = basis.e[0][0] - axisXTracked.x;
         float const xy = basis.e[1][0] - axisXTracked.y;
         float const xz = basis.e[2][0] - axisXTracked.z;
@@ -490,7 +490,7 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& param1,
         {
             // Column 1 against the world-Y dead-reckoner. x87: only Yx is rounded to float; Yy
             // and Yz stay unrounded. (Yz^2 + Yy^2) + Yx^2.
-            Vector const& axisYTracked = m_OrientAxisYDRV.m_TrackedPosition;
+            Vector const& axisYTracked = m_OrientAxisYDRV.GetTrackedPosition();
             float const yx = basis.e[0][1] - axisYTracked.x;
             double const yy = (double)basis.e[1][1] - axisYTracked.y;
             double const yz = (double)basis.e[2][1] - axisYTracked.z;

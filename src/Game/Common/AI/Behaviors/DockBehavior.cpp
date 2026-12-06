@@ -647,7 +647,7 @@ void CDockBehavior::EnterState(DockState newState)
     case DOCK_STATE_GOTO:
     {
         // Manager+0x17c is m_BehaviorDispatchTable[2], the Goto behavior; no null test.
-        m_GotoDirective.navPilotPtr = m_BehaviorMgr->m_BehaviorDispatchTable[2];
+        m_GotoDirective.navPilotPtr = m_BehaviorMgr->GetBehaviorDispatchTable()[2];
 
         pub::AI::CDirectiveGotoOp op;
         op.m_ArrivalRange = 1000.0f;   // .data:DAT_063ebdb4

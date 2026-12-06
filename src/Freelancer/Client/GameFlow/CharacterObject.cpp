@@ -95,7 +95,7 @@ namespace
         MetaNode<ScriptBehavior>* cursor = nullptr;
         while (bucket->m_List.Traverse(cursor, true))
         {
-            if ((unsigned)cursor->data->m_BehaviorID == key)
+            if ((unsigned)cursor->data->GetBehaviorID() == key)
                 return cursor;
         }
         return nullptr;
@@ -400,7 +400,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     m_Props = desc.props;
     m_Placement = desc.placement;
     m_PlacementIndex = desc.placementIndex;
-    m_SharedDeform = (m_Props.m_CharType == SETPOINT_CHAR_PC) ? 1 : 0;
+    m_SharedDeform = (m_Props.GetCharType() == SETPOINT_CHAR_PC) ? 1 : 0;
     m_Role = CHARACTER_ROLE_NONE;
 
     // The role from the placement's setpoint segment.
@@ -408,27 +408,27 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     {
         SetpointProperties setpoint;
         setpoint.ExtractFromName(m_Placement->m_Name);
-        if (_stricmp(setpoint.m_Segment, "bartender") == 0) // DACOM stricmp
+        if (_stricmp(setpoint.GetSegment(), "bartender") == 0) // DACOM stricmp
             m_Role = CHARACTER_ROLE_BARTENDER;
-        else if (_stricmp(setpoint.m_Segment, "trader") == 0)
+        else if (_stricmp(setpoint.GetSegment(), "trader") == 0)
             m_Role = CHARACTER_ROLE_TRADER;
-        else if (_stricmp(setpoint.m_Segment, "shipdealer") == 0)
+        else if (_stricmp(setpoint.GetSegment(), "shipdealer") == 0)
             m_Role = CHARACTER_ROLE_SHIP_DEALER;
-        else if (_stricmp(setpoint.m_Segment, "equipment") == 0)
+        else if (_stricmp(setpoint.GetSegment(), "equipment") == 0)
             m_Role = CHARACTER_ROLE_EQUIPMENT_DEALER;
     }
 
     // The head is costume part 0, the body part 1.
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
     Bodypart const* bodyParts[4];
-    bodyParts[1] = descs->FindBodypart(1, m_Props.m_Cost.m_PartIDs[0]);
-    bodyParts[0] = descs->FindBodypart(0, m_Props.m_Cost.m_PartIDs[1]);
-    bodyParts[2] = descs->FindBodypart(2, m_Props.m_Cost.m_PartIDs[2]);
-    bodyParts[3] = descs->FindBodypart(3, m_Props.m_Cost.m_PartIDs[3]);
+    bodyParts[1] = descs->FindBodypart(1, m_Props.GetCost().m_PartIDs[0]);
+    bodyParts[0] = descs->FindBodypart(0, m_Props.GetCost().m_PartIDs[1]);
+    bodyParts[2] = descs->FindBodypart(2, m_Props.GetCost().m_PartIDs[2]);
+    bodyParts[3] = descs->FindBodypart(3, m_Props.GetCost().m_PartIDs[3]);
     Accessory const* accessories[MAX_ACCESSORIES];
     int index = 0;
-    for (index = 0; index < (int)m_Props.m_Cost.m_AccessoryCount; ++index)
-        accessories[index] = descs->FindAccessory(m_Props.m_Cost.m_AccessoryIDs[index]);
+    for (index = 0; index < (int)m_Props.GetCost().m_AccessoryCount; ++index)
+        accessories[index] = descs->FindAccessory(m_Props.GetCost().m_AccessoryIDs[index]);
 
     // The body -- built for this character, or the shared one (built the first time) copied in.
     if (m_SharedDeform == 0)
@@ -465,7 +465,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     // Each accessory with a mesh: loaded (FUN_0041c540, the material entries into RoomObject
     // +0x20) and its m_AccessoryHardpoint connected to the body's m_CharacterHardpoint (IHardpoint
     // slot 6) when both exist.
-    for (index = 0; index < (int)m_Props.m_Cost.m_AccessoryCount; ++index)
+    for (index = 0; index < (int)m_Props.GetCost().m_AccessoryCount; ++index)
     {
         Accessory const* const found = accessories[index];
         if (found == nullptr || found->m_Mesh.empty())
@@ -514,7 +514,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
         delete[] paths.begin;
     }
 
-    m_AccessoryCount = (int)m_Props.m_Cost.m_AccessoryCount;
+    m_AccessoryCount = (int)m_Props.GetCost().m_AccessoryCount;
     RefreshLoadingProgress();
 
     // The hotspot is enabled only with a behaviour or a role (FUN_00445a60, inlined).
@@ -527,16 +527,16 @@ void CCharacterObject::Load(CharacterDesc const& desc)
 
     // The record's ids (FUN_0041c770), else its wide name.
     m_DisplayName = nullptr;
-    if (m_Props.m_NameIDs != 0)
-        MiscUtilLoadIDsCopy(&m_DisplayName, m_Props.m_NameIDs);
+    if (m_Props.GetNameIDs() != 0)
+        MiscUtilLoadIDsCopy(&m_DisplayName, m_Props.GetNameIDs());
     else
-        MallocWstrcpy(&m_DisplayName, m_Props.m_NameWide);
+        MallocWstrcpy(&m_DisplayName, m_Props.GetNameWide());
 
     // No self-update until the room starts it; the idle script (+0x1ac) becomes the own script
     // unless it already is.
     m_NoUpdate = 1;
     unsigned char const spatial = desc.scriptSpatial;
-    char const* const idleScript = m_Props.m_Script;
+    char const* const idleScript = m_Props.GetScript();
     bool same = false;
     if (idleScript != nullptr && m_OwnScriptName != nullptr &&
         _stricmp(idleScript, m_OwnScriptName) == 0) // DACOM stricmp
@@ -796,7 +796,7 @@ void CCharacterObject::RestartOwnScript()
         return;
     }
     // The idle script, unless it already is the own one.
-    char const* const idleScript = m_Props.m_Script;
+    char const* const idleScript = m_Props.GetScript();
     if (idleScript != nullptr && m_OwnScriptName != nullptr &&
         _stricmp(idleScript, m_OwnScriptName) == 0) // DACOM stricmp
     {
@@ -906,7 +906,7 @@ void CCharacterObject::SetOwnScript(char const* scriptName, unsigned char spatia
 void CCharacterObject::UpdateHotspotEnabled()
 {
     // FUN_00445a60: no behaviour (+0x1b0 == -1) and no role -> disabled.
-    if (m_Props.m_BehaviorID == 0xffffffff && m_Role == CHARACTER_ROLE_NONE)
+    if (m_Props.GetBehaviorID() == 0xffffffff && m_Role == CHARACTER_ROLE_NONE)
     {
         m_Hotspot->m_Enabled = 0;
         return;
@@ -930,7 +930,7 @@ void CCharacterObject::OnHotspotEnter(unsigned long /*Cookie*/, int const* /*Poi
 
     // With a behaviour the room knows, the cursor by its kind; an unknown kind keeps the role's
     // cursor.
-    unsigned const behaviorID = m_Props.m_BehaviorID;
+    unsigned const behaviorID = m_Props.GetBehaviorID();
     if (behaviorID != 0xffffffff)
     {
         MetaNode<ScriptBehavior>* const node =
@@ -939,13 +939,13 @@ void CCharacterObject::OnHotspotEnter(unsigned long /*Cookie*/, int const* /*Poi
         if (node != nullptr && node->data != nullptr)
         {
             ScriptBehavior const* const behavior = node->data;
-            if (behavior->m_GenericScript == 0)
+            if (behavior->GetGenericScript() == 0)
             {
                 cursor = "talk_story";
             }
             else
             {
-                unsigned const kind = behavior->m_DialogType;
+                unsigned const kind = behavior->GetDialogType();
                 if (kind == DIALOG_BLOWOFF)
                     cursor = "talk_blowoff";
                 else if (kind == DIALOG_BRIBE)
@@ -983,7 +983,7 @@ void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
 
     // The character's faction (+0x164) marked met in the visit map (flags | 0x41, the server
     // told) unless bit 0 is already set.
-    unsigned const faction = m_Props.m_FactionID;
+    unsigned const faction = m_Props.GetFactionID();
     if (faction != 0xffffffff)
     {
         unsigned char flags = 0;
@@ -1000,11 +1000,11 @@ void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
 
     // With a behaviour, its script (FUN_00435dd0, the dealer opened when it stops) and the
     // server told (IServer slot 41).
-    if (m_Props.m_BehaviorID != 0xffffffff)
+    if (m_Props.GetBehaviorID() != 0xffffffff)
     {
-        StartCharacterBehaviorScript(this, m_Owner, m_Placement, m_Props.m_BehaviorID,
+        StartCharacterBehaviorScript(this, m_Owner, m_Placement, m_Props.GetBehaviorID(),
                                      &OnBehaviorScriptStopped, this);
-        GetLocalServerInterface()->GFObjSelect(m_Props.m_Key,
+        GetLocalServerInterface()->GFObjSelect(m_Props.GetKey(),
                                                GetPlayerConnectionID());
         return;
     }
@@ -1112,7 +1112,7 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
     // two strings as fields.
 
     // DAT_005cbb64 / DAT_005cbb5c.
-    int const gender = GetCostumeDescriptions()->GetCostumeGender(m_Props.m_Cost);
+    int const gender = GetCostumeDescriptions()->GetCostumeGender(m_Props.GetCost());
     if (gender == GENDER_MALE)
         strcpy(g_BgcsContextBuffer, "gcs_ml_");
     else if (gender == GENDER_FEMALE)
@@ -1180,7 +1180,7 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
     FixedString<16> nickname;
     nickname.length = 0;
     nickname.data[0] = '\0';
-    Reputation::GetNickname(nickname, m_Props.m_FactionID);
+    Reputation::GetNickname(nickname, m_Props.GetFactionID());
     strcat(g_BgcsContextBuffer, nickname.data);
     return g_BgcsContextBuffer;
 }
@@ -1245,23 +1245,23 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     frame.m_Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(frame.m_Orient);
     int index = 0;
-    for (index = 0; index < behavior->m_StringArray2Count; ++index)
+    for (index = 0; index < behavior->GetStringArray2Count(); ++index)
     {
-        char const* const file = behavior->m_StringArray2[index];
+        char const* const file = behavior->GetStringArray2()[index];
         if (file == nullptr || file[0] == '\0')
             continue;
-        sequence->AddScript(file, (int)behavior->m_StringArray2Dword[index], &frame,
+        sequence->AddScript(file, (int)behavior->GetStringArray2Dword()[index], &frame,
                             nullptr);
     }
 
-    sequence->SetDialog((int)behavior->m_DialogType, (int)behavior->m_OfferID,
-                        (int)behavior->m_OfferKind, behavior->m_NameFmtStr,
-                        behavior->m_DescFmtStr);
+    sequence->SetDialog((int)behavior->GetDialogType(), (int)behavior->GetOfferID(),
+                        (int)behavior->GetOfferKind(), behavior->GetNameFmtStr(),
+                        behavior->GetDescFmtStr());
 
     // +0x14 set -- this character alone, bound as the mirror's first;
     // clear -- the listed characters by key under their names, bound by name.
     int bindMode = 0;
-    if (behavior->m_BindSingleCharacter != 0)
+    if (behavior->GetBindSingleCharacter() != 0)
     {
         sequence->m_Mirror.Add(character, nullptr);
         bindMode = 1;
@@ -1269,11 +1269,11 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     else
     {
         bindMode = 2;
-        for (index = 0; index < behavior->m_IDArrayCount; ++index)
+        for (index = 0; index < behavior->GetIDArrayCount(); ++index)
         {
-            char const* const name = behavior->m_StringArray[index];
+            char const* const name = behavior->GetStringArray()[index];
             CCharacterObject* const listed =
-                room->FindCharacterByKey(behavior->m_IDArray[index]);
+                room->FindCharacterByKey(behavior->GetIDArray()[index]);
             sequence->m_Mirror.Add(listed, name);
         }
     }
@@ -1281,7 +1281,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     // A dealer role's script (trader, ship dealer, equipment dealer) counts as a transition.
     sequence->m_BindMode = bindMode;
     sequence->m_Letterbox = 1;
-    sequence->m_ApplySpatial = behavior->m_ApplySpatial;
+    sequence->m_ApplySpatial = behavior->GetApplySpatial();
     sequence->SetName(placementName);
     sequence->m_Priority = 0;
     sequence->m_Callback = callback;
@@ -1289,9 +1289,9 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     sequence->m_DuckAmbient = 1;
     sequence->m_DuckMusic = 1;
     sequence->m_CallbackA = callbackA;
-    sequence->m_Location = behavior->m_RelocateLocationID;
-    sequence->m_Skippable = behavior->m_GenericScript;
-    sequence->m_RTCID = behavior->m_RTCID;
+    sequence->m_Location = behavior->GetRelocateLocationID();
+    sequence->m_Skippable = behavior->GetGenericScript();
+    sequence->m_RTCID = behavior->GetRTCID();
     int const role = character->m_Role;
     sequence->m_Transition = (role == CHARACTER_ROLE_TRADER || role == CHARACTER_ROLE_SHIP_DEALER ||
                              role == CHARACTER_ROLE_EQUIPMENT_DEALER)
@@ -1310,9 +1310,9 @@ void PlacePlayerAtSetpoint(char const* setpointName)
     // The setpoint vector (+0x164) size is re-read every pass.
     SetpointInfo const* found = nullptr;
     size_t index = 0;
-    for (index = 0; index < room->m_Setpoints.size(); ++index)
+    for (index = 0; index < room->GetSetpoints().size(); ++index)
     {
-        SetpointInfo const* const setpoint = room->m_Setpoints[index];
+        SetpointInfo const* const setpoint = room->GetSetpoints()[index];
         if (_stricmp(setpoint->m_Name, setpointName) == 0) // DACOM stricmp
         {
             found = setpoint;

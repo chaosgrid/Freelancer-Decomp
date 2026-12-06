@@ -65,6 +65,13 @@ public:
     // FUN_0629cb70 (thiscall, RET 4): (re)build the phantom on the shield's geometry.
     void Attach(CEShield* shield);
 
+public:
+    void* GetPhantom() const { return m_Phantom; }
+    void SetPhantom(void* value) { m_Phantom = value; }
+    int GetIntruderCount() const { return m_IntruderCount; }
+    void SetIntruderCount(int value) { m_IntruderCount = value; }
+
+private:
     unsigned m_Field04;   // +0x04  no instruction in common.dll reads or writes it (class never built)
     void* m_Phantom;      // +0x08  PhySys phantom handle
     int m_IntruderCount;  // +0x0c  -1 while torn down, 0 after Attach, +1/-1 per intruder

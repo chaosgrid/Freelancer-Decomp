@@ -58,7 +58,7 @@ bool CBaseIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorM
 // FUN_062d4e50; no null tests.
 void CBaseIdea::PublishTargetID(unsigned int id)
 {
-    m_Context->m_Pathfind->m_AvoidExcludeID = (int)id;
+    m_Context->GetPathfind()->SetAvoidExcludeID((int)id);
 }
 
 // ----------------------------------------------------------------------------

@@ -330,7 +330,7 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
     IBehaviorManager* const behavior = ship->GetBehaviorInterface();
     if (behavior == nullptr)
         return false;
-    int const current = behavior->m_CurrentBehaviorIndex;
+    int const current = behavior->GetCurrentBehaviorIndex();
 
     switch (msgID)
     {
@@ -418,7 +418,7 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         if (playerShipNow->IsLaunching())
             return true;
         bool cancelled = false;
-        int const now = playerShipNow->GetBehaviorInterface()->m_CurrentBehaviorIndex;
+        int const now = playerShipNow->GetBehaviorInterface()->GetCurrentBehaviorIndex();
         if (now != -1 && now != BEHAVIOR_FREE_FLIGHT)
         {
             if (!RequestManeuver(BEHAVIOR_FREE_FLIGHT, false))
@@ -646,7 +646,7 @@ void CHUD_Maneuvers::UpdateButtons()
     if (player == nullptr)
         return;
     IBehaviorManager* const behavior = PlayerShip(player)->GetBehaviorInterface();
-    int const current = behavior->m_CurrentBehaviorIndex;
+    int const current = behavior->GetCurrentBehaviorIndex();
     int const maneuverCount = (int)m_Maneuvers.size();
 
     int const order[4] = {0, 2, 1, 3};
@@ -936,7 +936,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool flag)
         if (leader != nullptr)
             m_FormationTarget.Set(static_cast<CWatchable const*>(leader));
         m_FormationState = FORMATION_STATE_REQUESTED;
-        if (behavior->m_CurrentBehaviorIndex == BEHAVIOR_DOCK)
+        if (behavior->GetCurrentBehaviorIndex() == BEHAVIOR_DOCK)
         {
             IDirectiveInfo const undock = MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, behaviorID);
             behavior->SetCurrentDirective(undock, nullptr);
@@ -1004,7 +1004,7 @@ void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
     }
 
     IBehaviorManager* const behavior = PlayerShip(player)->GetBehaviorInterface();
-    int const current = behavior->m_CurrentBehaviorIndex;
+    int const current = behavior->GetCurrentBehaviorIndex();
     int const id = maneuver->behaviorID;
     if (current == id)
     {

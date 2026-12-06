@@ -45,6 +45,12 @@ namespace Async
         static void* operator new(size_t size);
         static void operator delete(void* ptr);
 
+    public:
+        bool IsDeleteWhenDone() const { return m_DeleteWhenDone; }
+        HANDLE GetEvent() const { return m_Event; }
+        void SetEvent(HANDLE value) { m_Event = value; }
+
+    private:
         bool m_DeleteWhenDone; // +0x04
         HANDLE m_Event;        // +0x08
     };

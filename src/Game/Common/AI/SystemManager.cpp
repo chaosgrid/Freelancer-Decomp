@@ -82,8 +82,8 @@ void SystemManager::ClearFormationLeaderWatcherIfTarget(int targetID)
 {
     BaseWatcher* const watchers[2] =
     {
-        &m_FormationLeaders.m_FormationLeaderWatcher, // Sys + 0x1370
-        &m_FormationLeaders.m_FollowLeaderWatcher,    // Sys + 0x1378
+        &m_FormationLeaders.GetMutableFormationLeaderWatcher(), // Sys + 0x1370
+        &m_FormationLeaders.GetMutableFollowLeaderWatcher(), // Sys + 0x1378
     };
 
     for (int index = 0; index < 2; ++index)
@@ -135,9 +135,9 @@ void SystemManager::NotifyPersonalityChanged()
 
     // m_JobParams.bForceAttackFormation (+0x1958) copied to Sys+0x1427; SystemManager::Update
     // makes the same copy.
-    SystemManager* const stateOwner = m_FormationLeaders.m_Owner;
+    SystemManager* const stateOwner = m_FormationLeaders.GetOwner();
     if (stateOwner != nullptr)
-        m_FormationLeaders.m_ForceAttackFormation = stateOwner->m_PersonalityData.m_JobParams.forceAttackFormation;
+        m_FormationLeaders.SetFlagC3(stateOwner->m_PersonalityData.m_JobParams.forceAttackFormation);
 }
 
 // ============================================================================
@@ -184,7 +184,7 @@ bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
 
     if (IsWatcherLive(m_Watcher))
     {
-        m_FormationLeaders.m_Owner = this;
+        m_FormationLeaders.SetOwner(this);
     }
 
     (void)m_Targeting.Attach(this);
@@ -198,10 +198,7 @@ bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
 
     if (IsWatcherLive(m_Watcher))
     {
-        m_Repair.m_Owner = this;
-        m_Repair.m_CheckTimer = 0.0f;
-        m_Repair.m_Hull.m_Count = 0;
-        m_Repair.m_Shield.m_Count = 0;
+        m_Repair.Attach(this);
         (void)OwnerObject()->EnumerateCargo(&m_Repair);
     }
 
@@ -232,7 +229,7 @@ void SystemManager::Update(float dt)
     m_GunGroups.m_CmDroppers.Update(dt);
 
     // FUN_062de160 -- the cruise gate engage_cruise reads.
-    m_Thrust.m_CruiseUnobstructed =m_Thrust.m_Owner->m_Owner->m_Pathfind->IsCruiseUnobstructed() ? 1 : 0;
+    m_Thrust.m_CruiseUnobstructed =m_Thrust.m_Owner->m_Owner->GetPathfind()->IsCruiseUnobstructed() ? 1 : 0;
 
     // In cruise with the gate closed: disengage. The watched object is dereferenced blind.
     bool cruise = false;
@@ -242,19 +239,7 @@ void SystemManager::Update(float dt)
 
     m_Timers.Update(dt);
 
-    // Every three seconds (strictly past 3.0f, DAT_063a07b0) the cargo is re-tallied.
-    CRepairManager& repair = this->m_Repair;
-    double const checkTimer = (double)dt + (double)repair.m_CheckTimer;
-    repair.m_CheckTimer = (float)checkTimer;
-    if (checkTimer > 3.0)
-    {
-        repair.m_CheckTimer = 0.0f;
-        repair.m_Hull.m_Count = 0;
-        repair.m_Shield.m_Count = 0;
-        (void)repair.m_Owner->OwnerObject()->EnumerateCargo(&repair);
-    }
-    repair.m_Hull.Update(dt, repair.m_Owner->OwnerObject());
-    repair.m_Shield.Update(dt, repair.m_Owner->OwnerObject());
+    m_Repair.Update(dt);
 
     m_FormationLeaders.Update(dt);
 
@@ -267,10 +252,10 @@ void SystemManager::Update(float dt)
         return;
     if (m_PersonalityData.m_FormationParams.leaderMakesMeTougher == 0)   // byte +0x1820
         return;
-    if (m_FormationLeaders.m_LeaderSuppressed == 0)
+    if (!m_FormationLeaders.IsLeaderSuppressed())
     {
         // A live formation leader keeps the borrowed parameters.
-        if (IsWatcherLive(m_FormationLeaders.m_FormationLeaderWatcher))
+        if (IsWatcherLive(m_FormationLeaders.GetFormationLeaderWatcher()))
             return;
     }
 
@@ -281,7 +266,7 @@ void SystemManager::Update(float dt)
     (void)this->m_Repair.RefreshFromPersonality();
 
     // The same copy SystemManager::NotifyPersonalityChanged makes.
-    SystemManager* const stateOwner = m_FormationLeaders.m_Owner;
+    SystemManager* const stateOwner = m_FormationLeaders.GetOwner();
     if (stateOwner != nullptr)
-        m_FormationLeaders.m_ForceAttackFormation = stateOwner->m_PersonalityData.m_JobParams.forceAttackFormation;
+        m_FormationLeaders.SetFlagC3(stateOwner->m_PersonalityData.m_JobParams.forceAttackFormation);
 }

@@ -208,7 +208,7 @@ void PathfindManager::SetAvoidanceAllowed(int value, unsigned int mask)
         zero.x = 0.0f;
         zero.y = 0.0f;
         zero.z = 0.0f;
-        m_Owner->m_Sys->m_Thrust.SetNudgeDirection(zero);
+        m_Owner->GetSys()->m_Thrust.SetNudgeDirection(zero);
     }
 
     // Retail assigns the +0x214 record from a default-constructed temporary; field by field
@@ -236,7 +236,7 @@ void PathfindManager::Update(float dt)
     }
 
     // The behaviour index is read before the probe.
-    int const behaviorIndex = m_Owner->m_CurrentBehaviorIndex;
+    int const behaviorIndex = m_Owner->GetCurrentBehaviorIndex();
     double const zoneClock = (double)dt + m_ZoneProbeTimer;
     float const zoneClockStored = (float)zoneClock;
     m_ZoneProbeTimer = zoneClockStored;
@@ -248,7 +248,7 @@ void PathfindManager::Update(float dt)
 
         // Zone properties of a 20.0f sphere around the owner.
         Vector const& position = m_Owner->OwnerObject()->GetPosition();
-        Universe::ISystem const* const system = m_Owner->m_ObjectDB->GetZoneDB();
+        Universe::ISystem const* const system = m_Owner->GetObjectDB()->GetZoneDB();
         Geometry::Sphere probe;
         probe.center = position;
         probe.radius = 20.0f;
@@ -292,7 +292,7 @@ void PathfindManager::Update(float dt)
     {
         if (m_BlendAvoidNudge)
         {
-            m_Owner->m_Sys->m_Thrust.BlendNudgeDirection(m_AvoidNudgeDirection, dt);
+            m_Owner->GetSys()->m_Thrust.BlendNudgeDirection(m_AvoidNudgeDirection, dt);
         }
     }
     else if ((previousRecord & AVOID_RECORD_NUDGE) != 0)
@@ -301,7 +301,7 @@ void PathfindManager::Update(float dt)
         zero.x = 0.0f;
         zero.y = 0.0f;
         zero.z = 0.0f;
-        m_Owner->m_Sys->m_Thrust.SetNudgeDirection(zero);
+        m_Owner->GetSys()->m_Thrust.SetNudgeDirection(zero);
     }
 
     if (m_ObstacleAvoidanceEnabled == 0 || m_AvoidPointAllowed == 0)
@@ -387,7 +387,7 @@ void PathfindManager::RefreshAvoidance()
     }
 
     // Without blending the direction goes straight to the ThrustManager (FUN_062e8ce0).
-    SystemManager* const sys = m_Owner->m_Sys;
+    SystemManager* const sys = m_Owner->GetSys();
     bool const blend = (!cruise || (obstacleType & OBJ_SHIP_MASK) != 0);
     m_BlendAvoidNudge = blend;
     if (!blend)
@@ -488,7 +488,7 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
     }
 
     // The closest obstacle first (FUN_062e7a30, type mask m_NudgeObstacleTypeMask).
-    SystemManager* const sys = m_Owner->m_Sys;
+    SystemManager* const sys = m_Owner->GetSys();
     outDirection->z = 0.0f;
     outDirection->y = 0.0f;
     outDirection->x = 0.0f;
@@ -511,7 +511,7 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
     if (!m_Avoidance.GetAvoidDirection(outDirection, &objectID))
         return 2;
 
-    *outObstacle = m_Owner->m_ObjectDB->FindByID(&objectID);
+    *outObstacle = m_Owner->GetObjectDB()->FindByID(&objectID);
     m_NudgeObstacleFound = true;
     m_NudgeObstacleID = (int)objectID;
     return 0;
@@ -658,7 +658,7 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
     }
     else if (m_Zone.mode == pub::AI::CSetZoneBehaviorParams::ZONE_OBJECT)
     {
-        IObjDB* const objectDB = m_Owner->m_ObjectDB;
+        IObjDB* const objectDB = m_Owner->GetObjectDB();
         if (objectDB == nullptr)
             return false;
 
@@ -718,7 +718,7 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
 
     if (mode == pub::AI::CSetZoneBehaviorParams::ZONE_OBJECT)
     {
-        IObjDB* const objectDB = m_Owner->m_ObjectDB;
+        IObjDB* const objectDB = m_Owner->GetObjectDB();
         if (objectDB == nullptr)
             return 2;
 

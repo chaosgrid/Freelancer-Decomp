@@ -491,14 +491,12 @@ bool INIReader::Open(char const* path, bool fatal)
     temp.Seek(0);
     BINI_Header* fileHeader = nullptr;
     if (temp.ReadPtr(fileHeader) && fileHeader->magic == BINI_MAGIC &&
-        fileHeader->stringTableOffset < temp.m_Size)
+        fileHeader->stringTableOffset < temp.GetFileLength())
     {
         // A failed Init falls through to the text path with the local's handles already
         // given away (so the text map gets no view).
         m_Bini.FileMap::operator=(temp);
-        temp.m_View = nullptr;
-        temp.m_MappingHandle = nullptr;
-        temp.m_FileHandle = INVALID_HANDLE_VALUE;
+        temp.ForgetHandles();
         if (m_Bini.Init())
         {
             m_BiniFlag = true;
@@ -596,13 +594,13 @@ bool INIReader::IsEnd() const
     if (m_BiniFlag)
     {
         unsigned int const table = m_Bini.m_FileHeader->stringTableOffset;
-        if (m_Bini.m_View != nullptr)
-            return !(m_Bini.m_Cursor < table);
+        if (m_Bini.GetView() != nullptr)
+            return !(m_Bini.GetCursor() < table);
         return !(0 < table);
     }
-    if (m_Text.m_View != nullptr)
-        return !(m_Text.m_Cursor < m_Text.m_Size);
-    return !(0 < m_Text.m_Size);
+    if (m_Text.GetView() != nullptr)
+        return !(m_Text.GetCursor() < m_Text.GetFileLength());
+    return !(0 < m_Text.GetFileLength());
 }
 
 bool INIReader::ReadTextHeader()
@@ -619,9 +617,9 @@ bool INIReader::ReadTextHeader()
     for (;;)
     {
         line.SkipWhite();
-        if (line.m_Position < line.m_Length && line.m_Buffer[line.m_Position] == '[')
+        if (line.HasMore() && line.PeekChar() == '[')
         {
-            line.m_Position += 1;
+            line.Advance();
             line.ReadTerminator(m_Header, ']');
             if (m_Header[0] != ';')
                 return true;
@@ -694,9 +692,9 @@ bool INIReader::ReadTextValue()
         }
 
         line.SkipWhite();
-        if (!(line.m_Position < line.m_Length))
+        if (!(line.HasMore()))
             continue;
-        char const ch = line.m_Buffer[line.m_Position];
+        char const ch = line.PeekChar();
         if (ch == '\0' || ch == ';')
             continue;
         if (ch == '[')
@@ -707,13 +705,13 @@ bool INIReader::ReadTextValue()
         }
 
         line.ReadTerminator2(m_ValueName, '=', ';');
-        if (!(line.m_Position < line.m_Length) || line.m_Buffer[line.m_Position] != '=')
+        if (!(line.HasMore()) || line.PeekChar() != '=')
         {
             m_ValueParams[0] = '\0';
             return true;
         }
 
-        line.m_Position += 1;
+        line.Advance();
         line.SkipWhite();
         line.ReadTerminator(m_ValueParams, ';');
         return true;
@@ -1043,7 +1041,7 @@ void INIReader::GetState(State& out) const
     // a negative offset, kept as such.
     if (m_BiniFlag)
     {
-        std::uintptr_t const base = (std::uintptr_t)m_Bini.m_View;
+        std::uintptr_t const base = (std::uintptr_t)m_Bini.GetView();
         out.cursor = m_Bini.Tell();
         out.bini.blockOffset = (int)((std::uintptr_t)m_Bini.m_Block - base);
         out.bini.valueIndex = m_Bini.m_ValueIndex;
@@ -1064,7 +1062,7 @@ void INIReader::SetState(State const& in)
     // .text:06310fc0. BINI rebuilds the pointers as view + offset even without a view.
     if (m_BiniFlag)
     {
-        std::uintptr_t const base = (std::uintptr_t)m_Bini.m_View;
+        std::uintptr_t const base = (std::uintptr_t)m_Bini.GetView();
         m_Bini.Seek(in.cursor);
         m_Bini.m_Block = reinterpret_cast<BINI_Block const*>((base + in.bini.blockOffset));
         m_Bini.m_ValueIndex = in.bini.valueIndex;

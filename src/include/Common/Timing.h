@@ -48,7 +48,15 @@ namespace Timing
         double CalcDt();  // retail: calc_dt
         double ReadDt();  // retail: read_dt
 
-        double m_Dt;                      // +0x00  last calc_dt / read_dt
+    private:
+        // Start: reads both clocks and marks the timer started, not stopped.
+        void CaptureStart();
+        // Stop: reads both clocks and marks the timer stopped.
+        void CaptureStop();
+        // CalcDt / ReadDt: QPC seconds, or the tick count when the two disagree by over 50 ms.
+        double CalculateDeltaSeconds();
+
+        double m_Dt;                     // +0x00  last calc_dt / read_dt
         long long m_StartTicks;           // +0x08  QPC start
         long long m_StopTicks;            // +0x10  QPC stop
         unsigned long m_StartTickCount;   // +0x18  GetTickCount start

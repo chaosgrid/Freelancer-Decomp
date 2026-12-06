@@ -70,8 +70,8 @@ bool CGuideBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
 void CGuideBehavior::OnEngage()
 {
     CBehavior::OnEngage();
-    m_GotoDelegate = m_BehaviorMgr->m_BehaviorDispatchTable[2];       // Manager+0x17c (Goto)
-    m_FollowDelegate = m_BehaviorMgr->m_BehaviorDispatchTable[17];      // Manager+0x1b8 (Follow)
+    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];       // Manager+0x17c (Goto)
+    m_FollowDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[17];      // Manager+0x1b8 (Follow)
     (void)m_GotoDelegate->OnApplyDirective(&m_GotoOp);
     m_GotoDelegate->OnEngage();
     (void)m_FollowDelegate->OnApplyDirective(&m_FollowOp);
@@ -138,8 +138,8 @@ int CGuideBehavior::OnEvaluateReadiness(float value)
 bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     pub::AI::CDirectiveGuideOp const* const op = static_cast<pub::AI::CDirectiveGuideOp const*>(directiveOp);
-    m_GotoDelegate = m_BehaviorMgr->m_BehaviorDispatchTable[2];
-    m_FollowDelegate = m_BehaviorMgr->m_BehaviorDispatchTable[17];
+    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];
+    m_FollowDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[17];
     // Whole-object copies (0x1c and 9 dwords), vptr included.
     std::memcpy(static_cast<void*>(&m_GotoOp), &op->m_GotoParams, sizeof(m_GotoOp));
     std::memcpy(static_cast<void*>(&m_FollowOp), &op->m_FollowParams, sizeof(m_FollowOp));

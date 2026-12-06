@@ -130,7 +130,20 @@ public:
 
         // FUN_06299080 (__thiscall, RET 8): bind to an engine joint instance.
         void Bind(CEGun* newOwner, long instance);
+        // The default ctor's stores again: unbound, limited, both angles 0, not settled.
+        void Reset();
 
+        // |Current - Desired|; an unlimited joint folds a delta above pi to pi - delta.
+        double AbsDelta() const;
+        // True for an unbound joint, else AbsDelta() < threshold.
+        bool IsWithin(float threshold) const;
+
+        int GetEngineIndex() const { return m_EngineIndex; }
+        void SetDesired(float value) { m_Desired = value; }
+        float GetCurrent() const { return m_Current; }
+        bool IsSettled() const { return m_Settled != 0; }
+
+    private:
         CEGun* m_Owner;                     // +0x04
         int m_EngineIndex;                  // +0x08  -1 none
         // +0x0c: 1 = the joint has a limited range, so the angle delta is used as-is; cleared by

@@ -574,6 +574,11 @@ private:
     static void __cdecl Clear(std::list<CEquip*>& list);
 
 public:
+    unsigned GetExternalCount() const { return m_ExternalCount; }
+    unsigned GetInternalCount() const { return m_InternalCount; }
+    int GetDecayingCargoCount() const { return m_DecayingCargoCount; }
+
+private:
     CEqObj* m_Owner;                    // +0x00
     unsigned m_ExternalAllocator;       // +0x04  retail VC6 list allocator byte
     std::list<CEquip*>* m_External;     // +0x08  retail dummy node*

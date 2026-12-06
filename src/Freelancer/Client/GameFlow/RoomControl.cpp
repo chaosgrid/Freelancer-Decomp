@@ -264,19 +264,19 @@ namespace
                                             CharacterProperties const& props,
                                             CRoomRuntime* room)
     {
-        int charType = (int)props.m_CharType;
-        if (props.m_SessionID != 0 && props.m_SessionID != GetPlayerConnectionID())
+        int charType = (int)props.GetCharType();
+        if (props.GetSessionID() != 0 && props.GetSessionID() != GetPlayerConnectionID())
             charType = SETPOINT_CHAR_RPC;
 
         int found = -1;
         int index = 0;
-        if (props.m_NameAnsi != nullptr && props.m_NameAnsi[0] != '\0')
+        if (props.GetNameAnsi() != nullptr && props.GetNameAnsi()[0] != '\0')
         {
             for (index = 0; index < (int)placements.size(); ++index)
             {
                 if (placements[index].character != nullptr)
                     continue;
-                if (placements[index].info->IsNamed(props.m_NameAnsi))
+                if (placements[index].info->IsNamed(props.GetNameAnsi()))
                 {
                     found = index;
                     break;
@@ -290,7 +290,7 @@ namespace
                 if (placements[index].character != nullptr)
                     continue;
                 CharPlaceInfo const* const info = placements[index].info;
-                if (charType == info->m_CharType && (int)props.m_Posture == info->m_Posture)
+                if (charType == info->m_CharType && (int)props.GetPosture() == info->m_Posture)
                 {
                     found = index;
                     break;
@@ -430,7 +430,7 @@ CRoomRuntime::~CRoomRuntime()
     DeleteButtons(); // FUN_0044d1c0
 
     // Only with RoomData+0x1a4 (the FlashLightSet records) not empty.
-    if (!m_Room->m_FlashLightSets.empty())
+    if (!m_Room->GetFlashLightSets().empty())
     {
         int flashIndex = 0;
         for (flashIndex = 0; flashIndex < m_FlashlightCount; ++flashIndex)
@@ -471,7 +471,7 @@ CRoomRuntime::~CRoomRuntime()
     m_FrameLightCount = 0;
 
     int animIndex = 0;
-    for (animIndex = 0; animIndex < m_Room->m_AnimationCount; ++animIndex)
+    for (animIndex = 0; animIndex < m_Room->GetAnimationCount(); ++animIndex)
         AnimScriptSetStopPlayback(&m_AnimationPlaybacks[animIndex]); // FUN_00555ca0
 
     m_Scripts.Destroy();
@@ -493,9 +493,9 @@ void CRoomRuntime::LoadProps()
 {
     m_PropCount = 0;
     unsigned index = 0;
-    for (index = 0; index < m_Room->m_Props.size(); ++index)
+    for (index = 0; index < m_Room->GetProps().size(); ++index)
     {
-        RoomPropInfo const* record = m_Room->m_Props[index];
+        RoomPropInfo const* record = m_Room->GetProps()[index];
         if (!RtcSlider::IsEnabled((unsigned long)record->m_PriorityID))
             continue;
 
@@ -612,7 +612,7 @@ namespace
     // FUN_0044ba60 both inline.
     RoomCameraInfo const* FindRoomDataCamera(CRoomRuntime* runtime, char const* cameraName)
     {
-        std::vector<RoomCameraInfo*> const& cameras = runtime->m_Room->m_Cameras;
+        std::vector<RoomCameraInfo*> const& cameras = runtime->m_Room->GetCameras();
         int const count = (int)cameras.size();
         int index = 0;
         for (index = 0; index < count; ++index)
@@ -947,7 +947,7 @@ CCharacterObject* CRoomRuntime::FindCharacterByKey(unsigned key)
     for (slot = 0; slot < 0x40; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
-        if (character != nullptr && character->m_Props.m_Key == key)
+        if (character != nullptr && character->m_Props.GetKey() == key)
             return character;
     }
     return nullptr;
@@ -997,7 +997,7 @@ CCharacterObject* CRoomRuntime::FindCharacterByName(char const* name)
             continue;
         SetpointProperties setpoint;
         setpoint.ExtractFromName(placement->m_Name);
-        if (_stricmp(setpoint.m_Segment, name) == 0)
+        if (_stricmp(setpoint.GetSegment(), name) == 0)
             return character;
     }
     return nullptr;
@@ -1019,16 +1019,16 @@ void CRoomRuntime::DeleteCharacter(int slot)
 void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
 {
     // FUN_00449e60. Only this room's records with a costume (FUN_00435b40).
-    if (props.m_RoomID != m_RoomID)
+    if (props.GetRoomID() != m_RoomID)
         return;
-    if (!CostumeHasParts(props.m_Cost))
+    if (!CostumeHasParts(props.GetCost()))
         return;
 
     int slot = 0;
     for (slot = 0; slot < 0x40; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
-        if (character != nullptr && character->m_Props.m_Key == props.m_Key)
+        if (character != nullptr && character->m_Props.GetKey() == props.GetKey())
             break;
     }
     if (slot < 0x40)
@@ -1039,7 +1039,7 @@ void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
         character->m_Props.Destroy();
         character->m_Props = props;
         character->UpdateHotspotEnabled();
-        m_Characters[slot]->SetOwnScript(props.m_Script, 0);
+        m_Characters[slot]->SetOwnScript(props.GetScript(), 0);
         return;
     }
 
@@ -1132,7 +1132,7 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
             }
             ++step;
         }
-        unsigned const behaviorID = character->m_BehaviorID;
+        unsigned const behaviorID = character->GetBehaviorID();
         if (behaviorID == 0xffffffff)
             continue;
 
@@ -1140,7 +1140,7 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
         MetaNode<ScriptBehavior>* behaviorCursor = nullptr;
         while (behaviors->m_List.Traverse(behaviorCursor, true))
         {
-            if ((unsigned)behaviorCursor->data->m_BehaviorID == behaviorID)
+            if ((unsigned)behaviorCursor->data->GetBehaviorID() == behaviorID)
             {
                 behavior = behaviorCursor->data;
                 break;
@@ -1151,10 +1151,10 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
         // as it skips one without a behaviour (-1) above.
         if (behavior == nullptr)
             continue;
-        if (behavior->m_Autoplay == 1)
+        if (behavior->GetAutoplay() == 1)
         {
-            *outCharacterKey = (int)character->m_Key;
-            *outBehaviorKey = behavior->m_BehaviorID;
+            *outCharacterKey = (int)character->GetKey();
+            *outBehaviorKey = behavior->GetBehaviorID();
             found = true;
         }
     }
@@ -1173,7 +1173,7 @@ namespace
         for (slot = 0; slot < 0x40; ++slot)
         {
             CCharacterObject* const candidate = runtime->m_Characters[slot];
-            if (candidate != nullptr && candidate->m_Props.m_Key == (unsigned)characterKey)
+            if (candidate != nullptr && candidate->m_Props.GetKey() == (unsigned)characterKey)
             {
                 character = candidate;
                 break;
@@ -1201,10 +1201,10 @@ void CRoomRuntime::StartScenes()
 {
     RoomData* const room = this->m_Room;
     int recordIndex = 0;
-    for (recordIndex = 0; recordIndex < (int)room->m_AmbientScripts.size();
+    for (recordIndex = 0; recordIndex < (int)room->GetAmbientScripts().size();
          ++recordIndex)
     {
-        AmbientScriptInfo const& record = *room->m_AmbientScripts[recordIndex];
+        AmbientScriptInfo const& record = *room->GetAmbientScripts()[recordIndex];
         if (!RtcSlider::IsEnabled((unsigned long)record.m_Priority))
             continue;
         if (record.m_Type == AMBIENT_SCRIPT_AMBIENT)
@@ -1255,31 +1255,31 @@ void CRoomRuntime::StartScenes()
             }
             ++step;
         }
-        if (script->m_ScriptID == AMBIENT_SCRIPT_AMBIENT)
+        if (script->GetScriptID() == AMBIENT_SCRIPT_AMBIENT)
         {
             if (m_SceneAmbientCount >= ROOM_SCENE_SLOTS)
                 continue;
-            MallocStrcpy(&m_SceneAmbient[m_SceneAmbientCount], script->m_Name);
+            MallocStrcpy(&m_SceneAmbient[m_SceneAmbientCount], script->GetName());
             m_SceneAmbientFlag[m_SceneAmbientCount] =
-                (unsigned char)script->m_Flag;
+                (unsigned char)script->HasFlag();
             ++m_SceneAmbientCount;
         }
-        else if (script->m_ScriptID == AMBIENT_SCRIPT_TRAFFIC)
+        else if (script->GetScriptID() == AMBIENT_SCRIPT_TRAFFIC)
         {
             if (m_SceneTrafficCount >= ROOM_SCENE_SLOTS)
                 continue;
-            MallocStrcpy(&m_SceneTraffic[m_SceneTrafficCount], script->m_Name);
+            MallocStrcpy(&m_SceneTraffic[m_SceneTrafficCount], script->GetName());
             m_SceneTrafficFlag[m_SceneTrafficCount] =
-                (unsigned char)script->m_Flag;
+                (unsigned char)script->HasFlag();
             ++m_SceneTrafficCount;
         }
-        else if (script->m_ScriptID == AMBIENT_SCRIPT_ONCE)
+        else if (script->GetScriptID() == AMBIENT_SCRIPT_ONCE)
         {
             if (m_SceneOnceCount >= ROOM_SCENE_SLOTS)
                 continue;
-            MallocStrcpy(&m_SceneOnce[m_SceneOnceCount], script->m_Name);
+            MallocStrcpy(&m_SceneOnce[m_SceneOnceCount], script->GetName());
             m_SceneOnceFlag[m_SceneOnceCount] =
-                (unsigned char)script->m_Flag;
+                (unsigned char)script->HasFlag();
             ++m_SceneOnceCount;
         }
     }
@@ -1302,13 +1302,13 @@ void CRoomRuntime::StartScenes()
     if (m_ShipPads.PlayLanding()) // FUN_00448a20
         m_SceneFlags[ROOM_ENTRY_SCRIPT_STARTED] = 1;
 
-    if (GFObjectShip() != nullptr && room->m_GoodscartScript != nullptr &&
-        RtcSlider::IsEnabled((unsigned long)room->m_GoodscartPriorityID))
+    if (GFObjectShip() != nullptr && room->GetGoodscartScript() != nullptr &&
+        RtcSlider::IsEnabled((unsigned long)room->GetGoodscartPriorityID()))
     {
         GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(this, 0);
         Csys frame;
         frame.SetIdentity();
-        sequence->AddScript(room->m_GoodscartScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
+        sequence->AddScript(room->GetGoodscartScript(), SCRIPT_ENTRY_PLAIN, &frame, nullptr);
         sequence->m_PropsToRoom = 1;
         sequence->m_BindMode = 0;
         sequence->m_Letterbox = 1;
@@ -1510,7 +1510,7 @@ RoomShipPadTable::~RoomShipPadTable()
 void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket* market)
 {
     // FUN_00448a60.
-    std::vector<ShipPlaceInfo*> const& placements = runtime->m_Room->m_ShipPlacements;
+    std::vector<ShipPlaceInfo*> const& placements = runtime->m_Room->GetShipPlacements();
     m_Count = (int)placements.size();
 
     // FUN_00448ef0, then the temporary's element dtor.
@@ -1611,9 +1611,9 @@ void CRoomRuntime::StartAnimations()
 {
     RoomData* room = this->m_Room;
     int index = 0;
-    for (index = 0; index < room->m_AnimationCount; ++index)
+    for (index = 0; index < room->GetAnimationCount(); ++index)
     {
-        char const* name = room->m_Animations[index];
+        char const* name = room->GetAnimations()[index];
         int const script = m_Scripts.Find(name); // FUN_00555b20
         if (script == -1)
         {
@@ -1623,7 +1623,7 @@ void CRoomRuntime::StartAnimations()
         }
         unsigned long const playback = m_Scripts.Play(m_MainInstance, script);
         m_AnimationPlaybacks[index] = playback;
-        unsigned long const flags = room->m_AnimationLoop[index] ? 2u : 0u;
+        unsigned long const flags = room->GetAnimationLoop()[index] ? 2u : 0u;
         DALib::g_Anim->EvalPlayback(playback, flags, -2.0f, 1.0f, AsOpaqueDword(0),
                                   AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
     }
@@ -1636,40 +1636,40 @@ void CRoomRuntime::LoadFlashlights()
 {
     // The size is re-read every iteration.
     int setIndex = 0;
-    for (setIndex = 0; setIndex < (int)m_Room->m_FlashLightSets.size();
+    for (setIndex = 0; setIndex < (int)m_Room->GetFlashLightSets().size();
          ++setIndex)
     {
-        FlashLightSetInfo* set = m_Room->m_FlashLightSets[setIndex];
+        FlashLightSetInfo* set = m_Room->GetFlashLightSets()[setIndex];
         // The resolved frame count (+0xe28).
-        int const count = (int)set->m_Cursor;
+        int const count = (int)set->GetCursor();
         if (count <= 0)
             continue;
 
         // Period = (Count - 1) * gap (+0x10) + endpause (+0x18), rounded to float.
         float const period = (float)(
-            (double)(count - 1) * (double)set->m_Gap +
-            (double)set->m_EndPause);
+            (double)(count - 1) * (double)set->GetGap() +
+            (double)set->GetEndPause());
         // DAT_005c8ba8 (0.0); a NaN period keeps Step 0.
         float step = 0.0f;
         if (period > 0.0)
-            step = (float)((double)set->m_Gap /
+            step = (float)((double)set->GetGap() /
                                       (double)period);
 
         Vector const black = {0.0f, 0.0f, 0.0f};
         // The count is re-read after every light.
         int lightIndex = 0;
-        for (lightIndex = 0; lightIndex < (int)set->m_Cursor; ++lightIndex)
+        for (lightIndex = 0; lightIndex < (int)set->GetCursor(); ++lightIndex)
         {
             // operator new(0x7c), FUN_00557630; DAT_005cbf58 is the 0.25.
             float const phase =
                 (float)(-((double)lightIndex * (double)step));
-            float const bulbSize = (float)((double)set->m_Scale * 0.25);
-            FlashLight* light = new FlashLight(reinterpret_cast<Vector const*>(&set->m_ColorR),
-                                                 &black, period, phase, set->m_Blink, bulbSize,
-                                                 set->m_Scale);
+            float const bulbSize = (float)((double)set->GetScale() * 0.25);
+            FlashLight* light = new FlashLight(set->GetColor(),
+                                                 &black, period, phase, set->GetBlink(), bulbSize,
+                                                 set->GetScale());
             // FUN_00557810 on the set's resolved frame (+0xe2c + LightIndex * 0x30).
             m_Flashlights[m_FlashlightCount] = light;
-            m_Flashlights[m_FlashlightCount]->SetFrame(set->m_FinalFrames[lightIndex]);
+            m_Flashlights[m_FlashlightCount]->SetFrame(set->GetFinalFrames()[lightIndex]);
             ++m_FlashlightCount;
         }
     }
@@ -1685,8 +1685,8 @@ CRoomRuntime* CreateRoomRuntime(RoomData* room)
 
     // FUN_004496b0 (BaseId, RoomId). Retail finds the RoomData with FUN_0043a3d0(RoomId); the
     // caller already holds it.
-    runtime->m_RoomID = room->m_RoomID;
-    runtime->m_BaseID = room->m_BaseID;
+    runtime->m_RoomID = room->GetRoomID();
+    runtime->m_BaseID = room->GetBaseID();
     runtime->m_LocationBase = LookupClientLocationBase(runtime->m_BaseID);
     runtime->m_Room = room;
     runtime->m_MainInstance = ROOM_OBJECT_NO_INSTANCE;
@@ -1699,20 +1699,20 @@ CRoomRuntime* CreateRoomRuntime(RoomData* room)
 
     // One FUN_00556fd0 wrapper per RoomData+0x144 light, no bound check.
     int lightIndex = 0;
-    for (lightIndex = 0; lightIndex < (int)room->m_Lights.size(); ++lightIndex)
+    for (lightIndex = 0; lightIndex < (int)room->GetLights().size(); ++lightIndex)
     {
-        RoomLightInfo* light = room->m_Lights[lightIndex];
+        RoomLightInfo* light = room->GetLights()[lightIndex];
         runtime->m_RoomLights[lightIndex] = GFLightWrapperCreate(
             &light->m_Frame, reinterpret_cast<D3DLight8 const*>(&light->m_Mode),
             &light->m_Direction, light->m_Type);
     }
-    runtime->m_RoomLightCount = (int)room->m_Lights.size();
+    runtime->m_RoomLightCount = (int)room->GetLights().size();
 
     CRoomCamera* cam = RoomCameraCreate(); // FUN_00556be0
     runtime->m_Camera = cam;
-    InstallRoomDataCamera(cam, room->m_Camera);
+    InstallRoomDataCamera(cam, room->GetCamera());
 
-    BuildCharacterPlacements(runtime->m_Placements, room->m_CharacterPlacements);
+    BuildCharacterPlacements(runtime->m_Placements, room->GetCharacterPlacements());
 
     runtime->LoadFlashlights();
 
@@ -1769,9 +1769,9 @@ void CRoomRuntime::CollectLights(ICamera* /*Camera*/)
         return;
     }
 
-    m_FrameAmbient.r = m_Room->m_AmbientColor.x;
-    m_FrameAmbient.g = m_Room->m_AmbientColor.y;
-    m_FrameAmbient.b = m_Room->m_AmbientColor.z;
+    m_FrameAmbient.r = m_Room->GetAmbientColor().x;
+    m_FrameAmbient.g = m_Room->GetAmbientColor().y;
+    m_FrameAmbient.b = m_Room->GetAmbientColor().z;
     m_FrameLightCount = 0;
 
     int index = 0;
@@ -1842,27 +1842,27 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
 
     // The glare light is RoomData +0x10c; appearance slot 6, otherwise slot 7(0).
     RoomData* data = m_Room;
-    if (RtcSlider::IsEnabled("shadow_glare") && data->m_GlareLight)
+    if (RtcSlider::IsEnabled("shadow_glare") && data->HasGlareLight())
     {
         // Engine slot 36 (+0x90): the instance position.
         const Vector* instancePos = DALib::g_Engine->GetInstancePosition(instance);
         Vector pos = {instancePos->x, instancePos->y, instancePos->z};
         Vector direction;
-        if (data->m_GlareLightWorldSpaceDir)
+        if (data->IsGlareLightWorldSpaceDir())
         {
             // +0x10d: the world-space direction (+0x11c) as it is.
-            direction = data->m_GlareLightDirection;
+            direction = data->GetGlareLightDirection();
         }
         else
         {
             // FUN_00423b60(out, instance position, light position +0x110), FUN_0041a390.
-            direction.x = pos.x - data->m_GlareLightPosition.x;
-            direction.y = pos.y - data->m_GlareLightPosition.y;
-            direction.z = pos.z - data->m_GlareLightPosition.z;
+            direction.x = pos.x - data->GetGlareLightPosition().x;
+            direction.y = pos.y - data->GetGlareLightPosition().y;
+            direction.z = pos.z - data->GetGlareLightPosition().z;
             RoomVec3Normalize(&direction);
         }
-        float color[3] = {data->m_GlareLightColor.x, data->m_GlareLightColor.y,
-                          data->m_GlareLightColor.z};
+        float color[3] = {data->GetGlareLightColor().x, data->GetGlareLightColor().y,
+                          data->GetGlareLightColor().z};
         IFLAppearance* appearance = nullptr;
         if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance,
                                           reinterpret_cast<void**>(&appearance)) >= 0)
@@ -1956,7 +1956,7 @@ void CRoomRuntime::DrawShadow(unsigned long a, float b, unsigned char flag)
         return;
     if (!RtcSlider::IsEnabled("shadow_glare"))
         return;
-    if (!m_Room->m_ShadowLight)
+    if (!m_Room->HasShadowLight())
         return;
     IFLAppearance* appearance = nullptr;
     if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance,

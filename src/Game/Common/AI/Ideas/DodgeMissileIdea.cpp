@@ -86,7 +86,7 @@ int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
     // Volume probe: a zero return means "avoid, go this way instead" and takes
     // over the whole tick; same shape as BreakAwayIdea::Update's probe arm.
     Vector probeDir;
-    if (manager->m_Pathfind->GetUserZoneApproachDirection(&probeDir) == 0)
+    if (manager->GetPathfind()->GetUserZoneApproachDirection(&probeDir) == 0)
     {
         Matrix frame;
         BuildOrientationBasis(frame, owner->GetTransform().rotation, probeDir, nullptr);

@@ -31,7 +31,7 @@ namespace
 {
     PathfindManager* MatchPathfindOf(IBehaviorManager* context)
     {
-        return context->m_Pathfind;
+        return context->GetPathfind();
     }
 
     // The shared tail of FUN_062d65f0 / FUN_062d6670: the watcher is re-read with no
@@ -40,7 +40,7 @@ namespace
     void MirrorWatchedPosition(IBehaviorManager* context, BaseWatcher const& watcher)
     {
         PathfindManager* const pathfind = MatchPathfindOf(context);
-        pathfind->m_CachedTargetPosition = WatchedObject(watcher)->GetPosition();
+        pathfind->SetCachedTargetPosition(WatchedObject(watcher)->GetPosition());
     }
 } // namespace
 
@@ -144,7 +144,7 @@ void CMatchThrottle2Idea::Commit()
         sys->m_Thrust.EngageCruise(false);
     }
     sys->m_Thrust.SetThrustersActive(false);
-    MatchPathfindOf(m_Context)->m_CachedTargetPosition = Vector{ 0.0f, 0.0f, 0.0f };
+    MatchPathfindOf(m_Context)->SetCachedTargetPosition(Vector{ 0.0f, 0.0f, 0.0f });
 }
 
 // FUN_062d65f0 (RET 8).
@@ -380,7 +380,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
 
     // No nudge matching while PathfindManager::m_AvoidRecordKind bit 0 is set or m_MatchNudge is
     // clear.
-    if ((MatchPathfindOf(m_Context)->m_AvoidRecordKind & AVOID_RECORD_NUDGE) != 0 || m_MatchNudge == 0)
+    if ((MatchPathfindOf(m_Context)->GetAvoidRecordKind() & AVOID_RECORD_NUDGE) != 0 || m_MatchNudge == 0)
         return IDEA_RESULT_RUNNING;
 
     // The watched ship's nudge vector (slot 21); its length is compared unrounded.

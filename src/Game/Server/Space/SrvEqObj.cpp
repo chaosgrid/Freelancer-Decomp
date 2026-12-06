@@ -838,7 +838,7 @@ void CSrvEqObj::CheckFuses()
         {
             if (group->GetHitPoints() > it->value2)
                 continue;
-            LightFuse(0, it->fuse, group->m_Arch->id, it->value1, -1.0f);
+            LightFuse(0, it->fuse, group->GetID(), it->value1, -1.0f);
         }
     }
 }
@@ -1495,7 +1495,7 @@ void CSrvEqObj::DecayCargo(float elapsed)
     bool decayFlag = true;
     if (ce != nullptr && IsObjectClass(ce, CObject::CLASS_SOLAR))
         decayFlag = false;
-    if (!(ce->m_EquipManager.m_DecayingCargoCount > 0))
+    if (!(ce->m_EquipManager.GetDecayingCargoCount() > 0))
         decayFlag = false;
 
     // A valid owning player with an open trade (PlayerData+0x3cc) freezes the

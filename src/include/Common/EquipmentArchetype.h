@@ -249,6 +249,7 @@ namespace Archetype
         float GetMunitionRange() const;  // retail: get_munition_range
         int GetNumberOfHPTypes() const;  // retail: get_number_of_hp_types
 
+    private:
         float m_DispersionAngle;            // +0xa0  degrees * 0.01745329
         float m_TurnRate;                   // +0xa4  ctor 15 deg in rad
         float m_AzimuthMin;                 // +0xa8
@@ -271,7 +272,16 @@ namespace Archetype
         mutable bool m_RangeCached;              // +0xcc  get_munition_range() memoized-flag
         mutable float m_CachedMunitionRange;      // +0xd0  get_munition_range() cached result
 
+    public:
+        float GetDispersionAngle() const { return m_DispersionAngle; }
+        float GetTurnRate() const { return m_TurnRate; }
+        bool IsAutoTurret() const { return m_AutoTurret; }
+
         HPAttachmentType GetHPTypeByIndex(int index) const;  // retail: get_hp_type_by_index
+
+    private:
+        // Appends one hp_gun_type id to the [begin, end, cap) array (Read).
+        void PushGunHPType(unsigned value);
     };
 
     // Retail size 0xa0.
@@ -302,7 +312,12 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
-        float m_AIRangeSq;   // +0xa0  ai_range, squared on read; default 0
+    public:
+        float GetAIRangeSq() const { return m_AIRangeSq; }
+        void SetAIRangeSq(float value) { m_AIRangeSq = value; }
+
+    private:
+        float m_AIRangeSq;  // +0xa0  ai_range, squared on read; default 0
     };
 
     // Retail size 0x7c.

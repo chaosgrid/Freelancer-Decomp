@@ -1183,7 +1183,7 @@ void CHUDTarget::Update()
             IBehaviorManager* const behavior = ship->GetBehaviorInterface();
             if (behavior != nullptr)
             {
-                formation = (behavior->m_CurrentBehaviorIndex == BEHAVIOR_FORMATION) ? 1 : 0;
+                formation = (behavior->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION) ? 1 : 0;
             }
             if (SinglePlayer())
             {

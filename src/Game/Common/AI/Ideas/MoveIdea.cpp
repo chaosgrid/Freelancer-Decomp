@@ -162,14 +162,14 @@ int CMoveIdea::Update(float deltaTime)
 
     // The steering body. Context->Pathfind is read once and never tested; the avoidance
     // record is read through it.
-    PathfindManager const* const pathfind = m_Context->m_Pathfind;
+    PathfindManager const* const pathfind = m_Context->GetPathfind();
 
-    bool const slotOverride = (((unsigned)pathfind->m_AvoidRecordKind >> 1) & 1) != 0;
+    bool const slotOverride = (((unsigned)pathfind->GetAvoidRecordKind() >> 1) & 1) != 0;
 
     Vector goal{ 0.0f, 0.0f, 0.0f };
     if (slotOverride)
     {
-        goal = pathfind->m_AvoidTargetPoint;
+        goal = pathfind->GetAvoidTargetPoint();
     }
     else if (m_TargetKind == MOVE_TARGET_OBJECT)
     {
@@ -229,11 +229,11 @@ int CMoveIdea::Update(float deltaTime)
     int modeEff = m_Mode;
     if (slotOverride)
     {
-        if (pathfind->m_AvoidRecordSource == AVOID_SOURCE_AVOIDANCE)
+        if (pathfind->GetAvoidRecordSource() == AVOID_SOURCE_AVOIDANCE)
         {
             modeEff = 0;
         }
-        else if (pathfind->m_AvoidPointScale < 1.0f)
+        else if (pathfind->GetAvoidPointScale() < 1.0f)
         {
             modeEff = 0;
         }
@@ -341,9 +341,9 @@ int CMoveIdea::Update(float deltaTime)
     // The smaller of Throttle and one candidate, chosen by the whole record kind (not the
     // bit-1 test above).
     float speed2 = m_Throttle;
-    if (pathfind->m_AvoidRecordKind != 0)
+    if (pathfind->GetAvoidRecordKind() != 0)
     {
-        float const slotValue = pathfind->m_AvoidPointScale;
+        float const slotValue = pathfind->GetAvoidPointScale();
         if (slotValue < speed2)
         {
             speed2 = slotValue;
@@ -384,11 +384,8 @@ void CMoveIdea::Commit()
 
     // Unconditional: zero Pathfind's +0x64 dword and +0x200..+0x208 Vector,
     // re-reading Context->+0xc each time.
-    m_Context->m_Pathfind->m_AvoidExcludeID = 0;
-    Vector* const dest = &m_Context->m_Pathfind->m_CachedTargetPosition;
-    dest->x = 0.0f;
-    dest->y = 0.0f;
-    dest->z = 0.0f;
+    m_Context->GetPathfind()->SetAvoidExcludeID(0);
+    m_Context->GetPathfind()->SetCachedTargetPosition(0.0f, 0.0f, 0.0f);
 }
 
 // ---------------------------------------------------------------------------
@@ -404,11 +401,8 @@ void CMoveIdea::SetPosition(Vector const& pos)
     m_Position = pos;
 
     // Mirror into Pathfind+0x200, re-read from Position (not Pos).
-    PathfindManager* const pathfind = m_Context->m_Pathfind;
-    Vector* const dest = &pathfind->m_CachedTargetPosition;
-    dest->x = m_Position.x;
-    dest->y = m_Position.y;
-    dest->z = m_Position.z;
+    PathfindManager* const pathfind = m_Context->GetPathfind();
+    pathfind->SetCachedTargetPosition(m_Position.x, m_Position.y, m_Position.z);
 }
 
 // FUN_062d5890, RET 4.
@@ -442,17 +436,14 @@ void CMoveIdea::SetDirectionFrom(Matrix const* src)
 void CMoveIdea::SetWatchObject(IObjRW const* object2)
 {
     // Retail captures the PathfindManager pointer before the null test.
-    PathfindManager* const pathfind = m_Context->m_Pathfind;
+    PathfindManager* const pathfind = m_Context->GetPathfind();
 
     if (object2 == nullptr)
     {
         m_TargetKind = MOVE_TARGET_NONE;
         m_Watcher.Set(nullptr);
-        m_Context->m_Pathfind->m_AvoidExcludeID = 0;
-        Vector* const dest = &pathfind->m_CachedTargetPosition;
-        dest->x = 0.0f;
-        dest->y = 0.0f;
-        dest->z = 0.0f;
+        m_Context->GetPathfind()->SetAvoidExcludeID(0);
+        pathfind->SetCachedTargetPosition(0.0f, 0.0f, 0.0f);
         return;
     }
 
@@ -462,13 +453,10 @@ void CMoveIdea::SetWatchObject(IObjRW const* object2)
     // Both mirrors re-read the watcher (not Object2), untested. The id goes through
     // a fresh Context->+0xc, the position through the captured one.
     IObjRW* const outer = WatchedObject(m_Watcher);
-    m_Context->m_Pathfind->m_AvoidExcludeID = (int)outer->GetID();
+    m_Context->GetPathfind()->SetAvoidExcludeID((int)outer->GetID());
     IObjRW* const outerAgain = WatchedObject(m_Watcher);
     Vector const& pos = outerAgain->GetPosition();
-    Vector* const posDest = &pathfind->m_CachedTargetPosition;
-    posDest->x = pos.x;
-    posDest->y = pos.y;
-    posDest->z = pos.z;
+    pathfind->SetCachedTargetPosition(pos.x, pos.y, pos.z);
 }
 
 // FUN_062d5980, RET 4. Handle + 0x18 is never tested.

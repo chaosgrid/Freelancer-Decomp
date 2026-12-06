@@ -680,7 +680,7 @@ CCharacterObject* GFScript::ResolveCharacter(ThornEntitySnap const* snap, char c
     if (character == nullptr)
     {
         CharacterProperties props;
-        GetCostumeDescriptions()->GetCostume(snap->templateName, props.m_Cost);
+        GetCostumeDescriptions()->GetCostume(snap->templateName, props.GetMutableCost());
         Csys characterFrame;
         characterFrame.m_Pos = snap->pos;
         characterFrame.m_Orient = snap->orient;

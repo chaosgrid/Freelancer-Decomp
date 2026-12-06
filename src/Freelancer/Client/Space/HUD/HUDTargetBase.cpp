@@ -1708,7 +1708,7 @@ void CHUDTargetBase::ColourEquipParts()
             if (gun != nullptr)
             {
                 Archetype::CGunArchetype const* const arch = gun->GunArch();
-                if (arch != nullptr && !arch->m_AutoTurret)
+                if (arch != nullptr && !arch->IsAutoTurret())
                 {
                     colour = equip->IsActive() ? g_NNPaletteAmber : ChromeColourARGB();
                 }
