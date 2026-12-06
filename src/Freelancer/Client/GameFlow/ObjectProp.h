@@ -52,7 +52,11 @@ public:
     // FUN_00449420 tests +0x49).
     unsigned long GetMainScript() const { return m_Scripts.m_Script; }
     char const* GetName() const { return m_Name.c_str(); }
+    void SetDetached(unsigned char value) { m_Detached = value; }
+    unsigned char IsRoomMain() const { return m_RoomMain; }
+    void SetRoomMain(unsigned char value) { m_RoomMain = value; }
 
+private:
     InstanceIndex m_Instance;                        // +0x30 -1 until a mesh loaded
     int m_Type;                                      // +0x34 PropData::Type
     std::string m_Name;                              // +0x38 PropData::Name
@@ -63,7 +67,6 @@ public:
     std::list<InstanceIndex> m_Attached;             // +0x68 loadout equipment instances
     FlashLightSet m_Flashlights;                    // +0x74 FUN_00558180
 
-private:
     // FUN_004464f0 (thiscall, RET 4) -- load the mesh the description names, place it.
     void Load(PropData const& data);
     // FUN_00446160 (thiscall, RET 8) -- load a PetalDB record's mesh with its extra materials.

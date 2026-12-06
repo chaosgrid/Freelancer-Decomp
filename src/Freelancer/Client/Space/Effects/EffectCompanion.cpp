@@ -91,10 +91,10 @@ void GameobjEffectList::Sweep()
     while (node != m_Head)
     {
         EffectCompanion* const companion = &node->companion;
-        bool keep = companion->m_Effect != nullptr && (companion->m_Effect->m_EffectFlags & 2) == 0;
+        bool keep = companion->m_Effect != nullptr && (companion->m_Effect->GetEffectFlags() & 2) == 0;
         if (!keep && companion->m_Sound != nullptr && companion->m_Sound->IsActive() != 0)
             keep = true;
-        if (!keep && companion->m_Light != nullptr && companion->m_Light->m_Anim.m_Keys == nullptr)
+        if (!keep && companion->m_Light != nullptr && companion->m_Light->GetAnim().m_Keys == nullptr)
             keep = true;
 
         if (!keep)
@@ -111,7 +111,7 @@ void GameobjEffectList::Sweep()
 
         if (companion->m_Effect != nullptr)
         {
-            companion->m_Effect->m_EffectFlags = (unsigned char)(companion->m_Effect->m_EffectFlags | 1u);
+            companion->m_Effect->AddEffectFlags(1u);
             companion->m_Effect->LinkToTypeList();
         }
         node = node->next;
@@ -176,7 +176,7 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
         // port leaves such a node where it is, as one with nothing.
         long instIndex = 0;
         if (particle != nullptr)
-            instIndex = particle->m_EngineIndex;
+            instIndex = particle->GetEngineIndex();
         else if (sound != nullptr)
             instIndex = sound->GetAttachHandle();
         else
@@ -193,12 +193,12 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
             // Still alive: a particle without the dead bit (m_EffectFlags & 2), else an active sound,
             // else a light with no animation keys (+0xd4).
             bool alive = false;
-            if (particle != nullptr && (particle->m_EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
+            if (particle != nullptr && (particle->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) == 0)
                 alive = true;
             else if (sound != nullptr && sound->IsActive() != 0)
                 alive = true;
             else if (companion->m_Light != nullptr &&
-                     companion->m_Light->m_Anim.m_Keys == nullptr)
+                     companion->m_Light->GetAnim().m_Keys == nullptr)
                 alive = true;
 
             if (alive)

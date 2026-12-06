@@ -91,6 +91,8 @@ namespace
         unsigned char UpdateVisibility(float dt, CSpaceCamera* cam) override;
         unsigned char TickDraw(float dt, CSpaceCamera* cam) override;
         unsigned char BuildGeometry(CSpaceCamera* cam) override;
+
+    private:
         Archetype::ICliObj* m_Companion;      // +0x6c the CliEQLight (FUN_004fda00)
         float m_BlinkDuty;                    // +0x70
         float m_BlinkRate;                    // +0x74
@@ -100,6 +102,7 @@ namespace
         unsigned long m_TexFrame[5];          // +0x84 TextureLib slot +0x58 frame of "shine"
         CCliEquipGameLight* m_EngineLight;    // +0x98 the real light (player-owned only)
 
+    public:
         // FUN_004fda00 -- blink parameters from the CliEQLight, the "shine" frame, and for a
         // player-owned light a real GameLight. Always returns 1.
         unsigned char Init(Archetype::ICliObj* companion);
@@ -116,6 +119,10 @@ namespace
     struct CCliEquipGameLight : CGameLight
     {
         void Tick(float dt) override;
+
+        void SetOwner(CCliEquipLight* value) { m_Owner = value; }
+
+    private:
         CCliEquipLight* m_Owner;              // +0x12c
     };
 
@@ -290,7 +297,7 @@ namespace
         // float for the rest.
         double const periodExt =
             ((double)rand() * RAND_UNIT * BLINK_JITTER_SCALE + BLINK_JITTER_BASE) *
-            view->m_AvgDelay;
+            view->GetAvgDelay();
         float const period = (float)periodExt;
         // Only a period above zero (not NaN) blinks.
         if (periodExt > 0.0)
@@ -299,7 +306,7 @@ namespace
             double const rateExt = 1.0 / (double)period;
             m_BlinkRate = (float)rateExt;
             // blink_duration at or below the period (or NaN) is used as is, above it the period.
-            float const lit = (view->m_BlinkDuration > period) ? period : view->m_BlinkDuration;
+            float const lit = (view->GetBlinkDuration() > period) ? period : view->GetBlinkDuration();
             m_BlinkDuty = (float)(rateExt * (double)lit);
         }
 
@@ -311,7 +318,7 @@ namespace
         DALib::g_TextureLib->GetTextureFrame(shine->m_Texture, 0, m_TexFrame);
 
         // Only an intensity above zero.
-        if (!(view->m_Intensity > 0.0f))
+        if (!(view->GetIntensity() > 0.0f))
             return 1;
 
         // Only an exact 0.0 rate is quiet.
@@ -330,22 +337,22 @@ namespace
         if (mem != nullptr)
         {
             light = ::new (mem) CCliEquipGameLight();
-            light->m_Owner = this;
+            light->SetOwner(this);
         }
         m_EngineLight = light;
 
         unsigned char rgb[3];
-        rgb[0] = LightColorByte(view->m_Color.r);
-        rgb[1] = LightColorByte(view->m_Color.g);
-        rgb[2] = LightColorByte(view->m_Color.b);
+        rgb[0] = LightColorByte(view->GetColor().r);
+        rgb[1] = LightColorByte(view->GetColor().g);
+        rgb[2] = LightColorByte(view->GetColor().b);
         light->SetColorBytesAlt(rgb);
-        light->SetRadius(view->m_Intensity);
+        light->SetRadius(view->GetIntensity());
 
         // A cone below 180 is a spot (type 2), anything else (NaN too) a point.
-        if (view->m_LightsourceCone < FULL_CONE_DEGREES)
+        if (view->GetLightsourceCone() < FULL_CONE_DEGREES)
         {
             light->SetType(LIGHT_SPOT, true);
-            light->SetConeAngle(view->m_LightsourceCone);
+            light->SetConeAngle(view->GetLightsourceCone());
         }
         else
         {
@@ -373,7 +380,7 @@ namespace
             static_cast<Archetype::CCliEQLightArchetype const*>(m_Companion);
         float fade = 1.0f;
         // Only m_FlareConeCos[0] strictly above m_FlareConeCos[1] fades.
-        if (view->m_FlareConeCos[0] > view->m_FlareConeCos[1])
+        if (view->GetFlareConeCos()[0] > view->GetFlareConeCos()[1])
         {
             const Vector* const camPos = AsCamera(cam)->GetPosition();
             Vector dir;
@@ -404,44 +411,44 @@ namespace
 
             // Below the outer cosine no flare, between the two a linear fade, otherwise (NaN
             // too) full.
-            if (dot < view->m_FlareConeCos[1])
+            if (dot < view->GetFlareConeCos()[1])
             {
                 fade = 0.0f;
             }
-            else if (dot < view->m_FlareConeCos[0])
+            else if (dot < view->GetFlareConeCos()[0])
             {
                 fade = (float)(
-                    ((double)dot - view->m_FlareConeCos[1]) /
-                    ((double)view->m_FlareConeCos[0] - view->m_FlareConeCos[1]));
+                    ((double)dot - view->GetFlareConeCos()[1]) /
+                    ((double)view->GetFlareConeCos()[0] - view->GetFlareConeCos()[1]));
             }
         }
 
         float const brightness = m_BlinkBrightness;
         ColorRGB glow;
-        glow.r = brightness * view->m_GlowColor.r;
-        glow.g = brightness * view->m_GlowColor.g;
-        glow.b = brightness * view->m_GlowColor.b;
+        glow.r = brightness * view->GetGlowColor().r;
+        glow.g = brightness * view->GetGlowColor().g;
+        glow.b = brightness * view->GetGlowColor().b;
 
         // The bulb colour, min_color + brightness * (color - min_color); x and y go through a
         // float temporary, z stays unrounded.
         ColorRGB span;
-        span.r = view->m_Color.r - view->m_MinColor.r;
-        span.g = view->m_Color.g - view->m_MinColor.g;
-        span.b = view->m_Color.b - view->m_MinColor.b;
+        span.r = view->GetColor().r - view->GetMinColor().r;
+        span.g = view->GetColor().g - view->GetMinColor().g;
+        span.b = view->GetColor().b - view->GetMinColor().b;
         float const scaledX = brightness * span.r;
         float const scaledY = brightness * span.g;
         ColorRGB bulb;
-        bulb.r = scaledX + view->m_MinColor.r;
-        bulb.g = scaledY + view->m_MinColor.g;
-        bulb.b = (float)((double)brightness * span.b + view->m_MinColor.b);
+        bulb.r = scaledX + view->GetMinColor().r;
+        bulb.g = scaledY + view->GetMinColor().g;
+        bulb.b = (float)((double)brightness * span.b + view->GetMinColor().b);
 
         glow.r = glow.r * fade;
         glow.g = glow.g * fade;
         glow.b = glow.b * fade;
 
         Vector const position = {world.translation.x, world.translation.y, world.translation.z};
-        ScreenQuadEnqueueFlare(AsCamera(cam), &position, &bulb, &glow, view->m_BulbSize,
-                               view->m_GlowSize);
+        ScreenQuadEnqueueFlare(AsCamera(cam), &position, &bulb, &glow, view->GetBulbSize(),
+                               view->GetGlowSize());
         return 1;
     }
 
@@ -457,9 +464,9 @@ namespace
         *out = world.translation;
         Archetype::CCliEQLightArchetype const* const view =
             static_cast<Archetype::CCliEQLightArchetype const*>(self->m_Companion);
-        if (view->m_BulbSize < view->m_GlowSize)
-            return view->m_GlowSize;
-        return view->m_BulbSize;
+        if (view->GetBulbSize() < view->GetGlowSize())
+            return view->GetGlowSize();
+        return view->GetBulbSize();
     }
 
     // Slot 3 -- 0x0053e4a0, empty.
@@ -469,15 +476,15 @@ namespace
     unsigned char CCliEquipLight::IsAlive()
     {
         CCliEquipLight* const self = this;
-        return (unsigned char)(self->m_EffectFlags & EFFECT_FLAG_LIVE);
+        return (unsigned char)(self->GetEffectFlags() & EFFECT_FLAG_LIVE);
     }
 
     // Slot 5 -- LAB_004fdcf0 (both arguments unread): bit 0 cleared, its old value back.
     unsigned char CCliEquipLight::UpdateVisibility(float /*Dt*/, CSpaceCamera* /*Cam*/)
     {
         CCliEquipLight* const self = this;
-        unsigned char const flags = self->m_EffectFlags;
-        self->m_EffectFlags = (unsigned char)(flags & ~EFFECT_FLAG_LIVE);
+        unsigned char const flags = self->GetEffectFlags();
+        self->SetEffectFlags((unsigned char)(flags & ~EFFECT_FLAG_LIVE));
         return (unsigned char)(flags & EFFECT_FLAG_LIVE);
     }
 
@@ -581,9 +588,9 @@ namespace
             CEffectBase const* const effect = m_Companion.m_Effect;
             ISoundSource* const sound = m_Companion.m_Sound;
             CGameLight const* const light = m_Companion.m_Light;
-            if ((effect != nullptr && (effect->m_EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0) ||
+            if ((effect != nullptr && (effect->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) == 0) ||
                 (sound != nullptr && sound->IsActive() != 0) ||
-                (light != nullptr && light->m_Anim.m_Keys == nullptr))
+                (light != nullptr && light->GetAnim().m_Keys == nullptr))
             {
                 m_Host->RemoveEffect(&m_Companion);
             }
@@ -594,13 +601,13 @@ namespace
         {
             // Nothing while any of the same three still runs, otherwise a fresh light.
             CEffectBase const* const effect = m_Companion.m_Effect;
-            if (effect != nullptr && (effect->m_EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
+            if (effect != nullptr && (effect->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) == 0)
                 return;
             ISoundSource* const sound = m_Companion.m_Sound;
             if (sound != nullptr && sound->IsActive() != 0)
                 return;
             CGameLight const* const light = m_Companion.m_Light;
-            if (light != nullptr && light->m_Anim.m_Keys == nullptr)
+            if (light != nullptr && light->GetAnim().m_Keys == nullptr)
                 return;
             Activate();
             return;
@@ -891,13 +898,13 @@ namespace
             return;
         Archetype::CCliShieldGeneratorArchetype const* const gen =
             static_cast<Archetype::CCliShieldGeneratorArchetype const*>(comp);
-        IDString const* const collapse = &gen->m_CollapseSound;
+        IDString const* const collapse = &gen->GetCollapseSound();
         if (!collapse->IsEmpty())
         {
             m_CollapseSound = LookupClientSoundArch(collapse);
             m_CollapseSound->Acquire();
         }
-        IDString const* const rebuilt = &gen->m_RebuiltSound;
+        IDString const* const rebuilt = &gen->GetRebuiltSound();
         if (!rebuilt->IsEmpty())
         {
             m_RebuiltSound = LookupClientSoundArch(rebuilt);
@@ -1008,7 +1015,7 @@ namespace
             if (comp != nullptr)
             {
                 IDString const* const particle =
-                    &static_cast<Archetype::CCliShieldGeneratorArchetype const*>(comp)->m_CollapseParticle;
+                    &static_cast<Archetype::CCliShieldGeneratorArchetype const*>(comp)->GetCollapseParticle();
                 Vector const velocity = m_Equip->GetOwner()->GetVelocity();
                 if (!particle->IsEmpty())
                 {
@@ -1236,7 +1243,8 @@ namespace
         std::vector<CliEngineNozzleSlot> m_Slots; // retail +0x04 first, +0x08 last, +0x0c end
     };
 
-    // Slots of CCliEngineEquipFX::m_SoundEmitters, in the order of g_EngineSoundCue.
+    // Slots of CCliEngineEquipFX::m_SoundEmitters, in the order of
+    // Archetype::CCliEngineArchetype::SOUND_CUES.
     enum EngineSound
     {
         ENGINE_SOUND_RUMBLE = 0,
@@ -1301,18 +1309,6 @@ namespace
     // members above are retail's -- the std::vector at +0x10 is not VC6-sized, and nothing
     // reaches this wrapper by offset.
 
-    // Companion sound cue CreateIDs (CCliEngineArchetype::ReadUnknown).
-    IDString Archetype::CCliEngineArchetype::* const g_EngineSoundCue[ENGINE_SOUND_COUNT] = {
-        &Archetype::CCliEngineArchetype::m_RumbleSound,         // rumble_sound
-        &Archetype::CCliEngineArchetype::m_CharacterStartSound, // character_start_sound
-        &Archetype::CCliEngineArchetype::m_CharacterLoopSound,  // character_loop_sound
-        &Archetype::CCliEngineArchetype::m_EngineKillSound,     // engine_kill_sound
-        &Archetype::CCliEngineArchetype::m_CruiseStartSound,    // cruise_start_sound
-        &Archetype::CCliEngineArchetype::m_CruiseLoopSound,     // cruise_loop_sound
-        &Archetype::CCliEngineArchetype::m_CruiseStopSound,     // cruise_stop_sound
-        &Archetype::CCliEngineArchetype::m_CruiseDisruptSound,  // cruise_disrupt_sound
-        &Archetype::CCliEngineArchetype::m_CruiseBackfireSound, // cruise_backfire_sound
-    };
     unsigned char const g_EngineSoundLoop[ENGINE_SOUND_COUNT] = {1, 0, 1, 0, 0, 1, 0, 0, 0};
 
     // DAT_006753f8 -- FUN_00528d70's lazily acquired 3DMathEngine.
@@ -1447,9 +1443,9 @@ namespace
         // angles +0x54 / +0x58 as unsigned ints to float, cone outside volume +0x5c raw.
         Archetype::CCliEngineArchetype const* const comp = static_cast<Archetype::CCliEngineArchetype const*>(
             m_Equip != nullptr ? m_Equip->EquipArch()->m_Companion : nullptr);
-        float const coneInner = (float)(long long)comp->m_InsideSoundCone;
-        float const coneOuter = (float)(long long)comp->m_OutsideSoundCone;
-        float const coneOutsideVol = comp->m_OutsideConeAttenuation;
+        float const coneInner = (float)(long long)comp->GetInsideSoundCone();
+        float const coneOuter = (float)(long long)comp->GetOutsideSoundCone();
+        float const coneOutsideVol = comp->GetOutsideConeAttenuation();
 
         // Per cue, in slot order: a found archetype gets an emitter (FUN_00527a70); the slot
         // takes the emitter or null. Every emitter but engine_kill, cruise_disrupt and
@@ -1457,7 +1453,7 @@ namespace
         static unsigned char const ENGINE_SOUND_CONE[ENGINE_SOUND_COUNT] = {1, 1, 1, 0, 1, 1, 1, 0, 0};
         for (int index = 0; index < ENGINE_SOUND_COUNT; ++index)
         {
-            IDString const* const cue = &(comp->*g_EngineSoundCue[index]);
+            IDString const* const cue = &(comp->*Archetype::CCliEngineArchetype::SOUND_CUES[index]);
             ISoundSource* emitter = nullptr;
             if (!cue->IsEmpty())
             {
@@ -1535,19 +1531,19 @@ namespace
         EffectArch* trailArch = nullptr;
         EffectArch* cruiseNpcArch = nullptr;
         EffectArch* cruisePlayerArch = nullptr;
-        IDString const* const flameID = &comp->m_FlameEffect;
+        IDString const* const flameID = &comp->GetFlameEffect();
         if (!flameID->IsEmpty())
             trailArch = FindEffectArch(&flameID->m_ID);
         // The player's engine (host id against DAT_00673378) takes +0xa4, every other +0xa0.
         if (m_Host->GetID() != GetPlayerCharacterID())
         {
-            IDString const* const trailID = &comp->m_TrailEffect;
+            IDString const* const trailID = &comp->GetTrailEffect();
             if (!trailID->IsEmpty())
                 cruiseNpcArch = FindEffectArch(&trailID->m_ID);
         }
         else
         {
-            IDString const* const trailPlayerID = &comp->m_TrailEffectPlayer;
+            IDString const* const trailPlayerID = &comp->GetTrailEffectPlayer();
             if (!trailPlayerID->IsEmpty())
                 cruisePlayerArch = FindEffectArch(&trailPlayerID->m_ID);
         }
@@ -1722,7 +1718,7 @@ namespace
         Archetype::CCliTradeLaneArchetype* const comp =
             static_cast<Archetype::CCliTradeLaneArchetype*>(m_Equip->EquipArch()->m_Companion);
 
-        EffectArch* const laneFX = FindEffectArch(&comp->m_RingTube.m_ID);
+        EffectArch* const laneFX = FindEffectArch(&comp->GetRingTube().m_ID);
         if (laneFX != nullptr)
         {
             long hpHandle = 0;
@@ -1742,7 +1738,7 @@ namespace
             }
         }
 
-        EffectArch* const shieldFX = FindEffectArch(&comp->m_RingShield.m_ID);
+        EffectArch* const shieldFX = FindEffectArch(&comp->GetRingShield().m_ID);
         if (shieldFX == nullptr)
             return;
 
@@ -1821,7 +1817,7 @@ namespace
                 m_Equip != nullptr ? m_Equip->EquipArch()->m_Companion : nullptr);
             long const index = m_Host->GetIndex();
             CClientGameobj* const owner = m_Host;
-            IDString const* const fxID = &comp->m_ActiveEffect;
+            IDString const* const fxID = &comp->GetActiveEffect();
             if (!fxID->IsEmpty())
             {
                 CliCreateEffectOneShot(FindEffectArch(&fxID->m_ID), owner, (int)index,
@@ -1888,14 +1884,14 @@ namespace
         // +0x58 / +0x5c address is taken either way.
         Archetype::CCliTractorArchetype const* const comp = static_cast<Archetype::CCliTractorArchetype const*>(
             wrapper->GetEquip() != nullptr ? wrapper->GetEquip()->EquipArch()->m_Companion : nullptr);
-        IDString const* const operating = &comp->m_OperatingEffect;
+        IDString const* const operating = &comp->GetOperatingEffect();
         if (!operating->IsEmpty())
         {
             wrapper->m_OperatingEffect = FindEffectArch(&operating->m_ID);
             wrapper->m_OperatingEffect->AddRef(1);
         }
         // tractor_complete_snd, acquired with no test of the lookup.
-        IDString const* const complete = &comp->m_CompleteSound;
+        IDString const* const complete = &comp->GetCompleteSound();
         if (!complete->IsEmpty())
         {
             wrapper->m_CompleteSound = LookupClientSoundArch(complete);
@@ -2063,10 +2059,10 @@ namespace
         // The companion archetype, no tests; hp_particles (+0x58) is a char pointer.
         Archetype::CCliEQThrusterArchetype const* const comp =
             static_cast<Archetype::CCliEQThrusterArchetype const*>(equip->EquipArch()->m_Companion);
-        char const* const hpName = comp->m_HPParticles.m_Value;
+        char const* const hpName = comp->GetHPParticles().m_Value;
         if (hpName[0] == '\0')
             return wrapper;
-        IDString const* const particles = &comp->m_Particles;
+        IDString const* const particles = &comp->GetParticles();
         if (particles->IsEmpty())
             return wrapper;
         // No cast check.
@@ -2153,7 +2149,7 @@ namespace
 
         // The CliEQAttachedFX is null without an equipment -- retail then reads +0x54 off null.
         Archetype::ICliObj* const comp = (m_Equip != nullptr) ? m_Equip->EquipArch()->m_Companion : nullptr;
-        if (static_cast<Archetype::CCliEQAttachedFXArchetype const*>(comp)->m_Particles.IsEmpty())
+        if (static_cast<Archetype::CCliEQAttachedFXArchetype const*>(comp)->GetParticles().IsEmpty())
             return;
 
         // GetHardPointInfo's result is not tested.
@@ -2169,10 +2165,10 @@ namespace
         long const part = external->GetParentConnector(false);
         Archetype::CCliEQAttachedFXArchetype const* const view =
             static_cast<Archetype::CCliEQAttachedFXArchetype const*>(comp2);
-        if (view->m_Particles.IsEmpty())
+        if (view->GetParticles().IsEmpty())
             return;
 
-        CliCreateEffectOneShot(FindEffectArch(&view->m_Particles.m_ID), m_Host, (int)part,
+        CliCreateEffectOneShot(FindEffectArch(&view->GetParticles().m_ID), m_Host, (int)part,
                                &local, &m_Companion);
     }
 
@@ -2201,7 +2197,7 @@ namespace
         if (m_Equip != nullptr && !m_Equip->IsDestroyed() && m_Companion.m_Effect != nullptr)
         {
             Archetype::ICliObj* const comp = (m_Equip != nullptr) ? m_Equip->EquipArch()->m_Companion : nullptr;
-            if (static_cast<Archetype::CCliEQAttachedFXArchetype const*>(comp)->m_UseThrottle && m_Host != nullptr &&
+            if (static_cast<Archetype::CCliEQAttachedFXArchetype const*>(comp)->IsThrottleUsed() && m_Host != nullptr &&
                 m_Host->GetObject() != nullptr &&
                 IsObjectClass(m_Host->GetObject(), CObject::CLASS_SHIP))
             {
@@ -2231,7 +2227,7 @@ namespace
         // A null equipment gives a null companion, read anyway.
         Archetype::CCliInternalFXArchetype const* const comp = static_cast<Archetype::CCliInternalFXArchetype const*>(
             wrapper->GetEquip() != nullptr ? wrapper->GetEquip()->EquipArch()->m_Companion : nullptr);
-        IDString const* const soundID = &comp->m_UseSound;
+        IDString const* const soundID = &comp->GetUseSound();
         if (soundID->IsEmpty())
             return wrapper;
         Archetype::ISound* const soundArch = LookupClientSoundArch(soundID);
@@ -2292,7 +2288,7 @@ namespace
         // found arch is referenced with no null test.
         Archetype::CCliEngineArchetype const* const comp = static_cast<Archetype::CCliEngineArchetype const*>(
             wrapper->m_Equip != nullptr ? wrapper->m_Equip->EquipArch()->m_Companion : nullptr);
-        IDString const* const cruiseDisruptID = &comp->m_CruiseDisruptEffect;
+        IDString const* const cruiseDisruptID = &comp->GetCruiseDisruptEffect();
         if (!cruiseDisruptID->IsEmpty())
         {
             wrapper->m_TrailEffect = FindEffectArch(&cruiseDisruptID->m_ID);
@@ -2325,7 +2321,7 @@ namespace
         wrapper->m_ShipsUsingLane = 0;
         wrapper->m_TlrLeft.m_ChildIndex = -1;
         wrapper->m_TlrRight.m_ChildIndex = -1;
-        wrapper->m_SpinSpeed = static_cast<Archetype::CCliTradeLaneArchetype const*>(equip->EquipArch()->m_Companion)->m_SpinMax;
+        wrapper->m_SpinSpeed = static_cast<Archetype::CCliTradeLaneArchetype const*>(equip->EquipArch()->m_Companion)->GetSpinMax();
         wrapper->FindTlrHardpoints();
         wrapper->AttachLaneEffects();
         // FUN_0040c690 on the companion, no test.
@@ -2347,8 +2343,8 @@ namespace
         // is on the unrounded value.
         Archetype::CCliTradeLaneArchetype const* const comp =
             static_cast<Archetype::CCliTradeLaneArchetype const*>(m_Equip->EquipArch()->m_Companion);
-        float const spinAccel = comp->m_SpinAccel;
-        float const spinMax = comp->m_SpinMax;
+        float const spinAccel = comp->GetSpinAccel();
+        float const spinMax = comp->GetSpinMax();
         double const step = (double)spinAccel * (double)dt;
         if (m_ShipsUsingLane == 0)
         {
@@ -2885,14 +2881,14 @@ namespace
                     // Pitch and attenuation interpolated across the companion's int ranges.
                     Archetype::CCliEngineArchetype const* const ranges = static_cast<Archetype::CCliEngineArchetype const*>(
                         (m_Equip != nullptr) ? m_Equip->EquipArch()->m_Companion : nullptr);
-                    int const pitchSpan = ranges->m_RumblePitchRange[1] - ranges->m_RumblePitchRange[0];
+                    int const pitchSpan = ranges->GetRumblePitchRange()[1] - ranges->GetRumblePitchRange()[0];
                     rumble->SetPitch((float)(
                         (double)pitchSpan * (double)ratio +
-                        (double)ranges->m_RumblePitchRange[0]));
-                    int const attenSpan = ranges->m_RumbleAttenRange[1] - ranges->m_RumbleAttenRange[0];
+                        (double)ranges->GetRumblePitchRange()[0]));
+                    int const attenSpan = ranges->GetRumbleAttenRange()[1] - ranges->GetRumbleAttenRange()[0];
                     rumble->SetAttenuation((float)(
                         (double)attenSpan * (double)ratio +
-                        (double)ranges->m_RumbleAttenRange[0]));
+                        (double)ranges->GetRumbleAttenRange()[0]));
                 }
                 else if (rumble->IsActive() != 0)
                 {
@@ -2910,10 +2906,10 @@ namespace
                 Archetype::CCliEngineArchetype const* const ranges = static_cast<Archetype::CCliEngineArchetype const*>(
                     (m_Equip != nullptr) ? m_Equip->EquipArch()->m_Companion : nullptr);
                 int const pitchSpan =
-                    ranges->m_CharacterPitchRange[1] - ranges->m_CharacterPitchRange[0];
+                    ranges->GetCharacterPitchRange()[1] - ranges->GetCharacterPitchRange()[0];
                 characterLoop->SetPitch((float)(
                     (double)pitchSpan * (double)throttle +
-                    (double)ranges->m_CharacterPitchRange[0]));
+                    (double)ranges->GetCharacterPitchRange()[0]));
             }
 
             // The attenuation offset. Before THROTTLE_STEADY_TIME (NaN counts as steady) it

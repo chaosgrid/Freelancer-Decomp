@@ -116,26 +116,26 @@ FlashLight::FlashLight(Archetype::ICliObj* companion)
     // The CliEQLight companion's colours, sizes and cone.
     Archetype::CCliEQLightArchetype const* const light =
         static_cast<Archetype::CCliEQLightArchetype const*>(companion);
-    m_Color = {light->m_Color.r, light->m_Color.g, light->m_Color.b};
-    m_MinColor = {light->m_MinColor.r, light->m_MinColor.g, light->m_MinColor.b};
-    m_BulbSize = light->m_BulbSize;
-    m_GlowSize = light->m_GlowSize;
-    m_FlareConeOuterCos = light->m_FlareConeCos[0];
-    m_FlareConeInnerCos = light->m_FlareConeCos[1];
+    m_Color = {light->GetColor().r, light->GetColor().g, light->GetColor().b};
+    m_MinColor = {light->GetMinColor().r, light->GetMinColor().g, light->GetMinColor().b};
+    m_BulbSize = light->GetBulbSize();
+    m_GlowSize = light->GetGlowSize();
+    m_FlareConeOuterCos = light->GetFlareConeCos()[0];
+    m_FlareConeInnerCos = light->GetFlareConeCos()[1];
     m_Rate = 0.0f;
     m_BlinkFraction = 1.0f;
 
     // The period: avg_delay jittered to 0.9 .. 1.1 of itself.
     double const period =
         ((double)((float)rand() * RAND_SCALE) * JITTER_SPAN + JITTER_BASE) *
-        light->m_AvgDelay;
+        light->GetAvgDelay();
     float const periodF = (float)period;
     // Only a positive period sets the rate and the lit fraction (blink_duration).
     if (period > 0.0)
     {
         double const inverse = 1.0 / (double)periodF;
         m_Rate = (float)inverse;
-        float const blinkDuration = light->m_BlinkDuration;
+        float const blinkDuration = light->GetBlinkDuration();
         float const lit = blinkDuration <= periodF ? blinkDuration : periodF;
         m_BlinkFraction = (float)(inverse * lit);
     }

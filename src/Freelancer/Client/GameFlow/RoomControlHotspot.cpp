@@ -143,7 +143,7 @@ void CExitDoorButton::Activate()
     // The fade duration is DAT_0061650c; the 1.0 is the double at 0x005c89b8.
     SetFadeTarget(1.0f, (float)(1.0 / (double)GetFadeDuration()));
     SetClientMouseCursorDrawFlag(0);
-    ApplyClientLocationAudio(m_Location);
+    ApplyClientLocationAudio(GetLocation());
 }
 
 void CExitDoorButton::Update(float delta)
@@ -168,7 +168,7 @@ void CExitDoorButton::Update(float delta)
         return;
     if (m_Mode == EXIT_DOOR_MODE_LOCATION)
     {
-        QueueClientLocationChange(m_Location, 0.0f, false);
+        QueueClientLocationChange(GetLocation(), 0.0f, false);
         m_State = EXIT_DOOR_STATE_IDLE;
         return;
     }

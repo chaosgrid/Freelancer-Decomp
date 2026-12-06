@@ -40,9 +40,5 @@ extern EffectTypeBucket g_EffectTypeBuckets[EFFECT_TYPE_BUCKET_COUNT];
 
 // FUN_004f7af0 is CEffectBase::LinkToTypeList (EffectBase.h).
 
-// The retail unlink-and-release, inlined at three sites: linked only;
-// +0x68 = 0, node out of the bucket, count--, then RefCount-- and, at <= 0, slot +0x20 (1).
-void EffectTypeListUnlinkAndRelease(void* effect);
-
 // FUN_004f73c0 — every live effect in every bucket: slot +4 (kill), then unlink-and-release.
 void EffectTypeListKillAll();

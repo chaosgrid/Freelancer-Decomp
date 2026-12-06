@@ -14,6 +14,7 @@
 
 #include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include "ThornComponent.h"
+#include "Common/CmnMisc.h" // MallocStrcpy
 
 struct CCharacterObject;
 
@@ -91,6 +92,11 @@ struct CThornDeformable : CThornComponent
     static const int MOTION_SLOTS = 32;
     static const int AIM_SLOTS = 32;
 
+    void SetCharacter(CCharacterObject* value) { m_Character = value; }
+    // m_ActorName becomes a malloc'd copy of Name.
+    void SetActorName(char const* name) { MallocStrcpy(&m_ActorName, name); }
+
+private:
     CCharacterObject* m_Character;       // +0x6c 0 (written by the spawn)
     char* m_ActorName;                   // +0x70 0 (malloc'd by the spawn)
     float m_FloorHeight;                 // +0x74 0

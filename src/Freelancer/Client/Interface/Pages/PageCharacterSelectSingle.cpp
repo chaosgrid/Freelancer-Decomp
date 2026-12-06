@@ -243,7 +243,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 
         // One row per record that is not the restart save.
         int added = 0;
-        unsigned const count = g_LoginMgr.m_Characters.Count();
+        unsigned const count = g_LoginMgr.GetCharacters().Count();
         m_Entries.clear();
         m_Entries.reserve(count);
         for (unsigned index = 0; index < count; ++index)
@@ -658,7 +658,7 @@ void CPageCharacterSelectSingle::RefillLists()
     m_CharScroll->ShowAndActivate();
 
     int added = 0;
-    unsigned const count = g_LoginMgr.m_Characters.Count();
+    unsigned const count = g_LoginMgr.GetCharacters().Count();
     m_Entries.clear();
     if (m_Entries.capacity() < count)
         m_Entries.reserve(count);

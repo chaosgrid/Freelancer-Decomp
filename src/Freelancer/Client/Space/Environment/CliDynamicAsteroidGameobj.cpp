@@ -689,11 +689,11 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
         ISoundSource* const sound = go->m_Companion.m_Sound;
         CGameLight* const light = go->m_Companion.m_Light;
         bool live = false;
-        if (particle != nullptr && (particle->m_EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
+        if (particle != nullptr && (particle->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) == 0)
             live = true;
         else if (sound != nullptr && sound->IsActive() != 0)
             live = true;
-        else if (light != nullptr && light->m_Anim.m_Keys == nullptr)
+        else if (light != nullptr && light->GetAnim().m_Keys == nullptr)
             live = true;
         if (live)
         {

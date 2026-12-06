@@ -32,6 +32,7 @@ struct CThornMarker : CThornComponent
     // identity tail
     InstanceIndex GetEngineInstance() override;                                  // 17 FUN_00450870
 
+private:
     Csys m_World; // +0x6c the marker in world space (position +0x6c, orientation +0x78)
 };
 

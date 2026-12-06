@@ -311,15 +311,15 @@ void CThirdPersonCamera::Attach(IObjRW* object)
                 ship->GetArchetype()->m_Companion);
             if (companion != nullptr)
             {
-                m_AngularSlerpMultiplier = companion->m_CamAngularSlerp;               // +0x70 (retail +0x74)
-                m_AngularAcceleration = companion->m_CamAngularAccel;                  // +0x6c (retail +0x70)
-                m_HorizontalTurnAngle = companion->m_CamHorizontalTurnAngle;           // +0x74 (retail +0x78)
-                m_VerticalTurnUpAngle = companion->m_CamVerticalTurnUpAngle;           // +0x78 (retail +0x7c)
-                m_VerticalTurnDownAngle = companion->m_CamVerticalTurnDownAngle;       // +0x7c (retail +0x80)
-                m_TurnLookAheadSlerpAmount = companion->m_CamTurnLookAhead;            // +0x80 (retail +0x84)
+                m_AngularSlerpMultiplier = companion->GetCamAngularSlerp();               // +0x70 (retail +0x74)
+                m_AngularAcceleration = companion->GetCamAngularAccel();                  // +0x6c (retail +0x70)
+                m_HorizontalTurnAngle = companion->GetCamHorizontalTurnAngle();           // +0x74 (retail +0x78)
+                m_VerticalTurnUpAngle = companion->GetCamVerticalTurnUpAngle();           // +0x78 (retail +0x7c)
+                m_VerticalTurnDownAngle = companion->GetCamVerticalTurnDownAngle();       // +0x7c (retail +0x80)
+                m_TurnLookAheadSlerpAmount = companion->GetCamTurnLookAhead();            // +0x80 (retail +0x84)
                 m_LookOffsetX = 0.0f;
-                m_LookOffsetY = companion->m_CameraOffsetX;                            // +0x64 (retail +0x68)
-                m_LookOffsetZ = companion->m_CameraOffsetY;                            // +0x68 (retail +0x6c)
+                m_LookOffsetY = companion->GetCameraOffsetX();                            // +0x64 (retail +0x68)
+                m_LookOffsetZ = companion->GetCameraOffsetY();                            // +0x68 (retail +0x6c)
             }
         }
 

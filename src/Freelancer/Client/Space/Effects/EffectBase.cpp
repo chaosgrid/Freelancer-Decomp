@@ -227,6 +227,16 @@ void CEffectBase::SetOwner(CClientGameobj* owner)
     m_Watcher.Set(target);
 }
 
+void CEffectBase::ApplyFrozenVelocity(float dt)
+{
+    Vector* const pos = &m_LocalXform.translation;
+    Vector const* const vel = &m_FrozenVelocity;
+    float const stepZ = dt * vel->z;
+    pos->x = (float)((double)dt * vel->x + pos->x);
+    pos->y = (float)((double)dt * vel->y + pos->y);
+    pos->z = stepZ + pos->z;
+}
+
 void CEffectBase::FreezeToWorld()
 {
     // FUN_004f7db0.

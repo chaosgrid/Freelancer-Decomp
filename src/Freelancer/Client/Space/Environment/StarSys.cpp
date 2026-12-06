@@ -914,7 +914,7 @@ void StarSysLeave(IObjRW* player)
     // FUN_005382f0 (light grid reset), then FUN_005383c0 (every GameLight detached and
     // disabled, the still-referenced ones re-enabled).
     LightGridReset();
-    GameLightLeaveSystem();
+    CGameLight::LeaveSystem();
     PhySys::Shutdown(StarSysGetActiveSystemID());
     RefreshLoadingProgress();
 

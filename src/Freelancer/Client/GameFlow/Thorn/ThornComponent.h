@@ -181,6 +181,12 @@ struct CThornComponent : ICompoundControl,
     // disconnect" FDUMP unless it answers 1.
     void DisconnectEntityHardpoints(int indexA, char const* hpA, int indexB, char const* hpB);
 
+    void SetEntityIndex(int value) { m_EntityIndex = value; }
+    Csys const& GetFrame() const { return m_Frame; }
+    GFScript* GetOwner() const { return m_Owner; }
+    char* GetName() const { return m_Name; }
+
+private:
     int m_EntityIndex;          // +0x24 -1 (written by the spawn)
     unsigned long m_RefCount;   // +0x28 1
     Csys m_Frame;               // +0x2c the owning script's frame (GFScript +0x00)
@@ -214,5 +220,9 @@ struct CThornReference : CThornComponent
     void Stop() override;                                                    // 14 LAB_00450cd0
     InstanceIndex GetEngineInstance() override;                              // 17 LAB_00453550
 
+    CThornComponent* GetTarget() const { return m_Target; }
+    void SetTarget(CThornComponent* value) { m_Target = value; }
+
+private:
     CThornComponent* m_Target; // +0x6c the referenced entity, or null
 };

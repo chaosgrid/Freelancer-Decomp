@@ -355,7 +355,7 @@ CRoomRuntime::CRoomRuntime()
     m_Scripts.Init();
     m_ShipPads.Init();
 
-    // +0x44 / +0x48 are not written here; the zero-filled block CreateRoomRuntime hands in leaves
+    // +0x44 / +0x48 are not written here; the zero-filled block CRoomRuntime::Create hands in leaves
     // them 0 until FUN_004496b0 sets -1.
     m_BaseID = 0;
     m_RoomID = 0;
@@ -447,7 +447,7 @@ CRoomRuntime::~CRoomRuntime()
     int propIndex = 0;
     for (propIndex = 0; propIndex < m_PropCount; ++propIndex)
     {
-        if (m_Props[propIndex]->m_RoomMain == 1)
+        if (m_Props[propIndex]->IsRoomMain() == 1)
         {
             m_Scripts.m_Script = 0xffffffff;
             m_MainScript = 0xffffffff;
@@ -509,14 +509,14 @@ void CRoomRuntime::LoadProps()
 
         CObjectProp* prop = new CObjectProp(this, data); // operator new(0x80)
         m_Props[m_PropCount] = prop;
-        prop->m_Visible = record->m_Visible ? 1 : 0;
-        prop->m_Lit = record->m_Lit ? 1 : 0;
-        prop->m_Fog = record->m_Fog ? 1 : 0;
-        prop->m_RoomMain = record->m_RoomMain ? 1 : 0;
-        prop->m_LightGroup = record->m_LightGroup;
-        prop->m_Layer = record->m_Layer;
-        prop->m_RenderMode = (int)record->m_RenderType;
-        prop->m_RunningLights = record->m_RunningLights ? 1 : 0;
+        prop->SetVisible(record->m_Visible ? 1 : 0);
+        prop->SetLit(record->m_Lit ? 1 : 0);
+        prop->SetFog(record->m_Fog ? 1 : 0);
+        prop->SetRoomMain(record->m_RoomMain ? 1 : 0);
+        prop->SetLightGroup(record->m_LightGroup);
+        prop->SetLayer(record->m_Layer);
+        prop->SetRenderMode((int)record->m_RenderType);
+        prop->SetRunningLights(record->m_RunningLights ? 1 : 0);
         if (record->m_RoomMain)
         {
             m_MainInstance = prop->GetEngineInstance();
@@ -545,18 +545,6 @@ void CRoomRuntime::AddProp(CObjectProp* prop)
     ++m_PropCount;
 }
 
-unsigned GetRoomRuntimeBaseID(CRoomRuntime* runtime)
-{
-    // +0x34, read directly by FUN_00446280 through the prop's owner.
-    return runtime->m_BaseID;
-}
-
-RoomData* GetRoomRuntimeRoomData(CRoomRuntime* runtime)
-{
-    // +0x40, read directly by the Gf script spawn (Script+0x30 -> +0x40).
-    return runtime->m_Room;
-}
-
 unsigned char CRoomRuntime::IsCameraMoving()
 {
     // FUN_0044c4a0.
@@ -568,12 +556,6 @@ void CRoomRuntime::ClearCameraMoving()
     // FUN_0044c490. g_NNKeepPanelOpen is DAT_0066d359.
     m_CameraMoving = 0;
     g_NNKeepPanelOpen = 0;
-}
-
-void RoomControlSetCameraMoveSkippable(CRoomRuntime* runtime, unsigned char value)
-{
-    // Inlined in the NavBar.
-    runtime->m_CameraMoveSkippable = value;
 }
 
 void CRoomRuntime::NotifyControllers(int /*A*/, int b, int c)
@@ -588,7 +570,7 @@ void CRoomRuntime::NotifyControllers(int /*A*/, int b, int c)
     for (index = 0; index < m_ControllerCount; ++index)
     {
         CRoomButton* const button = m_Controllers[index];
-        if ((int)button->m_Location == c || button->m_Behavior == c)
+        if ((int)button->GetLocation() == c || button->GetBehavior() == c)
             button->Activate();
     }
 }
@@ -607,60 +589,64 @@ namespace
         return g_RoomCameraMath;
     }
 
-    // The RoomData +0x138 camera named CameraName (DACOM stricmp(CameraName, info +0x00), the
-    // count (+0x13c - +0x138) / 4, 0 for a null vector), or null -- the loop FUN_0044c290 and
-    // FUN_0044ba60 both inline.
-    RoomCameraInfo const* FindRoomDataCamera(CRoomRuntime* runtime, char const* cameraName)
+} // namespace
+
+// The RoomData +0x138 camera named CameraName (DACOM stricmp(CameraName, info +0x00), the
+// count (+0x13c - +0x138) / 4, 0 for a null vector), or null -- the loop FUN_0044c290 and
+// FUN_0044ba60 both inline.
+RoomCameraInfo const* CRoomRuntime::FindRoomDataCamera(char const* cameraName)
+{
+    std::vector<RoomCameraInfo*> const& cameras = m_Room->GetCameras();
+    int const count = (int)cameras.size();
+    int index = 0;
+    for (index = 0; index < count; ++index)
     {
-        std::vector<RoomCameraInfo*> const& cameras = runtime->m_Room->GetCameras();
-        int const count = (int)cameras.size();
-        int index = 0;
-        for (index = 0; index < count; ++index)
-        {
-            RoomCameraInfo const* const info = cameras[index];
-            if (_stricmp(cameraName, info->m_Name) == 0)
-                return info;
-        }
-        return nullptr;
+        RoomCameraInfo const* const info = cameras[index];
+        if (_stricmp(cameraName, info->m_Name) == 0)
+            return info;
     }
+    return nullptr;
+}
 
-    // The part FUN_0044c290 and FUN_0044ba60 share: the destination from the RoomData camera (orientation as a quaternion through
-    // slot 0x50, position +0x04, half fov / near / far +0x34 / +0x38 / +0x3c) and the start
-    // from the +0x500 camera (slot 4 orientation -> slot 0x50, slot 3 position, slots 6 / 8 / 9).
-    // The start's far plane is returned; FUN_0044c290 stores it at +0x1394 at once, FUN_0044ba60
-    // after the callback's three arguments are read.
-    float SetCameraMoveEnds(CRoomRuntime* runtime, RoomCameraInfo const* info)
-    {
-        RoomCameraMath()->MatrixToQuaternion(runtime->m_CameraToQuat,
-                                             info->m_Frame.m_Orient);
-        runtime->m_CameraToPos = info->m_Frame.m_Pos;
-        runtime->m_CameraToHalfFovX = info->m_Fov;
-        runtime->m_CameraToZNear = info->m_NearPlane;
-        runtime->m_CameraToZFar = info->m_FarPlane;
+// The part FUN_0044c290 and FUN_0044ba60 share: the destination from the RoomData camera (orientation as a quaternion through
+// slot 0x50, position +0x04, half fov / near / far +0x34 / +0x38 / +0x3c) and the start
+// from the +0x500 camera (slot 4 orientation -> slot 0x50, slot 3 position, slots 6 / 8 / 9).
+// The start's far plane is returned; FUN_0044c290 stores it at +0x1394 at once, FUN_0044ba60
+// after the callback's three arguments are read.
+float CRoomRuntime::SetCameraMoveEnds(RoomCameraInfo const* info)
+{
+    RoomCameraMath()->MatrixToQuaternion(m_CameraToQuat,
+                                         info->m_Frame.m_Orient);
+    m_CameraToPos = info->m_Frame.m_Pos;
+    m_CameraToHalfFovX = info->m_Fov;
+    m_CameraToZNear = info->m_NearPlane;
+    m_CameraToZFar = info->m_FarPlane;
 
-        CRoomCamera* const camera = runtime->m_Camera;
-        RoomCameraMath()->MatrixToQuaternion(runtime->m_CameraFromQuat,
-                                             *camera->GetOrientation());
-        runtime->m_CameraFromPos = *camera->GetPosition();
-        runtime->m_CameraFromHalfFovX = camera->GetHalfFovXDeg();
-        runtime->m_CameraFromZNear = camera->GetZNear();
-        return camera->GetZFar();
-    }
+    CRoomCamera* const camera = m_Camera;
+    RoomCameraMath()->MatrixToQuaternion(m_CameraFromQuat,
+                                         *camera->GetOrientation());
+    m_CameraFromPos = *camera->GetPosition();
+    m_CameraFromHalfFovX = camera->GetHalfFovXDeg();
+    m_CameraFromZNear = camera->GetZNear();
+    return camera->GetZFar();
+}
 
-    // FUN_00556cd0 on the +0x500 camera with {Orient, Pos} (orientation first, as retail packs
-    // the 0x30-byte frame on its stack), then FUN_00556ce0 / 556e00 / 556f10.
-    void ApplyRoomCameraFrame(CRoomRuntime* runtime, Matrix const& orient, Vector const* pos,
-                              float halfFovX, float zNear, float zFar)
-    {
-        Transform transform;
-        transform.rotation = orient;
-        transform.translation = *pos;
-        RoomCameraSetTransform(runtime->m_Camera, &transform);
-        RoomCameraSetHalfFovX(runtime->m_Camera, halfFovX);
-        RoomCameraSetZNear(runtime->m_Camera, zNear);
-        RoomCameraSetZFar(runtime->m_Camera, zFar);
-    }
+// FUN_00556cd0 on the +0x500 camera with {Orient, Pos} (orientation first, as retail packs
+// the 0x30-byte frame on its stack), then FUN_00556ce0 / 556e00 / 556f10.
+void CRoomRuntime::ApplyRoomCameraFrame(Matrix const& orient, Vector const* pos,
+                                        float halfFovX, float zNear, float zFar)
+{
+    Transform transform;
+    transform.rotation = orient;
+    transform.translation = *pos;
+    RoomCameraSetTransform(m_Camera, &transform);
+    RoomCameraSetHalfFovX(m_Camera, halfFovX);
+    RoomCameraSetZNear(m_Camera, zNear);
+    RoomCameraSetZFar(m_Camera, zFar);
+}
 
+namespace
+{
     // |A - B| < Eps, unrounded; not-less or NaN fails.
     bool CameraMoveNear(float a, float b, double eps)
     {
@@ -678,7 +664,7 @@ namespace
 // stack copies (nothing in the runtime is written). No camera of that name -> false.
 bool CRoomRuntime::IsCameraAt(char const* cameraName)
 {
-    RoomCameraInfo const* const info = FindRoomDataCamera(this, cameraName);
+    RoomCameraInfo const* const info = FindRoomDataCamera(cameraName);
     if (info == nullptr)
         return false;
     Quaternion toQuat;
@@ -710,16 +696,16 @@ bool CRoomRuntime::SnapCamera(char const* cameraName)
     // FUN_0044c290. Any move stops before the lookup.
     m_CameraMoving = 0;
     g_NNKeepPanelOpen = 0;
-    RoomCameraInfo const* const info = FindRoomDataCamera(this, cameraName);
+    RoomCameraInfo const* const info = FindRoomDataCamera(cameraName);
     if (info == nullptr)
         return false;
 
-    m_CameraFromZFar = SetCameraMoveEnds(this, info);
+    m_CameraFromZFar = SetCameraMoveEnds(info);
 
     // The destination goes back through the quaternion (slot 0x54), as retail.
     Matrix orient;
     RoomCameraMath()->QuaternionToMatrix(orient, m_CameraToQuat);
-    ApplyRoomCameraFrame(this, orient, &m_CameraToPos, m_CameraToHalfFovX,
+    ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX,
                          m_CameraToZNear, m_CameraToZFar);
     return true;
 }
@@ -730,7 +716,7 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
     // FUN_0044ba60.
     if (m_CameraMoving != 0)
         return false;
-    RoomCameraInfo const* const info = FindRoomDataCamera(this, cameraName);
+    RoomCameraInfo const* const info = FindRoomDataCamera(cameraName);
     if (info == nullptr)
         return false;
 
@@ -739,7 +725,7 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
     m_CameraMoveElapsed = 0.0f;
     m_CameraMoveDuration = 2.0f;
 
-    float const fromZFar = SetCameraMoveEnds(this, info);
+    float const fromZFar = SetCameraMoveEnds(info);
     m_CameraFromZFar = fromZFar;
     m_CameraDone = done;
     m_CameraDoneA = a;
@@ -787,7 +773,7 @@ void CRoomRuntime::UpdateCameraMove(float delta)
         g_NNKeepPanelOpen = 0;
         Matrix orient;
         RoomCameraMath()->QuaternionToMatrix(orient, m_CameraToQuat);
-        ApplyRoomCameraFrame(this, orient, &m_CameraToPos, m_CameraToHalfFovX,
+        ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX,
                              m_CameraToZNear, m_CameraToZFar);
         if (m_CameraDone != nullptr)
             m_CameraDone(m_CameraDoneA, m_CameraDoneB, 0);
@@ -856,7 +842,7 @@ bool CRoomRuntime::OnEvent(unsigned msgID)
     g_NNKeepPanelOpen = 0;
     Matrix orient;
     RoomCameraMath()->QuaternionToMatrix(orient, m_CameraToQuat);
-    ApplyRoomCameraFrame(this, orient, &m_CameraToPos, m_CameraToHalfFovX, m_CameraToZNear,
+    ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX, m_CameraToZNear,
                          m_CameraToZFar);
     if (m_CameraDone != nullptr)
         m_CameraDone(m_CameraDoneA, m_CameraDoneB, 0);
@@ -908,7 +894,7 @@ bool CRoomRuntime::TrackScriptCamera(int arg0, RoomCameraDoneCallback done, void
         {
             m_TrackCameraIndex += 1;
             sprintf(name, "Camera_Track_%d", m_TrackCameraIndex);
-            if (FindRoomDataCamera(this, name) == nullptr)
+            if (FindRoomDataCamera(name) == nullptr)
                 break;
         }
         m_TrackCameraIndex -= 1;
@@ -921,23 +907,11 @@ bool CRoomRuntime::TrackScriptCamera(int arg0, RoomCameraDoneCallback done, void
     return TrackCamera(name, done, a, b);
 }
 
-unsigned char RoomControlStartScriptRan(CRoomRuntime* runtime)
-{
-    // Read inline by FUN_005588a0.
-    return runtime->m_SceneFlags[ROOM_START_SCRIPT_RAN];
-}
-
 void CRoomRuntime::RequestCharacterScripts()
 {
     // FUN_0044ad70. Read by the room update LAB_0044ab70, which then runs the room characters'
     // start script once.
     m_SceneFlags[ROOM_START_SCRIPT_REQUESTED] = 1;
-}
-
-unsigned GetRoomRuntimeRoomID(CRoomRuntime* runtime)
-{
-    // +0x38.
-    return runtime->m_RoomID;
 }
 
 CCharacterObject* CRoomRuntime::FindCharacterByKey(unsigned key)
@@ -947,7 +921,7 @@ CCharacterObject* CRoomRuntime::FindCharacterByKey(unsigned key)
     for (slot = 0; slot < 0x40; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
-        if (character != nullptr && character->m_Props.GetKey() == key)
+        if (character != nullptr && character->GetProps().GetKey() == key)
             return character;
     }
     return nullptr;
@@ -962,7 +936,7 @@ CCharacterObject* CRoomRuntime::PlayerCharacter()
         CCharacterObject* const character = m_Characters[slot];
         if (character == nullptr)
             continue;
-        CharPlaceInfo const* const placement = character->m_Placement;
+        CharPlaceInfo const* const placement = character->GetPlacement();
         if (placement != nullptr && placement->m_CharType == SETPOINT_CHAR_PC)
             return character;
     }
@@ -976,7 +950,7 @@ CCharacterObject* CRoomRuntime::FindCharacterByRole(int role)
     for (slot = 0; slot < 0x40; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
-        if (character != nullptr && character->m_Role == role)
+        if (character != nullptr && character->GetRole() == role)
             return character;
     }
     return nullptr;
@@ -992,7 +966,7 @@ CCharacterObject* CRoomRuntime::FindCharacterByName(char const* name)
         CCharacterObject* const character = m_Characters[slot];
         if (character == nullptr)
             continue;
-        CharPlaceInfo const* const placement = character->m_Placement;
+        CharPlaceInfo const* const placement = character->GetPlacement();
         if (placement == nullptr)
             continue;
         SetpointProperties setpoint;
@@ -1010,8 +984,8 @@ void CRoomRuntime::DeleteCharacter(int slot)
     if (character == nullptr)
         return;
     // Its placement freed again (FUN_00435b20).
-    if (character->m_PlacementIndex != -1)
-        m_Placements[character->m_PlacementIndex].character = nullptr;
+    if (character->GetPlacementIndex() != -1)
+        m_Placements[character->GetPlacementIndex()].character = nullptr;
     delete m_Characters[slot];
     m_Characters[slot] = nullptr;
 }
@@ -1028,7 +1002,7 @@ void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
     for (slot = 0; slot < 0x40; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
-        if (character != nullptr && character->m_Props.GetKey() == props.GetKey())
+        if (character != nullptr && character->GetProps().GetKey() == props.GetKey())
             break;
     }
     if (slot < 0x40)
@@ -1036,8 +1010,7 @@ void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
         // Updated in place: the hotspot re-gated (FUN_00445a60) and the record's idle script
         // made the own one (FUN_00445580 with 0).
         CCharacterObject* const character = m_Characters[slot];
-        character->m_Props.Destroy();
-        character->m_Props = props;
+        character->ReplaceProps(props);
         character->UpdateHotspotEnabled();
         m_Characters[slot]->SetOwnScript(props.GetScript(), 0);
         return;
@@ -1161,36 +1134,32 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
     return found;
 }
 
-// Helpers local to this file.
-namespace
+// The "found" tail both FUN_0044aca0 and LAB_0044ab70 inline. No live character with the key ->
+// nothing (retail reads +0x1b8 through null). FUN_00435dd0, then IServer slot 41.
+void CRoomRuntime::RunStartScript(int characterKey, int behaviorKey)
 {
-    // The "found" tail both FUN_0044aca0 and LAB_0044ab70 inline. No live character with the key ->
-    // nothing (retail reads +0x1b8 through null). FUN_00435dd0, then IServer slot 41.
-    void RoomControlRunStartScript(CRoomRuntime* runtime, int characterKey, int behaviorKey)
+    CCharacterObject* character = nullptr;
+    int slot = 0;
+    for (slot = 0; slot < 0x40; ++slot)
     {
-        CCharacterObject* character = nullptr;
-        int slot = 0;
-        for (slot = 0; slot < 0x40; ++slot)
+        CCharacterObject* const candidate = m_Characters[slot];
+        if (candidate != nullptr && candidate->GetProps().GetKey() == (unsigned)characterKey)
         {
-            CCharacterObject* const candidate = runtime->m_Characters[slot];
-            if (candidate != nullptr && candidate->m_Props.GetKey() == (unsigned)characterKey)
-            {
-                character = candidate;
-                break;
-            }
+            character = candidate;
+            break;
         }
-        // Retail (FUN_0044aca0 0044ad21 and LAB_0044ab70, `mov eax,[edi+1b8h]` with edi = 0) reads
-        // the placement through null when no live character has the key. The port then does
-        // nothing: no script, no GFObjSelect, the "start script ran" flag stays clear.
-        if (character == nullptr)
-            return;
-        StartCharacterBehaviorScript(character, runtime, character->m_Placement,
-                                     (unsigned)behaviorKey, nullptr, nullptr);
-        GetLocalServerInterface()
-            ->GFObjSelect((unsigned)characterKey, GetPlayerConnectionID());
-        runtime->m_SceneFlags[ROOM_START_SCRIPT_RAN] = 1;
     }
-} // namespace
+    // Retail (FUN_0044aca0 0044ad21 and LAB_0044ab70, `mov eax,[edi+1b8h]` with edi = 0) reads
+    // the placement through null when no live character has the key. The port then does
+    // nothing: no script, no GFObjSelect, the "start script ran" flag stays clear.
+    if (character == nullptr)
+        return;
+    StartCharacterBehaviorScript(character, this, character->GetPlacement(),
+                                 (unsigned)behaviorKey, nullptr, nullptr);
+    GetLocalServerInterface()
+        ->GFObjSelect((unsigned)characterKey, GetPlayerConnectionID());
+    m_SceneFlags[ROOM_START_SCRIPT_RAN] = 1;
+}
 
 // FUN_0044a540 -- start the room's scene scripts: the RoomData "scene =" records and the room
 // state's ambient scripts (FUN_0043aff0) are collected and played; retail has no bound check
@@ -1327,10 +1296,10 @@ void CRoomRuntime::StartScenes()
         CCharacterObject* const character = m_Characters[slot];
         if (character == nullptr)
             continue;
-        if (character->m_PlacementIndex == -1)
+        if (character->GetPlacementIndex() == -1)
             continue;
         char const* const startScript =
-            m_Placements[character->m_PlacementIndex].info->m_StartScript;
+            m_Placements[character->GetPlacementIndex()].info->m_StartScript;
         if (startScript == nullptr || startScript[0] == '\0')
             continue;
         GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(this, 0);
@@ -1369,7 +1338,7 @@ void CRoomRuntime::PlayScenes()
     int characterKey = 0;
     int behaviorKey = -1;
     if (FindStartScript(&characterKey, &behaviorKey))
-        RoomControlRunStartScript(this, characterKey, behaviorKey);
+        RunStartScript(characterKey, behaviorKey);
     m_SceneFlags[ROOM_START_SCRIPT_CHECKED] = 1;
 }
 
@@ -1397,7 +1366,7 @@ void CRoomRuntime::Update(double deltaSeconds)
             int characterKey = 0;
             int behaviorKey = -1;
             if (FindStartScript(&characterKey, &behaviorKey))
-                RoomControlRunStartScript(this, characterKey, behaviorKey);
+                RunStartScript(characterKey, behaviorKey);
             m_SceneFlags[ROOM_START_SCRIPT_CHECKED] = 1;
         }
         m_SceneFlags[ROOM_START_SCRIPT_REQUESTED] = 0;
@@ -1510,7 +1479,7 @@ RoomShipPadTable::~RoomShipPadTable()
 void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket* market)
 {
     // FUN_00448a60.
-    std::vector<ShipPlaceInfo*> const& placements = runtime->m_Room->GetShipPlacements();
+    std::vector<ShipPlaceInfo*> const& placements = runtime->GetRoom()->GetShipPlacements();
     m_Count = (int)placements.size();
 
     // FUN_00448ef0, then the temporary's element dtor.
@@ -1675,7 +1644,7 @@ void CRoomRuntime::LoadFlashlights()
     }
 }
 
-CRoomRuntime* CreateRoomRuntime(RoomData* room)
+CRoomRuntime* CRoomRuntime::Create(RoomData* room)
 {
     // operator new(0x13ac) then FUN_00449260. Retail leaves the bytes FUN_00449260 does not
     // write indeterminate; the port hands the ctor a zero-filled block instead.
@@ -1744,12 +1713,12 @@ void DestroyRoomRuntime(CRoomRuntime* runtime)
 
 ICamera* GetRoomRuntimeCamera(CRoomRuntime* runtime)
 {
-    return runtime != nullptr ? runtime->m_Camera : nullptr;
+    return runtime != nullptr ? runtime->GetCamera() : nullptr;
 }
 
 CRoomCamera* GetRoomRuntimeRoomCamera(CRoomRuntime* runtime)
 {
-    return runtime != nullptr ? runtime->m_Camera : nullptr;
+    return runtime != nullptr ? runtime->GetCamera() : nullptr;
 }
 
 // FUN_0044b450 (the camera argument is never read). Rebuilds the per-frame
@@ -1822,9 +1791,9 @@ namespace
         for (; it != g_RoomObjects.end(); ++it)
         {
             CRoomObject* object = *it;
-            if (object->m_Owner != room)
+            if (object->GetOwner() != room)
                 continue;
-            if (object->m_Layer != layer)
+            if (object->GetLayer() != layer)
                 continue;
             visit(object);
         }
@@ -1881,13 +1850,13 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
             appearance->Release();
     }
 
-    int const mode = object->m_RenderMode;
+    int const mode = object->GetRenderMode();
     if (mode == ROOM_RENDER_MESH)
     {
         // Perf slot 0 is FUN_005b3510(0), compared with DAT_005c7474 (0.0f); appearance slot 8,
         // then slot 3.
         void* envValue = nullptr;
-        if (object->m_EnvMap != 0 && GetPerfOptionSlot(PERF_SLOT_USE_ENVIRONMENT_MAPS) > 0.0f)
+        if (object->HasEnvMap() != 0 && GetPerfOptionSlot(PERF_SLOT_USE_ENVIRONMENT_MAPS) > 0.0f)
         {
             IFLAppearance* appearance = nullptr;
             bool haveEnv = false;
@@ -1978,7 +1947,7 @@ void CRoomRuntime::DrawShadow(unsigned long a, float b, unsigned char flag)
 void CRoomRuntime::LightObject(CRoomObject* object)
 {
     // FUN_0044ae80. Room fog active is FUN_00454700.
-    int const fog = (GFFogIsActive() && object->m_Fog != 0) ? 1 : 0;
+    int const fog = (GFFogIsActive() && object->IsFogEnabled() != 0) ? 1 : 0;
     DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, fog);
 
     // The override's 1/255 is DAT_005c89c8.
@@ -2004,14 +1973,14 @@ void CRoomRuntime::LightObject(CRoomObject* object)
 
     // Lit objects take the best four frame lights of their group (FUN_005572b0), unlit ones
     // clear the light list (thunk FUN_004101e0).
-    if (object->m_Lit != 0)
+    if (object->IsLit() != 0)
     {
         const InstanceIndex instance = object->GetEngineInstance();
         GFLightsApplyNearest(m_FrameLights, m_FrameLightCount, instance,
-                             object->m_LightGroup, m_Camera);
+                             object->GetLightGroup(), m_Camera);
         return;
     }
-    EngineLightClearRegisteredList();
+    CEngineLight::ClearRegisteredList();
 }
 
 void CRoomRuntime::Draw()
@@ -2038,8 +2007,8 @@ void CRoomRuntime::Draw()
     std::list<CRoomObject*>::iterator it = g_RoomObjects.begin();
     for (; it != g_RoomObjects.end(); ++it)
     {
-        if ((*it)->m_Owner == this)
-            layers.insert((signed char)(*it)->m_Layer);
+        if ((*it)->GetOwner() == this)
+            layers.insert((signed char)(*it)->GetLayer());
     }
 
     // Slot 7, each object tagged into the batcher records.
@@ -2074,7 +2043,7 @@ void CRoomRuntime::Draw()
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
     GFSetSceneAmbient(1.0f, 1.0f, 1.0f);
-    EngineLightClearRegisteredList();
+    CEngineLight::ClearRegisteredList();
 
     IRenderPipeline* pipe = DALib::g_Pipeline;
     int savedDither = 0;

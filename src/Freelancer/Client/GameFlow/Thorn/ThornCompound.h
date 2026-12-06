@@ -56,6 +56,20 @@ struct CThornCompound : CThornComponent
 
     static const int MOTION_SLOTS = 16;
 
+    void SetObject(CRoomObject* value) { m_Object = value; }
+    void SetAnimScript(void* value) { m_AnimScript = value; }
+    void SetCategory(int value) { m_Category = value; }
+    void SetUseScene(unsigned char value) { m_UseScene = value; }
+
+private:
+    // The script-frame view of the instance: position and orientation through Offset.
+    void LocalFromInstance(Vector& outPos, Matrix& outOrient) const;
+    // Local.Orient * Offset.Pos + Local.Pos.
+    Vector InstancePosFromLocal() const;
+    // Local.Orient * Offset.Orient.
+    Matrix InstanceOrientFromLocal() const;
+
+
     CRoomObject* m_Object;               // +0x6c the room object owning Instance, or null
     long m_Instance;                     // +0x70 -1
     void* m_AnimScript;                  // +0x74 IAnimation2 script, -1 = none

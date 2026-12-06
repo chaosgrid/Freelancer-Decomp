@@ -376,8 +376,8 @@ unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsign
         if (m_Object != nullptr && m_Object->GetArchetype() != nullptr)
             companion = static_cast<Archetype::CCliObjArchetype const*>(
                 m_Object->GetArchetype()->m_Companion);
-        const float distRender = companion->m_DistanceRender;
-        const float distLOD = companion->m_LODPick;
+        const float distRender = companion->GetDistanceRender();
+        const float distLOD = companion->GetLODPick();
 
         // +0x08 > 0 (ordered): DistSq strictly below its square ends the pick; otherwise
         // high = 1.
@@ -772,14 +772,14 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
             for (index = 0; index < HIT_EFFECT_SLOT_COUNT; ++index)
             {
                 CParticleEffect* const slot = m_HitEffects[index];
-                if (slot == nullptr || (slot->m_EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
+                if (slot == nullptr || (slot->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) != 0)
                 {
                     chosen = index;
                     break;
                 }
-                if (slot->m_RunTime78 < best)
+                if (slot->GetRunTime78() < best)
                 {
-                    best = slot->m_RunTime78;
+                    best = slot->GetRunTime78();
                     chosen = index;
                 }
             }

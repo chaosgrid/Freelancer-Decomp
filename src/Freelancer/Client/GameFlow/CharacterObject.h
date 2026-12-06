@@ -181,6 +181,18 @@ struct CCharacterObject : CRoomObject
     static const int PART_CACHE_ENTRIES = 5;
     static const int MAX_ACCESSORIES = 8;
 
+    CharacterLODSet const& GetLOD() const { return m_LOD; }
+    CharacterProperties const& GetProps() const { return m_Props; }
+    CharacterProperties& GetProps() { return m_Props; }
+    // The record destroyed, then the new one copied in.
+    void ReplaceProps(CharacterProperties const& props);
+    CharPlaceInfo* GetPlacement() const { return m_Placement; }
+    int GetPlacementIndex() const { return m_PlacementIndex; }
+    int GetRole() const { return m_Role; }
+    CHardpointSummary const& GetHardpoints() const { return m_Hardpoints; }
+    CHardpointSummary& GetHardpoints() { return m_Hardpoints; }
+
+private:
     CharacterLODSet m_LOD;              // +0x030 (Lod.Instance: the IDeformable instance)
     CharacterProperties m_Props;         // +0x154 the server's record (Props.VoiceId is +0x1b4)
     CharPlaceInfo* m_Placement;          // +0x1b8
@@ -207,7 +219,6 @@ struct CCharacterObject : CRoomObject
     unsigned char m_HasLastPose;        // +0x3ac
     unsigned char m_SharedDeform;       // +0x3ad Props +0x1c == 1: the body is DAT_00668948's
 
-private:
     // FUN_00444290 (thiscall, RET 4) -- the record, role, body, accessories, hotspot, name and
     // own script.
     void Load(CharacterDesc const& desc);

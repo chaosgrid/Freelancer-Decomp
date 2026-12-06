@@ -120,8 +120,8 @@ void CScriptCamera::TearDownScript()
 
     // Retail tests the watcher's stored pointer, so an empty watcher is left alone. The sink
     // pointer at retail +0x100 itself is NOT tested.
-    if (m_ObjectTransform->m_Watched.Target() != nullptr)
-        m_ObjectTransform->m_Watched.Set(nullptr);
+    if (m_ObjectTransform->GetWatched().Target() != nullptr)
+        m_ObjectTransform->GetWatched().Set(nullptr);
 }
 
 // ---------------------------------------------------------------- the two transform sinks
@@ -311,8 +311,8 @@ CScriptCamera::~CScriptCamera()
     // The object sink: its watcher is unhooked first, THEN the object is deleted.
     if (m_ObjectTransform != nullptr)
     {
-        if (m_ObjectTransform->m_Watched.Target() != nullptr)
-            m_ObjectTransform->m_Watched.Set(nullptr);
+        if (m_ObjectTransform->GetWatched().Target() != nullptr)
+            m_ObjectTransform->GetWatched().Set(nullptr);
         free(m_ObjectTransform);
     }
 
@@ -335,8 +335,8 @@ void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const Transfor
     // CGameCamera::Attach).
     CWatchable const* const target = object;
 
-    if (target != m_ObjectTransform->m_Watched.Target())
-        m_ObjectTransform->m_Watched.Set(target);
+    if (target != m_ObjectTransform->GetWatched().Target())
+        m_ObjectTransform->GetWatched().Set(target);
 
     if (scriptName == nullptr)
     {
@@ -407,8 +407,8 @@ bool CScriptCamera::Activate(int const* viewRect4)
 
     // The starting transform goes into the OBJECT sink's first Csys before the script loads, so
     // the script sees the frame `main_object` is placed relative to. Sink pointer not tested.
-    m_ObjectTransform->m_OrientationA = m_Orientation;
-    m_ObjectTransform->m_PositionA = m_Position;
+    m_ObjectTransform->SetOrientationA(m_Orientation);
+    m_ObjectTransform->SetPositionA(m_Position);
 
     // The stored name is a DATA-relative path.
     const char* const fullPath = GetFullFilename(m_Name);

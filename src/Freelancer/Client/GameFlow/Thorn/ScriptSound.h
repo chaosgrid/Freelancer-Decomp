@@ -89,6 +89,10 @@ struct CThornSound : CThornComponent
     void RefreshSound() override;                                          // 21 LAB_00457630
     bool IsBackgroundSound() override;                                     // 22 LAB_00456ea0
 
+    Archetype::ISound* GetArch() const { return m_Arch; }
+    void SetUseScriptFade(unsigned char value) { m_UseScriptFade = value; }
+
+private:
     char* m_Template;                // +0x6c malloc'd template (the "VoiceProfile" prefix cut off)
     char* m_Speaker;                 // +0x70 malloc'd "speaker" user property of a voice line
     unsigned char m_Voice;          // +0x74
@@ -140,6 +144,7 @@ struct CThornPlayerEngineSound : CThornComponent
     void Stop() override;                                                  // 14 LAB_00457980
     InstanceIndex GetEngineInstance() override;                                    // 17 FUN_00450870
 
+private:
     float m_Attenuation; // +0x6c
 };
 

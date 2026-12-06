@@ -6,7 +6,7 @@
 #include "NNStaticControl.h"
 #include "Space/HUD/WidescreenHUDShiftScope.h"   // port-only (widescreen)
 
-#include "Common/Graphics/EngineLight.h"         // EngineLightClearRegisteredList (FUN_004101e0)
+#include "Common/Graphics/EngineLight.h"         // CEngineLight::ClearRegisteredList (FUN_004101e0)
 #include "Core/GameOptions.h"         // GetGameOption (FUN_005792b0)
 #include "Core/RenderMgr.h"            // g_RenderSurfaceWidth / Height
 #include "Core/FrameTimer.h"           // GetClientFrameTimeCapped
@@ -391,7 +391,7 @@ void CNNStaticControl::Draw()
         return;
     if (GetGameOption(GAME_OPT_DRAW_STATIC_CONTROLS) == 0)
         return;
-    EngineLightClearRegisteredList(); // FUN_004101e0
+    CEngineLight::ClearRegisteredList(); // FUN_004101e0
     if (!HasInstance(this))
     {
         PostDraw(); // slot 39 (+0x9c), 0x00588ce2

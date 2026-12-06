@@ -184,15 +184,32 @@ public:
     // F / R being SoundCFG.ini's spaceflight_dialogue_pan_factor / _range (20 / 90).
     static float Pan(float x, float y, float z);
 
+    BaseWatcher const& GetSpeaker() const { return m_Speaker; }
+    BaseWatcher& GetSpeaker() { return m_Speaker; }
+    unsigned char IsSpeakerWatched() const { return m_WatchSpeaker; }
+    float GetAttenuation() const { return m_Attenuation; }
+    float GetDuckDB() const { return m_DuckDB; }
+    unsigned char IsPositional() const { return m_Positional; }
+
+private:
+    // The receiver drives its two channels.
+    friend class CHUD_Receiver;
+
     BaseWatcher m_Speaker;          // +0x00 -- the sender's CSimple::m_SelfWatchable
     unsigned char m_WatchSpeaker;  // +0x08 -- 1: busy only while Speaker lives
     ISoundSource* m_Static;         // +0x0c -- "comm_static_1"
+
+protected:
     float m_Timer;                  // +0x10 -- 3 s stand-in when a line fails to start
+
+private:
     unsigned char m_Ducking;       // +0x14
     unsigned char m_KeyBit2;       // +0x15 -- bit 2 of the play key's flags; only Play writes it (0)
     float m_Attenuation;            // +0x18 -- the message's +0x8c
     float m_DuckDB;                 // +0x1c -- channel B: g_CommDuck.m_CurrentDB every frame
     unsigned char m_Positional;    // +0x20
+
+protected:
     // +0x24 retail VC6 vector<CommLine> (allocator byte, first, last, end) and +0x34 the
     // iterator of the line playing; the port keeps a std::vector and an index.
     std::vector<CommLine> m_Lines;
@@ -279,6 +296,12 @@ public:
     // FUN_004cc660 -- the backdrop quad and the head through Cam with Light.
     void DrawPortrait(CGameCamera* cam, CEngineLight* light, void* backdropTexture);
 
+    CommWindow const& GetWindow() const { return m_Window; }
+
+private:
+    // The receiver drives its two channels.
+    friend class CHUD_Receiver;
+
     CommWindow m_Window;               // +0x38
     EngineCharacterBody* m_Body;       // +0x170
     unsigned char m_NoPortrait;        // +0x174
@@ -293,7 +316,6 @@ public:
     unsigned m_CompleteReceiver;        // +0x1c8
     unsigned m_CompleteMsgID;           // +0x1cc
 
-private:
     CommChannel(CommChannel const&) = delete;
     CommChannel& operator=(CommChannel const&) = delete;
 };

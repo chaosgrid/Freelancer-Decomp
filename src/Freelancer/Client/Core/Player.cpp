@@ -753,7 +753,7 @@ bool IsCharacterInfoPlayable(CharacterSet::CharacterInfo const* charInfo)
 void CharacterSelectReceiveCharacterInfo(CharacterSet const& set)
 {
     // FUN_005aa9c0 (thiscall on DAT_0067e7b8), reached from IClient slot 13 (LAB_005a8220).
-    g_LoginMgr.m_CharacterInfoArrived = 1;
+    g_LoginMgr.SetCharacterInfoArrived(1);
 
     // Each record is copied into a fresh one (operator new(0x2dc), the ctor inlined) and
     // appended (FUN_005ae700). The node's Data is used without a null test.
@@ -785,11 +785,11 @@ void CharacterSelectReceiveCharacterInfo(CharacterSet const& set)
         copy->rank = source->rank;
         copy->comCostume.CopyFrom(&source->comCostume);   // FUN_0053c250
         copy->baseCostume.CopyFrom(&source->baseCostume); // FUN_0053c250
-        g_LoginMgr.m_Characters.Append(copy);
+        g_LoginMgr.GetCharacters().Append(copy);
     }
 
     // +0x1cc = the set's +0x14.
-    g_LoginMgr.m_SaveFailureCount = set.saveFailureCount;
+    g_LoginMgr.SetSaveFailureCount(set.saveFailureCount);
 }
 
 wchar_t* GetPlayerCharacterNameRetail()

@@ -96,6 +96,7 @@ struct CThornCamera : CThornComponent
     void Stop() override;                                                // 14 LAB_00450860
     InstanceIndex GetEngineInstance() override;                                  // 17 FUN_00450870
 
+private:
     int m_PoolSlot; // +0x6c index into g_GFCameraPool, -1 until Register
 };
 

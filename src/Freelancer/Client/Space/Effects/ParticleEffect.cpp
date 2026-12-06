@@ -198,7 +198,7 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
 {
     // FUN_004f8160. No null test on `this`. Every failure calls the object's own slot +4
     // (dispatched).
-    m_EffectFlags = (unsigned char)(m_EffectFlags | EFFECT_FLAG_DEACTIVATED);
+    AddEffectFlags(EFFECT_FLAG_DEACTIVATED);
     m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_STARTED);
 
     if (effectArch == nullptr)
@@ -267,7 +267,7 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
     }
 
     m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_STARTED);
-    m_EffectFlags = (unsigned char)(m_EffectFlags & ~EFFECT_FLAG_DEACTIVATED);
+    RemoveEffectFlags(EFFECT_FLAG_DEACTIVATED);
     m_RunTime78 = typeInfo->runTime;                   // +0x18
     m_Radius74 = typeInfo->radius;                     // +0x10
 
@@ -285,13 +285,13 @@ void CParticleEffect::Kill()
     {
         LinkToTypeList();
         FreezeToWorld();
-        m_EffectFlags = (unsigned char)(m_EffectFlags | EFFECT_FLAG_DEACTIVATED);
+        AddEffectFlags(EFFECT_FLAG_DEACTIVATED);
         return;
     }
 
     LinkToTypeList();
 
-    if (m_EngineIndex != -1)
+    if (GetEngineIndex() != -1)
     {
         if (WatchedObject() == nullptr)
         {
@@ -299,7 +299,7 @@ void CParticleEffect::Kill()
             // no-op by now.)
             LinkToTypeList();
             FreezeToWorld();
-            m_EffectFlags = (unsigned char)(m_EffectFlags | EFFECT_FLAG_DEACTIVATED);
+            AddEffectFlags(EFFECT_FLAG_DEACTIVATED);
         }
         else
         {
@@ -474,7 +474,7 @@ unsigned char CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
     {
         LinkToTypeList();
         FreezeToWorld();
-        m_EffectFlags = (unsigned char)(m_EffectFlags | EFFECT_FLAG_DEACTIVATED);
+        AddEffectFlags(EFFECT_FLAG_DEACTIVATED);
         return 0;
     }
 
@@ -782,7 +782,7 @@ unsigned char CreateEffectCompanionAlive(EffectCompanion const* companion)
     // FUN_00503330 — this = &{arch, sound, particle, light}. No test of `this`; every caller
     // passes an embedded companion's address.
     CEffectBase* particle = companion->m_Effect;
-    if (particle != nullptr && (particle->m_EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
+    if (particle != nullptr && (particle->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) == 0)
         return 1;
     ISoundSource* sound = companion->m_Sound;
     if (sound != nullptr && sound->IsActive() != 0)
@@ -791,7 +791,7 @@ unsigned char CreateEffectCompanionAlive(EffectCompanion const* companion)
     if (light != nullptr)
     {
         // No animation keys → alive.
-        if (light->m_Anim.m_Keys == nullptr)
+        if (light->GetAnim().m_Keys == nullptr)
             return 1;
     }
     return 0;
@@ -951,7 +951,7 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
         light = CreateLight();
 
     if (particle != nullptr)
-        particle->m_LocalXform = *localXform;
+        particle->SetLocalXform(*localXform);
 
     // A plain (non-3D) Source from DAT_00674c5c's factory ignores the position.
     if (sound != nullptr)
@@ -962,13 +962,13 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
 
     if (light != nullptr)
     {
-        if ((int)light->m_EngineIndex == -1)
+        if ((int)light->GetEngineIndex() == -1)
         {
             light->SetTransform(&localXform->rotation, &localXform->translation);
         }
         else
         {
-            light->m_LocalXform = *localXform;
+            light->SetLocalXform(*localXform);
         }
         light->SetFreeMotionOffset(&velocity->x);
     }
@@ -976,8 +976,7 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
     // Velocity is the particle's frozen velocity.
     if (particle != nullptr)
     {
-        Vector* const frozen = &particle->m_FrozenVelocity;
-        *frozen = {velocity->x, velocity->y, velocity->z};
+        particle->SetFrozenVelocity({velocity->x, velocity->y, velocity->z});
     }
 
     // The factory's class decides (CameraParticles for DAT_00674c5c).

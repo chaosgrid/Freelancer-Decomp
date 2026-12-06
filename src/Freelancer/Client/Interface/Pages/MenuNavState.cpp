@@ -202,9 +202,9 @@ bool MenuNavState::StartSinglePlayer()
     SetMultiPlayer(false);
     m_FromMultiplayer = 0;
     ChatDestroyMsgWin();
-    g_LoginMgr.m_LoginName = L"SinglePlayer";
-    g_LoginMgr.m_LoginPassword = L"";
-    g_LoginMgr.m_ServerPassword = L"";
+    g_LoginMgr.SetLoginName(L"SinglePlayer");
+    g_LoginMgr.SetLoginPassword(L"");
+    g_LoginMgr.SetServerPassword(L"");
     if (!ConnectToServer(g_Display.m_INIPath.m_Text))
         return false;
     if (!LoginToServer())
@@ -503,12 +503,12 @@ void MenuNavState::EnterLogin()
         return;
     }
     // CLoginMgr +0x1a8 -- LoginToServer sends it.
-    g_LoginMgr.m_CreateAccount = 1;
+    g_LoginMgr.SetCreateAccount(1);
     // The login name is the account's signature of the current server's +0x64 string.
-    g_LoginMgr.m_LoginName = std::wstring(
+    g_LoginMgr.SetLoginName(std::wstring(
         account.GetServerSignature(g_LoginMgr.GetCurrentServer().serverSig.c_str())
-            .c_str());
-    g_LoginMgr.m_LoginPassword = std::wstring(L"");
+            .c_str()));
+    g_LoginMgr.SetLoginPassword(std::wstring(L""));
     if (LoginToServer())
     {
         g_LoginMgr.Reset();
@@ -808,7 +808,7 @@ int MenuNavState::Update(float deltaSeconds)
     for (std::list<CRoomObject*>::iterator it = objects.begin(); it != objects.end(); ++it)
     {
         CRoomObject* const object = *it;
-        if (object->m_NoUpdate == 0)
+        if (object->IsNoUpdate() == 0)
             object->Update(dt);
     }
 

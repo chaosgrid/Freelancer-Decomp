@@ -47,13 +47,16 @@ public:
     // FUN_0044d310 -- +0x04 = InLocation, +0x08 = InBehavior.
     void Set(unsigned inLocation, int inBehavior);
 
+    unsigned GetLocation() const { return m_Location; }
+    int GetBehavior() const { return m_Behavior; }
+
+private:
     // +0x04 -- MakeLocationID(RoomControl +0x34 base, hotspot room_switch) through FUN_0043a4f0,
     // 0 when the hotspot has no room_switch.
     unsigned m_Location;
     // +0x08 -- the hotspot's behavior value.
     int m_Behavior;
 
-private:
     CRoomButton(CRoomButton const&) = delete;
     CRoomButton& operator=(CRoomButton const&) = delete;
 };
@@ -88,8 +91,13 @@ public:
     // FUN_0044d380.
     void Update(float delta) override;
 
+private:
     ExitDoorState m_State; // +0x0c
+
+protected:
     ExitDoorMode m_Mode;   // +0x10
+
+private:
     float m_Elapsed; // +0x14 the fade time run so far (not written by the ctor)
 };
 

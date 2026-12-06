@@ -164,7 +164,7 @@ bool GFScript::CollectSoundEvent(int eventID, GFScriptSoundEvent* out)
     if (object == nullptr)
         return false;
     CThornSound* const sound = static_cast<CThornSound*>(object);
-    out->arch = sound->m_Arch;
+    out->arch = sound->GetArch();
     out->sound = sound;
     return true;
 }

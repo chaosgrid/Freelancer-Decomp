@@ -30,15 +30,19 @@ struct CCliTractorBeam : CEffectBase
     unsigned char TickDraw(float dt, CSpaceCamera* cam) override { return 1; }
     unsigned char BuildGeometry(CSpaceCamera* cam) override;
 
+private:
     CClientEquip* m_Owner;   // +0x6c the tractor's equipment-FX wrapper (FUN_00512be0)
     ColorRGB m_Color;        // +0x70 the CliEQTractor's color bytes / 255 (DAT_005c7f68)
     TexShape* m_LineShape;  // +0x7c g_EffectShapeDB "line" record
     TexShape* m_BulbShape;  // +0x80 g_EffectShapeDB "bulb" record
 
+public:
     // FUN_00512be0: Owner, colour, "line" / "bulb" shapes (each a ShapeDB find,
     // FDUMP on a miss, false when missing), then the type-bucket link FUN_004f7af0. True on
     // success.
     unsigned char Init(CClientEquip* owner);
+
+    CClientEquip* GetOwner() const { return m_Owner; }
 };
 
 // Inlined in FUN_0052fa10. Null when the allocation failed.

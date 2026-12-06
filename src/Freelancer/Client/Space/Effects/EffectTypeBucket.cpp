@@ -45,18 +45,17 @@ void CEffectBase::LinkToTypeList()
     m_RefCount += 1;
 }
 
-void EffectTypeListUnlinkAndRelease(void* effectPtr)
+void CEffectBase::UnlinkFromTypeListAndRelease()
 {
     // Inlined in retail's bucket walk, FUN_004f7140 and FUN_004f73c0: only a linked effect is
     // touched; the link's owner is cleared FIRST, the node is unlinked from its type's bucket,
     // the bucket count drops, then the link's reference is released (signed; below 1 deletes).
-    CEffectBase* const effect = static_cast<CEffectBase*>(effectPtr);
-    if (effect->m_TypeLink.owner == nullptr)
+    if (m_TypeLink.owner == nullptr)
         return;
 
-    EffectTypeBucket* const bucket = &g_EffectTypeBuckets[effect->m_EffectTypeID];
-    EffectTypeLink* const node = &effect->m_TypeLink;
-    effect->m_TypeLink.owner = nullptr;
+    EffectTypeBucket* const bucket = &g_EffectTypeBuckets[m_EffectTypeID];
+    EffectTypeLink* const node = &m_TypeLink;
+    m_TypeLink.owner = nullptr;
 
     EffectTypeLink* const prev = node->prev;
     EffectTypeLink* const next = node->next;
@@ -82,10 +81,10 @@ void EffectTypeListUnlinkAndRelease(void* effectPtr)
     node->next = nullptr;
     --bucket->m_Count;
 
-    int const remaining = (int)effect->m_RefCount - 1;
-    effect->m_RefCount = (unsigned)remaining;
+    int const remaining = (int)m_RefCount - 1;
+    m_RefCount = (unsigned)remaining;
     if (remaining <= 0)
-        delete effect;
+        delete this;
 }
 
 void EffectTypeListKillAll()
@@ -101,7 +100,7 @@ void EffectTypeListKillAll()
         {
             CEffectBase* const effect = bucket->m_Head->owner;
             effect->Kill();
-            EffectTypeListUnlinkAndRelease(effect);
+            effect->UnlinkFromTypeListAndRelease();
         }
     }
 }

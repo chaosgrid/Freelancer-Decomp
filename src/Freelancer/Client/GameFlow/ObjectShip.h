@@ -172,6 +172,7 @@ public:
     // Caller: the room pad FUN_00448a20 with the pad's landing script.
     void PlayLandingScript(char const* script);
 
+private:
     Archetype::CShipArchetype* m_Ship;              // +0x30
     Vector m_Pos;                         // +0x34
     Matrix m_Orient;                      // +0x40
@@ -185,7 +186,6 @@ public:
     ObjectShipEngineSound* m_RumbleSounds; // +0xa8 new[count] rumble_sound
     int m_ScriptState;                    // +0xac ShipScriptState
 
-private:
     // FUN_00447120.
     void Load(ObjectShipDesc const& desc);
     // FUN_00447690 -- the three per-hardpoint arrays, the sounds bound to the hardpoints'
@@ -241,11 +241,11 @@ public:
     InstanceIndex GetEngineInstance() override;             // 6  LAB_00443870
     void DrawOpaque(ICamera* camera) override;      // 7  FUN_00443a30
 
+private:
     InstanceIndex m_Instance;            // +0x30 -1 when no model
     unsigned char m_Shadow;             // +0x34
     EquipVisualSet m_Visuals;           // +0x38 (count +0x3c)
 
-private:
     // FUN_00443920.
     void Load(DealerShipDesc const& desc);
 

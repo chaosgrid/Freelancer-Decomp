@@ -278,7 +278,10 @@ public:
 
     static IMEFocus* GetSingleton();
 
-public:
+private:
+    // The constructor's unwind guard tears down the half-built box list.
+    friend struct IMEListConstructionGuard;
+
     BYTE m_ListAllocator;            // +0x04: allocator byte of the box list (VC6 std::list); ctor stores a stack byte,
                                      // copy ctor copies it
     IMEBoxNode* m_ListHead;         // +0x08

@@ -119,7 +119,7 @@ unsigned char CBeamEffect::Start(EffectArch* effectArch)
     if (typeInfo != nullptr)
         m_Priority = typeInfo->priority;
 
-    m_EffectFlags = (unsigned char)(m_EffectFlags & ~EFFECT_FLAG_DEACTIVATED);
+    RemoveEffectFlags(EFFECT_FLAG_DEACTIVATED);
     // Inlined FUN_004f7af0.
     LinkToTypeList();
 
@@ -142,7 +142,7 @@ unsigned char CBeamEffect::Start(EffectArch* effectArch)
     // Texture miss: frozen and marked dead.
     LinkToTypeList();
     FreezeToWorld();
-    m_EffectFlags = (unsigned char)(m_EffectFlags | EFFECT_FLAG_DEACTIVATED);
+    AddEffectFlags(EFFECT_FLAG_DEACTIVATED);
     return 0;
 }
 
@@ -165,18 +165,18 @@ void CBeamEffect::Kill()
     {
         LinkToTypeList();
         FreezeToWorld();
-        m_EffectFlags = (unsigned char)(m_EffectFlags | EFFECT_FLAG_DEACTIVATED);
+        AddEffectFlags(EFFECT_FLAG_DEACTIVATED);
         return;
     }
 
     LinkToTypeList();
-    if (m_EngineIndex != -1)
+    if (GetEngineIndex() != -1)
     {
         if (WatchedObject() == nullptr)
         {
             LinkToTypeList();
             FreezeToWorld();
-            m_EffectFlags = (unsigned char)(m_EffectFlags | EFFECT_FLAG_DEACTIVATED);
+            AddEffectFlags(EFFECT_FLAG_DEACTIVATED);
         }
         else
         {
@@ -275,7 +275,7 @@ unsigned char CBeamEffect::TickDraw(float dt, CSpaceCamera* cam)
 
     // FUN_004f7bd0 inlined, then the dead bit retail sets again (already set by the kill).
     CEffectBase::Kill();
-    m_EffectFlags = (unsigned char)(m_EffectFlags | EFFECT_FLAG_DEACTIVATED);
+    AddEffectFlags(EFFECT_FLAG_DEACTIVATED);
     return 0;
 }
 
@@ -291,10 +291,10 @@ unsigned char CBeamEffect::BuildGeometry(CSpaceCamera* cam)
 
     // With a watched object and an engine instance (+0x40 != -1): instance transform x local;
     // otherwise the local transform at +0x10.
-    if (WatchedObject() != nullptr && m_EngineIndex != -1)
+    if (WatchedObject() != nullptr && GetEngineIndex() != -1)
     {
         Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
-            m_EngineIndex);
+            GetEngineIndex());
         EffectMath()->MulTransform(stackXform, *instanceXform, m_LocalXform);
         useXform = &stackXform;
     }

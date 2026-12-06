@@ -306,7 +306,7 @@ CGateTunnel::~CGateTunnel()
     if (m_Light == nullptr)
         return;
 
-    if ((m_Light->m_Flags & LIGHT_FLAG_ENABLED) != 0)
+    if ((m_Light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
         GameLightVirtualDisable(m_Light);
     m_Light->Release();
     m_Light = nullptr;
@@ -364,7 +364,7 @@ void CGateTunnel::EnterState1()
         m_Light = nullptr;
         return;
     }
-    if ((m_Light->m_Flags & LIGHT_FLAG_ENABLED) != 0)
+    if ((m_Light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
         GameLightVirtualDisable(m_Light);
 }
 
@@ -380,7 +380,7 @@ void CGateTunnel::EnterState3()
     if (m_Light == nullptr)
         return;
 
-    if ((m_Light->m_Flags & LIGHT_FLAG_ENABLED) != 0)
+    if ((m_Light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
         GameLightVirtualDisable(m_Light);
     m_Light->Release();
     m_Light = nullptr;
@@ -602,7 +602,7 @@ void CGateTunnel::Update(float dt)
     }
 
     // An enabled tunnel light flickers in colour and direction.
-    if (m_Light != nullptr && (m_Light->m_Flags & LIGHT_FLAG_ENABLED) != 0)
+    if (m_Light != nullptr && (m_Light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
     {
         ColorRGB colour = {0.8f, 0.8f, 1.0f};
         float const randA = (float)((double)rand() * RAND_HALF_UNIT);
@@ -673,7 +673,7 @@ void CGateTunnel::Draw(CSpaceCamera* camera)
         return;
 
     // A light that is off is switched on for the draw.
-    if (m_Light != nullptr && (m_Light->m_Flags & LIGHT_FLAG_ENABLED) == 0)
+    if (m_Light != nullptr && (m_Light->GetFlags() & LIGHT_FLAG_ENABLED) == 0)
         m_Light->Enable();
 
     Win3DApplyCamera(AsCamera(camera));

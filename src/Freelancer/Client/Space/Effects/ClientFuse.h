@@ -47,6 +47,7 @@ public:
     // FUN_0052a4d0 -- stores the host game object in the fuse and in every action.
     void BindHost(CClientGameobj* newHost);
 
+private:
     CClientGameobj* m_Host; // +0x34
 };
 

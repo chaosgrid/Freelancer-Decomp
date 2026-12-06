@@ -325,10 +325,10 @@ void CObjectShip::Load(ObjectShipDesc const& desc)
     *m_Equipment = *desc.equipment;
     m_ScriptState = SHIP_SCRIPT_NONE;
     RebuildModel();
-    m_RenderMode = ROOM_RENDER_MESH;
-    m_LightGroup = 3;
-    m_Layer = 0;
-    m_RunningLights = 0;
+    SetRenderMode(ROOM_RENDER_MESH);
+    SetLightGroup(3);
+    SetLayer(0);
+    SetRunningLights(0);
 }
 
 void CObjectShip::RebuildModel()
@@ -370,7 +370,7 @@ void CObjectShip::RebuildModel()
         frame.m_Orient = m_Orient;
         GFShipPlaceOnMount(m_Instance, &frame);
         // +0x13.
-        m_EnvMap = Archetype::CliObjEnvmapMaterial(companion)[0] != '\0' ? 1 : 0;
+        SetEnvMap(Archetype::CliObjEnvmapMaterial(companion)[0] != '\0' ? 1 : 0);
         m_Visuals.Populate(m_Instance);
         if (RtcSlider::IsEnabled("ship_loadouts"))
         {
@@ -433,7 +433,7 @@ void CObjectShip::Update(double deltaSeconds)
 
     DALib::g_Anim->MixerWalk((unsigned long)m_Instance, delta);
     DALib::g_Engine->UpdateInstance(m_Instance, 0, AsOpaqueDword(delta));
-    if (m_RunningLights != 0)
+    if (HasRunningLights() != 0)
         m_Visuals.UpdateFlashLights(delta);
 }
 
@@ -459,9 +459,9 @@ void CObjectShip::DrawOpaque(ICamera* camera)
     if (m_Shadow != 0)
     {
         float const height = GetFloorHeight();
-        m_Owner->DrawShadow((unsigned long)m_Instance, height, 0);
+        GetOwner()->DrawShadow((unsigned long)m_Instance, height, 0);
     }
-    m_Owner->DrawObject(this);
+    GetOwner()->DrawObject(this);
 }
 
 void CObjectShip::DrawTranslucent(ICamera* camera)
@@ -471,7 +471,7 @@ void CObjectShip::DrawTranslucent(ICamera* camera)
         return;
     if (GetGameOption(GAME_OPT_SHIPS) == 0)
         return;
-    if (m_RunningLights == 0)
+    if (HasRunningLights() == 0)
         return;
     m_Visuals.DrawFlashLights(camera);
 }
@@ -675,7 +675,7 @@ void CObjectShip::PlayLaunchScript()
         RequestGameflowMissionBriefing();
         return;
     }
-    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(m_Owner, 0);
+    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(GetOwner(), 0);
     Csys frame;
     frame.SetIdentity();
     sequence->AddScript(m_LaunchScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
@@ -700,7 +700,7 @@ void CObjectShip::PlayLandingScript(char const* script)
     SetFadeImmediate(1.0f);
     // 1.0 / DAT_0061650c divided in double, then rounded to float.
     SetFadeTarget(0.0f, static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
-    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(m_Owner, 0);
+    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(GetOwner(), 0);
     Csys frame;
     frame.SetIdentity();
     sequence->AddScript(script, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
@@ -786,15 +786,15 @@ void CDealerShipObject::Load(DealerShipDesc const& desc)
         frame.m_Pos = desc.pos;
         frame.m_Orient = desc.orient;
         GFShipPlaceOnMount(m_Instance, &frame);
-        m_EnvMap = Archetype::CliObjEnvmapMaterial(companion)[0] != '\0' ? 1 : 0;
+        SetEnvMap(Archetype::CliObjEnvmapMaterial(companion)[0] != '\0' ? 1 : 0);
         // No "ship_loadouts" test and no flashlights here, unlike the player's ship.
         m_Visuals.Populate(m_Instance);
         m_Visuals.AttachAll(desc.loadout);
     }
     // On both paths.
-    m_LightGroup = 3;
-    m_Layer = 0;
-    m_RenderMode = ROOM_RENDER_MESH;
+    SetLightGroup(3);
+    SetLayer(0);
+    SetRenderMode(ROOM_RENDER_MESH);
     RecomputeShipCompanionLOD(companion, handle);
 }
 
@@ -816,9 +816,9 @@ void CDealerShipObject::DrawOpaque(ICamera* /*Camera*/)
     if (m_Shadow != 0)
     {
         float const height = GetFloorHeight();
-        m_Owner->DrawShadow((unsigned long)m_Instance, height, 0);
+        GetOwner()->DrawShadow((unsigned long)m_Instance, height, 0);
     }
-    m_Owner->DrawObject(this);
+    GetOwner()->DrawObject(this);
 }
 
 // ---------------------------------------------------------------------------------------

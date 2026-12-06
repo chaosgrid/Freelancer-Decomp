@@ -64,11 +64,11 @@ bool LoginToServer()
     int result;
     if (SinglePlayer())
     {
-        g_LoginMgr.m_CreateAccount = 0;      // DAT_0067e960
+        g_LoginMgr.SetCreateAccount(0);      // DAT_0067e960
         result = g_LoginMgr.Login();
-        if (result != SERVER_WAIT_ANSWERED && g_LoginMgr.m_LoginStatus == LOGIN_NO_ACCOUNT)
+        if (result != SERVER_WAIT_ANSWERED && g_LoginMgr.GetLoginStatus() == LOGIN_NO_ACCOUNT)
         {
-            g_LoginMgr.m_CreateAccount = 1;
+            g_LoginMgr.SetCreateAccount(1);
             result = g_LoginMgr.Login();
         }
     }
@@ -87,15 +87,15 @@ bool LoginToServer()
     {
         // Keyed on the login status byte (DAT_0067e969); a generic failure is not reported when
         // the server already dropped us (DAT_0067ecbe).
-        if (g_LoginMgr.m_LoginStatus == LOGIN_BANNED)
+        if (g_LoginMgr.GetLoginStatus() == LOGIN_BANNED)
         {
             NNErrorRunModal(IDS_ERR_ACCOUNT_BANNED, true, nullptr);
         }
-        else if (g_LoginMgr.m_LoginStatus == LOGIN_ALREADY_LOGGED_IN)
+        else if (g_LoginMgr.GetLoginStatus() == LOGIN_ALREADY_LOGGED_IN)
         {
             NNErrorRunModal(IDS_ERR_ACCOUNT_IN_USE, true, nullptr);
         }
-        else if (g_LoginMgr.m_LoginStatus == LOGIN_ACCOUNT_LOCKED)
+        else if (g_LoginMgr.GetLoginStatus() == LOGIN_ACCOUNT_LOCKED)
         {
             NNErrorRunModal(IDS_ERR_ACCOUNT_LOCKED_BY_ADMIN, true, nullptr);
         }

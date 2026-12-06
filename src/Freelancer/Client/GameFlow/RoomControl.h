@@ -80,6 +80,27 @@ struct CRoomObject
     // FUN_00559590 -- m_AmbientSource's +0x6c (three ints, 0..255 each), or null.
     int const* GetAmbientOverride() const;
 
+    unsigned char IsNoUpdate() const { return m_NoUpdate; }
+    void SetNoUpdate(unsigned char value) { m_NoUpdate = value; }
+    CRoomRuntime* GetOwner() const { return m_Owner; }
+    void SetAmbientSource(void* value) { m_AmbientSource = value; }
+    void SetVisible(unsigned char value) { m_Visible = value; }
+    unsigned char IsLit() const { return m_Lit; }
+    void SetLit(unsigned char value) { m_Lit = value; }
+    unsigned char IsFogEnabled() const { return m_Fog; }
+    void SetFog(unsigned char value) { m_Fog = value; }
+    unsigned char HasEnvMap() const { return m_EnvMap; }
+    void SetEnvMap(unsigned char value) { m_EnvMap = value; }
+    unsigned char HasRunningLights() const { return m_RunningLights; }
+    void SetRunningLights(unsigned char value) { m_RunningLights = value; }
+    unsigned char GetLightGroup() const { return m_LightGroup; }
+    void SetLightGroup(unsigned char value) { m_LightGroup = value; }
+    unsigned char GetLayer() const { return m_Layer; }
+    void SetLayer(unsigned char value) { m_Layer = value; }
+    int GetRenderMode() const { return m_RenderMode; }
+    void SetRenderMode(int value) { m_RenderMode = value; }
+
+private:
     unsigned char m_NoUpdate;      // +0x04 FUN_00558ac0 skips slot 5 while it is set
     CRoomRuntime* m_Owner;          // +0x08 the room whose FUN_0044b570 draws this object
     // +0x0c: the CThornScene whose +0x6c FUN_00559590 hands back (three ints). Kept as void*
@@ -94,6 +115,8 @@ struct CRoomObject
     unsigned char m_LightGroup;     // +0x15 0 -- FUN_00557170 group filter
     unsigned char m_Layer;          // +0x16 0 -- the FUN_0044b570 sort key
     int m_RenderMode;               // +0x18 0 -- FUN_0044af60: 0 renderer, 1 / 2 appearance
+
+protected:
     float m_FloorHeight;            // +0x1c 0 -- slots 3 / 4; the shadow plane (FUN_0044b370)
     // +0x20..+0x2f: a std::vector of MaterialLib entries (retail's allocator byte at +0x20
     // takes the low byte of the ctor argument); FUN_005594b0 releases every entry through
@@ -104,33 +127,17 @@ struct CRoomObject
 // FUN_005593c0 -> DAT_00679a10: the list every RoomObject is appended to.
 std::list<CRoomObject*>& GetRoomObjectList();
 
-// operator new(0x13ac), the ctor FUN_00449260 (which appends the runtime to DAT_00679a10 through
-// FUN_005593d0), then the load FUN_004496b0.
-CRoomRuntime* CreateRoomRuntime(RoomData* room);
-
 // FUN_00449400, the deleting destructor (FUN_00449420; the RoomObject part FUN_005594b0 unlinks
 // it from DAT_00679a10).
 void DestroyRoomRuntime(CRoomRuntime* runtime);
 
-// Runtime+0x500 — null until CreateRoomRuntime applied a camera.
+// Runtime+0x500 — null until CRoomRuntime::Create applied a camera.
 ICamera* GetRoomRuntimeCamera(CRoomRuntime* runtime);
 
 // The same +0x500 as the concrete room camera (RoomCamera.h) -- what Script+0x30->+0x500
 // hands FUN_00450830 when a Thorn camera takes a pool slot.
 class CRoomCamera;
 CRoomCamera* GetRoomRuntimeRoomCamera(CRoomRuntime* runtime);
-
-// Runtime+0x34 -- the base FUN_004496b0 loaded the room for (Gf::ObjectProp's "$..." template
-// indirections, FUN_00446280, read it through the prop's owner).
-unsigned GetRoomRuntimeBaseID(CRoomRuntime* runtime);
-
-// Runtime+0x40 -- the room's RoomData. The Gf script spawn reads it directly for the
-// find_camera / find_setpoint lookups.
-RoomData* GetRoomRuntimeRoomData(CRoomRuntime* runtime);
-
-// Runtime+0x38 -- the room's id. CharacterObject reads it through its owner and FUN_00435dd0
-// through its room argument for the room state's buckets.
-unsigned GetRoomRuntimeRoomID(CRoomRuntime* runtime);
 
 // One element of the room's character placements (Runtime+0x504, a VC6 std::vector of 8-byte
 // elements built by FUN_004356d0 from RoomData+0x174): the placement and the character
@@ -146,10 +153,6 @@ struct RoomCharPlacement
 
 class CObjectProp;
 
-// Runtime+0x1340 (m_CameraMoveSkippable): the skip latch may end the camera move. Retail has no
-// accessor: NavBar's FUN_00441700 stores 1 or 0 into it right before a camera track starts.
-void RoomControlSetCameraMoveSkippable(CRoomRuntime* runtime, unsigned char value);
-
 // The room camera move (Runtime +0x1338..+0x13a0 and the +0x500 camera):
 //   FUN_0044c290 -- snap the room camera to the named RoomData +0x138 camera (any move
 //                   stopped first); false when no camera has that name.
@@ -162,10 +165,6 @@ void RoomControlSetCameraMoveSkippable(CRoomRuntime* runtime, unsigned char valu
 //                   camera already standing there repeats the step (FUN_0044bd50). Answers
 //                   FUN_0044ba60's result.
 typedef void(__cdecl* RoomCameraDoneCallback)(void* a, void* b, unsigned char arg);
-
-// Runtime+0x517, set when a room character's start script ran. FUN_005588a0 reads it directly
-// and skips the arrival text while it is set.
-unsigned char RoomControlStartScriptRan(CRoomRuntime* runtime);
 
 // FUN_004489f0 (cdecl) -- DAT_00668ab0 = Value: the player's ship lands in the next room that
 // starts its scenes (read by FUN_00448a20 only). Callers: FUN_005588a0 with !m_FromIntro;
@@ -270,6 +269,28 @@ struct CRoomRuntime : public CRoomObject, public CEventHandler
     // LAB_0044ad80 -- Event::Handler slot 0 of the +0x30 face (0x005cbe98).
     bool OnEvent(unsigned msgID) override;
 
+    // operator new(0x13ac), the ctor FUN_00449260 (which appends the runtime to DAT_00679a10
+    // through FUN_005593d0), then the load FUN_004496b0.
+    static CRoomRuntime* Create(RoomData* room);
+
+    // +0x34 -- the base FUN_004496b0 loaded the room for (Gf::ObjectProp's "$..." template
+    // indirections, FUN_00446280, read it through the prop's owner).
+    unsigned GetBaseID() const { return m_BaseID; }
+    // +0x38 -- the room's id. CharacterObject reads it through its owner and FUN_00435dd0
+    // through its room argument for the room state's buckets.
+    unsigned GetRoomID() const { return m_RoomID; }
+    // +0x40 -- the room's RoomData. The Gf script spawn reads it directly for the
+    // find_camera / find_setpoint lookups.
+    RoomData* GetRoom() const { return m_Room; }
+    CRoomCamera* GetCamera() const { return m_Camera; }
+    // +0x1340: the skip latch may end the camera move. Retail has no accessor: NavBar's
+    // FUN_00441700 stores 1 or 0 into it right before a camera track starts.
+    void SetCameraMoveSkippable(unsigned char value) { m_CameraMoveSkippable = value; }
+    // +0x517, set when a room character's start script ran. FUN_005588a0 reads it directly
+    // and skips the arrival text while it is set.
+    unsigned char HasStartScriptRan() const { return m_SceneFlags[ROOM_START_SCRIPT_RAN]; }
+
+private:
     unsigned m_BaseID;                   // +0x34 FUN_004496b0 argument 1
     unsigned m_RoomID;                    // +0x38 FUN_004496b0 argument 2
     BaseData* m_LocationBase;             // +0x3C the BaseData of BaseId (FUN_0043a2b0)
@@ -349,6 +370,7 @@ struct CRoomRuntime : public CRoomObject, public CEventHandler
     // meaning not recovered.
     int Field_0x13a8;                   // +0x13a8
 
+public:
     // FUN_0044af60 (thiscall on the room) -- draw one object: FUN_0044ae80 lights, fog and
     // ambient; the "shadow_glare" glare light into the instance's appearance; then by render mode
     // the renderer (0, optionally "envmapbasic") or appearance slot 10 / 9 (1 / 2).
@@ -466,4 +488,16 @@ private:
     // FUN_0044bd50 (thiscall, RET 4) -- a RoomData camera of that name exists and the +0x500
     // camera already stands on it.
     bool IsCameraAt(char const* cameraName);
+
+    // The RoomData camera of that name, or null.
+    RoomCameraInfo const* FindRoomDataCamera(char const* cameraName);
+    // The move's destination from the RoomData camera and its start from the +0x500 camera;
+    // returns the start's far plane.
+    float SetCameraMoveEnds(RoomCameraInfo const* info);
+    // The +0x500 camera set to the frame, half fov and planes.
+    void ApplyRoomCameraFrame(Matrix const& orient, Vector const* pos, float halfFovX,
+                              float zNear, float zFar);
+    // The start script of the live character with that key run; sets the "start script ran"
+    // flag.
+    void RunStartScript(int characterKey, int behaviorKey);
 };

@@ -728,7 +728,7 @@ void GFScriptSequence::SetPropDetached(InstanceIndex instance, unsigned char det
     {
         if (it->prop->GetEngineInstance() == instance)
         {
-            it->prop->m_Detached = detached;
+            it->prop->SetDetached(detached);
             return;
         }
     }

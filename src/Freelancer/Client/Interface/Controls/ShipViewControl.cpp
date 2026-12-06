@@ -506,7 +506,7 @@ void CShipViewControl::Draw()
         return;
 
     // This control's light rig and ambient.
-    EngineLightClearRegisteredList();
+    CEngineLight::ClearRegisteredList();
     unsigned char ambientRGB[3];
     ambientRGB[0] = m_Ambient[0];
     ambientRGB[1] = m_Ambient[1];
@@ -550,7 +550,7 @@ void CShipViewControl::Draw()
     Win3DSetViewportRect(savedViewport[0], savedViewport[1], savedViewport[2],
                          savedViewport[3], g_ShipViewControlCpp, 0x1fc);
     unsigned char const white[3] = {0xff, 0xff, 0xff};
-    EngineLightClearRegisteredList();
+    CEngineLight::ClearRegisteredList();
     EngineLightSetAmbientRGBBytes(white);
 }
 

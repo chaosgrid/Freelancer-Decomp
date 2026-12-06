@@ -110,7 +110,7 @@ void CObjectProp::Update(double deltaSeconds)
 {
     // FUN_00446a60. Flashlights.Update is FUN_00558470.
     float const delta = (float)deltaSeconds;
-    if (m_RunningLights != 0)
+    if (HasRunningLights() != 0)
         m_Flashlights.Update(m_Hardpoints, delta);
     DALib::g_Anim->MixerWalk((unsigned long)m_Instance, delta);
     DALib::g_Engine->UpdateInstance(m_Instance, 2, AsOpaqueDword(delta));
@@ -132,10 +132,10 @@ void CObjectProp::DrawOpaque(ICamera* /*Camera*/)
     // A type-5 prop first casts its shadow (FUN_0044b370).
     if (m_Type == PETAL_CATEGORY_EQUIPMENT_CART)
     {
-        m_Owner->DrawShadow((unsigned long)GetEngineInstance(), 0.0f,
+        GetOwner()->DrawShadow((unsigned long)GetEngineInstance(), 0.0f,
                           0);
     }
-    m_Owner->DrawObject(this); // FUN_0044af60
+    GetOwner()->DrawObject(this); // FUN_0044af60
 }
 
 void CObjectProp::DrawTranslucent(ICamera* camera)
@@ -145,7 +145,7 @@ void CObjectProp::DrawTranslucent(ICamera* camera)
         return;
     if (m_Detached != 0)
         return;
-    if (m_RunningLights == 0)
+    if (HasRunningLights() == 0)
         return;
     m_Flashlights.Draw(camera);
 }
@@ -203,7 +203,7 @@ void CObjectProp::Load(PropData const& data)
         {
             // +0x13 = the companion's envmap material is not empty; FUN_0041c540, FUN_005595a0.
             Archetype::ICliObj* companion = arch->m_Companion;
-            m_EnvMap = Archetype::CliObjEnvmapMaterial(companion)[0] != '\0' ? 1 : 0;
+            SetEnvMap(Archetype::CliObjEnvmapMaterial(companion)[0] != '\0' ? 1 : 0);
             long handle = -1;
             m_Instance = MiscUtilLoadEngineInstance(arch->m_DAArchetype.m_Value, DALib::g_Data, &m_Scripts,
                                                   nullptr, Archetype::CliObjMaterialPaths(companion),
@@ -264,7 +264,7 @@ unsigned CObjectProp::ResolveTemplate(char const* templateObject)
     // The current base's slot for the indirection. Retail reads each through IBase's vtable
     // (+0x18 .. +0x50, getters of +0x30 .. +0x68); the port's Universe::IBase publishes the same
     // fields directly.
-    Universe::IBase* base = Universe::GetBase(GetRoomRuntimeBaseID(m_Owner));
+    Universe::IBase* base = Universe::GetBase(GetOwner()->GetBaseID());
     if (_stricmp(templateObject, "$ship_sml_01") == 0)
         return base->m_ShipSml[0];
     if (_stricmp(templateObject, "$ship_sml_02") == 0)

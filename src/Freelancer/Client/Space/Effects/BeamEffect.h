@@ -89,6 +89,7 @@ struct CBeamEffect : CEffectBase
     unsigned char BuildGeometry(CSpaceCamera* cam) override;
     ~CBeamEffect() override;
 
+private:
     BeamEffectArch* m_Arch;         // +0x6C  from EffectArch.m_VisBeam
     unsigned char m_BeamFlags;       // // +0x70  bit0 visible, bit1 hit, bit2 hit the player,
                                    //        bit3 use look dir
@@ -97,6 +98,7 @@ struct CBeamEffect : CEffectBase
     float m_FadeTimeLeft;            // +0x7C  = -1.0 (none); the kill sets 0.3, intensity / 0.3
     float m_ExtendTime;              // +0x80  = 0.1; the beam reaches full length at Age == this
 
+public:
     // FUN_004fa270 — single-segment cross-billboard builder.
     int BuildSingleSegment(Transform const* worldXform, float t, float intensity);
 
@@ -110,6 +112,14 @@ struct CBeamEffect : CEffectBase
     // FUN_004fc8f0 -- m_BeamFlags bit 1 = bHit, bit 2 = bHitPlayer (the other bits kept). Caller: Beam
     // slot 101 LAB_0053f690 with (1, Other == player).
     void SetHitFlags(bool hit, bool hitPlayer);
+
+    // m_BeamFlags bit 3 = bUseLookDir (the other bits kept). Caller: the beam munition's
+    // ActivateEffects.
+    void SetUseLookDir(unsigned char useLookDir)
+    {
+        m_BeamFlags = (unsigned char)(
+            (((useLookDir << 3) ^ m_BeamFlags) & BEAM_FLAG_USE_LOOK_DIR) ^ m_BeamFlags);
+    }
 };
 
 struct EffectArch; // VisEffectArch.h

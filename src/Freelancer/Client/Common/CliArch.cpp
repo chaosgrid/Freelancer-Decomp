@@ -2453,6 +2453,19 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
+    // Companion sound cue CreateIDs (CCliEngineArchetype::ReadUnknown).
+    IDString CCliEngineArchetype::* const CCliEngineArchetype::SOUND_CUES[] = {
+        &CCliEngineArchetype::m_RumbleSound,         // rumble_sound
+        &CCliEngineArchetype::m_CharacterStartSound, // character_start_sound
+        &CCliEngineArchetype::m_CharacterLoopSound,  // character_loop_sound
+        &CCliEngineArchetype::m_EngineKillSound,     // engine_kill_sound
+        &CCliEngineArchetype::m_CruiseStartSound,    // cruise_start_sound
+        &CCliEngineArchetype::m_CruiseLoopSound,     // cruise_loop_sound
+        &CCliEngineArchetype::m_CruiseStopSound,     // cruise_stop_sound
+        &CCliEngineArchetype::m_CruiseDisruptSound,  // cruise_disrupt_sound
+        &CCliEngineArchetype::m_CruiseBackfireSound, // cruise_backfire_sound
+    };
+
     // FUN_00408f20.
     CCliEngineArchetype::CCliEngineArchetype()
     {
@@ -3123,7 +3136,7 @@ namespace Archetype
         // The raw reads FUN_00545670 case 2 makes on a ship archetype's companion (a CliShip by
         // the factory table): +0x58 bay_doors_open_snd, +0x5c bay_doors_close_snd.
         CCliShipArchetype* const ship = static_cast<CCliShipArchetype*>(static_cast<CCliObjArchetype*>(companion));
-        return open ? &ship->m_BayDoorsOpenSnd : &ship->m_BayDoorsCloseSnd;
+        return open ? &ship->GetBayDoorsOpenSnd() : &ship->GetBayDoorsCloseSnd();
     }
 
     IDString const* CliSolarDoorSound(ICliObj* companion, bool open)
@@ -3137,30 +3150,30 @@ namespace Archetype
     {
         // Gf ObjectShip FUN_00446ca0 reads +0x9c on the companion of an archetype whose class is
         // Engine (0xc).
-        return &static_cast<CCliEngineArchetype*>(static_cast<CCliObjArchetype*>(companion))->m_FlameEffect;
+        return &static_cast<CCliEngineArchetype*>(static_cast<CCliObjArchetype*>(companion))->GetFlameEffect();
     }
 
     IDString const* CliEngineRumbleSound(ICliObj* companion)
     {
         // FUN_00447f90 reads +0x60.
-        return &static_cast<CCliEngineArchetype*>(static_cast<CCliObjArchetype*>(companion))->m_RumbleSound;
+        return &static_cast<CCliEngineArchetype*>(static_cast<CCliObjArchetype*>(companion))->GetRumbleSound();
     }
 
     IDString const* CliEngineCharacterLoopSound(ICliObj* companion)
     {
         // FUN_00447f90 reads +0x78.
-        return &static_cast<CCliEngineArchetype*>(static_cast<CCliObjArchetype*>(companion))->m_CharacterLoopSound;
+        return &static_cast<CCliEngineArchetype*>(static_cast<CCliObjArchetype*>(companion))->GetCharacterLoopSound();
     }
 
     // The raw-offset reads Gf::ObjectProp (FUN_004464f0) makes on Root+0x04: +0x10 and +0x20. The same CCliObjArchetype-or-subclass guarantee as above holds.
     char const* CliObjEnvmapMaterial(ICliObj* companion)
     {
-        return static_cast<CCliObjArchetype*>(companion)->m_EnvmapMaterial.m_Value;
+        return static_cast<CCliObjArchetype*>(companion)->GetEnvmapMaterial().m_Value;
     }
 
     CliVc6Vector<CliMaterialPathPair> const* CliObjMaterialPaths(ICliObj* companion)
     {
-        return &static_cast<CCliObjArchetype*>(companion)->m_MaterialPaths;
+        return &static_cast<CCliObjArchetype*>(companion)->GetMaterialPaths();
     }
 
     char const* CliSolarShapeName(ICliObj* companion)
@@ -3187,31 +3200,31 @@ namespace Archetype
 
     IDString const* CliProjConstEffect(ICliObj* companion)
     {
-        return &static_cast<CCliProjArchetype*>(static_cast<CCliObjArchetype*>(companion))->m_ConstEffect;
+        return &static_cast<CCliProjArchetype*>(static_cast<CCliObjArchetype*>(companion))->GetConstEffect();
     }
 
     float CliProjConstEffectDelay(ICliObj* companion)
     {
-        return static_cast<CCliProjArchetype*>(static_cast<CCliObjArchetype*>(companion))->m_ConstEffectDelay;
+        return static_cast<CCliProjArchetype*>(static_cast<CCliObjArchetype*>(companion))->GetConstEffectDelay();
     }
 
     char const* CliMunitionHPTrailParent(ICliObj* companion)
     {
         // The raw +0x60 read Guided slot 112 LAB_0053f030 makes: the CacheString's text
         // pointer, tested by its first byte.
-        return static_cast<CCliMunitionArchetype*>(static_cast<CCliObjArchetype*>(companion))->m_HPTrailParent.m_Value;
+        return static_cast<CCliMunitionArchetype*>(static_cast<CCliObjArchetype*>(companion))->GetHPTrailParent().m_Value;
     }
 
     bool CliDynamicAsteroidHasParticleEffect(ICliObj* companion)
     {
         return static_cast<CCliDynamicAsteroidArchetype*>(static_cast<CCliObjArchetype*>(companion))
-            ->m_HasParticleEffect;
+            ->HasParticleEffect();
     }
 
     IDString const* CliDynamicAsteroidParticleEffect(ICliObj* companion)
     {
         return &static_cast<CCliDynamicAsteroidArchetype*>(static_cast<CCliObjArchetype*>(companion))
-                    ->m_ParticleEffect;
+                    ->GetParticleEffect();
     }
 
     void LoadMountedEquipmentCompanions(EquipDescVector const* items, int loadMode)

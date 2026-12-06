@@ -61,7 +61,7 @@ namespace
     // [[this+0x6c]+4]: the wrapper's equipment, used as the CETractor without a cast.
     CETractor* BeamTractor(CCliTractorBeam const* self)
     {
-        return static_cast<CETractor*>(self->m_Owner->GetEquip());
+        return static_cast<CETractor*>(self->GetOwner()->GetEquip());
     }
 } // namespace
 

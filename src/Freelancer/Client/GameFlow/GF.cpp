@@ -275,7 +275,7 @@ namespace
         for (std::list<CRoomObject*>::iterator it = objects.begin(); it != objects.end(); ++it)
         {
             CRoomObject* const object = *it;
-            if (object->m_NoUpdate == 0)
+            if (object->IsNoUpdate() == 0)
                 object->Update(deltaSeconds);
         }
 
@@ -693,7 +693,7 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
     // the intro. A runtime whose FUN_0044ab60 is false zeroes the delay first.
     CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
     bool const showCaption = !fromIntro;
-    if ((runtime == nullptr || RoomControlStartScriptRan(runtime) == 0) && showCaption)
+    if ((runtime == nullptr || runtime->HasStartScriptRan() == 0) && showCaption)
     {
         if (runtime != nullptr && !runtime->HasLandingScript())
             g_GameflowArrivalDelayMs = 0;

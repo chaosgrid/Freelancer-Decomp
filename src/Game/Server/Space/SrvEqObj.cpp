@@ -1389,7 +1389,7 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
             lit.SetOwner(this);                                    // FUN_06cfd1e0
             lit.RandomizeActions();
 
-            if (!m_DeathFuseLit && lit.m_HasDestroyRoot)
+            if (!m_DeathFuseLit && lit.HasDestroyRoot())
             {
                 // The first fuse that destroys the root: controller event 0x38.
                 m_DeathFuseLit = 1;

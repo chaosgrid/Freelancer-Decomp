@@ -241,7 +241,7 @@ void CNebulaEffect::AmbientTick(Vector const* camPos3)
         dir.z = (float)((float)x * (double)inv);
         light->SetDirection(&dir);
         // Lit (+0xb4 bit 3) -> GameLight vt+8 (disable).
-        if ((light->m_Flags & LIGHT_FLAG_ENABLED) != 0)
+        if ((light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
             GameLightVirtualDisable(gLight);
         return;
     }
@@ -282,7 +282,7 @@ void CNebulaEffect::AmbientTick(Vector const* camPos3)
     rgba[3] = 0xff;
     light->SetColorBytes(rgba);
     // Not lit -> GameLight vt+4 (enable).
-    if ((light->m_Flags & LIGHT_FLAG_ENABLED) == 0)
+    if ((light->GetFlags() & LIGHT_FLAG_ENABLED) == 0)
         light->Enable();
 }
 
@@ -727,7 +727,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
                       "E:\\FL\\Scratch\\Source\\Client\\Space\\Nebula.cpp", 0x32a, 500000.0);
                 m_DynamicLight = nullptr;
             }
-            else if ((light->m_Flags & LIGHT_FLAG_ENABLED) != 0)
+            else if ((light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
             {
                 GameLightVirtualDisable(light);
             }
@@ -817,7 +817,7 @@ void CNebulaEffect::DrawFogShell(CSpaceCamera* camera)
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
     Win3DSetDepthWrite(0);
     Win3DDisable(WIN3D_DEPTH_TEST);
-    EngineLightClearRegisteredList();
+    CEngineLight::ClearRegisteredList();
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
 
     // 12 dwords: the 3x3 axes and, at +0x24, the position.
@@ -854,7 +854,7 @@ void CNebulaEffect::DrawExteriorBitsPass(CSpaceCamera* camera)
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
     Win3DSetDepthWrite(0);
     Win3DDisable(WIN3D_DEPTH_TEST);
-    EngineLightClearRegisteredList();
+    CEngineLight::ClearRegisteredList();
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
 
     DrawExteriorBits(camera);
@@ -878,7 +878,7 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
     // Depth test and culling are left alone.
     SetMaterialBatchBinOrder(1, -1);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
-    EngineLightClearRegisteredList();
+    CEngineLight::ClearRegisteredList();
     int savedRs8b = 0;
     DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &savedRs8b);
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
@@ -1712,7 +1712,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
         m_FogStart = (float)nearValue;
         m_FogEnd = (float)(nearValue + m_FogDistance);
         CGameLight* const light = m_DynamicLight;
-        if (light != nullptr && (light->m_Flags & LIGHT_FLAG_ENABLED) != 0)
+        if (light != nullptr && (light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
             GameLightVirtualDisable(light);
     }
 
@@ -2261,7 +2261,7 @@ void CNebulaEffect::Shutdown()
     CGameLight* const ambient = m_DynamicLight;
     if (ambient != nullptr)
     {
-        if ((ambient->m_Flags & LIGHT_FLAG_ENABLED) != 0)
+        if ((ambient->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
             GameLightVirtualDisable(ambient);
         m_DynamicLight->Release();
     }
@@ -2305,7 +2305,7 @@ void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
     // FUN_004101e0 turns every registered light off; FUN_00422190(0).
     DALib::g_MaterialBatcher->SetBinOrder(1, -1);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_LIGHTING, 0);
-    EngineLightClearRegisteredList();
+    CEngineLight::ClearRegisteredList();
     unsigned long saved8b = 0;
     PipelineGetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, &saved8b);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, (unsigned long)(-1));

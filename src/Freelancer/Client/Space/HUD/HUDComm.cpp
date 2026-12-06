@@ -822,7 +822,7 @@ void CommWindow::Layout(ICamera* cam)
 void CommWindow::DrawCorners()
 {
     // FUN_004cd160.
-    EngineLightClearRegisteredList(); // FUN_004101e0
+    CEngineLight::ClearRegisteredList(); // FUN_004101e0
     unsigned char const white[3] = {0xff, 0xff, 0xff};
     EngineLightSetAmbientRGBBytes(white); // FUN_00410240
     if (!m_Corner.HasInstance())
@@ -941,9 +941,9 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     m_CompleteReceiver = 0;
     m_CompleteMsgID = 0;
     CWatchable const* const watch = WatchableOf(speakerObject);
-    if (watch != m_Speaker.Target())
+    if (watch != GetSpeaker().Target())
     {
-        m_Speaker.Set(watch); // set_pointer
+        GetSpeaker().Set(watch); // set_pointer
     }
     m_NameIDs = inNameIDs;
     m_Window.m_OpenRequest = 1;
@@ -1108,7 +1108,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     wchar_t idsText[0x100];
     g_NNTextScratchB[0] = 0;
     int lineCount = 0;
-    CSimple* const watched = SimpleOfWatchable(m_Speaker.Target());
+    CSimple* const watched = SimpleOfWatchable(GetSpeaker().Target());
     if (watched != nullptr)
     {
         CObject* const object = ObjectOfSimple(watched);
@@ -1118,7 +1118,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
             wcscat(g_NNTextScratchB, pilot.m_Text);
             lineCount = 1;
         }
-        CSimple* const again = SimpleOfWatchable(m_Speaker.Target());
+        CSimple* const again = SimpleOfWatchable(GetSpeaker().Target());
         if (again != nullptr &&
             IsObjectClass(again, CObject::CLASS_SHIP))
         {
@@ -1140,7 +1140,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
         if (lineCount == 0)
         {
             unsigned const nameIDsOfObject =
-                GetObjectIDsName(ObjectOfSimple(SimpleOfWatchable(m_Speaker.Target()))); // FUN_005472a0
+                GetObjectIDsName(ObjectOfSimple(SimpleOfWatchable(GetSpeaker().Target()))); // FUN_005472a0
             if (nameIDsOfObject != 0)
             {
                 if (GetIDsStringWWithRawFallback(nameIDsOfObject, idsText, 0x100) == 0)
@@ -1179,7 +1179,7 @@ bool CommChannel::TickVoice(float dt)
 {
     // FUN_004cbc40.
     bool const noLines = m_Lines.empty(); // FUN_004cecd0
-    if ((m_WatchSpeaker != 0 && SimpleOfWatchable(m_Speaker.Target()) == nullptr) || noLines)
+    if ((IsSpeakerWatched() != 0 && SimpleOfWatchable(GetSpeaker().Target()) == nullptr) || noLines)
     {
         StopVoice();
     }
@@ -1187,10 +1187,10 @@ bool CommChannel::TickVoice(float dt)
     {
         CommLine* const current = &m_Lines[m_Cursor];
         float panValue = 0.0f;
-        if (!CSpaceApp::GetScriptCameraLatch() && m_Positional == 1)
+        if (!CSpaceApp::GetScriptCameraLatch() && IsPositional() == 1)
         {
             ICamera* const listener = GetClientSoundListenerObject(); // FUN_0040f130
-            CSimple const* const speakerSimple = SimpleOfWatchable(m_Speaker.Target());
+            CSimple const* const speakerSimple = SimpleOfWatchable(GetSpeaker().Target());
             if (speakerSimple != nullptr && listener != nullptr)
             {
                 // The speaker in the listener's frame (nine rotation floats, then the position).
@@ -1218,7 +1218,7 @@ bool CommChannel::TickVoice(float dt)
         {
             current->source->SetPan(panValue);
             current->source->SetAttenuation(
-                (float)((double)m_DuckDB + m_Attenuation));
+                (float)((double)GetDuckDB() + GetAttenuation()));
         }
         if (current->source != nullptr && current->source->IsFinished() != 0)
         {
@@ -1243,7 +1243,7 @@ bool CommChannel::TickVoice(float dt)
     }
 
     bool busy = m_Window.m_Open != 0 && m_Window.m_CloseRequest == 0;
-    if (m_WatchSpeaker == 0 || SimpleOfWatchable(m_Speaker.Target()) != nullptr)
+    if (IsSpeakerWatched() == 0 || SimpleOfWatchable(GetSpeaker().Target()) != nullptr)
     {
         busy = true;
     }
@@ -1331,7 +1331,7 @@ void CommChannel::WindowTick(float dt, CGameCamera* cam)
             remaining = (float)remainingExact;
         } while (remainingExact > 0.0);
     }
-    if (m_WatchSpeaker != 0 && SimpleOfWatchable(m_Speaker.Target()) == nullptr && m_Window.m_Open != 0 &&
+    if (IsSpeakerWatched() != 0 && SimpleOfWatchable(GetSpeaker().Target()) == nullptr && m_Window.m_Open != 0 &&
         m_Window.m_CloseRequest == 0)
     {
         CloseWindow();
@@ -1363,7 +1363,7 @@ void CommChannel::DrawFrame()
     ICamera* const cam = AsCamera(Win3DGetCamera());
     Win3DSetViewport(cam, g_HUDCommCpp, 0x660);
     Win3DApplyCamera(cam);
-    EngineLightClearRegisteredList();
+    CEngineLight::ClearRegisteredList();
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
     DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
 
@@ -1442,7 +1442,7 @@ void CommChannel::DrawPortrait(CGameCamera* cam, CEngineLight* light, void* back
         DALib::g_Deform->Draw(m_Body->GetDeformable(), cam, zeros, nullptr, &outLOD, 0); // slot 16
         DALib::g_MaterialBatcher->FlushAll(1);                                   // slot 10
     }
-    EngineLightClearRegisteredList();
+    CEngineLight::ClearRegisteredList();
 }
 
 void CommDrawStatic(int const* rect)
@@ -1987,14 +1987,14 @@ bool HUDCommIsWatchedObjectID(unsigned objectID)
     }
 
     // The watcher at +0x284 first.
-    CSimple const* const first = SimpleOfWatchable(instance->m_ChannelB.m_Speaker.Target());
+    CSimple const* const first = SimpleOfWatchable(instance->m_ChannelB.GetSpeaker().Target());
     if (first != nullptr && first->GetID() == objectID)
     {
         return true;
     }
 
     // Then the watcher at +0xb4.
-    CSimple const* const second = SimpleOfWatchable(instance->m_ChannelA.m_Speaker.Target());
+    CSimple const* const second = SimpleOfWatchable(instance->m_ChannelA.GetSpeaker().Target());
     if (second != nullptr && second->GetID() == objectID)
     {
         return true;
@@ -2010,7 +2010,7 @@ bool HUDCommIsWindowOpen()
     {
         return false;
     }
-    unsigned char const open = instance->m_ChannelA.m_Window.m_Open;
+    unsigned char const open = instance->m_ChannelA.GetWindow().m_Open;
     return !IsLetterboxVisible() && open != 0;
 }
 

@@ -313,14 +313,34 @@ namespace
         // FUN_00429140 -- the Sound::Source destructor body every slot 41 runs.
         void Teardown();
 
+        int GetType() const { return m_Type; }
+        void SetType(int value) { m_Type = value; }
+        unsigned char GetFlags() const { return m_Flags; }
+        void SetFlags(unsigned char value) { m_Flags = value; }
+        // m_Pitch (SetPitch is the slot 38 setter).
+        void StorePitch(float value) { m_Pitch = value; }
+        Archetype::ISound* GetArch() const { return m_Arch; }
+        // The play key's attenuation copied as bits.
+        void SetAttenuationDBBits(float const& bits) { BitCopy(m_AttenuationDB, bits); }
+        float GetMixerScale() const { return m_MixerScale; }
+
+    private:
         int m_Type;                     // +0x04  category (0 sfx, 1 interface, 2/5 voice, 3 music, 4 ambient)
+
+    protected:
         int m_PauseTick;                // +0x08  0 = running; slot 26 stores the tick, slot 27 clears
         unsigned char m_Flags;          // +0x0C  1 loop, 2 cockpit, 4 g_SoundManager-played, 8 started, 0x10 tick latched
+
+    private:
         float m_Pitch;                  // +0x10
         int m_StartTick;                // +0x14
         Archetype::ISound* m_Arch;      // +0x18  SoundImpl or VoiceMsg -- only ever used through the table
+
+    protected:
         float m_AttenuationDB;          // +0x1C  the per-source dB (play key +0x14, slot 32)
         float m_Pan;                    // +0x20
+
+    private:
         int m_RefCount;                 // +0x24
         float m_MixerScale;             // +0x28  the mixer score slot 31 writes
         PlayingSourceNode* m_ListNode; // +0x2C  this source's node in DAT_00667c70, null when idle
@@ -390,6 +410,24 @@ namespace
         // FUN_0042a2a0 -- start Arch on the open stream at Offset.
         unsigned char Restart(Archetype::ISound* arch, int offset);
 
+        void SetFadeTargetDB(float value) { m_FadeTargetDB = value; }
+        void SetFadeTime(float value) { m_FadeTime = value; }
+        // A fade to TargetDB over Time seconds.
+        void SetFade(float targetDB, float time)
+        {
+            m_FadeTargetDB = targetDB;
+            m_FadeTime = time;
+        }
+        // The background slot lets go of the source: a fade to TargetDB over Time seconds,
+        // marked as fading out.
+        void BeginFadeOut(float targetDB, float time)
+        {
+            m_FadeTargetDB = targetDB;
+            m_FadeTime = time;
+            m_FadeOut = 1;
+        }
+
+    private:
         void* m_StreamHandle;     // +0x30  IStreamer2 handle (0 / -1 = none)
         float m_FadeTargetDB;     // +0x34  the dB the fade runs to
         float m_FadeTime;         // +0x38  seconds left of the fade, -1 = no fade
@@ -448,6 +486,16 @@ namespace
         // The cone gate of the cone getters (inlined in each).
         bool HasCone() const;
 
+        // The cone's inner and outer angles (m_Spatial [9] and [10]).
+        void SetConeAngles(float innerAngle, float outerAngle)
+        {
+            m_Spatial[9] = innerAngle;
+            m_Spatial[10] = outerAngle;
+        }
+        // The cone's outside volume (m_Spatial [11]).
+        void SetConeOutsideVolume(float volume) { m_Spatial[11] = volume; }
+
+    private:
         float m_Spatial[12]; // +0x30..+0x5c: pos [0..2], cone direction [3..5] (1.0 at [5]),
                            // velocity [6..8], cone inner [9], outer [10] (360), outside volume [11]
         int m_Source3DID;    // +0x60  attached engine instance, -1 = free
@@ -599,9 +647,9 @@ namespace
     // the source marks it as belonging to the cockpit/interior mix.
     float SourceModeDB(CSoundSource const* source, int mode)
     {
-        if (mode == CLIENT_AUDIO_MODE_HUD && (source->m_Flags & SOURCE_COCKPIT) == 0)
+        if (mode == CLIENT_AUDIO_MODE_HUD && (source->GetFlags() & SOURCE_COCKPIT) == 0)
             return GetClientCockpitAttenuation(); // _DAT_00667c9c
-        if (mode == CLIENT_AUDIO_MODE_SPACE && (source->m_Flags & SOURCE_COCKPIT) != 0)
+        if (mode == CLIENT_AUDIO_MODE_SPACE && (source->GetFlags() & SOURCE_COCKPIT) != 0)
             return -1e10f;
         return 0.f;
     }
@@ -618,7 +666,7 @@ namespace
         double base = 0.0;
         double modeDB = 0.0;
         bool duck = false;
-        switch (source->m_Type)
+        switch (source->GetType())
         {
         case SOUND_SOURCE_SFX:
             base = g_AudioSfxDB;
@@ -1378,9 +1426,9 @@ namespace
         if (m_StreamHandle == nullptr)
             return;
         float const sourceDB = m_AttenuationDB;
-        if (m_Arch == nullptr)
+        if (GetArch() == nullptr)
             return;
-        double const archDB = (double)m_Arch->GetAttenuation();
+        double const archDB = (double)GetArch()->GetAttenuation();
         double base = 0.0;
         double modeDB = 0.0;
         SourceCategoryDB(this, &base, &modeDB);
@@ -1440,7 +1488,7 @@ namespace
     // same test is inlined all through FUN_0042a810 / FUN_0042a9a0 / FUN_0042a9e0.
     bool MixerRanksBefore(CSoundSource const* a, CSoundSource const* b)
     {
-        return a != nullptr && b != nullptr && b->m_MixerScale < a->m_MixerScale;
+        return a != nullptr && b != nullptr && b->GetMixerScale() < a->GetMixerScale();
     }
 
     // FUN_0042a9a0 -- VC6 _Unguarded_insert(Last, Value): every predecessor Value ranks before
@@ -1947,7 +1995,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: streamed source %s attributes changing _after_ the stream "
                   "was started",
-                  g_SoundCpp, 0x8bf, m_Arch->GetFileName());
+                  g_SoundCpp, 0x8bf, GetArch()->GetFileName());
         }
         m_Flags = (unsigned char)(((m_Flags ^ looping) & 1u) ^ m_Flags);
     }
@@ -2280,12 +2328,10 @@ namespace
             if (!id.IsEmpty())
             {
                 Archetype::ISound* const current = LookupClientSoundArch(&id);
-                if (static_cast<void*>((*slot)->m_Arch) == current)
+                if (static_cast<void*>((*slot)->GetArch()) == current)
                     return 1;
             }
-            (*slot)->m_FadeTargetDB = silenceFloat;
-            (*slot)->m_FadeTime = fadeTime;
-            (*slot)->m_FadeOut = 1;
+            (*slot)->BeginFadeOut(silenceFloat, fadeTime);
             (*slot)->Release();
             *slot = nullptr;
         }
@@ -2305,9 +2351,8 @@ namespace
         CStreamedSource* const source =
             static_cast<CStreamedSource*>(handle);
         *slot = source;
-        source->m_Type = sourceType;
-        source->m_FadeTargetDB = 0.f;
-        source->m_FadeTime = fadeTime;
+        source->SetType(sourceType);
+        source->SetFade(0.f, fadeTime);
         return 1;
     }
 
@@ -2339,6 +2384,9 @@ namespace
             return self;
         }
 
+        Archetype::ISound* GetEmitterArch() const { return m_EmitterArch; }
+
+    private:
         Archetype::ISound* m_EmitterArch; // retail +0x64
     };
 
@@ -2477,7 +2525,7 @@ ISoundSource* CreateClientThrusterSound(CClientEquippedObj* ship)
     }
 
     // Looping.
-    self->m_Flags = (unsigned char)(self->m_Flags | 1u);
+    self->SetFlags((unsigned char)(self->GetFlags() | 1u));
     return self;
 }
 
@@ -2791,7 +2839,7 @@ ISoundSource* CreateClientEquipSoundEmitter(Archetype::ISound* arch)
 Archetype::ISound* GetClientEquipSoundEmitterArch(ISoundSource* emitter)
 {
     // The engine emitter's +0x64, read raw by FUN_00528240.
-    return static_cast<CEquipSoundEmitter*>(emitter)->m_EmitterArch;
+    return static_cast<CEquipSoundEmitter*>(emitter)->GetEmitterArch();
 }
 
 unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
@@ -2828,14 +2876,14 @@ unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* p
     // tables: a do-nothing). Slot 35 takes a non-const pointer and only reads it.
     if (playKey != nullptr)
     {
-        unsigned char bits = source->m_Flags;
+        unsigned char bits = source->GetFlags();
         bits = (unsigned char)((((*keyFlags >> 2) ^ bits) & 2u) ^ bits);
         bits = (unsigned char)(((*keyFlags ^ bits) & 1u) ^ bits);
-        source->m_Flags = bits;
-        BitCopy(source->m_AttenuationDB, playKey->attenuationDB);
+        source->SetFlags(bits);
+        source->SetAttenuationDBBits(playKey->attenuationDB);
         source->SetPosition(const_cast<Vector*>(&playKey->position));
     }
-    source->m_Pitch = soundArch->GetRandomPitch();
+    source->StorePitch(soundArch->GetRandomPitch());
 
     int const extra = playKey != nullptr ? (int)playKey->offset : 0;
     unsigned char ok = 0;
@@ -2867,7 +2915,7 @@ unsigned char PlayClientSoundArchIfIdle(Archetype::ISound* arch, SoundPlayKey co
     int count = 0;
     for (CSoundSource* const source : g_PlayingSources)
     {
-        if (static_cast<void*>(source->m_Arch) == arch)
+        if (static_cast<void*>(source->GetArch()) == arch)
             ++count;
     }
     if (count != 0)
@@ -2880,7 +2928,7 @@ void PlayOrRewindClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* pl
     // FUN_00428640.
     for (CSoundSource* const source : g_PlayingSources)
     {
-        if (static_cast<void*>(source->m_Arch) == arch)
+        if (static_cast<void*>(source->GetArch()) == arch)
         {
             source->SetStartOffset(0);
             return;
@@ -2897,7 +2945,7 @@ void StopClientSoundArch(Archetype::ISound* arch)
     {
         CSoundSource* const source = *it;
         ++it;
-        if (static_cast<void*>(source->m_Arch) == arch)
+        if (static_cast<void*>(source->GetArch()) == arch)
             source->Stop();
     }
 }
@@ -2908,7 +2956,7 @@ int CountClientSoundArchSources(Archetype::ISound* arch)
     int count = 0;
     for (CSoundSource* const source : g_PlayingSources)
     {
-        if (static_cast<void*>(source->m_Arch) == arch)
+        if (static_cast<void*>(source->GetArch()) == arch)
             count = count + 1;
     }
     return count;
@@ -2971,14 +3019,13 @@ namespace
             target = downBy;
         if ((double)rate > 100000000.0)
         {
-            source->m_FadeTime = downTime;
-            source->m_FadeTargetDB = target;
+            source->SetFadeTime(downTime);
+            source->SetFadeTargetDB(target);
             return;
         }
         float current = 0.f;
         source->GetAttenuation(&current);
-        source->m_FadeTargetDB = target;
-        source->m_FadeTime = (float)fabs((target - current) / rate);
+        source->SetFade(target, (float)fabs((target - current) / rate));
     }
 } // namespace
 
@@ -3040,7 +3087,7 @@ void StopAllClientSoundsExceptArch(Archetype::ISound* keepArch)
     {
         CSoundSource* const source = *it;
         ++it;
-        if (static_cast<void*>(source->m_Arch) != keepArch)
+        if (static_cast<void*>(source->GetArch()) != keepArch)
             source->Stop();
     }
     if (DALib::g_Sound != nullptr)
@@ -3158,10 +3205,10 @@ void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
                 continue;
             if (source->Update(&g_MixerListener, deltaSeconds) == 0)
                 continue;
-            unsigned char const flags = source->m_Flags;
+            unsigned char const flags = source->GetFlags();
             if ((flags & SOURCE_PLAYED) == 0)
                 continue;
-            if (!(source->m_MixerScale == MIXER_NO_SCORE) && g_MixerRankedCount < MIXER_MAX_ENTRIES)
+            if (!(source->GetMixerScale() == MIXER_NO_SCORE) && g_MixerRankedCount < MIXER_MAX_ENTRIES)
             {
                 g_MixerRanked[g_MixerRankedCount] = source;
                 ++g_MixerRankedCount;
@@ -3183,7 +3230,7 @@ void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
         for (unsigned index = 0; index < g_MixerRankedCount; ++index)
         {
             CSoundSource* const source = g_MixerRanked[index];
-            if ((source->m_Flags & SOURCE_STARTED) == 0)
+            if ((source->GetFlags() & SOURCE_STARTED) == 0)
                 source->MarkStarted();
         }
         DALib::g_Sound->ReplaceAttachedList(reinterpret_cast<void**>(g_MixerRanked),
@@ -3299,7 +3346,7 @@ void SetClientAudioVoiceVolume(float linear)
 Archetype::ISound* GetClientSoundSourceArch(ISoundSource* source)
 {
     // Sound::Source +0x18, the archetype Start (FUN_004291c0) stored. No null test.
-    return static_cast<CSoundSource*>(source)->m_Arch;
+    return static_cast<CSoundSource*>(source)->GetArch();
 }
 
 Archetype::ISound* GetClientSoundArchLinked(Archetype::ISound* arch)
@@ -3339,8 +3386,7 @@ void SetClientSoundSourceCone(ISoundSource* sourcePtr, float innerAngle, float o
     // directly. Writes +0x54 / +0x58; no test of the source.
     CSpatialSource* const source =
         static_cast<CSpatialSource*>(sourcePtr);
-    source->m_Spatial[9] = innerAngle;
-    source->m_Spatial[10] = outerAngle;
+    source->SetConeAngles(innerAngle, outerAngle);
 }
 
 void SetClientSoundSourceConeOutsideVolume(ISoundSource* sourcePtr, float volume)
@@ -3348,14 +3394,14 @@ void SetClientSoundSourceConeOutsideVolume(ISoundSource* sourcePtr, float volume
     // FUN_00429f10 (thiscall, RET 4) — Sound::Source3D: writes +0x5c; no test of the source.
     CSpatialSource* const source =
         static_cast<CSpatialSource*>(sourcePtr);
-    source->m_Spatial[11] = volume;
+    source->SetConeOutsideVolume(volume);
 }
 
 void SetClientSoundSourceType(ISoundSource* sourcePtr, int type)
 {
     // A plain store into the source's +0x04 (HUD_Comm's FUN_004cae10). No null test: the
     // callers only reach it after a successful FUN_00428680.
-    static_cast<CSoundSource*>(sourcePtr)->m_Type = type;
+    static_cast<CSoundSource*>(sourcePtr)->SetType(type);
 }
 
 bool ClientSoundFadeDB(float fromDB, float toDB, float dt, float* remaining, float* outDB)

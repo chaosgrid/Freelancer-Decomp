@@ -267,13 +267,13 @@ namespace
         // Alive: a particle without the deactivated bit, an active sound, or a light with no
         // animation keys.
         CParticleEffect* const liveParticle = static_cast<CParticleEffect*>(companion->m_Effect);
-        if (liveParticle != nullptr && (liveParticle->m_EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
+        if (liveParticle != nullptr && (liveParticle->GetEffectFlags() & EFFECT_FLAG_DEACTIVATED) == 0)
             return true;
         ISoundSource* const liveSound = companion->m_Sound;
         if (liveSound != nullptr && liveSound->IsActive() != 0)
             return true;
         CGameLight* const liveLight = companion->m_Light;
-        if (liveLight != nullptr && liveLight->m_Anim.m_Keys == nullptr)
+        if (liveLight != nullptr && liveLight->GetAnim().m_Keys == nullptr)
             return true;
         return false;
     }
@@ -488,7 +488,7 @@ void CClientShipGameobj::PostCreateInit()
 
     // The ship companion's pilot_mesh (+0x64). No null test on the narrowed CShip.
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
-    AttachPilotMesh(&static_cast<Archetype::CCliShipArchetype const*>(ship->GetArchetype()->m_Companion)->m_PilotMesh);
+    AttachPilotMesh(&static_cast<Archetype::CCliShipArchetype const*>(ship->GetArchetype()->m_Companion)->GetPilotMesh());
 
     if (ship->GetOwnerPlayer() == GetPlayerConnectionID())
     {
@@ -850,7 +850,7 @@ void CClientShipGameobj::UpdateDrawLighting(CSpaceCamera* camera)
     if ((m_JumpState == JUMP_STATE_JUMP_OUT_TUNNEL || m_JumpState == JUMP_STATE_JUMP_IN_TUNNEL) &&
         this == GetPlayerObjRW())
     {
-        EngineLightClearRegisteredList(); // FUN_004101e0
+        CEngineLight::ClearRegisteredList(); // FUN_004101e0
         JumpShipEffect* const effect = m_JumpEffect;
         if (effect == nullptr)
             return;

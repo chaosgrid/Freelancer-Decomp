@@ -50,6 +50,7 @@ struct CThornPsys : CThornComponent
     InstanceIndex GetEngineInstance() override;                                  // 17 FUN_00450870
     void DrawEffects(ICamera* camera) override;                          // 18 LAB_00453e50
 
+private:
     FLightsCameraParticles m_Particles; // +0x6c the live effect and its m_VisEffect reference
     VisEffectArch* m_Vis;              // +0x74 the bound [m_VisEffect], own reference
     Csys m_Local;                       // +0x78 the entity frame Thorn set (no script-frame
@@ -73,5 +74,6 @@ struct CThornPlayerEnginePsys : CThornComponent
     void Stop() override;                                                // 14 LAB_00454130
     InstanceIndex GetEngineInstance() override;                                  // 17 LAB_00454140
 
+private:
     float m_Sparam; // +0x6c
 };

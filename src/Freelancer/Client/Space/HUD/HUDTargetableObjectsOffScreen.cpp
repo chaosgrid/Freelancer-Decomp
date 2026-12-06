@@ -5,7 +5,7 @@
 
 #include "HUDTargetableObjects.h"  // CHUDTargetableObjects, HUDContactRecord, HUDMeshRect, HUDTargetMarkerColor
 #include "Common/Archetype.h"  // OBJ_MOON, OBJ_PLANET, OBJ_SHIP_MASK
-#include "Common/Graphics/EngineLight.h"  // EngineLightClearRegisteredList
+#include "Common/Graphics/EngineLight.h"  // CEngineLight::ClearRegisteredList
 #include "Common/Csys.h"  // Acquire3DMathEngine, LookMatrix, RotateMatrix
 #include "Common/IObjInspectImpl.h"  // IObjRW (and CEqObj, CSimple through it)
 #include "Common/Reputation.h"  // Reputation::Vibe::GetAffiliation
@@ -207,7 +207,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     // FUN_0054baf0's result is not used.
     Win3DEnable(WIN3D_BLEND);                                         // FUN_00421dd0
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);   // FUN_004220c0
-    EngineLightClearRegisteredList();                                 // FUN_004101e0
+    CEngineLight::ClearRegisteredList();                                 // FUN_004101e0
     GetPlayerObjRW();
 
     // Violet for a waypoint, else the marker colour; the HUD_Comm speaker amber over either; the

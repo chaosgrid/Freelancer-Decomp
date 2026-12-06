@@ -245,6 +245,27 @@ public:
     void SetAppGUID(GUID& guid);                    // .text:005ac2a0
     void LoadConfig(char const* iniPath);           // .text:005a82d0
 
+    // m_CurrentServer itself (GetCurrentServer hands out a copy).
+    ServerInfo const& GetCurrentServerRef() const { return m_CurrentServer; }
+    void SetServerPassword(std::wstring const& value) { m_ServerPassword = value; }
+    void SetServerPassword(wchar_t const* value) { m_ServerPassword = value; }
+    // m_LoginName itself (GetLoginName hands out a copy).
+    std::wstring const& GetLoginNameRef() const { return m_LoginName; }
+    void SetLoginName(wchar_t const* value) { m_LoginName = value; }
+    void SetLoginName(std::wstring&& value) { m_LoginName = std::move(value); }
+    void SetLoginPassword(wchar_t const* value) { m_LoginPassword = value; }
+    void SetLoginPassword(std::wstring&& value) { m_LoginPassword = std::move(value); }
+    void SetCreateAccount(unsigned char value) { m_CreateAccount = value; }
+    unsigned char GetLoginStatus() const { return m_LoginStatus; }
+    COwnerList<CharacterSet::CharacterInfo> const& GetCharacters() const { return m_Characters; }
+    COwnerList<CharacterSet::CharacterInfo>& GetCharacters() { return m_Characters; }
+    unsigned int GetSaveFailureCount() const { return m_SaveFailureCount; }
+    void SetSaveFailureCount(unsigned int value) { m_SaveFailureCount = value; }
+    void SetCharacterInfoArrived(unsigned char value) { m_CharacterInfoArrived = value; }
+    wchar_t const* GetSelectCharacterName() const { return m_SelectCharacterName; }
+    unsigned int GetServerListPage() const { return m_ServerListPage; }
+
+private:
     ServerInfo m_CurrentServer;                      // +0x94
     std::wstring m_ServerPassword;                    // +0x130 handed to IServer::Connect
     std::vector<ServerInfo> m_Servers;               // +0x140 searched by FindServer

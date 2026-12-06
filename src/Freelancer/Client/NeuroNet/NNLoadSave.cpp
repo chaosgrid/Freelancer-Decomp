@@ -751,7 +751,7 @@ void CNNLoadSave::RefreshSaveList()
     {
         int count = 0;
         MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
-        while (g_LoginMgr.m_Characters.Traverse(node, true))
+        while (g_LoginMgr.GetCharacters().Traverse(node, true))
             count = count + 1;
         if (m_Entries.capacity() < (size_t)count)
             m_Entries.reserve((size_t)count);
@@ -773,7 +773,7 @@ void CNNLoadSave::RefreshSaveList()
         }
 
         // Saves failed while away (DAT_0067e984).
-        if (g_LoginMgr.m_SaveFailureCount != 0)
+        if (g_LoginMgr.GetSaveFailureCount() != 0)
         {
             m_ConfirmMode = LOAD_SAVE_CONFIRM_SAVE_FAILED;
             if (m_DescripEdit != nullptr)

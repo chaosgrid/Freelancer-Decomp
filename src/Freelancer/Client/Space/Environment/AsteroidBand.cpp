@@ -268,7 +268,7 @@ void AsteroidBand::BakeLighting()
     for (int i = 0; i < lightCount && dirCount < 4; ++i)
     {
         CEngineLight* const light = lightSlots[i];
-        if (light->m_Type != LIGHT_DIRECTIONAL)
+        if (light->GetType() != LIGHT_DIRECTIONAL)
             continue;
         float* const dir = lights[dirCount];
         light->Sample(&zonePos.x, dir, &ambient.r, dir + 3);

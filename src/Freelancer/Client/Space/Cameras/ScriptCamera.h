@@ -32,9 +32,11 @@ struct IScriptEngine; // Thorn.h
 // and Release (LAB_0041a800), the first three slots of both retail vtables.
 struct CScriptCamSink : IGeoTransformControl
 {
+private:
     //                              // +0x00  vtable
     int            m_RefCount;        // +0x04  1
 
+public:
     CScriptCamSink() : m_RefCount(1) {}
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out);
@@ -51,9 +53,11 @@ struct CScriptCamSink : IGeoTransformControl
 // Retail size 0x38.
 struct CScriptCamTransform : CScriptCamSink
 {
+private:
     Vector          m_Position;     // +0x08  slot 0x0c writes it, slot 0x14 reads it
     Matrix         m_Orientation;     // +0x14  slot 0x10 writes it, slot 0x18 reads it
 
+public:
     Genresult DACOM_API SetPosition(const Vector* position3);
     Genresult DACOM_API SetOrientation(const Matrix* orientation9);
     Genresult DACOM_API GetPosition(Vector* outPosition3);
@@ -66,6 +70,7 @@ struct CScriptCamTransform : CScriptCamSink
 // Retail size 0x70.
 struct CScriptCamObjectTransform : CScriptCamSink
 {
+private:
     //                              // +0x00  vtable 0x005dc1f8; same slot 0 as the camera's sink
     BaseWatcher    m_Watched;         // +0x08  BaseWatcher on the driven object
     Matrix         m_OrientationA;    // +0x10  identity
@@ -73,7 +78,13 @@ struct CScriptCamObjectTransform : CScriptCamSink
     Matrix         m_OrientationB;    // +0x40  identity
     Vector          m_PositionB;    // +0x64  zero
 
+public:
     CScriptCamObjectTransform();
+
+    BaseWatcher const& GetWatched() const { return m_Watched; }
+    BaseWatcher& GetWatched() { return m_Watched; }
+    void SetOrientationA(Matrix const& value) { m_OrientationA = value; }
+    void SetPositionA(Vector const& value) { m_PositionA = value; }
 
     // Both setters are LAB_00451370, a `return 0` stub shared by twenty-one vtable slots across
     // the exe: this sink silently discards everything written to it.

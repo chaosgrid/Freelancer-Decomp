@@ -41,12 +41,12 @@ int ComputeInitialEnvironment()
     // The [Login] auto-login: CLoginMgr::LoadConfig (FUN_005a82d0) fills both names from
     // [Login]; the character name is DAT_0067e9a0.
     bool const autoLogin =
-        !g_LoginMgr.m_LoginName.empty() && g_LoginMgr.m_SelectCharacterName[0] != 0;
+        !g_LoginMgr.GetLoginNameRef().empty() && g_LoginMgr.GetSelectCharacterName()[0] != 0;
     if (!autoLogin)
         return result;
 
     // FUN_005accb0 on DAT_0067e84c.
-    if (SinglePlayer() || MenuMPSessionIsReady(&g_LoginMgr.m_CurrentServer))
+    if (SinglePlayer() || MenuMPSessionIsReady(&g_LoginMgr.GetCurrentServerRef()))
     {
         result = CLIENT_STATE_QUIT;
         if (ConnectAndLogin(g_Display.m_INIPath.m_Text) &&        // FUN_005a8960

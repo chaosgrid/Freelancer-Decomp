@@ -30,7 +30,7 @@
 #include "DACOM/DACOM.h"            // FDUMP
 #include "DALib/DALib.h"            // DALib::g_Pipeline
 #include "Render/IRenderPipeline.h"
-#include "Common/Graphics/EngineLight.h"     // EngineLightClearRegisteredList (FUN_004101e0)
+#include "Common/Graphics/EngineLight.h"     // CEngineLight::ClearRegisteredList (FUN_004101e0)
 #include "Common/Equip.h"
 #include "Common/Csys.h"      // Acquire3DMathEngine
 #include "Common/IObjInspectImpl.h"     // IObjRW, IObjInspect, ObjRwFromWatchable
@@ -1411,7 +1411,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
     Win3DDisable(WIN3D_CULL_FACE);
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_FOG);
-    EngineLightClearRegisteredList();  // FUN_004101e0
+    CEngineLight::ClearRegisteredList();  // FUN_004101e0
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);   // white
     DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);    // none
     Win3DEnable(WIN3D_BLEND);                    // FUN_00421dd0

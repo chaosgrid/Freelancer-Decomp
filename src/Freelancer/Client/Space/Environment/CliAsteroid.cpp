@@ -1747,7 +1747,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     if (fading != 0)
     {
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-        EngineLightClearRegisteredList();
+        CEngineLight::ClearRegisteredList();
         unsigned char const white[3] = {0xff, 0xff, 0xff};
         EngineLightSetAmbientRGBBytes(white);
     }

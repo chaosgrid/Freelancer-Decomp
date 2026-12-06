@@ -58,13 +58,13 @@ CEngineLight* EngineLightGameListHead()
 CEngineLight* EngineLightGameListNext(CEngineLight* light)
 {
     // +0xc8 of the GameLight containing this EngineLight base.
-    return static_cast<CGameLight*>(light)->m_ListNext;
+    return static_cast<CGameLight*>(light)->GetListNext();
 }
 
 // FUN_00537690, thiscall on a GameLight.
 bool CGameLight::Enable()
 {
-    if (((m_Flags >> 3) & 1) != 0)
+    if (((GetFlags() >> 3) & 1) != 0)
         return true;
     if (!CEngineLight::Enable())
         return false;
@@ -84,7 +84,7 @@ bool CGameLight::Enable()
 // FUN_005376f0, thiscall on a GameLight.
 void CGameLight::Disable()
 {
-    if ((m_Flags & LIGHT_FLAG_ENABLED) == 0)
+    if ((GetFlags() & LIGHT_FLAG_ENABLED) == 0)
         return;
     CEngineLight::Disable();
     CGameLight* const prev = m_ListPrev;
@@ -187,7 +187,7 @@ CGameLight::CGameLight() : CEngineLight(LIGHT_NONE)
     m_VelocityZ = 0.0f;
 }
 
-CGameLight* GameLightCreatePoint(Vector const* pos3, unsigned char const rgb[3], float range)
+CGameLight* CGameLight::CreatePoint(Vector const* pos3, unsigned char const rgb[3], float range)
 {
     // FUN_00537af0 — __cdecl. The block comes straight from the pool (not through
     // FUN_00537a90).
@@ -365,7 +365,7 @@ bool CGameLight::AttachAnim(Light::CAnimationArch* anim, float intensityScale, f
                             float startTime)
 {
     // FUN_00537960.
-    this->m_Anim.BindAnimKeys(anim, m_D3d.range, intensityScale, timeScale,
+    this->m_Anim.BindAnimKeys(anim, GetD3d().range, intensityScale, timeScale,
                             startTime);
     bool const bound = this->m_Anim.m_Keys != nullptr;
     if (bound)
@@ -446,7 +446,7 @@ void CGameLight::Tick(float dt)
 {
     // FUN_00537860 (thiscall, RET 4). No null test on the light: both callers (the list walk
     // FUN_00538390 through vtable slot 3 and the equip light's tick) hand a live one.
-    if ((m_Flags & LIGHT_FLAG_ENABLED) == 0)
+    if ((GetFlags() & LIGHT_FLAG_ENABLED) == 0)
         return;
     if (m_EngineIndex == 0xffffffff)
     {
@@ -456,9 +456,9 @@ void CGameLight::Tick(float dt)
         double const yv = (double)dt * (double)m_VelocityY;
         float const zv = (float)((double)dt * (double)m_VelocityZ);
         Vector pos;
-        pos.x = (float)(xv + (double)m_Position.x);
-        pos.y = (float)(yv + (double)m_Position.y);
-        pos.z = (float)((double)zv + (double)m_Position.z);
+        pos.x = (float)(xv + (double)GetPosition().x);
+        pos.y = (float)(yv + (double)GetPosition().y);
+        pos.z = (float)((double)zv + (double)GetPosition().z);
         this->SetPosition(&pos);
     }
     else
@@ -484,13 +484,13 @@ void GameLightTickAll(float dt)
     CGameLight* light = g_GameLightHead;
     while (light != nullptr)
     {
-        CGameLight* const next = light->m_ListNext;
+        CGameLight* const next = light->GetListNext();
         light->Tick(dt);
         light = next;
     }
 }
 
-void GameLightLeaveSystem()
+void CGameLight::LeaveSystem()
 {
     // FUN_005383c0.
     CGameLight* localHead = nullptr;
@@ -572,7 +572,7 @@ void GameLightLeaveSystem()
     }
 }
 
-void GameLightReleaseAll()
+void CGameLight::ReleaseAll()
 {
     // FUN_00538520. The list itself is not touched.
     CGameLight* light = g_GameLightHead;
@@ -852,14 +852,14 @@ namespace
         for (CEngineLight* light = EngineLightGameListHead(); light != nullptr;
              light = EngineLightGameListNext(light))
         {
-            if ((light->m_Flags & LIGHT_FLAG_ENABLED) == 0)
+            if ((light->GetFlags() & LIGHT_FLAG_ENABLED) == 0)
                 continue;
             int record[5];
             record[0] = 0;
             record[1] = (int)reinterpret_cast<uintptr_t>(light);
-            record[2] = (int)light->m_Position.x;
-            record[3] = (int)light->m_Position.z;
-            record[4] = (int)light->m_D3d.range;
+            record[2] = (int)light->GetPosition().x;
+            record[3] = (int)light->GetPosition().z;
+            record[4] = (int)light->GetD3d().range;
             LightGridInsert(&g_LightGridRoot, record);
         }
     }

@@ -1477,7 +1477,7 @@ void CNNStoryStar::LoadAutosave()
     {
         int count = 0;
         MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
-        while (g_LoginMgr.m_Characters.Traverse(node, true))
+        while (g_LoginMgr.GetCharacters().Traverse(node, true))
             count = count + 1;
         for (int index = 0; index < count; ++index)
         {

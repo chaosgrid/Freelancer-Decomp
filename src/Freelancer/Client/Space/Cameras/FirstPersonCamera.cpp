@@ -17,7 +17,7 @@
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj (+0x158 / +0x188, slot 0x18c)
-#include "Common/Graphics/EngineLight.h"     // EngineLightClearRegisteredList / EngineLightSetAmbientRGBBytes
+#include "Common/Graphics/EngineLight.h"     // CEngineLight::ClearRegisteredList / EngineLightSetAmbientRGBBytes
 #include "Core/GameOptions.h"     // GetGameOption (FUN_005792b0)
 #include "Core/Globals.h"          // CopyBoundedString (FUN_00417c50)
 #include "Space/Effects/JumpEffect.h"      // JumpShipEffect::Ambient (FUN_00504870)
@@ -443,7 +443,7 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
         if (ship != nullptr && (ship->GetJumpState() == JUMP_STATE_JUMP_OUT_TUNNEL ||
                                 ship->GetJumpState() == JUMP_STATE_JUMP_IN_TUNNEL))
         {
-            EngineLightClearRegisteredList();
+            CEngineLight::ClearRegisteredList();
             JumpShipEffect* const jumpFX = ship->GetJumpEffect();
             if (jumpFX != nullptr && jumpFX->GetAmbient() != nullptr)
                 EngineLightSetAmbientRGBBytes(jumpFX->GetAmbient());

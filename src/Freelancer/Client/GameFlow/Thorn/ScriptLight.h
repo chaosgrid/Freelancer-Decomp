@@ -116,6 +116,10 @@ struct CThornLight : CThornComponent
     void Stop() override;                                                // 14 LAB_00453100
     InstanceIndex GetEngineInstance() override;                                  // 17 FUN_00450870
 
+private:
+    // The direction carried into the current orientation, pushed to the engine light.
+    void PushLightOrientation();
+
     GFLightWrapper* m_Wrapper; // +0x6c FUN_00556fd0's wrapper
     int m_RegistryIndex;        // +0x70 slot in DAT_0066d130 / DAT_0066d230, -1 when none
     Matrix m_Orient;            // +0x74 the last orientation Thorn set (script frame)

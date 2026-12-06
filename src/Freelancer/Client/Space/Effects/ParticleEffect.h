@@ -47,13 +47,25 @@ struct CParticleEffect : CEffectBase
     ~CParticleEffect() override;
     virtual void SetLOD(float lod);
 
+    float GetRunTime78() const { return m_RunTime78; }
+
+protected:
     IFxEffect* m_FXEffect;           // +0x6C
+
+private:
     IDAComponent* m_FXNode;          // +0x70
+
+protected:
     float m_Radius74;                // +0x74  from EffectTypeInfo.Radius
+
+private:
     float m_RunTime78;               // +0x78  from EffectTypeInfo.runTime
+
+protected:
     unsigned char m_ParticleFlags;   // // +0x7C  bit2=ale.eff, bit3=ale loaded, bit4=start
     float m_LOD;                     // +0x80  = 1.0; the ALCHEMY_LOD level (FUN_0042dcd0), handed to SetLOD each tick
 
+public:
     // FUN_004f8110 — destroy and release the IFxEffect, detach and release the FxNode.
     void CleanupAlchemy();
 
@@ -72,6 +84,8 @@ struct CParticleEffectCruise : CParticleEffect
     float GetWorldPos(Vector* out) override;
     void SetIntensity(float scale) override;
     unsigned char UpdateVisibility(float dt, CSpaceCamera* cam) override;
+
+private:
     float m_CruiseScale;         // +0x84  = 1.0f at factory; FUN_004f92f0 setter
 };
 
@@ -126,6 +140,8 @@ struct CCameraParticles : CEffectBase
     unsigned char UpdateVisibility(float dt, CSpaceCamera* cam) override { return 1; }
     unsigned char TickDraw(float dt, CSpaceCamera* cam) override;
     unsigned char BuildGeometry(CSpaceCamera* cam) override { return 1; }
+
+private:
     float m_Timer;                   // +0x6c  ctor: 0.4f + 0.4f (.rdata 0x005d9a74 doubled)
     unsigned char m_StartOpaque;    // +0x70  ctor 1; Start: distance factor <= 0.0f
     CSpaceCamera* m_Camera;          // +0x74  ctor 0; Start: FUN_0040f130 (the listener camera)

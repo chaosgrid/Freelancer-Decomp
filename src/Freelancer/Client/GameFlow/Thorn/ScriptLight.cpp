@@ -186,7 +186,7 @@ void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* 
         Vector dir;
         Vector* dirOut = light->ComputeDirection(&dir, nullptr, nullptr);
         float score = 0.0f;
-        if (!GFLightScore(&light->m_D3d, &light->m_Position, dirOut, pos3, radius, &score))
+        if (!GFLightScore(&light->GetD3d(), &light->GetPosition(), dirOut, pos3, radius, &score))
             continue;
 
         // The arrays run from the highest score down.
@@ -247,23 +247,24 @@ namespace
         return wrapper->light;
     }
 
-    // The tail shared by LAB_00453150 / LAB_004531e0 / LAB_00453330: the direction carried into
-    // the current orientation (3DMathEngine slot 11, TransformMatrix(out, Orient, Direction)),
-    // LookMatrixYup of it, and FUN_00410f60 on the engine light when the wrapper holds one. The
-    // wrapper itself is dereferenced without a test.
-    void PushLightOrientation(CThornLight& self)
-    {
-        Vector rotated;
-        ThornLightMath()->TransformMatrix(rotated, self.m_Orient,
-                                          self.m_Direction);
-        Vector look;
-        look = rotated;
-        Matrix const lookOrient = LookMatrixYup(look);
-        CEngineLight* const light = EngineLightOf(self.m_Wrapper);
-        if (light != nullptr)
-            light->SetOrientation(&lookOrient);
-    }
 } // namespace
+
+// The tail shared by LAB_00453150 / LAB_004531e0 / LAB_00453330: the direction carried into
+// the current orientation (3DMathEngine slot 11, TransformMatrix(out, Orient, Direction)),
+// LookMatrixYup of it, and FUN_00410f60 on the engine light when the wrapper holds one. The
+// wrapper itself is dereferenced without a test.
+void CThornLight::PushLightOrientation()
+{
+    Vector rotated;
+    ThornLightMath()->TransformMatrix(rotated, m_Orient,
+                                      m_Direction);
+    Vector look;
+    look = rotated;
+    Matrix const lookOrient = LookMatrixYup(look);
+    CEngineLight* const light = EngineLightOf(m_Wrapper);
+    if (light != nullptr)
+        light->SetOrientation(&lookOrient);
+}
 
 // ---------------------------------------------------------------------------------------
 // Thorn_Light
@@ -293,7 +294,7 @@ Genresult DACOM_API CThornLight::SetTransform(const Transform* transform12)
     if (light != nullptr)
         light->SetPosition(&transform12->translation);
     m_Orient = transform12->rotation;
-    PushLightOrientation(*this);
+    PushLightOrientation();
     return GR_OK;
 }
 
@@ -303,7 +304,7 @@ Genresult DACOM_API CThornLight::GetTransform(Transform* outTransform12)
     CEngineLight* const light = EngineLightOf(m_Wrapper);
     if (light != nullptr)
     {
-        outTransform12->translation = light->m_Position;
+        outTransform12->translation = light->GetPosition();
     }
     outTransform12->rotation = m_Orient;
     return GR_OK;
@@ -322,7 +323,7 @@ Genresult DACOM_API CThornLight::SetPosition(const Vector* position)
 Genresult DACOM_API CThornLight::SetOrientation(const Matrix* orient9)
 {
     m_Orient = *orient9;
-    PushLightOrientation(*this);
+    PushLightOrientation();
     return GR_OK;
 }
 
@@ -332,7 +333,7 @@ Genresult DACOM_API CThornLight::GetPosition(Vector* outPosition)
     CEngineLight* const light = EngineLightOf(m_Wrapper);
     if (light != nullptr)
     {
-        *outPosition = light->m_Position;
+        *outPosition = light->GetPosition();
     }
     return GR_OK;
 }
@@ -365,7 +366,7 @@ Genresult DACOM_API CThornLight::SetLight(void const* d3DLight8)
 Genresult DACOM_API CThornLight::SetDirection(Vector* dir)
 {
     m_Direction = *dir;
-    PushLightOrientation(*this);
+    PushLightOrientation();
     return GR_OK;
 }
 
@@ -383,7 +384,7 @@ Genresult DACOM_API CThornLight::GetLight(void* outD3DLight8)
 {
     CEngineLight* const light = EngineLightOf(m_Wrapper);
     if (light != nullptr)
-        *static_cast<D3DLight8*>(outD3DLight8) = light->m_D3d;
+        *static_cast<D3DLight8*>(outD3DLight8) = light->GetD3d();
     return GR_OK;
 }
 
@@ -417,8 +418,8 @@ CThornLightReference::CThornLightReference(Csys const& scriptFrame, GFScript* in
                                            ThornEntitySnap const* desc)
     : CThornReference(scriptFrame, inOwner, desc)
 {
-    m_Target = g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_LIGHT, desc->name);
-    if (m_Target == nullptr)
+    SetTarget(g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_LIGHT, desc->name));
+    if (GetTarget() == nullptr)
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid light reference to name %s",
               g_ScriptLightFile, 0x177, desc->name);
 }
@@ -426,42 +427,42 @@ CThornLightReference::CThornLightReference(Csys const& scriptFrame, GFScript* in
 // LAB_004535a0 .. LAB_00453640 -- the target's D3D-light facet, same slot; -1 without one.
 Genresult DACOM_API CThornLightReference::SetOn(int on)
 {
-    if (m_Target == nullptr)
+    if (GetTarget() == nullptr)
         return THORN_REFERENCE_MISSING;
-    return static_cast<ID3DLightControl*>(m_Target)->SetOn(on);
+    return static_cast<ID3DLightControl*>(GetTarget())->SetOn(on);
 }
 
 Genresult DACOM_API CThornLightReference::SetLight(void const* d3DLight8)
 {
-    if (m_Target == nullptr)
+    if (GetTarget() == nullptr)
         return THORN_REFERENCE_MISSING;
-    return m_Target->SetLight(d3DLight8);
+    return GetTarget()->SetLight(d3DLight8);
 }
 
 Genresult DACOM_API CThornLightReference::SetDirection(Vector* dir)
 {
-    if (m_Target == nullptr)
+    if (GetTarget() == nullptr)
         return THORN_REFERENCE_MISSING;
-    return m_Target->SetDirection(dir);
+    return GetTarget()->SetDirection(dir);
 }
 
 Genresult DACOM_API CThornLightReference::GetOn(int* outOn)
 {
-    if (m_Target == nullptr)
+    if (GetTarget() == nullptr)
         return THORN_REFERENCE_MISSING;
-    return m_Target->GetOn(outOn);
+    return GetTarget()->GetOn(outOn);
 }
 
 Genresult DACOM_API CThornLightReference::GetLight(void* outD3DLight8)
 {
-    if (m_Target == nullptr)
+    if (GetTarget() == nullptr)
         return THORN_REFERENCE_MISSING;
-    return m_Target->GetLight(outD3DLight8);
+    return GetTarget()->GetLight(outD3DLight8);
 }
 
 Genresult DACOM_API CThornLightReference::GetDirection(Vector* outDir)
 {
-    if (m_Target == nullptr)
+    if (GetTarget() == nullptr)
         return THORN_REFERENCE_MISSING;
-    return m_Target->GetDirection(outDir);
+    return GetTarget()->GetDirection(outDir);
 }

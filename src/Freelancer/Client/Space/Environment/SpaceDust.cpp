@@ -110,9 +110,9 @@ namespace
     // intensity, mark it (+0x08 |= 1) and link it (FUN_004f7af0).
     void PlaceDustEffect(CParticleEffect* effect, Transform const& dustXform, float intensity)
     {
-        effect->m_LocalXform = dustXform;
+        effect->SetLocalXform(dustXform);
         effect->SetIntensity(intensity);
-        effect->m_EffectFlags = (unsigned char)(effect->m_EffectFlags | 1);
+        effect->AddEffectFlags(1);
         effect->LinkToTypeList();
     }
 } // namespace

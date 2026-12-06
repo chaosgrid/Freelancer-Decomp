@@ -929,7 +929,7 @@ void CNavBar::Rebuild()
     }
 
     // One button per hotspot of the current room (runtime +0x40).
-    RoomData* const data = GetRoomRuntimeRoomData(CurrentRoomRuntime());
+    RoomData* const data = CurrentRoomRuntime()->GetRoom();
     size_t hotspotIndex = 0;
     for (hotspotIndex = 0; hotspotIndex < data->GetHotspots().size(); ++hotspotIndex)
     {
@@ -950,7 +950,7 @@ void CNavBar::Rebuild()
         if (hotspot->m_Behavior == HOTSPOT_NEWS_VENDOR)
         {
             MirrorPropertyBucket<NewsBroadcastProperties>* const news =
-                GetClientLocationBaseNews(GetRoomRuntimeBaseID(CurrentRoomRuntime()));
+                GetClientLocationBaseNews(CurrentRoomRuntime()->GetBaseID());
             int newsCount = 0;
             MetaNode<NewsBroadcastProperties>* node = nullptr;
             while (news->m_List.Traverse(node, true))
@@ -1680,7 +1680,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
         // The bar camera.
         NNMainButtonOnModalOpen();
         NotifyServiceWindows();
-        RoomControlSetCameraMoveSkippable(room, 1);
+        room->SetCameraMoveSkippable(1);
         if (room->TrackCamera("Camera_Track_1", &CNavBar::ScriptDone, this, nullptr))
         {
             SetClientMouseCursorDrawFlag(0);
@@ -1702,7 +1702,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
         char const* camera = "Camera_Wide";
         if (m_VirtualRoom.size() != 0 && to->hotspot->m_Behavior == HOTSPOT_START_DEALER)
             camera = "Camera_Trader_Wide";
-        RoomControlSetCameraMoveSkippable(room, 1);
+        room->SetCameraMoveSkippable(1);
         if (!room->TrackCamera(camera, &CNavBar::ScriptDone, this, nullptr))
         {
             OnButtonClicked(m_Current);
@@ -1732,7 +1732,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
             IsShownAndParented(Win3DFindByName("NN_Inventory")))
             HUDPostCommand(USER_INVENTORY_CLOSE, 0);
         NotifyServiceWindow("NN_ShipTrader");
-        RoomControlSetCameraMoveSkippable(room, 1);
+        room->SetCameraMoveSkippable(1);
         room->ClearCameraMoving();
         if (!room->TrackCamera(camera, &CNavBar::ScriptDone, this, nullptr))
         {
@@ -1748,7 +1748,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
     case HOTSPOT_MOVE_LEFT:
     {
         // The scripted camera track.
-        RoomControlSetCameraMoveSkippable(room, 0);
+        room->SetCameraMoveSkippable(0);
         if (room->TrackScriptCamera(0, &CNavBar::ScriptDone, this, nullptr, 1))
             return;
         OnButtonClicked(m_Current);

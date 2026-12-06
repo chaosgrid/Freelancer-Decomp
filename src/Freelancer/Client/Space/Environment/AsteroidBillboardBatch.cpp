@@ -548,7 +548,7 @@ void AsteroidBillboardBlock::ComputeLighting(Vector const* pos, Vector const* fo
             break;
         CEngineLight* const light = slots[slotIndex];
         // Only directional lights (+0xb0 == 3).
-        if (light->m_Type != LIGHT_DIRECTIONAL)
+        if (light->GetType() != LIGHT_DIRECTIONAL)
             continue;
 
         ColorRGB lightAmbient = {0.0f, 0.0f, 0.0f};

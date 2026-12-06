@@ -24,17 +24,17 @@ CThornMarker::CThornMarker(Csys const& scriptFrame, GFScript* inOwner,
 // LAB_004537d0.
 Genresult DACOM_API CThornMarker::SetTransform(const Transform* transform12)
 {
-    m_World.m_Pos = m_Frame.TransFromFrame(transform12->translation);
-    m_World.m_Orient = m_Frame.TransFromFrame(transform12->rotation);
+    m_World.m_Pos = GetFrame().TransFromFrame(transform12->translation);
+    m_World.m_Orient = GetFrame().TransFromFrame(transform12->rotation);
     return GR_OK;
 }
 
 // LAB_004538b0.
 Genresult DACOM_API CThornMarker::GetTransform(Transform* outTransform12)
 {
-    Vector const localPos = m_Frame.TransToFrame(m_World.m_Pos);
+    Vector const localPos = GetFrame().TransToFrame(m_World.m_Pos);
     outTransform12->translation = localPos;
-    Matrix const localOrient = m_Frame.TransToFrame(m_World.m_Orient);
+    Matrix const localOrient = GetFrame().TransToFrame(m_World.m_Orient);
     outTransform12->rotation = localOrient;
     return GR_OK;
 }
@@ -42,21 +42,21 @@ Genresult DACOM_API CThornMarker::GetTransform(Transform* outTransform12)
 // LAB_00453750.
 Genresult DACOM_API CThornMarker::SetPosition(const Vector* position)
 {
-    m_World.m_Pos = m_Frame.TransFromFrame(*position);
+    m_World.m_Pos = GetFrame().TransFromFrame(*position);
     return GR_OK;
 }
 
 // LAB_00453790.
 Genresult DACOM_API CThornMarker::SetOrientation(const Matrix* orient9)
 {
-    m_World.m_Orient = m_Frame.TransFromFrame(*orient9);
+    m_World.m_Orient = GetFrame().TransFromFrame(*orient9);
     return GR_OK;
 }
 
 // LAB_00453830.
 Genresult DACOM_API CThornMarker::GetPosition(Vector* outPosition)
 {
-    Vector const local = m_Frame.TransToFrame(m_World.m_Pos);
+    Vector const local = GetFrame().TransToFrame(m_World.m_Pos);
     *outPosition = local;
     return GR_OK;
 }
@@ -64,7 +64,7 @@ Genresult DACOM_API CThornMarker::GetPosition(Vector* outPosition)
 // LAB_00453870.
 Genresult DACOM_API CThornMarker::GetOrientation(Matrix* outOrient9)
 {
-    Matrix const local = m_Frame.TransToFrame(m_World.m_Orient);
+    Matrix const local = GetFrame().TransToFrame(m_World.m_Orient);
     *outOrient9 = local;
     return GR_OK;
 }

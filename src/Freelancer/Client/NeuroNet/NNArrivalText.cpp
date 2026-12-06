@@ -31,7 +31,7 @@
 #include "Interface/Controls/TextScratch.h" // g_NNTextScratchA/B, g_NNTextScratchCapacity
 #include "Interface/Controls/UIPulse.h"   // g_NNPalettePaleGreen (DAT_00679b90)
 #include "Space/PlayerBehavior.h" // OnMouseFlightRawMessage (FUN_004c80f0)
-#include "GameFlow/RoomControl.h"  // CRoomRuntime, GetRoomRuntimeRoomID (runtime +0x38)
+#include "GameFlow/RoomControl.h"  // CRoomRuntime::GetRoomID (runtime +0x38)
 #include "Space/Letterbox.h" // IsLetterboxVisible (FUN_0041a3e0)
 #include "Interface/Win3D.h"         // CWin3D::DeleteTree (FUN_0043d2a0)
 #include "Interface/WinFactory.h"   // WinFactoryCreate (FUN_0059db20)

@@ -96,6 +96,7 @@ struct CThornScene : CThornComponent
     virtual Genresult DACOM_API SetAmbient(float const* rgb3);                    // 23 LAB_00453ec0
     virtual Genresult DACOM_API GetAmbient(float* outRGB3);                       // 24 LAB_00454770
 
+private:
     // +0x6c: three values copied from the scene blob. The room draw (FRoomObject::
     // GetAmbientOverride, FUN_00559590) reads them as integers 0..255 and divides by 255.
     // They stay declared float because slots 23 / 24 are copies shared in retail with the

@@ -23,6 +23,7 @@ struct CClientIMEFocus : public IMEFocus
     void DrawTextW(const wchar_t* text, unsigned color, IMEToolbarVertex* layout,
                    unsigned count) override; // LAB_00563cf0
 
+private:
     CFontStringChild* m_ConfirmText; // retail wrapper +0x18
 };
 #pragma pack(pop)

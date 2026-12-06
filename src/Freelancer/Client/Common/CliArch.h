@@ -118,19 +118,32 @@ namespace Archetype
         void RecomputeLODPickExplicit(long engineIndex, float const* blendSource,
                                       bool solarOrShip);
 
+        float GetDistanceRender() const { return m_DistanceRender; }
+        float GetLODPick() const { return m_LODPick; }
+        CacheString const& GetEnvmapMaterial() const { return m_EnvmapMaterial; }
+        CliVc6Vector<CliMaterialPathPair> const& GetMaterialPaths() const { return m_MaterialPaths; }
+
+    protected:
         FLODNode* m_LODHead;              // +0x04
         float m_DistanceRender;           // +0x08 default -1
+
+    private:
         float m_LODPick;                  // +0x0C default -1
         CacheString m_EnvmapMaterial;     // +0x10
+
+    protected:
         CRootArchetype* m_BoundRoot;                // +0x14
         int m_RefCount;                   // +0x18
+
+    private:
         void* m_PendingLoad;             // +0x1C
         CliVc6Vector<CliMaterialPathPair> m_MaterialPaths;   // +0x20…+0x2C
         CliVc6Vector<CliMaterialEntry*> m_ResolvedEntries;   // +0x30…+0x3C
         CliVc6Vector<CliDistanceRecord> m_DistanceRecords;   // +0x40…+0x4C
-        unsigned char m_StateFlags;       // +0x50
 
     protected:
+        unsigned char m_StateFlags;       // +0x50
+
         // FUN_004086c0 -- CliRoot::operator= (compiler-generated): +0x04..+0x1C copied raw
         // (m_LODHead shallow), the three vectors assigned, the +0x50 flag bits and then the
         // whole +0x50 dword. Every derived Inherit (slot 7) runs it, inlined or called.
@@ -153,10 +166,23 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
+        IDString const& GetBayDoorsOpenSnd() const { return m_BayDoorsOpenSnd; }
+        IDString const& GetBayDoorsCloseSnd() const { return m_BayDoorsCloseSnd; }
+        CacheString const& GetCockpitINI() const { return m_CockpitINI; }
+        IDString const& GetPilotMesh() const { return m_PilotMesh; }
+        float GetCameraOffsetX() const { return m_CameraOffsetX; }
+        float GetCameraOffsetY() const { return m_CameraOffsetY; }
+        float GetCamAngularAccel() const { return m_CamAngularAccel; }
+        float GetCamAngularSlerp() const { return m_CamAngularSlerp; }
+        float GetCamHorizontalTurnAngle() const { return m_CamHorizontalTurnAngle; }
+        float GetCamVerticalTurnUpAngle() const { return m_CamVerticalTurnUpAngle; }
+        float GetCamVerticalTurnDownAngle() const { return m_CamVerticalTurnDownAngle; }
+        float GetCamTurnLookAhead() const { return m_CamTurnLookAhead; }
+
     protected:
         void DestroyMostDerived() override;
 
-    public:
+    private:
         // Retail has a dword at +0x54 that its ctor leaves uninitialised and only the member-wise
         // copy in Inherit (00407b67) touches; the port leaves it out, so the members below sit 4
         // lower than in retail.
@@ -222,6 +248,11 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
+        float GetConstEffectDelay() const { return m_ConstEffectDelay; }
+        IDString const& GetConstEffect() const { return m_ConstEffect; }
+        IDString const& GetOneShotSound() const { return m_OneShotSound; }
+
+    protected:
         float m_ConstEffectDelay;     // +0x54 (ctor stores dword 0)
         IDString m_ConstEffect;      // +0x58
         IDString m_OneShotSound;     // +0x5C
@@ -238,6 +269,10 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
+        IDString const& GetParticles() const { return m_Particles; }
+        bool IsThrottleUsed() const { return m_UseThrottle; }
+
+    private:
         IDString m_Particles;         // +0x54 "particles"
         bool m_UseThrottle;           // +0x58 "use_throttle"
     };
@@ -261,7 +296,11 @@ namespace Archetype
         bool ReadUnknown(INIReader* reader) override;
         void Inherit(ICliObj* donor) override;
 
-        IDString m_ParticleEffect;    // +0x54 "particle_effect"
+        IDString const& GetParticleEffect() const { return m_ParticleEffect; }
+        bool HasParticleEffect() const { return m_HasParticleEffect; }
+
+    private:
+        IDString m_ParticleEffect;   // +0x54 "particle_effect"
         bool m_HasParticleEffect;     // +0x58 set with it
     };
 
@@ -276,7 +315,11 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        unsigned char m_Color[3];      // +0x54 "color" (bytes via ftol), ctor 0xff each
+        IDString const& GetOperatingEffect() const { return m_OperatingEffect; }
+        IDString const& GetCompleteSound() const { return m_CompleteSound; }
+
+    private:
+        unsigned char m_Color[3];     // +0x54 "color" (bytes via ftol), ctor 0xff each
         IDString m_OperatingEffect;   // +0x58 "operating_effect"
         IDString m_CompleteSound;     // +0x5c "tractor_complete_snd"
     };
@@ -293,6 +336,10 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
+        IDString const& GetParticles() const { return m_Particles; }
+        CacheString const& GetHPParticles() const { return m_HPParticles; }
+
+    private:
         IDString m_Particles;        // +0x54 "particles"
         CacheString m_HPParticles;    // +0x58 "hp_particles"
     };
@@ -308,7 +355,10 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        IDString m_UseSound;              // +0x54 "use_sound"
+        IDString const& GetUseSound() const { return m_UseSound; }
+
+    private:
+        IDString m_UseSound;             // +0x54 "use_sound"
         float m_InsideSoundCone;           // +0x58 "inside_sound_cone", ctor 360
         float m_OutsideSoundCone;          // +0x5c "outside_sound_cone", ctor 360
         float m_OutsideConeAttenuation;    // +0x60 "outside_cone_attenuation", ctor 0
@@ -326,7 +376,19 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        ColorRGB m_Color;          // +0x54 "color" / 255
+        ColorRGB const& GetColor() const { return m_Color; }
+        ColorRGB const& GetGlowColor() const { return m_GlowColor; }
+        ColorRGB const& GetMinColor() const { return m_MinColor; }
+        float GetBulbSize() const { return m_BulbSize; }
+        float GetGlowSize() const { return m_GlowSize; }
+        float GetAvgDelay() const { return m_AvgDelay; }
+        float GetBlinkDuration() const { return m_BlinkDuration; }
+        float GetIntensity() const { return m_Intensity; }
+        float const* GetFlareConeCos() const { return m_FlareConeCos; }
+        float GetLightsourceCone() const { return m_LightsourceCone; }
+
+    private:
+        ColorRGB m_Color;         // +0x54 "color" / 255
         ColorRGB m_GlowColor;      // +0x60 "glow_color" / 255 (seeded by color while all zero)
         ColorRGB m_MinColor;       // +0x6c "min_color" / 255
         float m_BulbSize;          // +0x78 "bulb_size", ctor 1
@@ -357,13 +419,15 @@ namespace Archetype
         // FUN_00408a70 — random pick from m_LiveEffects.
         EffectArch* PickLiveEffect();
 
+        CacheString const& GetHPTrailParent() const { return m_HPTrailParent; }
+
     protected:
         void DestroyMostDerived() override;
 
         void ReleaseLiveEffects();
         void RebuildLiveEffects(unsigned arg);
 
-    public:
+    private:
         CacheString m_HPTrailParent;                 // +0x60
         CliVc6Vector<unsigned> m_HitEffectIDs;      // +0x64…+0x70
         CliVc6Vector<EffectArch*> m_LiveEffects;   // +0x74…+0x80
@@ -391,7 +455,10 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        IDString m_ActiveEffect;      // +0x54 "active_effect"
+        IDString const& GetActiveEffect() const { return m_ActiveEffect; }
+
+    private:
+        IDString m_ActiveEffect;     // +0x54 "active_effect"
     };
 
     // Retail Archetype::CliEQShieldGenerator (vtable 005c7cfc), sizeof 0x70, factory type 0xE
@@ -414,10 +481,14 @@ namespace Archetype
         // the +0x60 list. Retail callers 0x0052e81a / 0x0052e96a.
         EffectArch* PickShieldHitEffect(float distance);
 
+        IDString const& GetCollapseParticle() const { return m_CollapseParticle; }
+        IDString const& GetCollapseSound() const { return m_CollapseSound; }
+        IDString const& GetRebuiltSound() const { return m_RebuiltSound; }
+
     protected:
         void DestroyMostDerived() override;
 
-    public:
+    private:
         IDString m_CollapseParticle;                       // +0x54 "shield_collapse_particle"
         IDString m_CollapseSound;                           // +0x58 "shield_collapse_sound"
         IDString m_RebuiltSound;                            // +0x5c "shield_rebuilt_sound"
@@ -437,10 +508,21 @@ namespace Archetype
         void Inherit(ICliObj* donor) override;
         unsigned long Load(int loadMode) override;
 
+        IDString const& GetFlashParticle() const { return m_FlashParticle; }
+        float GetFlashRadius() const { return m_FlashRadius; }
+        unsigned GetLightAnimLength() const { return m_LightAnimLength; }
+        char const* GetLightAnim() const { return m_LightAnim; }
+        IDString const& GetDryFireSound() const { return m_DryFireSound; }
+
+    protected:
         IDString m_FlashParticle;     // +0x54 "flash_particle_name"
         float m_FlashRadius;           // +0x58 "flash_radius", ctor 4.0
+
+    private:
         unsigned m_LightAnimLength;    // +0x5c
-        char m_LightAnim[0x20];        // +0x60 "light_anim", at most 0x1f chars + NUL
+
+    protected:
+        char m_LightAnim[0x20];       // +0x60 "light_anim", at most 0x1f chars + NUL
         IDString m_DryFireSound;      // +0x80 "dry_fire_sound"
 
     protected:
@@ -461,7 +543,10 @@ namespace Archetype
         bool ReadUnknown(INIReader* reader) override;
         void Inherit(ICliObj* donor) override;
 
-        IDString m_TurretSound;       // +0x84 "turret_sound"
+        IDString const& GetTurretSound() const { return m_TurretSound; }
+
+    private:
+        IDString m_TurretSound;      // +0x84 "turret_sound"
     };
 
     // Retail Archetype::CliEQEngine (vtable 005c7ac4), sizeof 0xAC, factory type 0xC at
@@ -476,7 +561,24 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        unsigned m_InsideSoundCone;         // +0x54 get_value_int, ctor 0
+        unsigned GetInsideSoundCone() const { return m_InsideSoundCone; }
+        unsigned GetOutsideSoundCone() const { return m_OutsideSoundCone; }
+        float GetOutsideConeAttenuation() const { return m_OutsideConeAttenuation; }
+        IDString const& GetRumbleSound() const { return m_RumbleSound; }
+        int const* GetRumblePitchRange() const { return m_RumblePitchRange; }
+        int const* GetRumbleAttenRange() const { return m_RumbleAttenRange; }
+        IDString const& GetCharacterLoopSound() const { return m_CharacterLoopSound; }
+        int const* GetCharacterPitchRange() const { return m_CharacterPitchRange; }
+        IDString const& GetFlameEffect() const { return m_FlameEffect; }
+        IDString const& GetTrailEffect() const { return m_TrailEffect; }
+        IDString const& GetTrailEffectPlayer() const { return m_TrailEffectPlayer; }
+        IDString const& GetCruiseDisruptEffect() const { return m_CruiseDisruptEffect; }
+
+        // The sound cue members in the order of the engine's sound emitter slots.
+        static IDString CCliEngineArchetype::* const SOUND_CUES[];
+
+    private:
+        unsigned m_InsideSoundCone;        // +0x54 get_value_int, ctor 0
         unsigned m_OutsideSoundCone;        // +0x58 get_value_int, ctor 0x168
         float m_OutsideConeAttenuation;     // +0x5c
         IDString m_RumbleSound;            // +0x60
@@ -513,6 +615,28 @@ namespace Archetype
         void AddEffectRef();          // FUN_0040c690
         int ReleaseEffectRef();       // FUN_0040c7d0
 
+        IDString const& GetPlayerEnter() const { return m_PlayerEnter; }
+        IDString const& GetPlayerTravel() const { return m_PlayerTravel; }
+        IDString const& GetPlayerSplash() const { return m_PlayerSplash; }
+        IDString const& GetPlayerExit() const { return m_PlayerExit; }
+        IDString const& GetPlayerDisrupt() const { return m_PlayerDisrupt; }
+        IDString const& GetShipEnter() const { return m_ShipEnter; }
+        IDString const& GetShipTravel() const { return m_ShipTravel; }
+        IDString const& GetShipSplash() const { return m_ShipSplash; }
+        IDString const& GetShipExit() const { return m_ShipExit; }
+        IDString const& GetShipDisrupt() const { return m_ShipDisrupt; }
+        IDString const& GetRingActive() const { return m_RingActive; }
+        IDString const& GetRingShield() const { return m_RingShield; }
+        IDString const& GetRingTube() const { return m_RingTube; }
+        float GetSecsBeforeEnter() const { return m_SecsBeforeEnter; }
+        float GetSecsBeforeExit() const { return m_SecsBeforeExit; }
+        float GetSecsBeforeSplash() const { return m_SecsBeforeSplash; }
+        float GetActivationStart() const { return m_ActivationStart; }
+        float GetActivationEnd() const { return m_ActivationEnd; }
+        float GetSpinAccel() const { return m_SpinAccel; }
+        float GetSpinMax() const { return m_SpinMax; }
+
+    private:
         IDString m_PlayerEnter;        // +0x54 "tl_player_enter"
         IDString m_PlayerTravel;       // +0x58 "tl_player_travel"
         IDString m_PlayerSplash;       // +0x5c "tl_player_splash"

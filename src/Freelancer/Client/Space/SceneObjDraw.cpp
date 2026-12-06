@@ -583,7 +583,7 @@ namespace
             if (filterCount >= maxSlots)
                 break;
             FLightGridPayload* const pay = sorted[i];
-            if (flag == 0 && (pay->light->m_Flags & LIGHT_FLAG_DYNAMIC) != 0)
+            if (flag == 0 && (pay->light->GetFlags() & LIGHT_FLAG_DYNAMIC) != 0)
                 continue;
             double const dx = (double)pos3[0] - (double)pay->ix;
             double const dz = (double)pos3[2] - (double)pay->iz;
@@ -622,7 +622,7 @@ namespace
 
         if (GetGameOption(GAME_OPT_LIGHTING) == 0)
         {
-            EngineLightClearRegisteredList();
+            CEngineLight::ClearRegisteredList();
             unsigned char white[3] = {0xff, 0xff, 0xff};
             EngineLightSetAmbientRGBBytes(white);
             return;
@@ -1105,24 +1105,16 @@ namespace
 
             // No null test on the node's effect or on anything read through it.
             CEffectBase* const e = static_cast<CEffectBase*>(effect);
-            if ((e->m_EffectFlags & 2) != 0)
+            if ((e->GetEffectFlags() & 2) != 0)
             {
                 // LAB_004f7910 — already dead: unlink + release (signed DEC, slot +0x20 at <= 0).
-                EffectTypeListUnlinkAndRelease(effect);
+                e->UnlinkFromTypeListAndRelease();
                 continue;
             }
 
-            // EngineIndex == -1 -> translation += Dt * velocity. x87: the x and y products stay
-            // unrounded; the z product is stored to a float first.
-            if (e->m_EngineIndex == -1)
-            {
-                Vector* const pos = &e->m_LocalXform.translation;
-                Vector const* const vel = &e->m_FrozenVelocity;
-                float const stepZ = dt * vel->z;
-                pos->x = (float)((double)dt * vel->x + pos->x);
-                pos->y = (float)((double)dt * vel->y + pos->y);
-                pos->z = stepZ + pos->z;
-            }
+            // EngineIndex == -1 -> translation += Dt * velocity.
+            if (e->GetEngineIndex() == -1)
+                e->ApplyFrozenVelocity(dt);
 
             // Slot +0x14 (update/visibility).
             CEffectBase* const typedEffect = static_cast<CEffectBase*>(effect);
@@ -1130,13 +1122,13 @@ namespace
 
             // FUN_004fd560 (EXIST_OFFSCREEN), read without a null test.
             EffectTypeInfo const* const info =
-                EffectTypeInfoByIndex(e->m_EffectTypeID);
+                EffectTypeInfoByIndex(e->GetEffectTypeID());
             if (info->visibilityOffscreen == 0 && updateOk == 0)
             {
                 // The inlined FUN_004f7af0 link.
                 e->LinkToTypeList();
                 static_cast<CEffectBase*>(effect)->FreezeToWorld();
-                e->m_EffectFlags = (unsigned char)(e->m_EffectFlags | 2u);
+                e->AddEffectFlags(2u);
             }
             else
             {
@@ -1152,12 +1144,12 @@ namespace
 
             // A dead effect goes straight to the unlink; a live one asks slot +0x10 (IsAlive)
             // and is unlinked only when that returns 0.
-            if ((e->m_EffectFlags & 2) == 0)
+            if ((e->GetEffectFlags() & 2) == 0)
             {
                 if (typedEffect->IsAlive() != 0)
                     continue;
             }
-            EffectTypeListUnlinkAndRelease(effect);   // LAB_004f7910
+            e->UnlinkFromTypeListAndRelease();   // LAB_004f7910
         }
     }
 
@@ -1933,7 +1925,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
     // Layer bit 0x100 -- the effects.
     if ((layerFlags & SCENE_LAYER_EFFECTS) != 0)
     {
-        EngineLightClearRegisteredList(); // FUN_004101e0
+        CEngineLight::ClearRegisteredList(); // FUN_004101e0
         pipe->SetRenderState(D3DRS_LIGHTING, 0);
         if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0)
         {

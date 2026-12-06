@@ -353,7 +353,7 @@ namespace
     // allocates both unconditionally.
     void EnsureRoomRuntime(FLocationRoomEntry* entry, unsigned locationID)
     {
-        // Retail hands this base id to FUN_004496b0; the port's CreateRoomRuntime reads the same
+        // Retail hands this base id to FUN_004496b0; the port's CRoomRuntime::Create reads the same
         // RoomData +0x00 itself, so only the lookup (and its FDUMP on a miss) is kept.
         unsigned const roomBaseID = FindLocationBaseEntry(entry->room->GetBaseID())->base->m_BaseID;
         (void)roomBaseID;
@@ -364,7 +364,7 @@ namespace
         IServer* const server = GetLocationServer();
         if (server != nullptr)
             server->LocationInfoRequest(locationID, GetPlayerConnectionID(), true);
-        entry->runtime = CreateRoomRuntime(entry->room);
+        entry->runtime = CRoomRuntime::Create(entry->room);
         // The three buckets are synchronized in turn. A flag still clear after the wait ends the
         // load without the scenes: quit in single player, disconnect otherwise. A set flag stays
         // set (the IClient completion slots wrote it).

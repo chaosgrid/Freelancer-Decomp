@@ -412,9 +412,9 @@ void TradeLaneRingRuntime::Oneshot145A0(CClientGameobj* ship)
     if ((shipGameobj->GetTradeLaneOneshotFlags() & 2) != 0)
         return;
     shipGameobj->AddTradeLaneOneshotFlags(3u);
-    IDString const* id = &companion->m_ShipEnter;
-    if (player && !companion->m_PlayerEnter.IsEmpty())
-        id = &companion->m_PlayerEnter;
+    IDString const* id = &companion->GetShipEnter();
+    if (player && !companion->GetPlayerEnter().IsEmpty())
+        id = &companion->GetPlayerEnter();
     Transform xform;
     TransformSetIdentity(xform);
     long const index = ship->GetIndex();
@@ -451,14 +451,14 @@ void TradeLaneRingRuntime::Oneshot14750(CClientGameobj* ship)
         }
         Vector const& pos = ship->GetPosition();
         xform.translation = pos;
-        CLI_EFFECT_FACTORY_TUNNEL.CreateEffectFromID(&companion->m_PlayerTravel,
+        CLI_EFFECT_FACTORY_TUNNEL.CreateEffectFromID(&companion->GetPlayerTravel(),
                                                      ship, -1, &xform, &shipGameobj->GetTradeLaneTunnelCompanion());
         return;
     }
     Transform xform;
     TransformSetIdentity(xform);
     long const index = ship->GetIndex();
-    CLI_EFFECT_FACTORY_C60.CreateEffectFromID(&companion->m_ShipTravel, ship,
+    CLI_EFFECT_FACTORY_C60.CreateEffectFromID(&companion->GetShipTravel(), ship,
                                               (int)index, &xform,
                                               &shipGameobj->GetTradeLaneShipCompanion());
 }
@@ -476,9 +476,9 @@ void TradeLaneRingRuntime::Oneshot14960(CClientGameobj* ship)
     shipGameobj->AddTradeLaneOneshotFlags(1u);
     bool const player = ship == TlPlayerGameobj();
     Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(GetRingGameobj());
-    if (player && !companion->m_PlayerSplash.IsEmpty())
+    if (player && !companion->GetPlayerSplash().IsEmpty())
     {
-        TlPlayerCameraOneShot(ship, &companion->m_PlayerSplash);
+        TlPlayerCameraOneShot(ship, &companion->GetPlayerSplash());
         return;
     }
     CClientGameobj* const ringGo = GetRingGameobj();
@@ -492,7 +492,7 @@ void TradeLaneRingRuntime::Oneshot14960(CClientGameobj* ship)
     TransformSetIdentity(xform);
     xform.translation = hpWorld;
     Vector const velocity = {0.0f, 0.0f, 0.0f};
-    IDString const* const id = &companion->m_ShipSplash;
+    IDString const* const id = &companion->GetShipSplash();
     if (id->IsEmpty())
         return;
     CLI_EFFECT_FACTORY_C60.CreateEffectWorldOneShotOn(FindEffectArch(&id->m_ID), &xform,
@@ -530,15 +530,15 @@ void TradeLaneRingRuntime::Oneshot14Bf0(CClientGameobj* ship, bool announce)
     EffectCompanion* const lane = &shipGameobj->GetTradeLaneShipCompanion();
     if (CreateEffectCompanionAlive(lane) != 0)
         ship->RemoveEffect(lane);
-    if (player && !companion->m_PlayerExit.IsEmpty())
+    if (player && !companion->GetPlayerExit().IsEmpty())
     {
-        TlPlayerCameraOneShot(ship, &companion->m_PlayerExit);
+        TlPlayerCameraOneShot(ship, &companion->GetPlayerExit());
         return;
     }
     Transform xform;
     TransformSetIdentity(xform);
     long const index = ship->GetIndex();
-    IDString const* const id = &companion->m_ShipExit;
+    IDString const* const id = &companion->GetShipExit();
     if (id->IsEmpty())
         return;
     CLI_EFFECT_FACTORY_C60.CreateEffectOneShotOn(FindEffectArch(&id->m_ID), ship,
@@ -579,16 +579,16 @@ void TradeLaneRingRuntime::LeaveOneshot14F20(CClientGameobj* ship)
         Oneshot14Bf0(ship, false);
     }
     else if (ship == TlPlayerGameobj() &&
-             !companion->m_PlayerDisrupt.IsEmpty())
+             !companion->GetPlayerDisrupt().IsEmpty())
     {
-        TlPlayerCameraOneShot(ship, &companion->m_PlayerDisrupt);
+        TlPlayerCameraOneShot(ship, &companion->GetPlayerDisrupt());
     }
     else
     {
         Transform xform;
         TransformSetIdentity(xform);
         long const index = ship->GetIndex();
-        IDString const* const id = &companion->m_ShipDisrupt;
+        IDString const* const id = &companion->GetShipDisrupt();
         if (!id->IsEmpty())
             CLI_EFFECT_FACTORY_C60.CreateEffectOneShotOn(FindEffectArch(&id->m_ID), ship,
                                                         (int)index, &xform, nullptr);
@@ -699,7 +699,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
         if (speed > 1.0)
             ratio = (float)(dist / speed);
 
-        if (ratio < companion->m_SecsBeforeEnter)
+        if (ratio < companion->GetSecsBeforeEnter())
         {
             Oneshot145A0(ship);
             if (g_TlStartTravelOnEnter != 0)
@@ -720,10 +720,10 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
         CClientGameobj* const nextRing = NextRingGameobj();
         if (nextRing != nullptr)
         {
-            if (ratio < companion->m_SecsBeforeSplash)
+            if (ratio < companion->GetSecsBeforeSplash())
                 Oneshot14960(ship);
         }
-        else if (ratio < companion->m_SecsBeforeExit)
+        else if (ratio < companion->GetSecsBeforeExit())
         {
             Oneshot14Bf0(ship, true);
         }
@@ -797,7 +797,7 @@ bool TradeLaneRingRuntime::GlowTail(CClientGameobj* nearest, float dt)
             TradeLaneRingMakeTranslationXform(&xform, &hp);
             CClientGameobj* const owner = GetRingGameobj();
             long const index = GetRingGameobj()->GetIndex();
-            CLI_EFFECT_FACTORY_C60.CreateEffectFromID(&companion->m_RingActive,
+            CLI_EFFECT_FACTORY_C60.CreateEffectFromID(&companion->GetRingActive(),
                                                       owner, (int)index, &xform, &m_EffectCompanion);
         }
     }
@@ -1018,7 +1018,7 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     TradeLaneRingMakeTranslationXform(&unused, &hpWorld);
 
     ring->m_GlowScale = 0.0f;
-    ring->SetGlowRange(0.0f, companion->m_ActivationEnd, companion->m_ActivationStart);
+    ring->SetGlowRange(0.0f, companion->GetActivationEnd(), companion->GetActivationStart());
 
     // Pushed in front of the live head (FUN_00404d50's body inlined).
     g_TlLiveRings.Insert(ring, g_TlLiveRings.m_Head);

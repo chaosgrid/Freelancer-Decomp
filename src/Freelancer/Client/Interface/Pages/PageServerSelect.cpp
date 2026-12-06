@@ -913,7 +913,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         if (a == SERVER_CMD_REFRESH)
         {
             // "Refresh": only before the first list request (CLoginMgr +0x23c).
-            if (g_LoginMgr.m_ServerListPage != 0)
+            if (g_LoginMgr.GetServerListPage() != 0)
                 return false;
             int const rowCount = (int)m_ServerTable->m_RowEdges.size();
             for (int row = 1; row < rowCount; ++row)
@@ -1187,7 +1187,7 @@ bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
     }
 
     // A failed connect recreates the Gun.
-    g_LoginMgr.m_ServerPassword = password;
+    g_LoginMgr.SetServerPassword(password);
     if (::ConnectToServer(g_Display.m_INIPath.CStr()))
         return true;
     g_LoginMgr.CreateGun();

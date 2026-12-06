@@ -78,6 +78,15 @@ struct CEngineLight
     virtual bool Enable();
     virtual void Disable();
 
+    D3DLight8 const& GetD3d() const { return m_D3d; }
+    Vector const& GetPosition() const { return m_Position; }
+    int GetType() const { return m_Type; }
+    unsigned char GetFlags() const { return m_Flags; }
+
+    // FUN_004101e0 — walk DAT_006164e0, SetLightEnable(m_D3d,0), clear Flags bit4, zero head/tail/count.
+    static void ClearRegisteredList();
+
+private:
     CEngineLight* m_RegListNext; // +0x04 intrusive light-list Next (retail DAT_006164e0 = list head)
     CEngineLight* m_RegListPrev; // +0x08 intrusive light-list Prev (DAT_006164e4 = tail,
                            // DAT_006164e8 = count). Linked (Flags bit 4) by CEngineLight::ApplyNearby
@@ -98,6 +107,9 @@ struct CEngineLight
     float m_ColorCurvePeriod; // +0xC4 FUN_00411e90's second argument: the Max of the wrapping
                            // range m_ColorCurve is evaluated with (FUN_00410850)
 
+    struct LayoutCheck;
+
+public:
     // FUN_00411120 — copy a D3DLIGHT8 in. Position and Direction are deliberately not copied:
     // retail skips src[0x0D..0x12], because FUN_00410ef0 / FUN_00410f60 own those.
     void SetLight(D3DLight8 const* source);
@@ -192,6 +204,24 @@ struct CEngineLight
     // Acquire3DMathEngine / DAT_006164ec, then SetLight). HW path (state 0) skips that arm.
     // Returns whether the light stayed lit.
     bool ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* inOutAmbient);
+
+private:
+    // The tail every setter shares: the D3DLIGHT8 pushed through pipeline slot 75 when the
+    // pipeline owns hardware lights and this light is registered.
+    void PushLightUpdate();
+    // The type switch of the ctor and SetLight: 1/2/3 also write the D3DLIGHT8 type when
+    // alsoD3DType, -2 is kept, the rest become -1.
+    void StoreType(int lightType, bool alsoD3DType);
+    // FUN_004104e0's soft arm: the D3DLIGHT8 position and direction in camera space.
+    void SoftCameraRewriteLight(ICamera* camera, Vector const* dirWorld);
+    // FUN_004104e0's list-insert arm: append at the tail of the registered list.
+    void LinkIntoRegisteredList();
+    // Unlink from the registered list and disable the D3DLIGHT8 in the pipeline.
+    void UnlinkFromList();
+    // The destructor body shared by FUN_00410ab0 and FUN_00410ba0.
+    void DestructLightBody();
+    // The byte-triplet colour setters' shared body.
+    void SetColorFromBytes(unsigned char const rgb[3]);
 };
 
 #include <stddef.h>
@@ -199,12 +229,15 @@ struct CEngineLight
 static_assert(sizeof(D3DLight8) == 0x68, "D3DLIGHT8 is 0x68 bytes");
 static_assert(offsetof(D3DLight8, position) == 0x34, "D3DLIGHT8 Position at +0x34");
 static_assert(offsetof(D3DLight8, phi) == 0x64, "D3DLIGHT8 Phi at +0x64");
-static_assert(offsetof(CEngineLight, m_D3d) == 0x0C, "light D3DLIGHT8 at +0x0C");
-static_assert(offsetof(CEngineLight, m_Orient) == 0x74, "light orientation at +0x74");
-static_assert(offsetof(CEngineLight, m_Position) == 0x98, "light position at +0x98");
-static_assert(offsetof(CEngineLight, m_Color) == 0xA4, "light colour at +0xA4");
-static_assert(offsetof(CEngineLight, m_Type) == 0xB0, "light type at +0xB0");
-static_assert(offsetof(CEngineLight, m_Flags) == 0xB4, "light flags at +0xB4");
+struct CEngineLight::LayoutCheck
+{
+    static_assert(offsetof(CEngineLight, m_D3d) == 0x0C, "light D3DLIGHT8 at +0x0C");
+    static_assert(offsetof(CEngineLight, m_Orient) == 0x74, "light orientation at +0x74");
+    static_assert(offsetof(CEngineLight, m_Position) == 0x98, "light position at +0x98");
+    static_assert(offsetof(CEngineLight, m_Color) == 0xA4, "light colour at +0xA4");
+    static_assert(offsetof(CEngineLight, m_Type) == 0xB0, "light type at +0xB0");
+    static_assert(offsetof(CEngineLight, m_Flags) == 0xB4, "light flags at +0xB4");
+};
 static_assert(sizeof(CEngineLight) == 0xC8, "retail operator new(200)");
 
 // FUN_00410ca0 — construct in place. LightType 1/2/3 and -2 are kept, anything else is -1.
@@ -254,9 +287,6 @@ void EngineLightDelete(CEngineLight* light);
 // FUN_00410280 (cdecl) -- D3DRS_AMBIENT (0x8b) read back into OutRgb: [0] = bits 16..23,
 // [1] = bits 8..15, [2] = bits 0..7. Nothing when OutRgb is null.
 void EngineLightGetAmbientRGBBytes(unsigned char* outRGB);
-
-// FUN_004101e0 — walk DAT_006164e0, SetLightEnable(m_D3d,0), clear Flags bit4, zero head/tail/count.
-void EngineLightClearRegisteredList();
 
 // FUN_004102c0 (cdecl) — apply a selected light set. LIGHTING option (0x18) off: disable and
 // unlink every registered light, D3DRS_LIGHTING (0x89) = 0. On: read D3DRS_AMBIENT (0x8b) back

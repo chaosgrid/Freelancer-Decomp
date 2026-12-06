@@ -53,41 +53,45 @@ namespace
         DALib::g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &g_PipelineLightState);
     }
 
-    // The tail every setter shares: when the pipeline owns hardware lights and this one is
-    // already registered (Flags bit 2), push the D3DLIGHT8 through slot 75. Retail tests
-    // nothing else.
-    void PushLightUpdate(CEngineLight* light)
-    {
-        if (g_PipelineLightState != 0 || (light->m_Flags & LIGHT_FLAG_REGISTERED) == 0)
-            return;
-        DALib::g_Pipeline->UpdateLight(&light->m_D3d);
-    }
+} // namespace
 
-    void StoreType(CEngineLight* light, int lightType, bool alsoD3DType)
-    {
-        // switchD_00410d14: 1/2/3 also write the D3DLIGHT8 type; -2 keeps itself; the rest
-        // collapse to -1.
-        switch (lightType)
-        {
-        case LIGHT_POINT:
-        case LIGHT_SPOT:
-        case LIGHT_DIRECTIONAL:
-            if (alsoD3DType)
-                light->m_D3d.type = (unsigned long)lightType;
-            light->m_Type = lightType;
-            break;
-        case LIGHT_AMBIENT:
-            light->m_Type = lightType;
-            break;
-        default:
-            light->m_Type = LIGHT_NONE;
-            break;
-        }
-    }
+// The tail every setter shares: when the pipeline owns hardware lights and this one is
+// already registered (Flags bit 2), push the D3DLIGHT8 through slot 75. Retail tests
+// nothing else.
+void CEngineLight::PushLightUpdate()
+{
+    if (g_PipelineLightState != 0 || (m_Flags & LIGHT_FLAG_REGISTERED) == 0)
+        return;
+    DALib::g_Pipeline->UpdateLight(&m_D3d);
+}
 
+void CEngineLight::StoreType(int lightType, bool alsoD3DType)
+{
+    // switchD_00410d14: 1/2/3 also write the D3DLIGHT8 type; -2 keeps itself; the rest
+    // collapse to -1.
+    switch (lightType)
+    {
+    case LIGHT_POINT:
+    case LIGHT_SPOT:
+    case LIGHT_DIRECTIONAL:
+        if (alsoD3DType)
+            m_D3d.type = (unsigned long)lightType;
+        m_Type = lightType;
+        break;
+    case LIGHT_AMBIENT:
+        m_Type = lightType;
+        break;
+    default:
+        m_Type = LIGHT_NONE;
+        break;
+    }
+}
+
+namespace
+{
     // DAT_006164e0/e4/e8 — global intrusive list of registered lights (head/tail/count),
     // linked through CEngineLight::m_RegListNext (next) / m_RegListPrev (prev). Insert via
-    // LinkIntoRegisteredList (FUN_004104e0 bit4 arm).
+    // CEngineLight::LinkIntoRegisteredList (FUN_004104e0 bit4 arm).
     CEngineLight* g_LightListHead = nullptr;
     CEngineLight* g_LightListTail = nullptr;
     int g_LightListCount = 0;
@@ -95,106 +99,100 @@ namespace
     // DAT_006164ec — soft-light 3DMathEngine cache (FUN_005b73e0).
     CI3DMathEngine* g_SoftLightMath = nullptr;
 
-    CEngineLight* ListNext(CEngineLight const* l) { return l->m_RegListNext; }
-    CEngineLight* ListPrev(CEngineLight const* l) { return l->m_RegListPrev; }
-    void SetListNext(CEngineLight* l, CEngineLight* v) { l->m_RegListNext = v; }
-    void SetListPrev(CEngineLight* l, CEngineLight* v) { l->m_RegListPrev = v; }
-
     CI3DMathEngine* AcquireSoftLightMath()
     {
         if (g_SoftLightMath == nullptr)
             g_SoftLightMath = Acquire3DMathEngine();
         return g_SoftLightMath;
     }
-
-    void SoftCameraRewriteLight(CEngineLight* light, ICamera* camera, Vector const* dirWorld)
-    {
-        // FUN_004104e0's soft arm (DAT_00610588 != 0). Nothing is tested but the type; each arm
-        // fetches the view transform and then DAT_006164ec.
-        // Not directional -> the D3D position is the light position in camera space, z negated.
-        if (light->m_Type != LIGHT_DIRECTIONAL)
-        {
-            Transform const* const view =
-                camera->GetViewTransform();
-            CI3DMathEngine* const math = AcquireSoftLightMath();
-            Vector camSpace;
-            math->TransformXform(camSpace, *view,
-                                 light->m_Position);
-            light->m_D3d.position.x = camSpace.x;
-            light->m_D3d.position.y = camSpace.y;
-            light->m_D3d.position.z = -camSpace.z;
-        }
-
-        // Not a point light -> the D3D direction is the world direction rotated into camera
-        // space, z negated.
-        if (light->m_Type != LIGHT_POINT)
-        {
-            Transform const* const view =
-                camera->GetViewTransform();
-            CI3DMathEngine* const math = AcquireSoftLightMath();
-            Vector camDir;
-            math->Rotate(camDir, *view, *dirWorld);
-            light->m_D3d.direction.x = camDir.x;
-            light->m_D3d.direction.y = camDir.y;
-            light->m_D3d.direction.z = -camDir.z;
-        }
-
-        DALib::g_Pipeline->SetLight(&light->m_D3d, (const D3DLIGHT8*)&light->m_D3d);
-    }
-
-    // Shared by the destructor (FUN_00410ab0/ba0) and CEngineLight::Disable (FUN_00410e20):
-    // unlink from the global light list and notify the pipeline (vtable slot 41 — a
-    // RemoveLight-shaped call taking the D3DLIGHT8 pointer plus a trailing 0).
-    void UnlinkFromList(CEngineLight* light)
-    {
-        CEngineLight* const next = ListNext(light);
-        CEngineLight* const prev = ListPrev(light);
-        if (prev == nullptr) g_LightListHead = next; else SetListNext(prev, next);
-        if (next == nullptr) g_LightListTail = prev; else SetListPrev(next, prev);
-        --g_LightListCount;
-
-        // Unconditional in retail: no pipeline null test.
-        DALib::g_Pipeline->SetLightEnable(&light->m_D3d, 0);
-    }
-
-    // Shared body of FUN_00410ab0 (base dtor) and FUN_00410ba0 (scalar deleting dtor, which is
-    // this plus an optional operator-delete on a flag bit the port doesn't need since callers
-    // always go through EngineLightDestroy).
-    void DestructLightBody(CEngineLight* light)
-    {
-        unsigned char const was = light->m_Flags;
-        if ((was & LIGHT_FLAG_REGISTERED) != 0) // registered
-        {
-            if ((was & LIGHT_FLAG_LINKED) != 0) // linked into the global list
-            {
-                light->m_Flags = (unsigned char)(light->m_Flags & ~LIGHT_FLAG_LINKED);
-                UnlinkFromList(light);
-            }
-
-            // Slot 74 or slot 39, both with the D3DLIGHT8. No test of the pipeline.
-            if (g_PipelineLightState == 0)
-                DALib::g_Pipeline->RemoveLight(&light->m_D3d);
-            else
-                DALib::g_Pipeline->DestroyLight(&light->m_D3d);
-            // Clear "registered".
-            light->m_Flags = (unsigned char)(light->m_Flags & ~LIGHT_FLAG_REGISTERED);
-        }
-    }
-
-    void SetColorFromBytes(CEngineLight* light, unsigned char const rgb[3])
-    {
-        // FUN_004114f0 / FUN_004115b0 — byte-identical bodies in retail.
-        light->m_D3d.diffuse[3] = 1.f;
-        light->m_Color.r = (float)rgb[0] * (1.f / 255.f);
-        light->m_Color.g = (float)rgb[1] * (1.f / 255.f);
-        light->m_Color.b = (float)rgb[2] * (1.f / 255.f);
-        light->m_D3d.diffuse[0] = light->m_Color.r;
-        light->m_D3d.diffuse[1] = light->m_Color.g;
-        light->m_D3d.diffuse[2] = light->m_Color.b;
-        PushLightUpdate(light);
-    }
 } // namespace
 
+void CEngineLight::SoftCameraRewriteLight(ICamera* camera, Vector const* dirWorld)
+{
+    // FUN_004104e0's soft arm (DAT_00610588 != 0). Nothing is tested but the type; each arm
+    // fetches the view transform and then DAT_006164ec.
+    // Not directional -> the D3D position is the light position in camera space, z negated.
+    if (m_Type != LIGHT_DIRECTIONAL)
+    {
+        Transform const* const view =
+            camera->GetViewTransform();
+        CI3DMathEngine* const math = AcquireSoftLightMath();
+        Vector camSpace;
+        math->TransformXform(camSpace, *view,
+                             m_Position);
+        m_D3d.position.x = camSpace.x;
+        m_D3d.position.y = camSpace.y;
+        m_D3d.position.z = -camSpace.z;
+    }
+
+    // Not a point light -> the D3D direction is the world direction rotated into camera
+    // space, z negated.
+    if (m_Type != LIGHT_POINT)
+    {
+        Transform const* const view =
+            camera->GetViewTransform();
+        CI3DMathEngine* const math = AcquireSoftLightMath();
+        Vector camDir;
+        math->Rotate(camDir, *view, *dirWorld);
+        m_D3d.direction.x = camDir.x;
+        m_D3d.direction.y = camDir.y;
+        m_D3d.direction.z = -camDir.z;
+    }
+
+    DALib::g_Pipeline->SetLight(&m_D3d, (const D3DLIGHT8*)&m_D3d);
+}
+
+// Shared by the destructor (FUN_00410ab0/ba0) and CEngineLight::Disable (FUN_00410e20):
+// unlink from the global light list and notify the pipeline (vtable slot 41 — a
+// RemoveLight-shaped call taking the D3DLIGHT8 pointer plus a trailing 0).
+void CEngineLight::UnlinkFromList()
+{
+    CEngineLight* const next = m_RegListNext;
+    CEngineLight* const prev = m_RegListPrev;
+    if (prev == nullptr) g_LightListHead = next; else prev->m_RegListNext = next;
+    if (next == nullptr) g_LightListTail = prev; else next->m_RegListPrev = prev;
+    --g_LightListCount;
+
+    // Unconditional in retail: no pipeline null test.
+    DALib::g_Pipeline->SetLightEnable(&m_D3d, 0);
+}
+
+// Shared body of FUN_00410ab0 (base dtor) and FUN_00410ba0 (scalar deleting dtor, which is
+// this plus an optional operator-delete on a flag bit the port doesn't need since callers
+// always go through EngineLightDestroy).
+void CEngineLight::DestructLightBody()
+{
+    unsigned char const was = m_Flags;
+    if ((was & LIGHT_FLAG_REGISTERED) != 0) // registered
+    {
+        if ((was & LIGHT_FLAG_LINKED) != 0) // linked into the global list
+        {
+            m_Flags = (unsigned char)(m_Flags & ~LIGHT_FLAG_LINKED);
+            UnlinkFromList();
+        }
+
+        // Slot 74 or slot 39, both with the D3DLIGHT8. No test of the pipeline.
+        if (g_PipelineLightState == 0)
+            DALib::g_Pipeline->RemoveLight(&m_D3d);
+        else
+            DALib::g_Pipeline->DestroyLight(&m_D3d);
+        // Clear "registered".
+        m_Flags = (unsigned char)(m_Flags & ~LIGHT_FLAG_REGISTERED);
+    }
+}
+
+void CEngineLight::SetColorFromBytes(unsigned char const rgb[3])
+{
+    // FUN_004114f0 / FUN_004115b0 — byte-identical bodies in retail.
+    m_D3d.diffuse[3] = 1.f;
+    m_Color.r = (float)rgb[0] * (1.f / 255.f);
+    m_Color.g = (float)rgb[1] * (1.f / 255.f);
+    m_Color.b = (float)rgb[2] * (1.f / 255.f);
+    m_D3d.diffuse[0] = m_Color.r;
+    m_D3d.diffuse[1] = m_Color.g;
+    m_D3d.diffuse[2] = m_Color.b;
+    PushLightUpdate();
+}
 void EngineLightInit(CEngineLight* light, int lightType)
 {
     ::new (light) CEngineLight(lightType);
@@ -212,7 +210,7 @@ CEngineLight::CEngineLight(int lightType)
     m_Flags = 0;
     // Retail quirk: the type switch (types 1..3 also write m_D3d.Type) runs before the D3DLIGHT8
     // is zeroed, so only +0xB0 survives.
-    StoreType(this, lightType, true);
+    StoreType(lightType, true);
 
     QueryPipelineLightState();
 
@@ -236,7 +234,7 @@ void CEngineLight::SetLight(D3DLight8 const* source)
     {
         // Not registered yet: the incoming type still gets to set both fields.
         m_Flags = (unsigned char)((was & ~LIGHT_FLAG_DYNAMIC) | LIGHT_FLAG_HAS_D3D);
-        StoreType(this, (int)source->type, true);
+        StoreType((int)source->type, true);
     }
 
     memcpy(m_D3d.diffuse, source->diffuse, sizeof(m_D3d.diffuse));
@@ -275,7 +273,7 @@ void CEngineLight::SetLight(D3DLight8 const* source)
         }
     }
 
-    PushLightUpdate(this);
+    PushLightUpdate();
 }
 
 void CEngineLight::SetPosition(Vector const* pos3)
@@ -291,7 +289,7 @@ void CEngineLight::SetPosition(Vector const* pos3)
         m_D3d.position.z = -m_Position.z;
     }
 
-    PushLightUpdate(this);
+    PushLightUpdate();
 }
 
 void CEngineLight::SetOrientation(Matrix const* orient)
@@ -309,7 +307,7 @@ void CEngineLight::SetOrientation(Matrix const* orient)
         m_D3d.direction.z = -dir.z;
     }
 
-    PushLightUpdate(this);
+    PushLightUpdate();
 }
 
 bool CEngineLight::Enable()
@@ -395,14 +393,14 @@ void CEngineLight::Disable()
     if ((was & LIGHT_FLAG_LINKED) != 0)
     {
         m_Flags = (unsigned char)(m_Flags & ~LIGHT_FLAG_LINKED);
-        UnlinkFromList(this);
+        UnlinkFromList();
     }
 }
 
 void CEngineLight::PushUpdate()
 {
     // FUN_00410ec0 (thiscall). No null test.
-    PushLightUpdate(this);
+    PushLightUpdate();
 }
 
 void CEngineLight::SetTransform(Matrix const* orient, Vector const* pos3)
@@ -419,7 +417,7 @@ void CEngineLight::SetType(int lightType, bool dynamic)
     // switch. No null test.
     m_Flags = (unsigned char)((m_Flags & ~LIGHT_FLAG_DYNAMIC) |
                                               (dynamic ? LIGHT_FLAG_DYNAMIC : 0u));
-    StoreType(this, lightType, true);
+    StoreType(lightType, true);
 }
 
 void CEngineLight::SetRangeRaw(float range)
@@ -436,7 +434,7 @@ void CEngineLight::SetRadius(float radius)
     m_D3d.attenuation1 = 0.f;
     double const radiusSq = (double)radius * (double)radius;
     m_D3d.attenuation2 = (float)(16.0 / radiusSq);
-    PushLightUpdate(this);
+    PushLightUpdate();
 }
 
 void CEngineLight::SetDirection(Vector const* dir3)
@@ -452,19 +450,19 @@ void CEngineLight::SetDirection(Vector const* dir3)
     m_Orient.e[1][2] = -dir3->y;
     m_Orient.e[2][2] = -dir3->z;
 
-    PushLightUpdate(this);
+    PushLightUpdate();
 }
 
 void CEngineLight::SetColorBytes(unsigned char const rgb[3])
 {
     // FUN_004114f0 (thiscall, RET 4): no test of the light or the byte pointer.
-    SetColorFromBytes(this, rgb);
+    SetColorFromBytes(rgb);
 }
 
 void CEngineLight::SetColorBytesAlt(unsigned char const rgb[3])
 {
     // FUN_004115b0 (thiscall, RET 4): the same body; no tests.
-    SetColorFromBytes(this, rgb);
+    SetColorFromBytes(rgb);
 }
 
 void CEngineLight::SetConeAngle(float degreesFullAngle)
@@ -665,7 +663,7 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
             m_D3d.position.y = m_Position.y;
             m_D3d.position.z = -m_Position.z;
         }
-        PushLightUpdate(this); // FUN_00410ec0
+        PushLightUpdate(); // FUN_00410ec0
         return true;
     }
 
@@ -693,7 +691,7 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
         m_D3d.diffuse[1] = this->m_Color.g;
         m_D3d.diffuse[2] = this->m_Color.b;
         m_D3d.diffuse[3] = 1.0f;
-        PushLightUpdate(this);
+        PushLightUpdate();
         return true;
     }
 
@@ -738,7 +736,7 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
         Vector negated;
         Vec3Negate(&negated, &dir);                  // FUN_00411350
         MatrixSetColumn2(&m_Orient, &negated);  // FUN_00411f70 on light +0x74
-        PushLightUpdate(this);
+        PushLightUpdate();
         return true;
     }
 
@@ -930,26 +928,22 @@ void EngineLightGetAmbientRGBBytes(unsigned char* outRGB)
     outRGB[2] = (unsigned char)bits;
 }
 
-// Helpers local to this file.
-namespace
+void CEngineLight::LinkIntoRegisteredList()
 {
-    void LinkIntoRegisteredList(CEngineLight* light)
-    {
-        // FUN_004104e0's list-insert arm: append at tail.
-        CEngineLight* const oldTail = g_LightListTail;
-        if (oldTail != nullptr)
-            SetListNext(oldTail, light);
-        else
-            g_LightListHead = light;
-        g_LightListTail = light;
-        SetListPrev(light, oldTail);
-        SetListNext(light, nullptr);
-        ++g_LightListCount;
+    // FUN_004104e0's list-insert arm: append at tail.
+    CEngineLight* const oldTail = g_LightListTail;
+    if (oldTail != nullptr)
+        oldTail->m_RegListNext = this;
+    else
+        g_LightListHead = this;
+    g_LightListTail = this;
+    m_RegListPrev = oldTail;
+    m_RegListNext = nullptr;
+    ++g_LightListCount;
 
-        // Unconditional in retail.
-        DALib::g_Pipeline->SetLightEnable(&light->m_D3d, 1);
-    }
-} // namespace
+    // Unconditional in retail.
+    DALib::g_Pipeline->SetLightEnable(&m_D3d, 1);
+}
 
 bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* inOutAmbient)
 {
@@ -994,7 +988,7 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* inO
                 m_D3d.diffuse[1] = color[1];
                 m_D3d.diffuse[2] = color[2];
                 m_D3d.diffuse[3] = 1.0f;
-                PushLightUpdate(this);
+                PushLightUpdate();
             }
 
             // An ambient light adds its colour, scaled by its ambient curve at Dist when it has
@@ -1024,7 +1018,7 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* inO
 
         // DAT_00610588 as it is (no query here) -- non-zero goes soft.
         if (g_PipelineLightState != 0)
-            SoftCameraRewriteLight(this, camera, &dir);
+            SoftCameraRewriteLight(camera, &dir);
     }
 
     // Bit 4 (list link) follows bLit.
@@ -1038,14 +1032,14 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* inO
     m_Flags = newFlags;
     if ((newFlags & LIGHT_FLAG_LINKED) != 0)
     {
-        LinkIntoRegisteredList(this);
+        LinkIntoRegisteredList();
         return lit;
     }
-    UnlinkFromList(this);
+    UnlinkFromList();
     return lit;
 }
 
-void EngineLightClearRegisteredList()
+void CEngineLight::ClearRegisteredList()
 {
     // FUN_004101e0.
     CEngineLight* light = g_LightListHead;
@@ -1054,7 +1048,7 @@ void EngineLightClearRegisteredList()
         // Unconditional in retail.
         DALib::g_Pipeline->SetLightEnable(&light->m_D3d, 0);
         light->m_Flags = (unsigned char)(light->m_Flags & ~LIGHT_FLAG_LINKED);
-        light = ListNext(light);
+        light = light->m_RegListNext;
     }
     g_LightListHead = nullptr;
     g_LightListTail = nullptr;
@@ -1082,7 +1076,7 @@ void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* 
     if (GetGameOption(GAME_OPT_LIGHTING) == 0)
     {
         // FUN_004101e0's walk, inlined in retail.
-        EngineLightClearRegisteredList();
+        CEngineLight::ClearRegisteredList();
         DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
         return;
     }
@@ -1095,7 +1089,7 @@ void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* 
     ambient.g = (float)(((unsigned)packed >> 8) & 0xff) * INV255;
     ambient.b = (float)((unsigned)packed & 0xff) * INV255;
 
-    EngineLightClearRegisteredList();
+    CEngineLight::ClearRegisteredList();
 
     unsigned index = 0;
     for (index = 0; index < count; ++index)
@@ -1122,6 +1116,6 @@ void EngineLightSetAmbientRGBBytes(unsigned char const rgb[3])
 
 CEngineLight::~CEngineLight()
 {
-    DestructLightBody(this);
+    DestructLightBody();
 }
 

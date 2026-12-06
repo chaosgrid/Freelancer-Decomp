@@ -1148,7 +1148,7 @@ void CSpaceApp::Destroy()
 
     LightGridReset(); // FUN_005382f0
     // FUN_00538520 -- drop one reference on every GameLight, virtual-delete at zero.
-    GameLightReleaseAll();
+    CGameLight::ReleaseAll();
 
     GameLightHeapShrink();   // FUN_00537ab0
     LightAnimationFreeAll(); // FUN_00538ab0

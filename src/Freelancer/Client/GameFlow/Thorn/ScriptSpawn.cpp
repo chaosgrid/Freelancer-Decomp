@@ -172,7 +172,7 @@ void GFScript::Spawn()
         if (m_Spawned[index] == nullptr)
             continue;
         m_Engine->AttachEntity(index, static_cast<ICompoundControl*>(m_Spawned[index]));
-        m_Spawned[index]->m_EntityIndex = index;
+        m_Spawned[index]->SetEntityIndex(index);
     }
 
     for (index = 0; index < count; ++index)
@@ -247,7 +247,7 @@ void GFScript::ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* 
     props.SetSegment(segment);
     char const* const mapped = props.CombineToName();
     SetpointInfo const* const info =
-        GetRoomRuntimeRoomData(m_Room)->FindSetpointGeneric(mapped, m_ScriptFile);
+        m_Room->GetRoom()->FindSetpointGeneric(mapped, m_ScriptFile);
     if (info == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
@@ -282,13 +282,13 @@ CThornComponent* GFScript::SpawnMarker(ThornEntitySnap const* snap)
     if (found != nullptr)
     {
         CThornMarkerReference* const reference = new CThornMarkerReference(m_Frame, this, snap);
-        reference->m_Target = found;
+        reference->SetTarget(found);
         return reference;
     }
 
     CThornMarker* const marker = new CThornMarker(m_Frame, this, snap);
     SetpointInfo const* const info =
-        GetRoomRuntimeRoomData(m_Room)->FindSetpoint(snap->name, m_ScriptFile);
+        m_Room->GetRoom()->FindSetpoint(snap->name, m_ScriptFile);
     if (info != nullptr)
     {
         Csys const local = m_Frame.TransToFrame(info->m_Frame);
@@ -328,7 +328,7 @@ void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* 
     props.SetSegment(segment);
     char const* const mapped = props.CombineToName();
     RoomCameraInfo const* const info =
-        GetRoomRuntimeRoomData(m_Room)->FindCameraGeneric(mapped, m_ScriptFile);
+        m_Room->GetRoom()->FindCameraGeneric(mapped, m_ScriptFile);
     if (info == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
@@ -363,16 +363,16 @@ CThornComponent* GFScript::SpawnCameraReference(ThornEntitySnap const* snap)
     if (found != nullptr)
     {
         CThornCameraReference* const reference = new CThornCameraReference(m_Frame, this, snap);
-        reference->m_Target = found;
+        reference->SetTarget(found);
         return reference;
     }
 
     RoomCameraInfo const* const info =
-        GetRoomRuntimeRoomData(m_Room)->FindCamera(snap->name, m_ScriptFile);
+        m_Room->GetRoom()->FindCamera(snap->name, m_ScriptFile);
     if (info == nullptr)
     {
         CThornCameraReference* const reference = new CThornCameraReference(m_Frame, this, snap);
-        reference->m_Target = nullptr;
+        reference->SetTarget(nullptr);
         return reference;
     }
 
@@ -414,18 +414,18 @@ CThornComponent* GFScript::SpawnCompound(int index, ThornEntitySnap const* snap)
     ResolveCompoundTarget(index, &object, &instance, &animScript, &offset, &category, &useScene);
 
     CThornCompound* const compound = new CThornCompound(m_Frame, offset, this, snap);
-    compound->m_Object = object;
+    compound->SetObject(object);
     compound->SetInstance(instance);
-    compound->m_AnimScript = animScript;
-    compound->m_Category = category;
-    compound->m_UseScene = useScene;
+    compound->SetAnimScript(animScript);
+    compound->SetCategory(category);
+    compound->SetUseScene(useScene);
     if (object == nullptr)
         return compound;
 
-    object->m_LightGroup = snap->ltGrp;
-    object->m_Layer = snap->srtGrp;
-    object->m_RenderMode = (int)(
-        ThornGetRenderType(static_cast<ThornEntity const*>(snap), m_ScriptFile));
+    object->SetLightGroup(snap->ltGrp);
+    object->SetLayer(snap->srtGrp);
+    object->SetRenderMode((int)(
+        ThornGetRenderType(static_cast<ThornEntity const*>(snap), m_ScriptFile)));
     return compound;
 }
 
@@ -450,11 +450,11 @@ CThornComponent* GFScript::SpawnDeformable(int index, ThornEntitySnap const* sna
         return nullptr;
 
     CThornDeformable* const deformable = new CThornDeformable(m_Frame, this, snap);
-    deformable->m_Character = character;
-    character->m_LightGroup = snap->ltGrp;
-    character->m_Layer = snap->srtGrp;
-    character->m_RenderMode = ROOM_RENDER_MESH;
-    MallocStrcpy(&deformable->m_ActorName, snap->name);
+    deformable->SetCharacter(character);
+    character->SetLightGroup(snap->ltGrp);
+    character->SetLayer(snap->srtGrp);
+    character->SetRenderMode(ROOM_RENDER_MESH);
+    deformable->SetActorName(snap->name);
     if (actor == nullptr)
         return deformable;
 
@@ -500,7 +500,7 @@ CThornComponent* GFScript::SpawnSound(int index, ThornEntitySnap const* snap)
         }
         sound->SetSpeaker(speaker);
     }
-    sound->m_UseScriptFade = m_SoundsUseFade;
+    sound->SetUseScriptFade(m_SoundsUseFade);
     sound->SetSpatial(spatial);
     return sound;
 }

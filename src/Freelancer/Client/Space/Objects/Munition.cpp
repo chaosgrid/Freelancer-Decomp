@@ -398,8 +398,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
                     beam = ::new (mem) CBeamEffect(0);
                 m_BeamAlloc = beam;
                 // m_BeamFlags bit 3 = bUseLookDir; no null test on the allocation.
-                beam->m_BeamFlags = (unsigned char)(
-                    (((useLookDir << 3) ^ beam->m_BeamFlags) & BEAM_FLAG_USE_LOOK_DIR) ^ beam->m_BeamFlags);
+                beam->SetUseLookDir(useLookDir);
                 this->m_Companion.m_Effect = m_BeamAlloc;
                 m_BeamAlloc->AddRef();
             }

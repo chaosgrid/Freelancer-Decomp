@@ -72,7 +72,7 @@ CThornSound::~CThornSound()
     MallocStrfree(&m_Speaker);
     if (m_Music == 0 && m_Ambient == 0)
     {
-        m_Owner->RemoveSoundEvent(m_Handle);
+        GetOwner()->RemoveSoundEvent(m_Handle);
         if (m_Handle != nullptr)
         {
             m_Handle->Stop();
@@ -219,7 +219,7 @@ Genresult DACOM_API CThornSound::GetTransform(Transform* outTransform12)
 Genresult DACOM_API CThornSound::StartSound(void* desc, int timeMs)
 {
     static_cast<ISoundControl*>(this)->StopSound(desc);
-    if (m_Owner->IsPaused())
+    if (GetOwner()->IsPaused())
         return GR_OK;
 
     ThornSoundEventDesc const* const event = static_cast<ThornSoundEventDesc const*>(desc);
@@ -231,7 +231,7 @@ Genresult DACOM_API CThornSound::StartSound(void* desc, int timeMs)
         Archetype::ISound* const soundArch = m_Arch;
         if (soundArch->IsStreamer() != 0)
         {
-            m_Handle = m_Owner->PlayStreamedSoundEvent(event->common.uniqueID, offset);
+            m_Handle = GetOwner()->PlayStreamedSoundEvent(event->common.uniqueID, offset);
         }
         else
         {
@@ -256,7 +256,7 @@ Genresult DACOM_API CThornSound::StopSound(void*)
     if (m_Music != 0 || m_Ambient != 0)
         return GR_OK;
 
-    m_Owner->RemoveSoundEvent(m_Handle);
+    GetOwner()->RemoveSoundEvent(m_Handle);
     if (m_Handle != nullptr)
     {
         m_Handle->Stop();
@@ -400,7 +400,7 @@ void CThornSound::SetSpawnTable(CThornComponent** table, int count)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Speaker name %s for sound %s in script %s does not match any "
               "entity names, sound cannot play",
-              g_ScriptSoundFile, 0x123, m_Speaker, m_Template, m_Owner->GetScriptFile());
+              g_ScriptSoundFile, 0x123, m_Speaker, m_Template, GetOwner()->GetScriptFile());
     }
     ResolveVoice(voiceID, actor);
 }
@@ -521,8 +521,8 @@ CThornSoundReference::CThornSoundReference(Csys const& scriptFrame, GFScript* in
                                            ThornEntitySnap const* desc)
     : CThornReference(scriptFrame, inOwner, desc)
 {
-    m_Target = g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_SOUND, desc->name);
-    if (m_Target == nullptr)
+    SetTarget(g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_SOUND, desc->name));
+    if (GetTarget() == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid sound reference to name %s",
               g_ScriptSoundFile, 0x2f2, desc->name);
@@ -532,7 +532,7 @@ CThornSoundReference::CThornSoundReference(Csys const& scriptFrame, GFScript* in
 // FUN_00457b70.
 CThornSoundReference::~CThornSoundReference()
 {
-    m_Target = nullptr;
+    SetTarget(nullptr);
 }
 
 // LAB_00457c40 -- a reference never starts its target.
@@ -550,47 +550,47 @@ Genresult DACOM_API CThornSoundReference::StopSound(void*)
 // LAB_00457c50 -- the target's sound facet slot 5, or -1.
 Genresult DACOM_API CThornSoundReference::SetAttenuation(float value)
 {
-    if (m_Target == nullptr)
+    if (GetTarget() == nullptr)
         return (Genresult)(-1);
-    return static_cast<ISoundControl*>(m_Target)->SetAttenuation(value);
+    return static_cast<ISoundControl*>(GetTarget())->SetAttenuation(value);
 }
 
 // LAB_00457ca0 -- slot 6, or -1.
 Genresult DACOM_API CThornSoundReference::SetPan(float value)
 {
-    if (m_Target == nullptr)
+    if (GetTarget() == nullptr)
         return (Genresult)(-1);
-    return static_cast<ISoundControl*>(m_Target)->SetPan(value);
+    return static_cast<ISoundControl*>(GetTarget())->SetPan(value);
 }
 
 // LAB_00457c80 -- slot 7, or -1.
 Genresult DACOM_API CThornSoundReference::GetAttenuation(float* outAttenuation)
 {
-    if (m_Target == nullptr)
+    if (GetTarget() == nullptr)
         return (Genresult)(-1);
-    return static_cast<ISoundControl*>(m_Target)->GetAttenuation(outAttenuation);
+    return static_cast<ISoundControl*>(GetTarget())->GetAttenuation(outAttenuation);
 }
 
 // LAB_00457cd0 -- slot 8, or -1.
 Genresult DACOM_API CThornSoundReference::GetPan(float* outPan)
 {
-    if (m_Target == nullptr)
+    if (GetTarget() == nullptr)
         return (Genresult)(-1);
-    return static_cast<ISoundControl*>(m_Target)->GetPan(outPan);
+    return static_cast<ISoundControl*>(GetTarget())->GetPan(outPan);
 }
 
 // LAB_00457cf0 -- slot 9, or -1.
 Genresult DACOM_API CThornSoundReference::SetAudioProps(float const* props8, int mask)
 {
-    if (m_Target == nullptr)
+    if (GetTarget() == nullptr)
         return (Genresult)(-1);
-    return static_cast<ISoundControl*>(m_Target)->SetAudioProps(props8, mask);
+    return static_cast<ISoundControl*>(GetTarget())->SetAudioProps(props8, mask);
 }
 
 // LAB_00457d10 -- slot 10, or -1.
 Genresult DACOM_API CThornSoundReference::GetAudioProps(float* props8, int mask)
 {
-    if (m_Target == nullptr)
+    if (GetTarget() == nullptr)
         return (Genresult)(-1);
-    return static_cast<ISoundControl*>(m_Target)->GetAudioProps(props8, mask);
+    return static_cast<ISoundControl*>(GetTarget())->GetAudioProps(props8, mask);
 }

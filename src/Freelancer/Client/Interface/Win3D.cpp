@@ -1044,7 +1044,7 @@ void Win3DBeginDraw()
     Win3DSetViewport(camera, g_Win3DSourceFile, 0x487);
     Win3DApplyCamera(camera);
     DALib::g_MaterialBatcher->SetBinOrder(1, -1);
-    EngineLightClearRegisteredList();
+    CEngineLight::ClearRegisteredList();
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     pipe->SetRenderState(D3DRS_AMBIENT, -1);
     pipe->SetRenderState(D3DRS_DITHERENABLE, 0);

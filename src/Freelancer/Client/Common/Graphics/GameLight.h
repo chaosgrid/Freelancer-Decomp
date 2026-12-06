@@ -114,6 +114,25 @@ struct CGameLight : CEngineLight
     virtual void Tick(float dt);
     static void operator delete(void* memory);
 
+    // FUN_00537af0 — __cdecl
+    static CGameLight* CreatePoint(Vector const* pos3, unsigned char const rgb[3], float range);
+
+    // FUN_005383c0 (cdecl, caller StarSysLeave): every GameLight on DAT_00675570 gets
+    // ++RefCount, its animation detached (the inlined FUN_005379b0), vtable slot 2 (disable) and
+    // --RefCount with slot 0 (1) at <= 0; the ones still referenced are chained on a local list
+    // and, in a second pass, unlinked from it and re-enabled through vtable slot 1.
+    static void LeaveSystem();
+
+    // FUN_00538520 (cdecl, caller the space teardown): --RefCount on every GameLight of
+    // DAT_00675570 (next read first), vtable slot 0 (1) at <= 0. The list itself is left as is.
+    static void ReleaseAll();
+
+    CGameLight* GetListNext() const { return m_ListNext; }
+    GameLightAnimSlot const& GetAnim() const { return m_Anim; }
+    unsigned GetEngineIndex() const { return m_EngineIndex; }
+    void SetLocalXform(Transform const& value) { m_LocalXform = value; }
+
+private:
     CGameLight* m_ListNext;       // +0xC8 DAT_00675570 list
     CGameLight* m_ListPrev;       // +0xCC
     int m_RefCount;               // +0xD0
@@ -125,6 +144,7 @@ struct CGameLight : CEngineLight
     float m_VelocityY;             // +0x124
     float m_VelocityZ;             // +0x128
 
+public:
     // FUN_00537960 — __thiscall on GameLight, RET 0x10
     // GameLightAnimSlot::BindAnimKeys(slot, Anim, Light->m_D3d.Range, IntensityScale, TimeScale, StartTime);
     // then RefCount++ and true when the slot holds keys.
@@ -171,8 +191,6 @@ extern CI3DMathEngine* g_GameLightMath;
 // FUN_005374e0 — construct GameLight in place (EngineLightInit(-1) + GameLight fields).
 CGameLight* GameLightConstruct(CGameLight* light);
 
-// FUN_00537af0 — __cdecl
-CGameLight* GameLightCreatePoint(Vector const* pos3, unsigned char const rgb[3], float range);
 
 // FUN_00538e80 — __cdecl; the first AnimationArch whose Name stricmps equal, else null.
 Light::CAnimationArch* GameLightFindAnimByName(char const* name);
@@ -182,16 +200,6 @@ Light::CAnimationArch* GameLightFindAnimByName(char const* name);
 // LAB_0054b000 (space ClientObj Update) immediately before LightGridRebuild, gated by
 // GetGameOption(LIGHTING=0x18).
 void GameLightTickAll(float dt);
-
-// FUN_005383c0 (cdecl, caller StarSysLeave): every GameLight on DAT_00675570 gets
-// ++RefCount, its animation detached (the inlined FUN_005379b0), vtable slot 2 (disable) and
-// --RefCount with slot 0 (1) at <= 0; the ones still referenced are chained on a local list
-// and, in a second pass, unlinked from it and re-enabled through vtable slot 1.
-void GameLightLeaveSystem();
-
-// FUN_00538520 (cdecl, caller the space teardown): --RefCount on every GameLight of
-// DAT_00675570 (next read first), vtable slot 0 (1) at <= 0. The list itself is left as is.
-void GameLightReleaseAll();
 
 // FUN_00537a90 — GameLight::operator new: size==0x12c → Heap::Malloc on the GameLight pool
 // (DAT_006789a4); any other size → malloc. Every GameLight goes back through FUN_005375a0's

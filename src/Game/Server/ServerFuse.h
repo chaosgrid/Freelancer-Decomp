@@ -64,6 +64,9 @@ public:
     // FUN_06cfd1e0 -- stores the owning object in the fuse and in every action.
     void SetOwner(CSrvEqObj* newOwner);
 
+    bool HasDestroyRoot() const { return m_HasDestroyRoot; }
+
+private:
     CSrvEqObj* m_Owner;                   // +0x34
     // +0x38. Set by Read when a [destroy_root] section is met (.text:06cfc711); read by EqObj
     // LightFuse (.text:06cec61c) to decide whether igniting this fuse kills the object.
