@@ -240,8 +240,8 @@ bool CHUD_Core::OnEvent(unsigned msgID)
 
     CHUD_Status* const status = GetHUDStatus();
     CHUDTargetBase* target = g_HUDTargetPanel;
-    unsigned char const statusOpen = status->m_Expanded;
-    if (statusOpen == 0 && target->m_Expanded == 0)
+    unsigned char const statusOpen = status->GetExpanded();
+    if (statusOpen == 0 && target->GetExpanded() == 0)
     {
         // Both closed -- both open, the target panel re-read from DAT_00674b04.
         static_cast<CEventHandler*>(status)->OnEvent(USER_MINIMIZE_HUD);
@@ -257,7 +257,7 @@ bool CHUD_Core::OnEvent(unsigned msgID)
         static_cast<CEventHandler*>(status)->OnEvent(USER_MINIMIZE_HUD);
         target = g_HUDTargetPanel;
     }
-    if (target->m_Expanded != 0)
+    if (target->GetExpanded() != 0)
     {
         static_cast<CEventHandler*>(target)->OnEvent(USER_MINIMIZE_HUD);
     }

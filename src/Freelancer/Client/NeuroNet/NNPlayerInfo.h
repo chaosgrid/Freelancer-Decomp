@@ -108,6 +108,7 @@ public:
     // button shown. Nothing without rows or without an infocard.
     void ShowFactionInfocard(int row);
 
+private:
     CWinControl* m_CloseButton;                 // +0x32c "PlayerInfoCloseButton"
     CWinControl* m_PlayerStatsTitle;            // +0x330 "m_PlayerStatsTitle"
     CWinControl* m_FactionFrames[6];            // +0x334 "PlayerInfoFactionFrame%d"

@@ -82,9 +82,15 @@ public:
     // a rich-text copy of that string. HUD_Button::Update calls it while the button is hovered.
     void ShowToolTip();
 
+    CHUDItem* GetNext() const { return m_Next; }
+    void SetNext(CHUDItem* value) { m_Next = value; }
+
+protected:
     FixedString<32> m_Name;          // +0x04
     BaseWatcher m_Target;        // +0x28
     int m_ToolTipIDs;            // +0x30 ("tool_tip_id" in the HUD_Button ini)
+
+private:
     CHUDItem* m_Next;             // +0x34 active-list link
 
 private:
@@ -168,6 +174,7 @@ struct CHUD_Steer : public CHUDItem  // retail: HUD_Steer
     // LAB_004c8680
     void Render(CSpaceCamera* camera, float deltaSeconds) override;
 
+private:
     unsigned char m_Byte38;          // +0x38 -- ctor 0, never set; Slot1 (LAB_004c8670) returns it
     float m_Radius;                  // +0x3c "radius", 40.0f
     float m_Range;                   // +0x40 "range", 200.0f

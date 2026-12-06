@@ -83,6 +83,7 @@ public:
     // and columns [ColStart, ColStart + ColCount); a zero count means "to the end".
     void Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, unsigned colCount);
 
+private:
     float m_Width;                          // +0x07c -- payload [0]
     float m_Height;                         // +0x080 -- payload [1]
     std::vector<CBaseRichTextWin*> m_Cells;  // +0x084
@@ -111,6 +112,11 @@ public:
     float m_DragOffset;                     // +0x138
 
 private:
+    // The mouse ray scaled onto the table's z plane, then taken into table space.
+    Vector RayToLocal(Vector const* ray) const;
+    // Draw's highlight quad for row Row.
+    void DrawRowQuad(unsigned char const* rgba, unsigned row) const;
+
     CUITable(CUITable const&) = delete;
     CUITable& operator=(CUITable const&) = delete;
 };

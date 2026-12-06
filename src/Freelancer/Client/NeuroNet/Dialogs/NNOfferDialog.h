@@ -75,6 +75,7 @@ public:
     void Open(OfferDialogType type, FmtStr const* text, bool singleButton,
               NNOfferDialogCallback callback, void* context);
 
+private:
     NNOfferDialogCallback m_Callback; // +0x330
     void* m_Context;                   // +0x334
     unsigned char m_SingleButton;     // +0x338

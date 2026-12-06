@@ -96,20 +96,20 @@ namespace
     {
         return reinterpret_cast<uintptr_t>(pointer);
     }
-
-    // The icon of a news category, inlined in RefreshRows (0x004a534e) and ShowSelected
-    // (0x004a57dd); unsigned compare.
-    void NewsIconFor(CNNNews const& window, unsigned category, char const** outPath, int* outIDs)
-    {
-        *outPath = window.m_IconPaths[0];
-        *outIDs = NEWS_DEFAULT_ICON_IDS;
-        if (category < window.m_IconPathCount)
-        {
-            *outPath = window.m_IconPaths[category];
-            *outIDs = window.m_IconIDs[category];
-        }
-    }
 } // namespace
+
+// The icon of a news category, inlined in RefreshRows (0x004a534e) and ShowSelected
+// (0x004a57dd); unsigned compare.
+void CNNNews::NewsIconFor(unsigned category, char const** outPath, int* outIDs) const
+{
+    *outPath = m_IconPaths[0];
+    *outIDs = NEWS_DEFAULT_ICON_IDS;
+    if (category < m_IconPathCount)
+    {
+        *outPath = m_IconPaths[category];
+        *outIDs = m_IconIDs[category];
+    }
+}
 
 CNNNews::CNNNews()
     : m_ResultCallback(nullptr)
@@ -404,7 +404,7 @@ void CNNNews::RefreshRows()
 
         char const* path = nullptr;
         int ids = 0;
-        NewsIconFor(*this, item.GetIcon(), &path, &ids);
+        NewsIconFor(item.GetIcon(), &path, &ids);
         m_HeadlineIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(path), 0);
         m_IconFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
 
@@ -487,7 +487,7 @@ void CNNNews::ShowSelected()
         // Not shown or hidden here.
         char const* path = nullptr;
         int ids = 0;
-        NewsIconFor(*this, item.GetIcon(), &path, &ids);
+        NewsIconFor(item.GetIcon(), &path, &ids);
         m_StoryIcon->SetProperty(WIN_PROP_MESH, PointerArg(path), 0);
         m_StoryIcon->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
     }

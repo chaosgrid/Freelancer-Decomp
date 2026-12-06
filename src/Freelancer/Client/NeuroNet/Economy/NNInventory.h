@@ -184,11 +184,39 @@ public:
                      unsigned char mission, unsigned char usable, int emptyIDs, int hpClass,
                      unsigned char alwaysShowCount);
 
+    int GetMode() const { return m_Mode; }
+    InventoryShipModel const& GetShip() const { return m_Ship; }
+    InventoryShipModel& GetShip() { return m_Ship; }
+    unsigned char GetDealerMode() const { return m_DealerMode; }
+    CNNDealer* GetDealer() const { return m_Dealer; }
+    void SetDealer(CNNDealer* value) { m_Dealer = value; }
+    CacheString const& GetPendingMountHardpoint() const { return m_PendingMountHardpoint; }
+    void ClearPendingMountHardpoint() { m_PendingMountHardpoint.Clear(); }
+    void SetPendingMountHardpointValue(char const* value) { m_PendingMountHardpoint.m_Value = value; }
+    CRichTextWin* GetInfoCardFacts() const { return m_InfoCardFacts; }
+    // The three info card panes stored together.
+    void SetInfoCardPanes(CRichTextWin* facts, CRichTextWin* stats, CRichTextWin* values);
+    int GetSelectedIndex() const { return m_SelectedIndex; }
+    EquipDescList const& GetSavedLoadout() const { return m_SavedLoadout; }
+    EquipDescList& GetSavedLoadout() { return m_SavedLoadout; }
+    unsigned char GetTradePending() const { return m_TradePending; }
+    unsigned char GetCheckHardpointAfterBuy() const { return m_CheckHardpointAfterBuy; }
+    unsigned GetPendingBuyGoodID() const { return m_PendingBuyGoodID; }
+    unsigned char GetCheckStockAfterBuy() const { return m_CheckStockAfterBuy; }
+    unsigned char GetDeselectBoughtGoodIfEmpty() const { return m_DeselectBoughtGoodIfEmpty; }
+    void SetDeselectBoughtGoodIfEmpty(unsigned char value) { m_DeselectBoughtGoodIfEmpty = value; }
+    void ClearSelectedItem() { m_SelectedItem = nullptr; }
+
+protected:
     // --- retail members, in order (retail offsets) ---
     int m_Mode;                         // +0x32c -- the NNItemFilter shown (Draw, 0x0047f6a4)
     InventoryShipModel m_Ship;         // +0x330
     unsigned char m_DealerMode;        // +0x35c -- NN_Dealer's ctor sets 1
+
+private:
     CNNDealer* m_Dealer;                 // +0x360 -- the dealer window this inventory sits next to
+
+protected:
     // +0x364..+0x37c: the dealer's "transfer item" panel -- NN_Dealer's slot 45 FUN_00480d10
     // builds them; SetProperty 0x48 copies the dealer's pointers into the partner inventory;
     // FUN_0047c740 fills them for the selected row when +0x36c..+0x37c are all set.
@@ -205,7 +233,11 @@ public:
     int m_TransferItemUnitPrice;                     // +0x388
     int m_TransferItemMaxCount;                     // +0x38c
     unsigned m_TransferItemArchID;                // +0x390 -- an archetype id (Draw 0x00479871)
+
+private:
     CacheString m_PendingMountHardpoint;             // +0x394
+
+protected:
     // +0x398..+0x3a0: the dealer's three-pane info card -- NN_Dealer's slot 45 creates them
     // hidden (FUN_005a10e0); NN_Dealer's Update copies them into the partner inventory
     // (0x0047ff1c).
@@ -213,35 +245,65 @@ public:
     CRichTextWin* m_InfoCardStats;       // +0x39c "InfoCard_Stats"
     CRichTextWin* m_InfoCardValues;      // +0x3a0 "InfoCard_Values"
     int m_SelectedIndex;                // +0x3a4 -- -1 = none
+
+private:
     EquipDescList m_SavedLoadout;       // +0x3a8 -- EquipDescList (VC6 list: +0x3ac head, +0x3b0
                                       // size); SetProperty 0x0047a697 assigns the player's list
+
+protected:
     CWinControl* m_PlayerCash;           // +0x3b4 "m_PlayerCash"
+
+private:
     unsigned char m_TradePending;           // +0x3b8
     unsigned char m_CheckHardpointAfterBuy;           // +0x3b9
     unsigned m_PendingBuyGoodID;                // +0x3bc -- a good id (written by FUN_0047eab0 0x0047ee67,
                                       // not by the ctor); RefreshItemList reads it after +0x3b9
     unsigned char m_CheckStockAfterBuy;           // +0x3c0
     unsigned char m_DeselectBoughtGoodIfEmpty;           // +0x3c1
+
+protected:
     int m_FirstRow;                     // +0x3c4 -- list index shown in row 0
     int m_LastRowCount;                     // +0x3c8 -- -1
+
+private:
     int m_HoverIndex;                   // +0x3cc -- -1 = none
+
+protected:
     CWinControl* m_InventoryScroll;      // +0x3d0 "Inventory_Scroll"
     CWinControl* m_FilterWeapons;        // +0x3d4 "Filter_Weapons"
     CWinControl* m_FilterCargoBay;       // +0x3d8 "Filter_CargoBay"
     CWinControl* m_FilterEquipment;      // +0x3dc "Filter_Equipment"
     CWinControl* m_FilterCommodity;      // +0x3e0 "Filter_Commodity"
     CWinControl* m_FilterAmmo;           // +0x3e4 "Filter_Ammo"
+
+private:
     CWinControl* m_ItemName[NN_INVENTORY_ROWS];      // +0x3e8 "ItemName0%d"
+
+protected:
     CWinControl* m_ItemView[NN_INVENTORY_ROWS];      // +0x3fc "ItemView0%d"
+
+private:
     CWinControl* m_ItemPrice[NN_INVENTORY_ROWS];     // +0x410 "ItemPrice0%d"
     CWinControl* m_ItemQuantity[NN_INVENTORY_ROWS];  // +0x424 "ItemQuantity0%d"
+
+protected:
     CWinControl* m_ItemButton[NN_INVENTORY_ROWS];    // +0x438 "m_ItemButton%d"
+
+private:
     CWinControl* m_ItemMesh[NN_INVENTORY_ROWS];      // +0x44c "m_ItemMesh%d"
+
+protected:
     CWinControl* m_ItemGoodDeal[NN_INVENTORY_ROWS];  // +0x460 "ItemGoodDeal0%d"
     CWinControl* m_ItemDamage[NN_INVENTORY_ROWS];    // +0x474 "m_ItemDamage%d"
+
+private:
     CWinControl* m_EquipToggle[NN_INVENTORY_ROWS];   // +0x488 "m_EquipToggle%d"
     CWinControl* m_CargoMissionText[NN_INVENTORY_ROWS]; // +0x49c "m_CargoMissionText%d" (slot 45 stores it)
+
+protected:
     CWinControl* m_JettisonButton;       // +0x4b0 "m_JettisonButton"
+
+private:
     CWinControl* m_InfoCardBackground;   // +0x4b4 "InfoCard_Background"
     CWinControl* m_InfoCardName;         // +0x4b8 "InfoCard_Name"
     CRichTextWin* m_InfoCardInfo;        // +0x4bc "InfoCard_Info"
@@ -249,15 +311,27 @@ public:
     CWinControl* m_InfoCardView;         // +0x4c4 "InfoCard_View"
     CWinControl* m_InfoCardScroll;       // +0x4c8 "InfoCard_Scroll"
     CWinControl* m_EmptyCargoBar;             // +0x4cc "Empty_Cargobar" -- Draw's bar controls (+0x84 instance)
+
+protected:
     CWinControl* m_FullCargoBar;             // +0x4d0 "Full_Cargobar"
+
+private:
     CWinControl* m_SelectedCargoBar;             // +0x4d4 "SelectedCargobar"
+
+protected:
     CWinControl* m_CloseButton;          // +0x4d8 "Inventory_Close" (slot 45)
     CWinControl* m_CargoLabel;           // +0x4dc "m_CargoLabel" (slot 45 stores it)
     unsigned char m_ShowShipInfoCard;           // +0x4e0
+
+private:
     unsigned char m_Field4e1;           // +0x4e1 -- vestigial: only zeroed (ResetFields, ShowInfoCard); RefreshItemList
                                       // hands it to the empty 0x0053e4a0
+
+protected:
     unsigned char m_Field4e2;           // +0x4e2 -- vestigial: only zeroed (ResetFields, dealer refreshes); passed to the
                                       // empty 0x0053e4a0
+
+private:
     unsigned char m_JettisonLocked;    // +0x4e3 -- jettison refused while set; cleared by ResetFields and Close, never
                                       // set to 1 in retail
     unsigned char m_Field4e4;           // +0x4e4 -- vestigial: ResetFields 0; SetProperty 0x48 (open) sets 1 when a
@@ -266,7 +340,11 @@ public:
                                       // result callback's first argument
     unsigned char m_SelectedSellable;           // +0x4e6
     unsigned char m_NeedBind;          // +0x4e7 -- Create sets it; BindControls clears it
+
+protected:
     unsigned m_ShownInfoArchID;                // +0x4e8
+
+private:
     unsigned m_ShownInfoIDs;                // +0x4ec
     int m_Field4f0;                     // +0x4f0 -- vestigial (only zeroed in ResetFields)
     EquipDesc* m_SelectedItem;          // +0x4f4 -- GetSelectedItem's cache (FUN_0047e790)
@@ -274,7 +352,11 @@ public:
     int m_Field4fc;                     // +0x4fc -- unreferenced in retail (not even by the ctor)
     NNInventoryResultFn m_ResultFn;    // +0x500
     void* m_ResultArg;                  // +0x504
+
+protected:
     wchar_t m_ToolTipText[0xff];        // +0x508 -- SetProperty 0x4f swprintf target
+
+private:
     wchar_t m_ToolTipFormat[0xff];      // +0x706 -- IDS 0x49b
     int m_Field904;                     // +0x904 -- vestigial (only zeroed in ResetFields)
     int m_LastEquipRevision;                     // +0x908 -- -1

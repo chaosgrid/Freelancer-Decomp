@@ -176,12 +176,12 @@ namespace
         if (live)
         {
             button->SetFlags(WIN3D_ACTIVE);
-            button->m_Interactive = 1;
+            button->SetInteractive(1);
         }
         else
         {
             button->ClearFlags(WIN3D_ACTIVE);
-            button->m_Interactive = 0;
+            button->SetInteractive(0);
         }
     }
 } // namespace
@@ -354,9 +354,9 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_CharacterScroll->SetBarColors(chromeColor, chromeColor);
     m_CharacterScroll->SetRange(
         0.0f,
-        (float)(unsigned)(m_CharacterTable->m_RowEdges.size() - 1));
+        (float)(unsigned)(m_CharacterTable->GetRowEdges().size() - 1));
     m_CharacterScroll->SetPage(
-        (float)(unsigned)(m_CharacterTable->m_RowEdges.size() - 1));
+        (float)(unsigned)(m_CharacterTable->GetRowEdges().size() - 1));
     m_CharacterScroll->SetStep(1.0f);
     m_CharacterScroll->SetValue(0.0f);
     m_ServerDetails->SetAutoScrollbar(true);
@@ -397,7 +397,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SelectedCharacter = g_NoCharacterID;
 
     // With five column edges the header row gets its captions and stops hovering.
-    if (m_CharacterTable->m_ColEdges.size() == 5)
+    if (m_CharacterTable->GetColEdges().size() == 5)
     {
         for (unsigned column = 0; column < 5; ++column)
             SetCell(0, column, &m_ColumnHeaders[column], false, false);
@@ -543,7 +543,7 @@ void CPageCharacterSelect::RebuildTable()
 
     // The scroll bar is shown only when the roster does not fit.
     int const characterCount = (int)g_LoginMgr.GetCharacters().Count();
-    unsigned const rowCount = (unsigned)m_CharacterTable->m_RowEdges.size();
+    unsigned const rowCount = (unsigned)m_CharacterTable->GetRowEdges().size();
     m_CharacterScroll->SetRange(0.0f, (float)characterCount);
     int const visibleRows = (int)rowCount - 1;
     m_CharacterScroll->SetPage((float)visibleRows);
@@ -590,7 +590,7 @@ void CPageCharacterSelect::RebuildTable()
     // The rows left over are emptied (retail inlines ClearRow).
     for (; row < rowCount; ++row)
     {
-        for (unsigned column = 0; column < m_CharacterTable->m_ColEdges.size(); ++column)
+        for (unsigned column = 0; column < m_CharacterTable->GetColEdges().size(); ++column)
             m_CharacterTable->ClearCell(row, column);
         UIFastTableRow* const rowRecord = m_CharacterTable->GetRow(row);
         if (rowRecord != nullptr && rowRecord->payload.m_Object != nullptr)
@@ -691,11 +691,11 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         // DisableToolTips for the tips, then the direction.
         m_Leaving = 1;
         m_SlideT = 0.0;
-        m_LoadCharacter->m_Interactive = 0;
-        m_NewCharacter->m_Interactive = 0;
-        m_DeleteCharacter->m_Interactive = 0;
-        m_Back->m_Interactive = 0;
-        m_MainMenu->m_Interactive = 0;
+        m_LoadCharacter->SetInteractive(0);
+        m_NewCharacter->SetInteractive(0);
+        m_DeleteCharacter->SetInteractive(0);
+        m_Back->SetInteractive(0);
+        m_MainMenu->SetInteractive(0);
         m_LoadCharacter->SetSkipUpload(true);
         m_NewCharacter->SetSkipUpload(true);
         m_DeleteCharacter->SetSkipUpload(true);
@@ -747,7 +747,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
                 // The old one's row: the first row from 1 whose payload carries its id.
                 if (oldOne != nullptr)
                 {
-                    for (unsigned row = 1; row < m_CharacterTable->m_RowEdges.size(); ++row)
+                    for (unsigned row = 1; row < m_CharacterTable->GetRowEdges().size(); ++row)
                     {
                         UIFastTableRow* const other = m_CharacterTable->GetRow(row);
                         if (other->payload.m_Object != nullptr &&
@@ -826,7 +826,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         m_CharacterTable->ClearSelection();
 
         int const characterCount = (int)g_LoginMgr.GetCharacters().Count();
-        unsigned const rowCount = (unsigned)m_CharacterTable->m_RowEdges.size();
+        unsigned const rowCount = (unsigned)m_CharacterTable->GetRowEdges().size();
         m_CharacterScroll->SetRange(0.0f, (float)characterCount);
         int const visibleRows = (int)rowCount - 1;
         m_CharacterScroll->SetPage((float)visibleRows);
@@ -908,7 +908,7 @@ void CPageCharacterSelect::DisableToolTips()
 void CPageCharacterSelect::ClearRow(unsigned row)
 {
     // FUN_0056a1b0. The column count is read again each pass.
-    for (unsigned column = 0; column < m_CharacterTable->m_ColEdges.size(); ++column)
+    for (unsigned column = 0; column < m_CharacterTable->GetColEdges().size(); ++column)
         m_CharacterTable->ClearCell(row, column);
     UIFastTableRow* const rowRecord = m_CharacterTable->GetRow(row);
     if (rowRecord != nullptr && rowRecord->payload.m_Object != nullptr)
@@ -1001,7 +1001,7 @@ void CPageCharacterSelect::Update()
             m_Title->ShowAndActivate();
             m_CharacterTable->ShowAndActivate();
             int const count = (int)g_LoginMgr.GetCharacters().Count();
-            if (count > (int)m_CharacterTable->m_RowEdges.size() - 1)
+            if (count > (int)m_CharacterTable->GetRowEdges().size() - 1)
                 m_CharacterScroll->ShowAndActivate();
             else
                 m_CharacterScroll->HideAndDeactivate();
@@ -1147,11 +1147,11 @@ void CPageCharacterSelect::BeginLeave()
     // FUN_0056ad40. The caller sets the direction.
     m_Leaving = 1;
     m_SlideT = 0.0;
-    m_LoadCharacter->m_Interactive = 0;
-    m_NewCharacter->m_Interactive = 0;
-    m_DeleteCharacter->m_Interactive = 0;
-    m_Back->m_Interactive = 0;
-    m_MainMenu->m_Interactive = 0;
+    m_LoadCharacter->SetInteractive(0);
+    m_NewCharacter->SetInteractive(0);
+    m_DeleteCharacter->SetInteractive(0);
+    m_Back->SetInteractive(0);
+    m_MainMenu->SetInteractive(0);
     m_LoadCharacter->SetSkipUpload(true);
     m_NewCharacter->SetSkipUpload(true);
     m_DeleteCharacter->SetSkipUpload(true);

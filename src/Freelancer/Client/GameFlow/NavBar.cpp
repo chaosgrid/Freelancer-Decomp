@@ -1973,10 +1973,10 @@ void NavBarDestroy()
     if (found == nullptr)
         return;
     CNavBar* const bar = static_cast<CNavBar*>(found);
-    if (bar->m_ScaledBackground != nullptr)
+    if (bar->GetScaledBackground() != nullptr)
     {
-        CWin3D::DeleteTree(bar->m_ScaledBackground);
-        bar->m_ScaledBackground = nullptr;
+        CWin3D::DeleteTree(bar->GetScaledBackground());
+        bar->SetScaledBackground(nullptr);
     }
     NavBarDeleteRoomControls();
     bar->Destroy();
@@ -1993,7 +1993,7 @@ void NavBarOpenDealer(int index)
     Win3DFindByName("NN_Dealer");
     bar->Finish();
     bar->ToggleDealerTabs(true);
-    bar->m_ReturnToDesk = 1;
+    bar->SetReturnToDesk(1);
     NNInventoryOpenShipDealer(index, nullptr, nullptr); // FUN_00477bf0
 }
 
@@ -2004,21 +2004,21 @@ void NavBarOpenButton(unsigned type)
     CNavBar* const bar = FindNavBar();
     if (bar == nullptr)
         return;
-    if (bar->m_RepairRedirect != 0)
+    if (bar->GetRepairRedirect() != 0)
         return;
     if (bar->CButtonMover::IsActive())
         bar->Finish();
     std::list<NavBarButton>::iterator it;
-    for (it = bar->m_Buttons.begin(); it != bar->m_Buttons.end(); ++it)
+    for (it = bar->GetMutableButtons().begin(); it != bar->GetMutableButtons().end(); ++it)
     {
         if (it->type != type)
             continue;
         NavBarButton* const button = &*it;
         if (button->hotspot != nullptr && button->hotspot->m_StateRead != 0)
         {
-            if (bar->m_Current == nullptr)
-                bar->m_Current = button;
-            bar->ActivateButton(bar->m_Current, button);
+            if (bar->GetCurrent() == nullptr)
+                bar->SetCurrent(button);
+            bar->ActivateButton(bar->GetCurrent(), button);
             return;
         }
         bar->OnButtonClicked(button);
@@ -2036,7 +2036,7 @@ void NavBarCloseService(bool notify)
     if (notify)
         CNavBar::NotifyServiceWindows();
     std::list<NavBarButton>::iterator it;
-    for (it = bar->m_Buttons.begin(); it != bar->m_Buttons.end(); ++it)
+    for (it = bar->GetMutableButtons().begin(); it != bar->GetMutableButtons().end(); ++it)
     {
         if (it->roomSwitch != 0 || it->open == 0)
             continue;

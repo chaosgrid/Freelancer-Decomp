@@ -52,7 +52,7 @@ namespace
     bool ChatGroupIsEmpty()
     {
         CNNGroupControl* const group = g_ChatGroupControl;
-        return group == nullptr || group->m_GroupMembers.empty();
+        return group == nullptr || group->GetGroupMembers().empty();
     }
 } // namespace
 

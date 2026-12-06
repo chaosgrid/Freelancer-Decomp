@@ -199,14 +199,14 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     AppendStyle(m_Title, TEXT_STYLE_SCREEN_TITLE);
     AppendRef(m_Title, m_TitleText);
 
-    m_BaseCostume->m_PoseZ = -6.0f;
-    m_BaseCostume->m_PoseHeight = -0.9f;
+    m_BaseCostume->SetPoseZ(-6.0f);
+    m_BaseCostume->SetPoseHeight(-0.9f);
 
     // The preview camera's half horizontal fov is the scene camera's (DAT_0067dc90) scaled by the
     // ratio of the viewport widths, computed in double and stored as float.
     CSpaceCamera* const scene = Win3DGetCamera();
     int const sceneWidth = scene->GetStoredViewport()[2] - scene->GetStoredViewport()[0];
-    CSpaceCamera* const preview = &m_BaseCostume->m_Camera;
+    CSpaceCamera* const preview = &m_BaseCostume->GetCamera();
     int const* const previewRect = AsCamera(preview)->GetViewport();
     int const previewWidth = previewRect[2] - previewRect[0];
     // Port-only Hor+: the scene's +0x98 is its angle on a 4:3 surface, so the width it spans
@@ -216,10 +216,10 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
                                     ((double)sceneWidth / SpaceCameraHorPlusScale(scene))));
     preview->SetNearFar(1.0f, 100.0f);
 
-    RdlClear(m_Back->m_TextBodyList);
+    RdlClear(m_Back->GetTextBodyList());
     {
         CRDLRefNode const node(m_BackText);
-        RdlAppendClone(m_Back->m_TextBodyList, node);
+        RdlAppendClone(m_Back->GetTextBodyList(), node);
     }
     m_Back->ApplyCaptionLayout();
 
@@ -338,7 +338,7 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
 
     m_BaseCostume->SetCostume(pilot->body.c_str());
 
-    EngineCharacterBody& body = m_BaseCostume->m_Body;
+    EngineCharacterBody& body = m_BaseCostume->GetBody();
     for (std::vector<std::string>::const_iterator it = pilot->bodyAnims.begin();
          it != pilot->bodyAnims.end(); ++it)
     {
@@ -478,8 +478,8 @@ void CPageCharacterCreate::BeginLeave()
     m_StartingDesc->HideAndDeactivate();
     m_Title->HideAndDeactivate();
 
-    m_Back->m_Interactive = 0;
-    m_SelectShip->m_Interactive = 0;
+    m_Back->SetInteractive(0);
+    m_SelectShip->SetInteractive(0);
 
     m_Back->SetSkipUpload(true);
     m_SelectShip->SetSkipUpload(true);
@@ -496,7 +496,7 @@ void CPageCharacterCreate::Update()
     // m_SelectShip is enabled only while the name box holds text.
     unsigned char const hasName = (m_CharacterName->GetTextDisplay().GetElementCount() != 0) ? 1 : 0;
     m_SelectShip->AssignFlag(WIN3D_ACTIVE, hasName != 0);
-    m_SelectShip->m_Interactive = (unsigned char)m_SelectShip->HasFlag(WIN3D_ACTIVE);
+    m_SelectShip->SetInteractive((unsigned char)m_SelectShip->HasFlag(WIN3D_ACTIVE));
 
     // The compares below follow retail's x87 tests: an unordered m_SlideT skips the slide-in
     // (1.0, DAT_005c89b8), counts as arrived (0.0) and plays no sound.

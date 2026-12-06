@@ -82,7 +82,13 @@ public:
     // Event::Handler face (+0x80) slot 0 LAB_00572330 (RET 4).
     bool OnEvent(unsigned msgID) override;
 
-    UIPageDesc m_Desc;                        // +0x8c -- EnterState case 5 loads it (DAT_0067abac)
+    UIPageDesc const& GetDesc() const { return m_Desc; }
+    UIPageDesc& GetDesc() { return m_Desc; }
+    int GetResult() const { return m_Result; }
+    void SetResult(int value) { m_Result = value; }
+
+private:
+    UIPageDesc m_Desc;                       // +0x8c -- EnterState case 5 loads it (DAT_0067abac)
     int m_Result;                              // +0xb4 -- DAT_0067abd4: the next IntroFocus state
     CUITextMsgButton* m_Connect;                // +0xb8 -- "Connect"
     CUITextMsgButton* m_MainMenu;               // +0xbc -- "m_MainMenu"

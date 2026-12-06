@@ -380,8 +380,8 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
         m_CharacterLocation->AppendContent(dash);
         m_LoadCharacter->ClearFlags(WIN3D_ACTIVE);
         m_DeleteCharacter->ClearFlags(WIN3D_ACTIVE);
-        m_LoadCharacter->m_Interactive = 0;
-        m_DeleteCharacter->m_Interactive = 0;
+        m_LoadCharacter->SetInteractive(0);
+        m_DeleteCharacter->SetInteractive(0);
         return;
     }
 
@@ -441,8 +441,8 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
 
     m_LoadCharacter->SetFlags(WIN3D_ACTIVE);
     m_DeleteCharacter->SetFlags(WIN3D_ACTIVE);
-    m_LoadCharacter->m_Interactive = 1;
-    m_DeleteCharacter->m_Interactive = 1;
+    m_LoadCharacter->SetInteractive(1);
+    m_DeleteCharacter->SetInteractive(1);
 }
 
 void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction)
@@ -467,9 +467,9 @@ void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction
     m_ButtonImages[2]->ShowAndActivate();
     m_CharSelDesc->SetSelectable(0);
     m_CharSelTime->SetSelectable(0);
-    m_LoadCharacter->m_Interactive = 0;
-    m_DeleteCharacter->m_Interactive = 0;
-    m_MainMenu->m_Interactive = 0;
+    m_LoadCharacter->SetInteractive(0);
+    m_DeleteCharacter->SetInteractive(0);
+    m_MainMenu->SetInteractive(0);
     m_LeaveDirection = direction;
     m_Leaving = 1;
     m_SlideT = 0.0;
@@ -508,9 +508,9 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
                 m_MainMenu->SetFlags(WIN3D_ACTIVE);
                 m_LoadCharacter->SetFlags(WIN3D_ACTIVE);
                 m_DeleteCharacter->SetFlags(WIN3D_ACTIVE);
-                m_MainMenu->m_Interactive = 1;
-                m_LoadCharacter->m_Interactive = 1;
-                m_DeleteCharacter->m_Interactive = 1;
+                m_MainMenu->SetInteractive(1);
+                m_LoadCharacter->SetInteractive(1);
+                m_DeleteCharacter->SetInteractive(1);
                 if (m_CharSelDesc->GetSelectedIndex() == -1)
                     return true;
 
@@ -568,9 +568,9 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
             m_MainMenu->ClearFlags(WIN3D_ACTIVE);
             m_LoadCharacter->ClearFlags(WIN3D_ACTIVE);
             m_DeleteCharacter->ClearFlags(WIN3D_ACTIVE);
-            m_MainMenu->m_Interactive = 0;
-            m_LoadCharacter->m_Interactive = 0;
-            m_DeleteCharacter->m_Interactive = 0;
+            m_MainMenu->SetInteractive(0);
+            m_LoadCharacter->SetInteractive(0);
+            m_DeleteCharacter->SetInteractive(0);
             if (m_CharSelDesc->GetSelectedIndex() == -1)
                 return true;
             CharacterSet::CharacterInfo const* const selected =
@@ -592,9 +592,9 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
         m_MainMenu->SetFlags(WIN3D_ACTIVE);
         m_LoadCharacter->SetFlags(WIN3D_ACTIVE);
         m_DeleteCharacter->SetFlags(WIN3D_ACTIVE);
-        m_MainMenu->m_Interactive = 1;
-        m_LoadCharacter->m_Interactive = 1;
-        m_DeleteCharacter->m_Interactive = 1;
+        m_MainMenu->SetInteractive(1);
+        m_LoadCharacter->SetInteractive(1);
+        m_DeleteCharacter->SetInteractive(1);
         return false;
     }
 

@@ -397,10 +397,10 @@ bool NNPromptRunTextEntry(unsigned ids, std::wstring* text, bool updateServer,
         dialog->SetPromptIDs(ids, 0x5c12); // FUN_00473770
         // Text is not null-tested.
         wchar_t const* const seed = text->c_str();
-        if (dialog->m_PromptEdit != nullptr)
-            dialog->m_PromptEdit->SetText(seed, nullptr);
-        dialog->m_EditText = text;
-        dialog->m_Result = &result;
+        if (dialog->GetPromptEdit() != nullptr)
+            dialog->GetPromptEdit()->SetText(seed, nullptr);
+        dialog->SetEditText(text);
+        dialog->SetResult(&result);
         dialog->CaptureMouse(); // slot 32
     }
 
@@ -420,7 +420,7 @@ bool NNPromptRunYesNo(unsigned ids, unsigned short styleID, bool updateServer,
     {
         CentrePrompt(dialog);
         dialog->SetPromptIDs(ids, styleID); // FUN_00473770
-        dialog->m_Result = &result;
+        dialog->SetResult(&result);
         dialog->CaptureMouse();
     }
 
@@ -441,7 +441,7 @@ bool NNPromptRunChoice(RenderDisplayList const* text, unsigned short styleID,
     {
         CentrePrompt(dialog);
         dialog->SetPromptRdl(text, styleID);     // FUN_004738e0
-        dialog->m_Result = &result;
+        dialog->SetResult(&result);
         dialog->SetButtonRdl(0, yesCaption);     // FUN_00473970
         dialog->SetButtonRdl(1, noCaption);
         dialog->CaptureMouse();

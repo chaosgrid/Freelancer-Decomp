@@ -454,6 +454,14 @@ public:
     // sets it from freelancer.ini [Developer] nav_map_zone_outlines).
     void DrawZoneOutlines();
 
+    Matrix const& GetMapRotation() const { return m_MapRotation; }
+    float GetZoomScale() const { return m_ZoomScale; }
+    Vector const& GetMapSize() const { return m_MapSize; }
+    Vector const& GetPanOffset() const { return m_PanOffset; }
+    float GetMapExtentX() const { return m_MapExtentX; }
+    float GetMapExtentZ() const { return m_MapExtentZ; }
+
+private:
     // --- Members (retail offsets) ---
     CClientMeshHolder m_ZoomedMapMesh;    // +0x350 zoomedmap_liberty.3db, rotation * 1.5
     CClientMeshHolder m_ZoomedMapMesh2;   // +0x378 zoomedmap_liberty.3db
@@ -739,6 +747,16 @@ private:
     bool UpdateMarkers();
     bool UpdateTransition(float frameTime, unsigned char* rebuild);
     void UpdateTimers();
+
+    // "Clear all" hidden while there is no waypoint or the objectives follow the best path, then
+    // the objectives and the jump links again.
+    void RefreshWaypointButtons();
+    // The item's visit bits and shown flag refreshed from the visit map, then its info card.
+    void ShowItemInfoCard(NavMapItem* item);
+    // The named-info zone at the last click, its info card; false when there is none.
+    bool ShowZoneInfoCard();
+    // The system name, faction and grid labels tinted with the palette colour at Alpha.
+    void TintTexts(unsigned char alpha, uintptr_t flag);
 
     CNNNavMap(CNNNavMap const&) = delete;
     CNNNavMap& operator=(CNNNavMap const&) = delete;

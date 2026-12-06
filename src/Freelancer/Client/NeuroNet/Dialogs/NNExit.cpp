@@ -220,6 +220,6 @@ void NNExitOpen(bool immediate)
     CNNExit* const exit = static_cast<CNNExit*>(created);
     Vector const zero = {0.0f, 0.0f, 0.0f};
     exit->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
-    exit->m_Immediate = immediate ? 1 : 0;
+    exit->SetImmediate(immediate ? 1 : 0);
     exit->CaptureMouse();
 }

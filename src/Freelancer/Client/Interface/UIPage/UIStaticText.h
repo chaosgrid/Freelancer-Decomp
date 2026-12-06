@@ -28,6 +28,7 @@ public:
     // slot 13 (+0x34) -- 0x00599ce0.
     void Draw() override;
 
+private:
     float m_LocalWidth;             // +0xec -- payload +0x00
     float m_LocalHeight;              // +0xf0 -- payload +0x04
 };

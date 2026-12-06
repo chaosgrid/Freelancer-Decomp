@@ -168,8 +168,8 @@ void ChatCreateMsgWin()
         g_ChatMsgWin->SetNormSize(1.0f, 0.39f);
     }
     // Retail does not test the window again here.
-    g_ChatMsgWin->m_Snapshot = g_ChatRecentMessages;
-    g_ChatMsgWin->m_SnapshotGeneration = 0;
+    g_ChatMsgWin->SetSnapshot(g_ChatRecentMessages);
+    g_ChatMsgWin->SetSnapshotGeneration(0);
     g_ChatMsgWin->ShowAndActivate();
     g_ChatMsgWin->SetDrawFrame(false);
     g_ChatMsgWin->SetAlignMode(RICH_ALIGN_BOTTOM);

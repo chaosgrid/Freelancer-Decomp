@@ -105,6 +105,14 @@ public:
     // FUN_00463630 (RET 8) -- the group wire message (ChatDispatchIncoming, channel {4, 1}).
     void HandleInviteMessage(void const* buffer, unsigned sizeBytes);
 
+    std::set<unsigned> const& GetGroupMembers() const { return m_GroupMembers; }
+    // Both the member set and the request list emptied.
+    void ClearMembersAndRequests();
+    // The first request of ShipID (a non-zero one) erased and the request display refreshed;
+    // nothing when there is none.
+    void RemoveTradeRequest(unsigned shipID);
+
+private:
     ChatChannelTable* m_ChannelTable;            // +0x32c
     int m_ChannelTableGeneration;                 // +0x330
     ChatID m_ShownFrom;                          // +0x334

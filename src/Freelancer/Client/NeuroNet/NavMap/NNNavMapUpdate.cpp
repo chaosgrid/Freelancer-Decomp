@@ -1270,27 +1270,6 @@ void CNNNavMap::PlaceItems()
 // Helpers local to this file.
 namespace
 {
-    // Update's text colour writes (inlined several times): DAT_00679bb0 with
-    // Alpha as its top byte, property 0x33 with bFlag, on the system name and the four faction
-    // labels, then -- from a second copy of the same colour -- on the sixteen grid labels.
-    void NavMapTintTexts(CNNNavMap* map, unsigned char alpha, uintptr_t flag)
-    {
-        unsigned long colour = g_NNPaletteCyan;
-        reinterpret_cast<unsigned char*>(&colour)[3] = alpha;
-        map->m_SystemNameText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), flag);
-        for (int index = 0; index < 4; ++index)
-            map->m_FactionLabels[index]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour),
-                                                   flag);
-        unsigned long gridColour = g_NNPaletteCyan;
-        reinterpret_cast<unsigned char*>(&gridColour)[3] = alpha;
-        for (int index = 0; index < 8; ++index)
-            map->m_GridLetters[index]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&gridColour),
-                                                 flag);
-        for (int index = 0; index < 8; ++index)
-            map->m_GridNumbers[index]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&gridColour),
-                                                 flag);
-    }
-
     // DAT_00679bb0's own alpha byte (the colour copied unchanged at the end of a switch).
     unsigned char NavMapPaletteAlpha()
     {
@@ -1305,6 +1284,27 @@ namespace
             (int)((1.0 - (double)ease) * (double)paletteAlpha));
     }
 } // namespace
+
+// Update's text colour writes (inlined several times): DAT_00679bb0 with
+// Alpha as its top byte, property 0x33 with bFlag, on the system name and the four faction
+// labels, then -- from a second copy of the same colour -- on the sixteen grid labels.
+void CNNNavMap::TintTexts(unsigned char alpha, uintptr_t flag)
+{
+    unsigned long colour = g_NNPaletteCyan;
+    reinterpret_cast<unsigned char*>(&colour)[3] = alpha;
+    m_SystemNameText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), flag);
+    for (int index = 0; index < 4; ++index)
+        m_FactionLabels[index]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour),
+                                               flag);
+    unsigned long gridColour = g_NNPaletteCyan;
+    reinterpret_cast<unsigned char*>(&gridColour)[3] = alpha;
+    for (int index = 0; index < 8; ++index)
+        m_GridLetters[index]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&gridColour),
+                                             flag);
+    for (int index = 0; index < 8; ++index)
+        m_GridNumbers[index]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&gridColour),
+                                             flag);
+}
 
 void CNNNavMap::Update()
 {
@@ -1744,7 +1744,7 @@ bool CNNNavMap::UpdateTransition(float frameTime, unsigned char* rebuild)
             if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
             {
                 // Back on the universe -- the texts opaque again.
-                NavMapTintTexts(this, NavMapPaletteAlpha(), 0);
+                TintTexts(NavMapPaletteAlpha(), 0);
                 RefreshMissionInfo(); // FUN_0049a580
                 return false;
             }
@@ -1763,7 +1763,7 @@ bool CNNNavMap::UpdateTransition(float frameTime, unsigned char* rebuild)
             m_ViewSwitch = 0;
             if (m_ViewMode == NAV_MAP_VIEW_SYSTEM)
             {
-                NavMapTintTexts(this, NavMapPaletteAlpha(), 0);
+                TintTexts(NavMapPaletteAlpha(), 0);
                 RefreshMissionInfo();
                 return false;
             }
@@ -1803,7 +1803,7 @@ bool CNNNavMap::UpdateTransition(float frameTime, unsigned char* rebuild)
         // the target view -- back in); nothing moves.
         if (m_TransitionView == m_ViewMode)
             m_TransitionEase = (float)(1.0 - (double)ease);
-        NavMapTintTexts(this, NavMapFadeAlpha(m_TransitionEase), 1);
+        TintTexts(NavMapFadeAlpha(m_TransitionEase), 1);
     }
     else
     {

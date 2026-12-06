@@ -129,6 +129,7 @@ public:
     // FUN_004880f0 (RET 4) -- load row Index: queue the character (FUN_005b2c70), close, fade in.
     void LoadSave(int index);
 
+private:
     unsigned char m_CursorDrawFlag;             // +0x330
     int m_Mode;                                  // +0x334
     int m_ConfirmMode;                           // +0x338

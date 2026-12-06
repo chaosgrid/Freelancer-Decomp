@@ -80,6 +80,17 @@ public:
     // Event::Handler face (+0x80) slot 0 LAB_0056d310 (RET 4).
     bool OnEvent(unsigned msgID) override;
 
+    UIPageDesc const& GetDesc() const { return m_Desc; }
+    UIPageDesc& GetDesc() { return m_Desc; }
+    int GetResult() const { return m_Result; }
+    CharacterID const& GetSelectedCharacter() const { return m_SelectedCharacter; }
+    unsigned char GetLoadRequested() const { return m_LoadRequested; }
+    void SetIntroBaseLeft(unsigned char value) { m_IntroBaseLeft = value; }
+    void SetSlideT(double value) { m_SlideT = value; }
+    // The five chrome statics created as children and stored in their slots.
+    void BuildStatics();
+
+private:
     UIPageDesc m_Desc;                     // +0x8c  -- DAT_0067ae9c, EnterState case 18 loads it
     int m_Result;                           // +0xb4  -- DAT_0067aec4: the next IntroFocus state
     CUIRichTextWin* m_CharacterMoney;        // +0xb8  -- "m_CharacterMoney"
@@ -127,6 +138,8 @@ private:
     void RefillLists();
     // The leave sequence retail inlines three times in ProcessMessage.
     void BeginLeave(CharacterSelectSingleLeave direction);
+    // Index 0..2 the button images, 3 the big box, any other the small box.
+    CWin3D*& StaticSlot(int index);
 
     CPageCharacterSelectSingle(CPageCharacterSelectSingle const&) = delete;
     CPageCharacterSelectSingle& operator=(CPageCharacterSelectSingle const&) = delete;

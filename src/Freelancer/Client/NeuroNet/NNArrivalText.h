@@ -53,6 +53,12 @@ public:
     // FUN_0045b2c0 (thiscall) -- bit 1 of the caption's Win3D flags (it is showing).
     bool IsCaptionVisible() const;
 
+    CNNTextControl* GetCaption() const { return m_Caption; }
+    float GetDelay() const { return m_Delay; }
+    void SetDelay(float value) { m_Delay = value; }
+    void SetWaitForLetterbox(unsigned char value) { m_WaitForLetterbox = value; }
+
+private:
     CNNTextControl* m_Caption;      // +0x32c
     float m_HoldTime;              // +0x330
     float m_Delay;                 // +0x334
@@ -60,6 +66,7 @@ public:
 
     // The teardown retail inlines in Update and in FUN_0045b380 / FUN_0045b3c0: FUN_0043d2a0 on
     // every child, slot 10 Destroy, then delete. `this` is gone afterwards.
+public:
     void DestroySelf();
 
 private:

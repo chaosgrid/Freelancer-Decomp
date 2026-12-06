@@ -46,41 +46,41 @@ namespace
         DALib::g_Pipeline->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
         DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
     }
-
-    // The mouse ray scaled onto the table's z plane (the quotient stays double), then taken into
-    // table space through the +0xf4 inverse.
-    Vector UITableRayToLocal(CUITable const* table, Vector const* ray)
-    {
-        double const scale = (double)table->GetPosition().z / ray->z;
-        Vector scaled;
-        scaled.x = (float)(ray->x * scale);
-        scaled.y = (float)(ray->y * scale);
-        scaled.z = (float)(ray->z * scale);
-        Vector local;
-        UITableMath()->TransformXform(local, table->m_InverseTransform, scaled);
-        return local;
-    }
-
-    // Draw's highlight quad for row Row.
-    void UITableDrawRowQuad(CUITable const* table, unsigned char const* rgba, unsigned row)
-    {
-        Win3DColor4Ubv(rgba);
-        Win3DBegin(WIN3D_QUADS);
-        Win3DVertex3f(table->m_ColumnEdges[0], table->m_RowEdges[row], 0.0f);
-        Win3DVertex3f(table->m_Width, table->m_RowEdges[row], 0.0f);
-        if (row + 1 < table->m_RowEdges.size())
-        {
-            Win3DVertex3f(table->m_Width, table->m_RowEdges[row + 1], 0.0f);
-            Win3DVertex3f(table->m_ColumnEdges[0], table->m_RowEdges[row + 1], 0.0f);
-        }
-        else
-        {
-            Win3DVertex3f(table->m_Width, -table->m_Height, 0.0f);
-            Win3DVertex3f(table->m_ColumnEdges[0], -table->m_Height, 0.0f);
-        }
-        Win3DEnd();
-    }
 } // namespace
+
+// Draw's highlight quad for row Row.
+void CUITable::DrawRowQuad(unsigned char const* rgba, unsigned row) const
+{
+    Win3DColor4Ubv(rgba);
+    Win3DBegin(WIN3D_QUADS);
+    Win3DVertex3f(m_ColumnEdges[0], m_RowEdges[row], 0.0f);
+    Win3DVertex3f(m_Width, m_RowEdges[row], 0.0f);
+    if (row + 1 < m_RowEdges.size())
+    {
+        Win3DVertex3f(m_Width, m_RowEdges[row + 1], 0.0f);
+        Win3DVertex3f(m_ColumnEdges[0], m_RowEdges[row + 1], 0.0f);
+    }
+    else
+    {
+        Win3DVertex3f(m_Width, -m_Height, 0.0f);
+        Win3DVertex3f(m_ColumnEdges[0], -m_Height, 0.0f);
+    }
+    Win3DEnd();
+}
+
+// The mouse ray scaled onto the table's z plane (the quotient stays double), then taken into
+// table space through the +0xf4 inverse.
+Vector CUITable::RayToLocal(Vector const* ray) const
+{
+    double const scale = (double)GetPosition().z / ray->z;
+    Vector scaled;
+    scaled.x = (float)(ray->x * scale);
+    scaled.y = (float)(ray->y * scale);
+    scaled.z = (float)(ray->z * scale);
+    Vector local;
+    UITableMath()->TransformXform(local, m_InverseTransform, scaled);
+    return local;
+}
 
 // DAT_0067da00.
 CWinfactory<CUITable> g_UITableFactory("UITable");
@@ -298,7 +298,7 @@ void CUITable::Update()
         // Dragging an edge: follow the mouse with the grab offset kept.
         Vector ray;
         Win3DGetMouseRay(&ray);
-        Vector const local = UITableRayToLocal(this, &ray);
+        Vector const local = RayToLocal(&ray);
         if (m_DragColumn != 0)
         {
             SetColumnEdge(m_DragEdge, local.x + m_DragOffset);
@@ -316,7 +316,7 @@ void CUITable::Update()
 
     Vector ray;
     Win3DGetMouseRay(&ray);
-    Vector const local = UITableRayToLocal(this, &ray);
+    Vector const local = RayToLocal(&ray);
     m_Hovered = 0;
     m_DragArmed = 0;
     m_Dragging = 0;
@@ -385,9 +385,9 @@ void CUITable::Draw()
     Win3DBindModelview(nullptr, &m_Placement);
     UITableSetDrawStates();
     if (m_Selected != 0)
-        UITableDrawRowQuad(this, m_SelectedRGBA, m_SelectedRow);
+        DrawRowQuad(m_SelectedRGBA, m_SelectedRow);
     if (m_Hovered != 0)
-        UITableDrawRowQuad(this, m_HoveredRGBA, m_HoveredRow);
+        DrawRowQuad(m_HoveredRGBA, m_HoveredRow);
 
     DrawChildren();
 
@@ -458,7 +458,7 @@ bool CUITable::HitTest(Vector const* ray)
 {
     // LAB_00599160: the given ray on the table plane, in table space, inside
     // [0, Width) x (-Height, 0].
-    Vector const local = UITableRayToLocal(this, ray);
+    Vector const local = RayToLocal(ray);
     if (!(local.x >= 0.0f))
         return false;
     if (!(local.x < m_Width))

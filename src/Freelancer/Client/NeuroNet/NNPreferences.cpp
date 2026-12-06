@@ -88,10 +88,6 @@ namespace
         Vector position = {x, y, z};
         control->SetPosition(&position);
     }
-
-    // Inlined at 0x004ac3d0 / 0x004ac4c7: the eight dialog widgets hidden, rows back, every
-    // option caption re-enabled.
-    void HideVideoConfirmDialog(CNNPreferences* self);
 } // namespace
 
 CNNPreferences::CNNPreferences()
@@ -557,7 +553,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (source == m_OverwriteButton)
         {
             m_VideoConfirm = 0;
-            HideVideoConfirmDialog(this);
+            HideVideoConfirmDialog();
             m_CurWidth = m_SelWidth;
             m_CurHeight = m_SelHeight;
             m_CurColor32 = m_SelColor32;
@@ -566,7 +562,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             TryApplyVideoMode(m_CurWidth, m_CurHeight, m_CurColor32);
             m_VideoConfirm = 0;
-            HideVideoConfirmDialog(this);
+            HideVideoConfirmDialog();
             m_SelWidth = m_CurWidth;
             m_SelHeight = m_CurHeight;
             m_SelColor32 = m_CurColor32;
@@ -1261,24 +1257,20 @@ void CNNPreferences::LeaveKeyMapPage()
     m_PageTexts[0]->SetTextColour(g_NNPaletteCyan);
 }
 
-// Helpers local to this file.
-namespace
+// The row hides shared by FUN_004aebb0 / 4aeca0 / 4aed70.
+void CNNPreferences::HideOptionRow(int index)
 {
-    // The row hides shared by FUN_004aebb0 / 4aeca0 / 4aed70.
-    void HideOptionRow(CNNPreferences* self, int index)
-    {
-        self->m_OptTitleText[index]->HideAndDeactivate();
-        self->m_OptText[index]->HideAndDeactivate();
-        self->m_OptToggle[index]->HideAndDeactivate();
-        self->m_OptScroll[index]->HideAndDeactivate();
-        self->m_SmallText[index]->HideAndDeactivate();
-        self->m_ScrollTextLeft[index]->HideAndDeactivate();
-        self->m_ScrollTextRight[index]->HideAndDeactivate();
-        self->m_SmallButton[index]->HideAndDeactivate();
-        self->m_SmallButtonText[index]->HideAndDeactivate();
-        self->m_OptToggleText[index]->HideAndDeactivate();
-    }
-} // namespace
+    m_OptTitleText[index]->HideAndDeactivate();
+    m_OptText[index]->HideAndDeactivate();
+    m_OptToggle[index]->HideAndDeactivate();
+    m_OptScroll[index]->HideAndDeactivate();
+    m_SmallText[index]->HideAndDeactivate();
+    m_ScrollTextLeft[index]->HideAndDeactivate();
+    m_ScrollTextRight[index]->HideAndDeactivate();
+    m_SmallButton[index]->HideAndDeactivate();
+    m_SmallButtonText[index]->HideAndDeactivate();
+    m_OptToggleText[index]->HideAndDeactivate();
+}
 
 void CNNPreferences::LeaveInterfacePage()
 {
@@ -1290,7 +1282,7 @@ void CNNPreferences::LeaveInterfacePage()
     }
     for (int index = 0; index < 14; ++index)
     {
-        HideOptionRow(this, index);
+        HideOptionRow(index);
         m_OptToggle[index]->SetButtonBits2((unsigned char)(m_OptToggle[index]->GetButtonBits2() | BUTTON_ENABLED));
     }
     m_VideoModeCycle->HideAndDeactivate();
@@ -1314,7 +1306,7 @@ void CNNPreferences::LeaveVideoPage()
         return;
     }
     for (int index = 0; index < 14; ++index)
-        HideOptionRow(this, index);
+        HideOptionRow(index);
     m_Title->HideAndDeactivate();
     m_CancelButton->HideAndDeactivate();
     m_CancelText->HideAndDeactivate();
@@ -1333,7 +1325,7 @@ void CNNPreferences::LeaveAudioPage()
         return;
     }
     for (int index = 0; index < 14; ++index)
-        HideOptionRow(this, index);
+        HideOptionRow(index);
     m_Title->HideAndDeactivate();
     m_CancelButton->HideAndDeactivate();
     m_CancelText->HideAndDeactivate();
@@ -1419,24 +1411,22 @@ void CNNPreferences::GotoRequestedPage()
     CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
 }
 
-// Helpers local to this file.
-namespace
+// Inlined at 0x004ac3d0 / 0x004ac4c7: the eight dialog widgets hidden, rows back, every
+// option caption re-enabled.
+void CNNPreferences::HideVideoConfirmDialog()
 {
-    void HideVideoConfirmDialog(CNNPreferences* self)
-    {
-        self->m_DialogText[0]->HideAndDeactivate();
-        self->m_DialogText[1]->HideAndDeactivate();
-        self->m_DialogText[2]->HideAndDeactivate();
-        self->m_DialogButtonText[0]->HideAndDeactivate();
-        self->m_DialogButtonText[1]->HideAndDeactivate();
-        self->m_OverwriteButton->HideAndDeactivate();
-        self->m_DialogCancelButton->HideAndDeactivate();
-        self->m_SetKeyFrame->HideAndDeactivate();
-        self->SetRowsHiddenPublic(false);
-        for (int index = 0; index < 14; ++index)
-            self->m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
-    }
-} // namespace
+    m_DialogText[0]->HideAndDeactivate();
+    m_DialogText[1]->HideAndDeactivate();
+    m_DialogText[2]->HideAndDeactivate();
+    m_DialogButtonText[0]->HideAndDeactivate();
+    m_DialogButtonText[1]->HideAndDeactivate();
+    m_OverwriteButton->HideAndDeactivate();
+    m_DialogCancelButton->HideAndDeactivate();
+    m_SetKeyFrame->HideAndDeactivate();
+    SetRowsHiddenPublic(false);
+    for (int index = 0; index < 14; ++index)
+        m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
+}
 
 bool CNNPreferences::FindVideoMode(DisplaySettings* out, int width, int height, int bpp) const
 {
@@ -1942,17 +1932,17 @@ namespace
     }
 
     char const g_OptListPath[] = "../Data/interface/optlist.ini"; // 0x005d4a28
-
-    // The widget the "m_OptToggleText[Row]" slot resolves to: retail indexes +0x61c + Row * 4
-    // without a range check, so the Row -1 its seed / defaults / preset callers pass lands on
-    // retail +0x618, the last toggle button (0x004b1df5).
-    CWinControl* ToggleTextSlot(CNNPreferences* self, int row)
-    {
-        if (row >= 0)
-            return self->m_OptToggleText[row];
-        return self->m_OptToggle[14 + row];
-    }
 } // namespace
+
+// The widget the "m_OptToggleText[Row]" slot resolves to: retail indexes +0x61c + Row * 4
+// without a range check, so the Row -1 its seed / defaults / preset callers pass lands on
+// retail +0x618, the last toggle button (0x004b1df5).
+CWinControl* CNNPreferences::ToggleTextSlot(int row)
+{
+    if (row >= 0)
+        return m_OptToggleText[row];
+    return m_OptToggle[14 + row];
+}
 
 void CNNPreferences::ApplyPercent(int percent)
 {
@@ -2275,7 +2265,7 @@ void CNNPreferences::SetToggleOption(int id, int value, int row)
         {
             wchar_t text[0x40];
             GetIDsStringWWithRawFallback(on != 0 ? 0x65fu : 0x67au, text, 0x40);
-            ToggleTextSlot(this, row)->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
+            ToggleTextSlot(row)->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
         }
     }
 
@@ -2509,45 +2499,41 @@ void CNNPreferences::Revert(bool apply)
     StopUISoundSlot(UI_SOUND_MUSIC_TEST);
 }
 
-// Helpers local to this file.
-namespace
+// The colour / state block RefreshRows writes per row (0x004b0bae greyed, 0x004b0c58 live).
+void CNNPreferences::SetOptionRowGreyed(int index, bool greyed)
 {
-    // The colour / state block RefreshRows writes per row (0x004b0bae greyed, 0x004b0c58 live).
-    void SetOptionRowGreyed(CNNPreferences* self, int index, bool greyed)
+    unsigned long const colour = greyed ? g_NNPaletteGrey : g_NNPaletteCyan;
+    m_OptText[index]->SetTextColour(colour);
+    m_SmallButtonText[index]->SetTextColour(colour);
+    CWireButtonControl* const smallObject = m_SmallButton[index];
+    if (greyed)
     {
-        unsigned long const colour = greyed ? g_NNPaletteGrey : g_NNPaletteCyan;
-        self->m_OptText[index]->SetTextColour(colour);
-        self->m_SmallButtonText[index]->SetTextColour(colour);
-        CWireButtonControl* const smallObject = self->m_SmallButton[index];
-        if (greyed)
-        {
-            smallObject->SetUseColour(1);
-            smallObject->ClearButtonState(WIRE_BUTTON_ENABLED);
-        }
-        else
-        {
-            smallObject->SetUseColour(0);
-            smallObject->SetButtonState(WIRE_BUTTON_ENABLED);
-        }
-        self->m_OptToggleText[index]->SetTextColour(colour);
-        CNNButtonControl* const toggle = self->m_OptToggle[index];
-        if (greyed)
-        {
-            toggle->SetUseColour(1);
-            toggle->SetButtonBits2((unsigned char)(toggle->GetButtonBits2() & ~BUTTON_ENABLED));
-        }
-        else
-        {
-            toggle->SetUseColour(0);
-            toggle->SetButtonBits2((unsigned char)(toggle->GetButtonBits2() | BUTTON_ENABLED));
-        }
-        self->m_ScrollTextLeft[index]->SetTextColour(colour);
-        self->m_ScrollTextRight[index]->SetTextColour(colour);
-        self->m_SmallText[index]->SetTextColour(colour);
-        self->m_OptScroll[index]->SetCustomColorField(greyed); // +0x32d
-        self->m_OptScroll[index]->SetActiveField(!greyed);     // +0x32c
+        smallObject->SetUseColour(1);
+        smallObject->ClearButtonState(WIRE_BUTTON_ENABLED);
     }
-} // namespace
+    else
+    {
+        smallObject->SetUseColour(0);
+        smallObject->SetButtonState(WIRE_BUTTON_ENABLED);
+    }
+    m_OptToggleText[index]->SetTextColour(colour);
+    CNNButtonControl* const toggle = m_OptToggle[index];
+    if (greyed)
+    {
+        toggle->SetUseColour(1);
+        toggle->SetButtonBits2((unsigned char)(toggle->GetButtonBits2() & ~BUTTON_ENABLED));
+    }
+    else
+    {
+        toggle->SetUseColour(0);
+        toggle->SetButtonBits2((unsigned char)(toggle->GetButtonBits2() | BUTTON_ENABLED));
+    }
+    m_ScrollTextLeft[index]->SetTextColour(colour);
+    m_ScrollTextRight[index]->SetTextColour(colour);
+    m_SmallText[index]->SetTextColour(colour);
+    m_OptScroll[index]->SetCustomColorField(greyed); // +0x32d
+    m_OptScroll[index]->SetActiveField(!greyed);     // +0x32c
+}
 
 void CNNPreferences::RefreshRows(int id)
 {
@@ -2631,7 +2617,7 @@ void CNNPreferences::RefreshRows(int id)
             continue;
 
         // "Not in game" rows (m_DisabledInGame) are greyed while the window is open in game.
-        SetOptionRowGreyed(this, index, row.m_DisabledInGame != 0 && m_InGame != 0);
+        SetOptionRowGreyed(index, row.m_DisabledInGame != 0 && m_InGame != 0);
         m_OptText[index]->ShowAndActivate();
         GetIDsStringWWithRawFallback((unsigned)rowID, text, 0x40);
         m_OptText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);

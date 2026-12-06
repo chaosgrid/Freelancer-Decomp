@@ -75,8 +75,8 @@ void BlockingDialogClose()
         return;
     CBlockingDialog* const dialog = static_cast<CBlockingDialog*>(found);
     if (IsLetterboxVisible())
-        dialog->m_CursorDrawFlag = 0;
-    NNModalResumeGame(dialog->m_CursorDrawFlag);
+        dialog->SetCursorDrawFlag(0);
+    NNModalResumeGame(dialog->GetCursorDrawFlag());
     dialog->ReleaseMouse();
     CWin3D::DeleteTree(dialog);
 }

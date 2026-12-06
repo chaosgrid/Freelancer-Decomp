@@ -77,6 +77,7 @@ public:
     // Caller: NN_Exit::Create 0x00471844.
     void CloseNow();
 
+private:
     unsigned char m_CursorDrawFlag;   // +0x330
     unsigned char m_ClosePending;     // +0x331
     CWinControl* m_Title;               // +0x334

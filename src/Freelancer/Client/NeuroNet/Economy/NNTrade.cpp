@@ -638,14 +638,14 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     CHUD_Status* const status = GetHUDStatus(); // DAT_00674aa0
     if (status != nullptr)
     {
-        m_HUDStatusWasExpanded = status->m_Expanded;
+        m_HUDStatusWasExpanded = status->GetExpanded();
         if (m_HUDStatusWasExpanded != 0)
             status->ToggleExpanded(); // HUDItem vt+0x30
     }
     CHUDTargetBase* const target = g_HUDTargetPanel; // DAT_00674b04
     if (target != nullptr)
     {
-        m_HUDTargetWasExpanded = target->m_Expanded;
+        m_HUDTargetWasExpanded = target->GetExpanded();
         if (m_HUDTargetWasExpanded != 0)
             target->ToggleExpanded();
     }
@@ -1297,13 +1297,13 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (m_HUDStatusWasExpanded != 0)
         {
             CHUD_Status* const status = GetHUDStatus();
-            if (status != nullptr && status->m_Expanded == 0)
+            if (status != nullptr && status->GetExpanded() == 0)
                 status->ToggleExpanded();
         }
         if (m_HUDTargetWasExpanded != 0)
         {
             CHUDTargetBase* const target = g_HUDTargetPanel;
-            if (target != nullptr && target->m_Expanded == 0)
+            if (target != nullptr && target->GetExpanded() == 0)
                 target->ToggleExpanded();
         }
         ChatPlaceMsgWinForTrade(0); // FUN_0046b450(0)

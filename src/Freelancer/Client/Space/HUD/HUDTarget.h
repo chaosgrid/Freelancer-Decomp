@@ -149,6 +149,9 @@ private:
     void DrawScanSweep();
 
 public:
+    void AddHardpointName(char const* name) { m_HardpointNames.push_back(std::string(name)); }
+
+private:
     CNNTextControl* m_ShipName;               // +0x4fc (retail +0x500) "TargetShipName"
     CNNTextControl* m_SubtargetName;          // +0x500 (retail +0x504) "m_SubtargetName"
     CWinControl* m_ScanButton;                // +0x504 (retail +0x508) "TargetScanButton"

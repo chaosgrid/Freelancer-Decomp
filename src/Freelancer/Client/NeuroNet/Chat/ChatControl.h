@@ -83,6 +83,7 @@ public:
     // FUN_00465ab0 (RET 0xc) -- one player's two rows of the private list.
     void RenderPrivateRow(unsigned row, ChatControlEntry const* entry, bool enabled);
 
+private:
     int Field_0x32c;                        // +0x32c ctor 0 (FUN_00464dc0); no other access
     int m_TableGeneration;                    // +0x330
     RenderDisplayList m_HistoryTitleText;     // +0x334
@@ -107,6 +108,9 @@ public:
     CWinControl* m_BtnCCClose;                 // +0x3cc
 
 private:
+    // RefreshCounts, then both lists filled from their first item over their row count.
+    void RefreshAll();
+
     CChatControl(CChatControl const&) = delete;
     CChatControl& operator=(CChatControl const&) = delete;
 };

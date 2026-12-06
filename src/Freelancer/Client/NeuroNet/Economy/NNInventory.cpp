@@ -351,8 +351,8 @@ void CNNInventory::Close()
     if (m_Dealer != nullptr && m_Dealer->HasFlag(WIN3D_VISIBLE))
     {
         m_Dealer->HideAndDeactivate();
-        if (m_Dealer->m_TradeMode != TRADE_MODE_NONE)
-            m_Dealer->m_TradeMode = TRADE_MODE_NONE;
+        if (m_Dealer->GetTradeMode() != TRADE_MODE_NONE)
+            m_Dealer->SetTradeMode(TRADE_MODE_NONE);
     }
 
     m_Ship.LoadShip(&GetPlayerEquipDescListRetail(), 1);
@@ -388,7 +388,7 @@ bool CNNInventory::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             return true;
 
         m_Dealer->Update();
-        if (m_Dealer->m_TradeMode == TRADE_MODE_SHIP)
+        if (m_Dealer->GetTradeMode() == TRADE_MODE_SHIP)
         {
             m_Dealer->RestorePlayerShipView();
             Update();
@@ -444,6 +444,13 @@ void CNNInventory::ClearSelection()
     }
 }
 
+void CNNInventory::SetInfoCardPanes(CRichTextWin* facts, CRichTextWin* stats, CRichTextWin* values)
+{
+    m_InfoCardFacts = facts;
+    m_InfoCardStats = stats;
+    m_InfoCardValues = values;
+}
+
 void CNNInventory::UpdateFilterButtons()
 {
     // FUN_0047e590.
@@ -478,7 +485,7 @@ void CNNInventory::SetMode(int newMode, bool propagate)
     if (m_InventoryScroll != nullptr)
         m_InventoryScroll->SetProperty(SCROLL_PROP_SET_VALUE, 0, 0);
 
-    if (m_Dealer != nullptr && propagate && m_Dealer->m_TradeMode != TRADE_MODE_COMMODITY)
+    if (m_Dealer != nullptr && propagate && m_Dealer->GetTradeMode() != TRADE_MODE_COMMODITY)
     {
         m_Dealer->SetMode(m_Mode, true);
         m_Dealer->ClearSelection();
@@ -659,7 +666,7 @@ void CNNInventory::TakeDealerSelection()
     EquipDesc* const item = m_Dealer->GetSelectedItem(); // FUN_0047e790 on the dealer
     if (item == nullptr)
         return;
-    int const count = m_Dealer->m_Quantity;
+    int const count = m_Dealer->GetQuantity();
     if (count == 0)
         return;
 
@@ -706,7 +713,7 @@ void CNNInventory::BuyFromDealer(int count)
             ClearInfoCard(); // FUN_0047e9e0
 
         bool inHold = true;
-        if (m_Dealer->m_TradeMode == TRADE_MODE_EQUIPMENT)
+        if (m_Dealer->GetTradeMode() == TRADE_MODE_EQUIPMENT)
         {
             if (m_PendingMountHardpoint.m_Value[0] != '\0')
             {
@@ -816,7 +823,7 @@ void CNNInventory::BuyFromDealer(int count)
     }
 
     // Remember the good for the next list refresh (not for ships).
-    if (m_Dealer->m_TradeMode == TRADE_MODE_SHIP)
+    if (m_Dealer->GetTradeMode() == TRADE_MODE_SHIP)
         return;
     m_PendingBuyGoodID = goodID; // +0x3bc
     if (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT)
@@ -923,7 +930,7 @@ int CNNInventory::GetMarketPackagePrice(unsigned goodID)
     }
 
     // The ship whose hold and loadout count: the partner's on a dealer (+0x35c), else this one's.
-    CNNInventory* const owner = m_DealerMode != 0 ? static_cast<CNNDealer*>(this)->m_Inventory : this;
+    CNNInventory* const owner = m_DealerMode != 0 ? static_cast<CNNDealer*>(this)->GetInventory() : this;
 
     // <= and unordered skip the hold cap.
     if ((double)gunVolume > 0.0 && (double)ammoVolume > 0.0)
@@ -973,13 +980,13 @@ void CNNInventory::CreateControls()
         m_HitOffset.x = 0.64f;    // +0xc0
         m_HitOffset.y = -0.398f;
         m_HitOffset.z = 0.0f;
-        if (m_Dealer->m_TradeMode == TRADE_MODE_COMMODITY) // +0x978
+        if (m_Dealer->GetTradeMode() == TRADE_MODE_COMMODITY) // +0x978
         {
             showFilters = 0;
             showCommodity = 0;
             priceColumn = 0.0f;
         }
-        else if (m_Dealer->m_TradeMode == TRADE_MODE_EQUIPMENT)
+        else if (m_Dealer->GetTradeMode() == TRADE_MODE_EQUIPMENT)
         {
             showCommodity = 0;
         }
@@ -1144,7 +1151,7 @@ void CNNInventory::CreateControls()
                               FONT_ALIGN_END, IDS_UNIT_SELL_PRICE, 0); // FUN_005a0e30
         }
 
-        if (m_Dealer != nullptr && m_Dealer->m_TradeMode == TRADE_MODE_COMMODITY)
+        if (m_Dealer != nullptr && m_Dealer->GetTradeMode() == TRADE_MODE_COMMODITY)
         {
             sprintf(name, "ItemGoodDeal0%d", number);
             Vector const dealPosition = {base[0] + 0.365f, quantityRowY + base[1],                
@@ -1273,7 +1280,7 @@ void CNNInventory::CreateControls()
             m_InfoCardTitle = CreateTextControl("Infocard_Title", "SubHeader", &titlePosition, nullptr,
                                               0.364f, 0.016f, 1.4f, IDS_SHIP_INFOCARD, FONT_ALIGN_CENTER, 0, 1); // +0x944
         }
-        else if (m_Dealer != nullptr && m_Dealer->m_TradeMode != TRADE_MODE_COMMODITY)
+        else if (m_Dealer != nullptr && m_Dealer->GetTradeMode() != TRADE_MODE_COMMODITY)
         {
             Vector const infoPosition = {0.478f, -0.424f, 0.388f};
             Vector const infoHalfExtents = {0.012f, 0.012f, 0.0f};
@@ -1444,7 +1451,7 @@ void CNNInventory::Draw()
             if (m_SelectedIndex != -1)
             {
                 // ftol of the extended product; the port forms it in double.
-                m_HoveredCargoVolume = (int)((double)m_Dealer->m_Quantity *
+                m_HoveredCargoVolume = (int)((double)m_Dealer->GetQuantity() *
                                             (double)offer->m_Volume);
                 if (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT)
                 {
@@ -1458,7 +1465,7 @@ void CNNInventory::Draw()
                 m_HoveredCargoVolume = 0;
                 if (m_PendingMountHardpoint.m_Value[0] == '\0')
                 {
-                    offerVolume = (int)((double)m_Dealer->m_Quantity *
+                    offerVolume = (int)((double)m_Dealer->GetQuantity() *
                                                    (double)offer->m_Volume);
                 }
                 if (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT)
@@ -1542,7 +1549,7 @@ namespace
     // 0x0047f945): true unless the window sits next to a dealer in trade mode 1.
     bool NNInventoryShowFlag(CNNDealer const* dealer)
     {
-        return dealer == nullptr || dealer->m_TradeMode == TRADE_MODE_SHIP || dealer->m_TradeMode == TRADE_MODE_EQUIPMENT;
+        return dealer == nullptr || dealer->GetTradeMode() == TRADE_MODE_SHIP || dealer->GetTradeMode() == TRADE_MODE_EQUIPMENT;
     }
 } // namespace
 
@@ -1716,7 +1723,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (!m_Ship.GetShipView()->HasHPTypeGroup(group)) // FUN_00586800
             break;
         m_Ship.SetItemHardpoint(item, hardpoint.m_Value); // FUN_004c6910
-        if ((m_Dealer == nullptr || m_Dealer->m_TradeMode != TRADE_MODE_SHIP) && IsPlayerDockedRetail())
+        if ((m_Dealer == nullptr || m_Dealer->GetTradeMode() != TRADE_MODE_SHIP) && IsPlayerDockedRetail())
         {
             ReqPlayerEquipmentRetail(&m_Ship.GetLoadout()); // FUN_004c4040
             CObjectShip* const gfShip = GFObjectShip();
@@ -1738,19 +1745,19 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case INV_PROP_SET_TRADE_MODE:
         if (m_Dealer != nullptr)
         {
-            m_Dealer->m_TradeMode = (int)a;
-            m_Dealer->m_Field980 = 1;
+            m_Dealer->SetTradeMode((int)a);
+            m_Dealer->SetField980(1);
         }
         break;
 
     case INV_PROP_OPEN:
     {
         // Open the window: A / B are the result callback's argument and function.
-        int const tradeMode = (m_Dealer != nullptr) ? m_Dealer->m_TradeMode : TRADE_MODE_NONE;
+        int const tradeMode = (m_Dealer != nullptr) ? m_Dealer->GetTradeMode() : TRADE_MODE_NONE;
         if (m_Dealer != nullptr)
         {
             m_Field4e4 = 1;
-            m_Dealer->m_TradeMode = tradeMode;
+            m_Dealer->SetTradeMode(tradeMode);
             m_Dealer->ProcessMessage(WIN_MSG_SHOW, 0, 0);
         }
         m_NoTransaction = 1;
@@ -1932,7 +1939,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     // The shared tail (0x0047abce): a ship dealer (trade mode 2) with a ship view shows this
     // window's selected item on its own ship too.
-    if (m_Dealer == nullptr || m_Dealer->m_TradeMode != TRADE_MODE_SHIP || m_Dealer->m_Ship.GetShipView() == nullptr ||
+    if (m_Dealer == nullptr || m_Dealer->GetTradeMode() != TRADE_MODE_SHIP || m_Dealer->m_Ship.GetShipView() == nullptr ||
         GetSelectedItem() == nullptr)
         return 0;
 
@@ -1967,11 +1974,11 @@ void CNNInventory::SelectRow(int row, int unused)
             count = selected->m_Count;
         CNNDealer* const partner = m_Dealer;
         if (count > 1)
-            partner->m_QuantitySlider->SetProperty(SCROLL_PROP_SET_RANGE, 1, (uintptr_t)count);
-        partner->m_Quantity = count;
-        partner->m_QuantitySlider->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)count, 0);
-        swprintf(partner->m_ToolTipText, 0xff, L"%d", partner->m_Quantity); // PTR_DAT_005d0ec4
-        partner->m_QuantityEdit->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(partner->m_ToolTipText), 0);
+            partner->GetQuantitySlider()->SetProperty(SCROLL_PROP_SET_RANGE, 1, (uintptr_t)count);
+        partner->SetQuantity(count);
+        partner->GetQuantitySlider()->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)count, 0);
+        swprintf(partner->m_ToolTipText, 0xff, L"%d", partner->GetQuantity()); // PTR_DAT_005d0ec4
+        partner->GetQuantityEdit()->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(partner->m_ToolTipText), 0);
     }
 
     EquipDesc* const item = GetSelectedItem();
@@ -1991,7 +1998,7 @@ void CNNInventory::SelectHardpoint(char const* name)
     // FUN_0047e270 (RET 4).
     if (name == nullptr)
         return;
-    if (m_Dealer != nullptr && m_Dealer->m_TradeMode == TRADE_MODE_COMMODITY)
+    if (m_Dealer != nullptr && m_Dealer->GetTradeMode() == TRADE_MODE_COMMODITY)
         return;
 
     m_SelectedIndex = 0;
@@ -2097,7 +2104,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, int state)
     {
         // An item without a hardpoint (Item is not null-tested here). In a dealer's trade mode 3
         // every change goes through the server (FUN_004c4540).
-        bool const throughServer = m_Dealer != nullptr && m_Dealer->m_TradeMode == TRADE_MODE_EQUIPMENT;
+        bool const throughServer = m_Dealer != nullptr && m_Dealer->GetTradeMode() == TRADE_MODE_EQUIPMENT;
         if (state != 0)
         {
             if (throughServer)
@@ -2126,14 +2133,14 @@ void CNNInventory::ToggleEquip(EquipDesc* item, int state)
                     continue;
                 if (otherArch->GetClassType() != aClassType)
                     continue;
-                if (m_Dealer != nullptr && m_Dealer->m_TradeMode == TRADE_MODE_EQUIPMENT)
+                if (m_Dealer != nullptr && m_Dealer->GetTradeMode() == TRADE_MODE_EQUIPMENT)
                     ReqModifyPlayerEquipRetail(other->m_ID, &other->GetHardpoint(), other->m_Count,
                                                other->m_Health, false);
                 else
                     other->SetEquipped(false);
             }
         }
-        if (m_Dealer != nullptr && m_Dealer->m_TradeMode == TRADE_MODE_EQUIPMENT)
+        if (m_Dealer != nullptr && m_Dealer->GetTradeMode() == TRADE_MODE_EQUIPMENT)
         {
             ReqModifyPlayerEquipRetail(item->m_ID, &item->GetHardpoint(), item->m_Count, item->m_Health,
                                        true);
@@ -2185,13 +2192,13 @@ void CNNInventory::ToggleEquip(EquipDesc* item, int state)
         {
             if (m_DealerMode != 0)
             {
-                if (static_cast<CNNDealer*>(this)->m_TradeMode != TRADE_MODE_SHIP)
+                if (static_cast<CNNDealer*>(this)->GetTradeMode() != TRADE_MODE_SHIP)
                     return;
                 m_Ship.RefreshView(); // FUN_004c6e70
                 return;
             }
         }
-        else if (m_Dealer->m_TradeMode != TRADE_MODE_EQUIPMENT)
+        else if (m_Dealer->GetTradeMode() != TRADE_MODE_EQUIPMENT)
         {
             m_Ship.RefreshView(); // FUN_004c6e70
             return;
@@ -2230,7 +2237,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, int state)
         }
 
         m_Ship.ShowItem(item, NNInventoryShowFlag(m_Dealer), NNItemFilterMode(item->m_ArchID));
-        if (m_Dealer != nullptr && m_Dealer->m_TradeMode != TRADE_MODE_EQUIPMENT)
+        if (m_Dealer != nullptr && m_Dealer->GetTradeMode() != TRADE_MODE_EQUIPMENT)
         {
             m_Ship.RefreshView(); // FUN_004c6e70
             return;
@@ -2410,7 +2417,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
             bool forceZero = false;
             if (m_DealerMode != 0)
             {
-                if (static_cast<CNNDealer*>(this)->m_TradeMode != TRADE_MODE_SHIP)
+                if (static_cast<CNNDealer*>(this)->GetTradeMode() != TRADE_MODE_SHIP)
                     forceZero = true;
                 else if (good != nullptr && !good->m_Combinable) // +0x70
                     forceZero = true;
@@ -2469,9 +2476,9 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
                     m_TransferItemGoodDeal->ShowAndActivate();
                     bool showDeal = true;
                     if (m_DealerMode != 0)
-                        showDeal = static_cast<CNNDealer*>(this)->m_TradeMode == TRADE_MODE_COMMODITY;
+                        showDeal = static_cast<CNNDealer*>(this)->GetTradeMode() == TRADE_MODE_COMMODITY;
                     else if (m_Dealer != nullptr)
-                        showDeal = m_Dealer->m_TradeMode == TRADE_MODE_COMMODITY;
+                        showDeal = m_Dealer->GetTradeMode() == TRADE_MODE_COMMODITY;
                     if (showDeal)
                         m_TransferItemGoodDeal->ShowAndActivate();
                     else
@@ -2828,7 +2835,7 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
             }
             if (m_DealerMode != 0)
             {
-                CNNInventory* const partner = static_cast<CNNDealer*>(this)->m_Inventory;
+                CNNInventory* const partner = static_cast<CNNDealer*>(this)->GetInventory();
                 partner->m_ShownInfoArchID = 0;
                 partner->m_ShownInfoIDs = 0;
             }
@@ -2842,7 +2849,7 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
         }
         if (m_DealerMode != 0)
         {
-            CNNInventory* const partner = static_cast<CNNDealer*>(this)->m_Inventory;
+            CNNInventory* const partner = static_cast<CNNDealer*>(this)->GetInventory();
             partner->m_ShownInfoArchID = 0;
             partner->m_ShownInfoIDs = 0;
         }
@@ -2891,7 +2898,7 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
     }
     if (m_DealerMode != 0)
     {
-        CNNInventory* const partner = static_cast<CNNDealer*>(this)->m_Inventory;
+        CNNInventory* const partner = static_cast<CNNDealer*>(this)->GetInventory();
         partner->m_ShownInfoArchID = 0;
         partner->m_ShownInfoIDs = 0;
     }
@@ -3100,7 +3107,7 @@ void CNNInventory::UpdateRowVisibility(int count)
 {
     // FUN_0047f3e0 (RET 4).
     bool hideAll = false;
-    if (m_DealerMode != 0 && static_cast<CNNDealer*>(this)->m_PreviewingShip != 0) // +0x98c
+    if (m_DealerMode != 0 && static_cast<CNNDealer*>(this)->IsPreviewingShip()) // +0x98c
         hideAll = true;
 
     for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
@@ -3119,7 +3126,7 @@ void CNNInventory::UpdateRowVisibility(int count)
         bool noPrice = true;
         if (m_Dealer != nullptr)
         {
-            int const tradeMode = m_Dealer->m_TradeMode;
+            int const tradeMode = m_Dealer->GetTradeMode();
             if (tradeMode == TRADE_MODE_EQUIPMENT)
             {
                 if (m_Mode != NN_FILTER_COMMODITY)
@@ -3157,7 +3164,7 @@ void CNNInventory::UpdateRowVisibility(int count)
                 m_EquipToggle[row]->Hide();
             if (m_DealerMode != 0)
             {
-                if (static_cast<CNNDealer*>(this)->m_TradeMode != TRADE_MODE_SHIP)
+                if (static_cast<CNNDealer*>(this)->GetTradeMode() != TRADE_MODE_SHIP)
                     m_EquipToggle[row]->Disable();
             }
             else if (!IsPlayerDockedRetail()) // FUN_004c4810
@@ -3236,7 +3243,7 @@ namespace
 void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned char resync)
 {
     // FUN_0047d2f0 (RET 0xc). Arg2 is only handed on to the recursive call.
-    int const dealerTradeMode = (m_Dealer != nullptr) ? m_Dealer->m_TradeMode : TRADE_MODE_NONE;
+    int const dealerTradeMode = (m_Dealer != nullptr) ? m_Dealer->GetTradeMode() : TRADE_MODE_NONE;
 
     // Resync with the player's loadout.
     if (resync != 0 && GetPlayerShipArchetypeIDRetail() != 0) // FUN_004c3e10
@@ -3253,16 +3260,16 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
             // Next to an equipment dealer, the partner's +0x394 names the hardpoint the dealer's
             // selected good would go on (weapons / equipment filters).
             CNNDealer* const partner = m_Dealer;
-            if (partner != nullptr && partner->m_TradeMode == TRADE_MODE_EQUIPMENT && partner->m_Inventory != nullptr)
+            if (partner != nullptr && partner->GetTradeMode() == TRADE_MODE_EQUIPMENT && partner->GetInventory() != nullptr)
             {
-                partner->m_Inventory->m_PendingMountHardpoint.Clear();
+                partner->GetInventory()->m_PendingMountHardpoint.Clear();
                 unsigned const goodID = partner->GetSelectedMarketGood(); // FUN_00483580
                 if (goodID != 0 && (partner->m_Mode == NN_FILTER_WEAPONS || partner->m_Mode == NN_FILTER_EQUIPMENT))
                 {
                     char const* const hardpoint =
-                        partner->m_Inventory->m_Ship.GetShipView()->FindHardpointForGood(goodID, false); // FUN_00585f20
+                        partner->GetInventory()->m_Ship.GetShipView()->FindHardpointForGood(goodID, false); // FUN_00585f20
                     if (hardpoint != nullptr)
-                        partner->m_Inventory->m_PendingMountHardpoint.m_Value = StringAlloc(hardpoint, false);
+                        partner->GetInventory()->m_PendingMountHardpoint.m_Value = StringAlloc(hardpoint, false);
                 }
             }
 
@@ -3332,7 +3339,7 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
 
     // A ship dealer lists every filter at once.
     bool allModes = false;
-    if (m_DealerMode != 0 && static_cast<CNNDealer*>(this)->m_TradeMode == TRADE_MODE_SHIP)
+    if (m_DealerMode != 0 && static_cast<CNNDealer*>(this)->GetTradeMode() == TRADE_MODE_SHIP)
         allModes = true;
 
     // On a ship dealer, or the inventory beside one, used items are priced by the trade-in value
@@ -3438,10 +3445,10 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
                 if (type == 0 && filter != NN_FILTER_COMMODITY && !good->m_Combinable &&
                     m_SavedLoadout.FindEquipmentItem(item->m_ID) != nullptr)
                     used = true;
-                else if (m_DealerMode != 0 && static_cast<CNNDealer*>(this)->m_TradeMode == TRADE_MODE_SHIP &&
+                else if (m_DealerMode != 0 && static_cast<CNNDealer*>(this)->GetTradeMode() == TRADE_MODE_SHIP &&
                          filter != NN_FILTER_COMMODITY && !good->m_Combinable)
                 {
-                    CNNInventory* const partner = static_cast<CNNDealer*>(this)->m_Inventory;
+                    CNNInventory* const partner = static_cast<CNNDealer*>(this)->GetInventory();
                     if (partner != nullptr &&
                         partner->m_SavedLoadout.FindEquipmentItem(item->m_ID) != nullptr)
                         used = true;
@@ -3646,7 +3653,7 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
         if (m_Dealer != nullptr)
             m_Dealer->m_ShowShipInfoCard = 0;
         if (m_DealerMode != 0)
-            static_cast<CNNDealer*>(this)->m_Inventory->m_ShowShipInfoCard = 0;
+            static_cast<CNNDealer*>(this)->GetInventory()->m_ShowShipInfoCard = 0;
     }
     if (m_DealerMode == 0 && m_Dealer == nullptr && m_SelectedIndex == -1)
         m_ShowShipInfoCard = 1;
@@ -3666,7 +3673,7 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
     }
     else if (m_SelectedIndex == -1 && m_Dealer != nullptr && m_Dealer->m_SelectedIndex == -1)
     {
-        if (m_Dealer->m_TradeMode == TRADE_MODE_SHIP)
+        if (m_Dealer->GetTradeMode() == TRADE_MODE_SHIP)
             ShowInfoCard(0, IDS_SHIP_DEALER_TRANSFER_HELP);
         else
             ClearInfoCard(); // FUN_0047e9e0
@@ -3708,7 +3715,7 @@ EquipDesc* CNNInventory::GetSelectedItem()
 
     // A dealer (+0x35c) in trade mode 2 (+0x978) lists every mode.
     unsigned char allModes = 0;
-    if (m_DealerMode != 0 && static_cast<CNNDealer*>(this)->m_TradeMode == TRADE_MODE_SHIP)
+    if (m_DealerMode != 0 && static_cast<CNNDealer*>(this)->GetTradeMode() == TRADE_MODE_SHIP)
         allModes = 1;
 
     int counter = 0;
@@ -3797,16 +3804,16 @@ void NNInventoryOpenDealer(int tradeMode, NNInventoryResultFn resultFn, void* re
     if (dealerWindow != nullptr)
     {
         dealerWindow->HideAndDeactivate();
-        inventory->m_Dealer = static_cast<CNNDealer*>(dealerWindow->AsWinControl());
+        inventory->SetDealer(static_cast<CNNDealer*>(dealerWindow->AsWinControl()));
         inventory->SetProperty(INV_PROP_SET_TRADE_MODE, (uintptr_t)tradeMode, 0);
         // The dealer is not null-tested here.
-        inventory->m_Dealer->BindControls();
+        inventory->GetDealer()->BindControls();
         if (created)
             inventory->BindControls();
-        if (inventory->m_Dealer != nullptr)
+        if (inventory->GetDealer() != nullptr)
         {
-            inventory->m_Dealer->m_Inventory = inventory; // +0x974
-            inventory->m_Dealer->HideAndDeactivate();
+            inventory->GetDealer()->SetInventory(inventory); // +0x974
+            inventory->GetDealer()->HideAndDeactivate();
         }
     }
 

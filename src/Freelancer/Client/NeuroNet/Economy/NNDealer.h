@@ -138,6 +138,18 @@ public:
     // object's group is copied into m_BaseFeeling (+0x990). Table holds Count 8-byte entries.
     static void ApplyPlayerStatsFeeling(int count, PlayerStatsRepEntry const* table);
 
+    CNNInventory* GetInventory() const { return m_Inventory; }
+    void SetInventory(CNNInventory* value) { m_Inventory = value; }
+    int GetTradeMode() const { return m_TradeMode; }
+    void SetTradeMode(int value) { m_TradeMode = value; }
+    void SetField980(int value) { m_Field980 = value; }
+    int GetQuantity() const { return m_Quantity; }
+    void SetQuantity(int value) { m_Quantity = value; }
+    bool IsPreviewingShip() const { return m_PreviewingShip != 0; }
+    CUIScroll* GetQuantitySlider() const { return m_QuantitySlider; }
+    CWinControl* GetQuantityEdit() const { return m_QuantityEdit; }
+
+private:
     // --- retail members (retail offsets) ---
     CNNInventory* m_Inventory;          // +0x974 -- the inventory this dealer sits next to
     int m_TradeMode;                   // +0x978 -- NNTradeMode; 1 (ctor); ProcessMessage 0xef02 resets it to 0

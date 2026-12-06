@@ -60,6 +60,7 @@ public:
     // Event::Handler face, LAB_00488700 (RET 4)
     bool OnEvent(unsigned msgID) override;
 
+private:
     CWinControl* m_Frame;   // +0x330
     CNNTextControl* m_Text; // +0x334
     CWinControl* m_YesBox;  // +0x338

@@ -2143,8 +2143,8 @@ void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
 void CloseRearAndTurretViewsForDocking()
 {
     // FUN_00549e30. DAT_00674aa0 is read twice with no null test; each byte is compared with 1.
-    if (GetHUDStatus()->m_RearView == 1)
+    if (GetHUDStatus()->GetRearView() == 1)
         HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
-    if (GetHUDStatus()->m_TurretView == 1)
+    if (GetHUDStatus()->GetTurretView() == 1)
         HUDPostCommand(USER_AUTO_TURRET, 0);
 }

@@ -114,6 +114,7 @@ public:
     // FUN_0046fa80 -- fill the 13 visible lines from m_FirstRow and set up the scroll bar.
     void RefreshRows();
 
+private:
     unsigned m_ArchID;                      // +0x330 Create's Data
     CWinControl* m_CloseButton;              // +0x334 "CommodityByBaseCloseButton"
     CWinControl* m_PriceTitle;               // +0x338 "CommodityByBasePriceTitle"   (column 1)

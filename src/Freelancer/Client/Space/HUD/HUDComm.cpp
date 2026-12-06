@@ -1987,14 +1987,14 @@ bool HUDCommIsWatchedObjectID(unsigned objectID)
     }
 
     // The watcher at +0x284 first.
-    CSimple const* const first = SimpleOfWatchable(instance->m_ChannelB.GetSpeaker().Target());
+    CSimple const* const first = SimpleOfWatchable(instance->GetChannelB().GetSpeaker().Target());
     if (first != nullptr && first->GetID() == objectID)
     {
         return true;
     }
 
     // Then the watcher at +0xb4.
-    CSimple const* const second = SimpleOfWatchable(instance->m_ChannelA.GetSpeaker().Target());
+    CSimple const* const second = SimpleOfWatchable(instance->GetChannelA().GetSpeaker().Target());
     if (second != nullptr && second->GetID() == objectID)
     {
         return true;
@@ -2010,7 +2010,7 @@ bool HUDCommIsWindowOpen()
     {
         return false;
     }
-    unsigned char const open = instance->m_ChannelA.GetWindow().m_Open;
+    unsigned char const open = instance->GetChannelA().GetWindow().m_Open;
     return !IsLetterboxVisible() && open != 0;
 }
 

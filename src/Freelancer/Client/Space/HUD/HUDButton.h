@@ -63,8 +63,11 @@ struct CWinButton : public CWinObject  // retail: WinButton
     // instance matrix (FUN_00421050) and FUN_00421070. The rest pose is left alone.
     void SetTransform(Transform const& newTransform);
 
+protected:
     Transform m_RestPose;         // +0xac
     unsigned char m_Hover;        // +0xdc
+
+private:
     float m_SpinAngle;             // +0xe0
     float m_SpinSpeed;             // +0xe4
     float m_FieldE8;               // +0xe8  ctor 0.85f, never read
@@ -93,6 +96,7 @@ struct CHUD_Button : public CWinButton, public CHUDItem  // retail: HUD_Button
     // slot 19 LAB_004c9430
     bool MouseEvent(Win3DMouseEvent const* event) override;
 
+private:
     FixedString<32> m_Action;          // +0x12c "action"
     int m_CommandID;               // +0x150 the command the action maps to
 };

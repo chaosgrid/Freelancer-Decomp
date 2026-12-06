@@ -142,8 +142,8 @@ void NNNetworkOperationOpen(unsigned ids)
     CNNNetworkOperation* const dialog = static_cast<CNNNetworkOperation*>(created);
     Vector const zero = {0.0f, 0.0f, 0.0f};
     dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
-    if (dialog->m_ExitText != nullptr)
-        dialog->m_ExitText->SetProperty(TEXT_PROP_SET_IDS, ids, 0);
+    if (dialog->GetExitText() != nullptr)
+        dialog->GetExitText()->SetProperty(TEXT_PROP_SET_IDS, ids, 0);
     dialog->CaptureMouse();
 }
 

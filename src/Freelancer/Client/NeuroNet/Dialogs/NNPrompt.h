@@ -96,6 +96,11 @@ public:
     // StyleNode(0x828b), JustifyNode(1), then every node of Caption.
     void SetButtonRdl(int which, RenderDisplayList const* caption);
 
+    CRichTextEditWin* GetPromptEdit() const { return m_PromptEdit; }
+    void SetEditText(std::wstring* value) { m_EditText = value; }
+    void SetResult(PromptAnswer* value) { m_Result = value; }
+
+private:
     unsigned char m_Byte330;                // +0x330 -- never written or read by NN_Prompt's code
     unsigned char m_Byte331;                // +0x331 -- ctor 0 (FUN_00474a30, 00474aba); never read
     PromptAnswer* m_Result;                 // +0x334

@@ -83,6 +83,7 @@ public:
     // FUN_005602e0.
     bool HasResult() const;
 
+private:
     UIPageDesc m_Desc;                    // +0x8c
     int m_Result;                          // +0xb4 -- the next IntroFocus state (5 / 8)
     CreateCharacterInfo* m_Selection;     // +0xb8 -- &DAT_0067bcf8

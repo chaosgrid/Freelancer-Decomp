@@ -71,6 +71,7 @@ public:
     // design height DesignY, filled to Ratio.
     void DrawBars(float designY, unsigned long color, float ratio);
 
+private:
     CWinControl* m_HealthBar;     // +0x368 (WinControl +0x330) "m_HealthBar"
     CWinControl* m_ShieldBar;     // +0x36c (+0x334) "m_ShieldBar"
     CWinControl* m_PowerBar;      // +0x370 (+0x338) "m_PowerBar"

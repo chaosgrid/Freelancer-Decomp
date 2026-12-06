@@ -149,6 +149,9 @@ public:
     // FUN_004abdf0 for the file-local helpers that inline its callers' sequences.
     void SetRowsHiddenPublic(bool hide) { SetRowsHidden(hide); }
 
+    bool IsClosed() const { return m_Closed != 0; }
+
+private:
     unsigned char m_Closed;          // +0x32c
     unsigned char m_InGame;          // +0x32d
     unsigned char m_SeedMode;        // +0x32e
@@ -257,6 +260,14 @@ private:
     bool TryBindKey(int vk, unsigned mods);
     // FUN_004ade00 (RET 8) -- a copy of m_KeyGroups[Category] (3: the empty static).
     std::vector<KeyRow> GetCategoryRows(int category) const;
+    // Every widget of option row Index hidden.
+    void HideOptionRow(int index);
+    // The video confirm dialog hidden, the rows shown and the option texts clickable again.
+    void HideVideoConfirmDialog();
+    // The toggle text of Row; a negative Row reaches back into the toggle buttons.
+    CWinControl* ToggleTextSlot(int row);
+    // The colours and enabled states of option row Index, greyed or live.
+    void SetOptionRowGreyed(int index, bool greyed);
     // FUN_004ae030 (RET 4) -- the same for m_CurGroup.
     std::vector<KeyRow> GetCurGroupRows() const;
     // FUN_004ae260 (RET 4)

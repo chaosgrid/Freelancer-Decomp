@@ -22,6 +22,7 @@ public:
     // slot 9 (+0x24) -- FUN_0059a410 (RET 8); Data is an UIPayloadText*.
     bool Create(CWin3D* newParent, void* data) override;
 
+private:
     float m_LocalWidth;      // +0x530 -- payload +0x00 (also +0x330)
     float m_LocalHeight;     // +0x534 -- payload +0x04 (also +0x334)
 };

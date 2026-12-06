@@ -507,9 +507,9 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_ServerScroll->SetArrowColors(chromeColor, chromeColor);
     m_ServerScroll->SetBarColors(chromeColor, chromeColor);
     m_ServerScroll->SetRange(
-        0.0f, (float)(unsigned)(m_ServerTable->m_RowEdges.size() - 1));
+        0.0f, (float)(unsigned)(m_ServerTable->GetRowEdges().size() - 1));
     m_ServerScroll->SetPage(
-        (float)(unsigned)(m_ServerTable->m_RowEdges.size() - 1));
+        (float)(unsigned)(m_ServerTable->GetRowEdges().size() - 1));
     m_ServerScroll->SetStep(1.0f);
     m_ServerScroll->SetValue(0.0f);
     m_ServerScroll->HideAndDeactivate();
@@ -540,7 +540,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_ServerTable->SetEdges(&m_Edges);
 
     // With eight column edges the header row gets its captions and stops hovering.
-    if (m_ServerTable->m_ColEdges.size() == 8)
+    if (m_ServerTable->GetColEdges().size() == 8)
     {
         for (unsigned column = 0; column < 8; ++column)
             SetCell(0, column, &m_ColumnHeaders[column], false, false);
@@ -570,12 +570,12 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         m_SubTitle->AppendNode(paragraph);
     }
     m_SubTitle->AppendContent(g_InternetServerList != 0 ? m_SubTitleInternet : m_SubTitleLan);
-    m_Refresh->m_Interactive = 1;
+    m_Refresh->SetInteractive(1);
 
-    int const rowCount = (int)m_ServerTable->m_RowEdges.size();
+    int const rowCount = (int)m_ServerTable->GetRowEdges().size();
     for (int row = 1; row < rowCount; ++row)
     {
-        for (unsigned column = 0; column < m_ServerTable->m_ColEdges.size(); ++column)
+        for (unsigned column = 0; column < m_ServerTable->GetColEdges().size(); ++column)
             m_ServerTable->ClearCell((unsigned)row, column);
         UIFastTableRow* const rowRecord = m_ServerTable->GetRow((unsigned)row);
         if (rowRecord != nullptr)
@@ -711,7 +711,7 @@ void CPageServerSelect::RefreshDetailsText()
 void CPageServerSelect::RefreshListStatus()
 {
     // FUN_0056fc90.
-    m_Refresh->m_Interactive = 1;
+    m_Refresh->SetInteractive(1);
     m_ListServerStatus->ClearContent();
     {
         CJustifyNode const justify(TEXT_JUSTIFY_RIGHT);
@@ -726,7 +726,7 @@ void CPageServerSelect::RefreshListStatus()
     {
         CRDLRefNode const ref(m_StatusConnected);
         m_ListServerStatus->AppendNode(ref);
-        m_Refresh->m_Interactive = 1; // redundant store, as retail
+        m_Refresh->SetInteractive(1); // redundant store, as retail
     }
     else
     {
@@ -748,7 +748,7 @@ void CPageServerSelect::RebuildTable()
 
     // The bar is shown (unless leaving) only when the list does not fit.
     int const serverCount = (int)servers.size();
-    int const rowCount = (int)m_ServerTable->m_RowEdges.size();
+    int const rowCount = (int)m_ServerTable->GetRowEdges().size();
     m_ServerScroll->SetRange(0.0f, (float)serverCount);
     int const visibleRows = rowCount - 1;
     m_ServerScroll->SetPage((float)visibleRows);
@@ -772,7 +772,7 @@ void CPageServerSelect::RebuildTable()
     // The rows left over are emptied (retail inlines ClearRow).
     for (; row < rowCount; ++row)
     {
-        for (unsigned column = 0; column < m_ServerTable->m_ColEdges.size(); ++column)
+        for (unsigned column = 0; column < m_ServerTable->GetColEdges().size(); ++column)
             m_ServerTable->ClearCell((unsigned)row, column);
         UIFastTableRow* const rowRecord = m_ServerTable->GetRow((unsigned)row);
         if (rowRecord != nullptr && rowRecord->payload.m_Object != nullptr)
@@ -915,7 +915,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             // "Refresh": only before the first list request (CLoginMgr +0x23c).
             if (g_LoginMgr.GetServerListPage() != 0)
                 return false;
-            int const rowCount = (int)m_ServerTable->m_RowEdges.size();
+            int const rowCount = (int)m_ServerTable->GetRowEdges().size();
             for (int row = 1; row < rowCount; ++row)
             {
                 ClearRow((unsigned)row);
@@ -980,7 +980,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         ShowServerDetails(&data->m_Info, data->m_Info.id != previousID);
         m_SelectedServerID = data->m_Info.id;
         FillRow(selectedRow, &data->m_Info);
-        for (unsigned row = 1; row < m_ServerTable->m_RowEdges.size(); ++row)
+        for (unsigned row = 1; row < m_ServerTable->GetRowEdges().size(); ++row)
         {
             CServerRowData* const other =
                 static_cast<CServerRowData*>(m_ServerTable->GetRow(row)->payload.m_Object);
@@ -1045,7 +1045,7 @@ ServerInfo const* CPageServerSelect::GetSelectedServer()
 void CPageServerSelect::ClearRow(unsigned row)
 {
     // FUN_00571b50. The column count is read again each pass.
-    for (unsigned column = 0; column < m_ServerTable->m_ColEdges.size(); ++column)
+    for (unsigned column = 0; column < m_ServerTable->GetColEdges().size(); ++column)
         m_ServerTable->ClearCell(row, column);
     UIFastTableRow* const rowRecord = m_ServerTable->GetRow(row);
     if (rowRecord != nullptr && rowRecord->payload.m_Object != nullptr)
@@ -1155,10 +1155,10 @@ void CPageServerSelect::BeginLeave()
     m_SubTitle->HideAndDeactivate();
     m_ListServerStatus->HideAndDeactivate();
     m_Version->HideAndDeactivate();
-    m_Connect->m_Interactive = 0;
-    m_MainMenu->m_Interactive = 0;
-    m_SetFilter->m_Interactive = 0;
-    m_Refresh->m_Interactive = 0;
+    m_Connect->SetInteractive(0);
+    m_MainMenu->SetInteractive(0);
+    m_SetFilter->SetInteractive(0);
+    m_Refresh->SetInteractive(0);
     m_Connect->SetSkipUpload(true);
     m_MainMenu->SetSkipUpload(true);
     m_SetFilter->SetSkipUpload(true);
@@ -1218,12 +1218,12 @@ void CPageServerSelect::Update()
         if (!m_ServerTable->GetSelectedRow(&selectedRow) && m_SelectedServerID == 0xffffffff)
         {
             m_Connect->ClearFlags(WIN3D_ACTIVE);
-            m_Connect->m_Interactive = 0;
+            m_Connect->SetInteractive(0);
         }
         else
         {
             m_Connect->SetFlags(WIN3D_ACTIVE);
-            m_Connect->m_Interactive = 1;
+            m_Connect->SetInteractive(1);
         }
     }
 

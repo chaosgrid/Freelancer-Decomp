@@ -83,12 +83,12 @@ CHUD_Status* GetHUDStatus()
 bool HUDStatusIsTurretView()
 {
     // No null test, as retail.
-    return g_HUDStatus->m_TurretView != 0;
+    return g_HUDStatus->GetTurretView() != 0;
 }
 
 bool HUDStatusIsRearView()
 {
-    return g_HUDStatus->m_RearView != 0;
+    return g_HUDStatus->GetRearView() != 0;
 }
 
 // ---------------------------------------------------------------------------------------------

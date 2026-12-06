@@ -142,6 +142,7 @@ public:
     // FUN_004d0250 (thiscall, RET 8) -- push a ship row for Ship / its client object Gameobj.
     void AddShipEntry(CShip const* ship, CClientGameobj* gameobj);
 
+private:
     ButtonMontageTile* m_Tiles[16];     // +0x368 (WinControl +0x330) per-kind icon tile
     ButtonMontageTile* m_ChatTile;      // +0x3a8 (+0x370) "interface\HUD\HUD_chat.3db"
     CNNButtonControl* m_Icons[8];         // +0x3ac (+0x374) "ContactListIcon%d"
@@ -186,6 +187,9 @@ private:
     void SetRowRange(int row, HUDContactEntry const& entry);
     bool SetRowName(int row, HUDContactEntry const& entry, IObjRW* obj, IObjRW* player, bool refreshNames,
                     wchar_t* name);
+
+    // Every row with a label lends it to its name text; called again, the texts get their own back.
+    void SwapRowLabels();
 
     CHUD_ContactList(CHUD_ContactList const&) = delete;
     CHUD_ContactList& operator=(CHUD_ContactList const&) = delete;

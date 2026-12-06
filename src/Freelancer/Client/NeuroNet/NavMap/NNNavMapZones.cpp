@@ -234,10 +234,10 @@ namespace
 
     NavMapFrame MakeZoneFrame(CNNNavMap const* map)
     {
-        double const zoom = (double)map->m_ZoomScale;
-        float const half0 = map->m_MapSize.x * 0.5f; // exact
-        float const half1 = map->m_MapSize.y * 0.5f;
-        float const half2 = map->m_MapSize.z * 0.5f;
+        double const zoom = (double)map->GetZoomScale();
+        float const half0 = map->GetMapSize().x * 0.5f; // exact
+        float const half1 = map->GetMapSize().y * 0.5f;
+        float const half2 = map->GetMapSize().z * 0.5f;
         float const zoomM1 = (float)(zoom - 1.0);
         float const term0 =
             (float)((double)half0 * (double)zoomM1);
@@ -247,16 +247,16 @@ namespace
             (float)((double)(-half0) - (double)term0);
         float const base1 = (float)((double)(-half1) - term1);
         double const base2 = (double)(-half2) - term2;
-        double const pan0 = (double)map->m_PanOffset.x * zoom;
-        float const pan1 = (float)((double)map->m_PanOffset.y * zoom);
-        float const pan2 = (float)((double)map->m_PanOffset.z * zoom);
+        double const pan0 = (double)map->GetPanOffset().x * zoom;
+        float const pan1 = (float)((double)map->GetPanOffset().y * zoom);
+        float const pan2 = (float)((double)map->GetPanOffset().z * zoom);
         NavMapFrame frame;
         frame.origin.x = (float)(pan0 + (double)base0);
         frame.origin.y = (float)((double)pan1 + (double)base1);
         frame.origin.z = (float)((double)pan2 + base2);
-        frame.size[0] = (float)((double)map->m_MapSize.x * zoom);
-        frame.size[1] = (float)((double)map->m_MapSize.y * zoom);
-        frame.size[2] = (float)((double)map->m_MapSize.z * zoom);
+        frame.size[0] = (float)((double)map->GetMapSize().x * zoom);
+        frame.size[1] = (float)((double)map->GetMapSize().y * zoom);
+        frame.size[2] = (float)((double)map->GetMapSize().z * zoom);
         return frame;
     }
 
@@ -265,8 +265,8 @@ namespace
     // z the frame's depth. 2EX / 2EZ are rounded to float here (they are not in FUN_004a1ce0).
     void ProjectToFrame(CNNNavMap const* map, NavMapFrame const& frame, Vector& point)
     {
-        float const extentX = map->m_MapExtentX;
-        float const extentZ = map->m_MapExtentZ;
+        float const extentX = map->GetMapExtentX();
+        float const extentZ = map->GetMapExtentZ();
         float const twoX = static_cast<float>(static_cast<double>(extentX) + static_cast<double>(extentX));
         float const twoZ = static_cast<float>(static_cast<double>(extentZ) + static_cast<double>(extentZ));
         double const x = (static_cast<double>(extentX) + static_cast<double>(point.x)) /

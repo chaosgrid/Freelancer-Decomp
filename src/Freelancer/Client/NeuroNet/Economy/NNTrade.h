@@ -101,6 +101,7 @@ public:
     // player's +0x330); List's select mode follows bShow.
     void ShowInfoCard(CTradeEquipList* list, unsigned char show);
 
+private:
     CTradeEquipList* m_TargetList;       // +0x330 "hp_target_inventory_list" (5 rows, card, no hl)
     CTradeEquipList* m_CenterList;       // +0x334 "hp_center_inventory_list" (5 rows, no card, hl)
     CTradeEquipList* m_PlayerList;       // +0x338 "hp_player_inventory_list" (5 rows, card, hl)

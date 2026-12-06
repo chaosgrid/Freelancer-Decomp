@@ -87,6 +87,7 @@ public:
     // new lines dropped; one other than ids 0x762 also becomes the "last objective".
     void ShowFrontObjective();
 
+private:
     float m_Elapsed;                  // +0x32c -- time in the current phase
     unsigned char m_Holding;         // +0x330 -- fully shown, counting m_HoldTime down
     unsigned char m_FadingIn;        // +0x331 -- ctor 1
@@ -141,6 +142,7 @@ public:
     // FUN_004bc830 -- "Load Autosave": reload the auto-save character.
     void LoadAutosave();
 
+private:
     int Field_0x32c;                // +0x32c -- never written or read by this class
     CWinControl* m_CloseButton;        // +0x330 "StoryStarCloseButton"
     CRichTextWin* m_HistoryText;       // +0x334 "StoryStarHistoryText"
@@ -195,6 +197,7 @@ public:
     // slot 11 FUN_004bce50 -- shared with MissionLogMoveFromNNWindow
     void Update() override;
 
+protected:
     CWinControl* m_Icon;               // +0x34c "DummyMissionLog"
 
 private:

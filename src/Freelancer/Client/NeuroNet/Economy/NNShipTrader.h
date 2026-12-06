@@ -70,6 +70,7 @@ public:
     // controls refilled.
     void RefreshRows();
 
+private:
     CWinControl* m_CancelButton;        // +0x330 "ShipTraderCancelButton"
     CWinControl* m_NameFrames[3];       // +0x334 "ShipTraderShipNameFrame%d"
     CWinControl* m_NameIconFrames[3];   // +0x340 "ShipTraderShipNameIconFrame%d"
@@ -116,16 +117,21 @@ private:
     // the dwords 8 bytes before the array; with retail's layout this reads the same fields.
     int RowDword(size_t arrayOffset, int index) const;
 
+    struct LayoutCheck;
+
     CNNShipTrader(CNNShipTrader const&) = delete;
     CNNShipTrader& operator=(CNNShipTrader const&) = delete;
 };
 
 static_assert(sizeof(CNNShipTrader) == 0x448, "retail NN_ShipTrader is 0x448 bytes (operator_new 0x004b9738)");
-static_assert(offsetof(CNNShipTrader, m_CancelButton) == 0x330, "NN_ShipTrader +0x330");
-static_assert(offsetof(CNNShipTrader, m_ShipView) == 0x370, "NN_ShipTrader +0x370");
-static_assert(offsetof(CNNShipTrader, m_PlayerWorth) == 0x3a4, "NN_ShipTrader +0x3a4");
-static_assert(offsetof(CNNShipTrader, m_RowCount) == 0x3cc, "NN_ShipTrader +0x3cc");
-static_assert(offsetof(CNNShipTrader, m_DragStart) == 0x3e4, "NN_ShipTrader +0x3e4");
-static_assert(offsetof(CNNShipTrader, m_BaseFeeling) == 0x3f8, "NN_ShipTrader +0x3f8");
-static_assert(offsetof(CNNShipTrader, m_RankLevel) == 0x420, "NN_ShipTrader +0x420");
-static_assert(offsetof(CNNShipTrader, m_RowClassTexts) == 0x43c, "NN_ShipTrader +0x43c");
+struct CNNShipTrader::LayoutCheck
+{
+    static_assert(offsetof(CNNShipTrader, m_CancelButton) == 0x330, "NN_ShipTrader +0x330");
+    static_assert(offsetof(CNNShipTrader, m_ShipView) == 0x370, "NN_ShipTrader +0x370");
+    static_assert(offsetof(CNNShipTrader, m_PlayerWorth) == 0x3a4, "NN_ShipTrader +0x3a4");
+    static_assert(offsetof(CNNShipTrader, m_RowCount) == 0x3cc, "NN_ShipTrader +0x3cc");
+    static_assert(offsetof(CNNShipTrader, m_DragStart) == 0x3e4, "NN_ShipTrader +0x3e4");
+    static_assert(offsetof(CNNShipTrader, m_BaseFeeling) == 0x3f8, "NN_ShipTrader +0x3f8");
+    static_assert(offsetof(CNNShipTrader, m_RankLevel) == 0x420, "NN_ShipTrader +0x420");
+    static_assert(offsetof(CNNShipTrader, m_RowClassTexts) == 0x43c, "NN_ShipTrader +0x43c");
+};

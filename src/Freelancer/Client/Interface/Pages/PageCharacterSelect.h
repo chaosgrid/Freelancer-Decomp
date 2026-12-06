@@ -97,7 +97,16 @@ public:
     // Event::Handler face (+0x80) slot 0 LAB_0056a300 (RET 4).
     bool OnEvent(unsigned msgID) override;
 
-    CharacterID m_CurrentCharacter;           // +0x8c  -- DAT_0067b20c
+    UIPageDesc const& GetDesc() const { return m_Desc; }
+    UIPageDesc& GetDesc() { return m_Desc; }
+    int GetResult() const { return m_Result; }
+    void SetCurrentCharacter(CharacterID const& value) { m_CurrentCharacter = value; }
+    CharacterID const& GetSelectedCharacter() const { return m_SelectedCharacter; }
+    unsigned char GetLoadRequested() const { return m_LoadRequested; }
+    void SetIntroBaseLeft(unsigned char value) { m_IntroBaseLeft = value; }
+
+private:
+    CharacterID m_CurrentCharacter;          // +0x8c  -- DAT_0067b20c
     UIPageDesc m_Desc;                        // +0x28c -- DAT_0067b40c, EnterState case 9 loads it
     int m_Result;                              // +0x2b4 -- DAT_0067b434: the next IntroFocus state
     CUIFastTable* m_CharacterTable;             // +0x2b8 -- "m_CharacterTable"

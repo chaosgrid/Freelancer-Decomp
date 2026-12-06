@@ -202,39 +202,39 @@ void CLoadingScreen::Update(float deltaSeconds)
         // A negative dt resets; zero, positive and unordered advance.
         if (deltaSeconds < 0.0f)
         {
-            bar->m_Phase = 0.0f;
-            bar->m_Fraction = 0.0f;
+            bar->SetPhase(0.0f);
+            bar->SetFraction(0.0f);
         }
         else
         {
             // The sum stays double; it is stored once, and again after Period is subtracted
             // while it is still above Period.
-            double const period = (double)bar->m_Period;
-            double phase = (double)deltaSeconds + (double)bar->m_Phase;
-            bar->m_Phase = (float)phase;
+            double const period = (double)bar->GetPeriod();
+            double phase = (double)deltaSeconds + (double)bar->GetPhase();
+            bar->SetPhase((float)phase);
             if (phase > period)
             {
                 do
                 {
                     phase -= period;
                 } while (phase > period);
-                bar->m_Phase = (float)phase;
+                bar->SetPhase((float)phase);
             }
             // Unordered gives 1.0.
-            bar->m_Fraction = (deltaSeconds < 1.0f) ? deltaSeconds : 1.0f;
+            bar->SetFraction((deltaSeconds < 1.0f) ? deltaSeconds : 1.0f);
         }
 
-        if (bar->m_Bar != nullptr)
+        if (bar->GetBar() != nullptr)
         {
-            TickMaterialAnimationPlayback(bar->m_Fraction);
-            bar->m_Bar->Draw();
+            TickMaterialAnimationPlayback(bar->GetFraction());
+            bar->GetBar()->Draw();
         }
-        if (bar->m_Text != nullptr)
+        if (bar->GetText() != nullptr)
         {
             // Property 0x33 takes a copy of the idle colour DAT_00679bb0.
             unsigned long color = NNUIPulseIdleARGB();
-            bar->m_Text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
-            bar->m_Text->Draw();
+            bar->GetText()->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
+            bar->GetText()->Draw();
         }
         Win3DEndDraw();
     }

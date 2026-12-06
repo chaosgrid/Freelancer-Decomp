@@ -738,7 +738,7 @@ void ChatSetInputOpen(bool open)
             input->SetPosition(&position);
         }
         CChatTextInputDisplay* const line = static_cast<CChatTextInputDisplay*>(input);
-        line->m_CloseAfterSend = 1;
+        line->SetCloseAfterSend(1);
         line->SetTarget(g_ChatInputTarget);
         line->Activate();
         line->SetMaxLength(0x50);
@@ -811,8 +811,7 @@ namespace
         CNNGroupControl* const group = g_ChatGroupControl;
         if (group != nullptr)
         {
-            group->m_GroupMembers.clear();
-            group->m_Requests.clear();
+            group->ClearMembersAndRequests();
             group->RefreshRequestDisplay();
         }
         if (g_ChatChannelTable != nullptr)
@@ -863,16 +862,7 @@ void ChatGroupTradeRequestRemoved(unsigned shipID)
     CNNGroupControl* const group = g_ChatGroupControl;
     if (group == nullptr)
         return;
-    for (std::list<NNGroupRequest>::iterator it = group->m_Requests.begin();
-         it != group->m_Requests.end(); ++it)
-    {
-        if (it->shipID != 0 && it->shipID == shipID)
-        {
-            group->m_Requests.erase(it);
-            group->RefreshRequestDisplay();
-            return;
-        }
-    }
+    group->RemoveTradeRequest(shipID);
 }
 
 // ---------------------------------------------------------------------------------------------

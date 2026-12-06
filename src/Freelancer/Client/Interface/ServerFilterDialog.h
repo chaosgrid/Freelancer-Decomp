@@ -72,6 +72,7 @@ public:
     // slot 42 FUN_005636d0 (RET 0xc)
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
+private:
     CWinControl* m_OkButton;                 // +0x32c "FilterOk" (RichTextWireButtonControl)
     CWinControl* m_CancelButton;             // +0x330 "FilterCancel" (ButtonControl)
     CRichTextWin* m_Title;                   // +0x334 "FilterTitle"

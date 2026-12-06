@@ -36,6 +36,11 @@ public:
     // FUN_0059a110 -- rebuild the content from the caption and text lists.
     void ApplyCaptionLayout();
 
+    void SetInteractive(unsigned char value) { m_Interactive = value; }
+    RenderDisplayList const& GetTextBodyList() const { return m_TextBodyList; }
+    RenderDisplayList& GetTextBodyList() { return m_TextBodyList; }
+
+private:
     unsigned char m_Interactive;            // +0x498 -- Create writes 1
     float m_LocalWidth;                      // +0x49c
     float m_LocalHeight;                     // +0x4a0

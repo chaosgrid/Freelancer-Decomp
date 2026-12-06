@@ -337,14 +337,14 @@ void HUDElementListInit()
 void HUDElementListSetTarget(IObjRW* newTarget)
 {
     // FUN_004c7330.
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->m_Next)
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->GetNext())
         item->SetTarget(newTarget);
 }
 
 void HUDElementListSetViewport(int const* viewRect4)
 {
     // FUN_004c78a0.
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->m_Next)
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->GetNext())
         item->SetViewport(viewRect4);
 }
 
@@ -352,7 +352,7 @@ void HUDElementListRender(CSpaceCamera* camera, float deltaSeconds)
 {
     // FUN_004c8090.
     DALib::g_MaterialBatcher->SetBinOrder(1, -1);
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->m_Next)
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->GetNext())
         item->Render(camera, deltaSeconds);
     DALib::g_MaterialBatcher->SetBinOrder(1, 1);
 }
@@ -360,7 +360,7 @@ void HUDElementListRender(CSpaceCamera* camera, float deltaSeconds)
 bool HUDElementListAnySlot7(SpaceCommand* command)
 {
     // FUN_004c7820.
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->m_Next)
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->GetNext())
     {
         if (item->Slot7(command))
             return true;
@@ -371,7 +371,7 @@ bool HUDElementListAnySlot7(SpaceCommand* command)
 bool HUDElementListAnySlot8(SpaceCommand* command)
 {
     // FUN_004c7860.
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->m_Next)
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->GetNext())
     {
         if (item->Slot8(command))
             return true;
@@ -387,12 +387,12 @@ void HUDElementListShutdown()
         DALib::g_TextureLib->ReleaseTextureRecord(g_HUDStaticTexture.m_Texture);
         g_HUDStaticTexture.m_Texture = nullptr;
     }
-    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->m_Next)
+    for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->GetNext())
         item->Shutdown();
     CHUDItem* item = g_HUDItemHead;
     while (item != nullptr)
     {
-        CHUDItem* const nextItem = item->m_Next;
+        CHUDItem* const nextItem = item->GetNext();
         delete item;
         item = nextItem;
     }
@@ -486,7 +486,7 @@ void LoadHUDElementsFromINI()
             {
                 if (g_HUDItemTail != nullptr)
                 {
-                    g_HUDItemTail->m_Next = item;
+                    g_HUDItemTail->SetNext(item);
                     g_HUDItemTail = item;
                 }
                 else

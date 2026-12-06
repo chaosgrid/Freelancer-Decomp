@@ -37,6 +37,10 @@ public:
     // slot 13 FUN_00488960
     void Draw() override;
 
+    unsigned char GetCursorDrawFlag() const { return m_CursorDrawFlag; }
+    void SetCursorDrawFlag(unsigned char value) { m_CursorDrawFlag = value; }
+
+private:
     unsigned char m_CursorDrawFlag; // +0x32c
 };
 

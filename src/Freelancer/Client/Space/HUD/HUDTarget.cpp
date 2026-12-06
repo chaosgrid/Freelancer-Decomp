@@ -161,7 +161,7 @@ namespace
     // FUN_004e45b0 -- the IHardpoint::EnumerateHardpoints callback of OnViewObjectChanged.
     void __cdecl CollectHardpointName(char const* name, void* context)
     {
-        static_cast<CHUDTarget*>(context)->m_HardpointNames.push_back(std::string(name));
+        static_cast<CHUDTarget*>(context)->AddHardpointName(name);
     }
 
     // DAT_00674aa8; see the header for the factory's retail functions.

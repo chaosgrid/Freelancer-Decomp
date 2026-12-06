@@ -51,6 +51,7 @@ public:
     // Event::Handler slot 0 FUN_004b71c0 (RET 4) -- command 0xf closes the window.
     bool OnEvent(unsigned msgID) override;
 
+private:
     EquipDescList m_ScannedCargo;  // +0x978
 
 private:

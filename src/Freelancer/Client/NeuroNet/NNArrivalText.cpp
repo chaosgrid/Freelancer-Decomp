@@ -341,10 +341,10 @@ void NNArrivalTextHurry()
     CNNArrivalText* const self = g_NNArrivalText;
     if (self == nullptr)
         return;
-    if (self->m_Delay > 0.0f)
+    if (self->GetDelay() > 0.0f)
     {
-        if (self->m_Delay > 1.0f)
-            self->m_Delay = 1.0f;
+        if (self->GetDelay() > 1.0f)
+            self->SetDelay(1.0f);
         return;
     }
     self->DestroySelf();
@@ -356,9 +356,9 @@ void NNArrivalTextShowRaw(float delay, uintptr_t arg)
     CNNArrivalText* const self = EnsureNNArrivalText();
     if (self == nullptr)
         return;
-    self->m_Delay = delay;
-    self->m_WaitForLetterbox = 0;
-    self->m_Caption->SetProperty(TEXT_PROP_SET_IDS, arg, 0);
+    self->SetDelay(delay);
+    self->SetWaitForLetterbox(0);
+    self->GetCaption()->SetProperty(TEXT_PROP_SET_IDS, arg, 0);
 }
 
 void NNArrivalTextShowSystemNow()

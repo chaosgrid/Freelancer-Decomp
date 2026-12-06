@@ -61,6 +61,12 @@ public:
     // FUN_00573370 (RET 4) -- FUN_00579890(bEnabled) on AccountID, m_SelectServer and Back.
     void SetToolTipsEnabled(bool enabled);
 
+    UIPageDesc const& GetDesc() const { return m_Desc; }
+    UIPageDesc& GetDesc() { return m_Desc; }
+    int GetResult() const { return m_Result; }
+    void SetResult(int value) { m_Result = value; }
+
+private:
     UIPageDesc m_Desc;              // +0x8c -- EnterState case 6 loads it (DAT_0067aa9c)
     int m_Result;                    // +0xb4 -- DAT_0067aac4: the next IntroFocus state
     double m_SlideT;                 // +0xb8 -- Create -1.5; 0..2 while in, 0..-0.9 while leaving

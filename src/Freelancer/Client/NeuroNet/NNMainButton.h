@@ -107,6 +107,10 @@ public:
     void SetForceMissionLog(bool force);
     bool GetForceMissionLog() const;
 
+    CWinControl* GetOpenButton() const { return m_OpenButton; }
+    CWinControl* GetClosingButton() const { return m_ClosingButton; }
+
+private:
     CWinControl* m_NavmapButton;        // +0x370
     CWinControl* m_InventoryButton;     // +0x374
     CWinControl* m_MissionLogButton;    // +0x378

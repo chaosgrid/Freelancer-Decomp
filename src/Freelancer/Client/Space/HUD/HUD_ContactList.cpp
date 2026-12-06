@@ -352,24 +352,24 @@ namespace
         label->SetText(name);
         return label;
     }
-
-    // The swap Draw inlines around WinControl::Draw: every row with a label lends it to its name
-    // text (FUN_0058a5d0 / FUN_0058a5e0), the second pass puts the text's own Font::String back.
-    void SwapRowLabels(CHUD_ContactList* self)
-    {
-        for (int row = 0; row < 8; ++row)
-        {
-            FontString* const label = self->m_RowLabels[row];
-            if (label == nullptr)
-            {
-                continue;
-            }
-            CNNTextControl* const text = self->m_NameTexts[row];
-            self->m_RowLabels[row] = text->GetFontString();
-            text->SetFontString(label);
-        }
-    }
 } // namespace
+
+// The swap Draw inlines around WinControl::Draw: every row with a label lends it to its name
+// text (FUN_0058a5d0 / FUN_0058a5e0), the second pass puts the text's own Font::String back.
+void CHUD_ContactList::SwapRowLabels()
+{
+    for (int row = 0; row < 8; ++row)
+    {
+        FontString* const label = m_RowLabels[row];
+        if (label == nullptr)
+        {
+            continue;
+        }
+        CNNTextControl* const text = m_NameTexts[row];
+        m_RowLabels[row] = text->GetFontString();
+        text->SetFontString(label);
+    }
+}
 
 // -------------------------------------------------------------------------------------------
 // HUDContactEntry
@@ -1827,9 +1827,9 @@ void CHUD_ContactList::Draw()
             ++it;
         }
 
-        SwapRowLabels(this);
+        SwapRowLabels();
         CWinControl::Draw();                          // FUN_005a0760
-        SwapRowLabels(this);
+        SwapRowLabels();
         PostDraw();                                  // slot 39 (+0x9c)
         return;
     }
@@ -1869,9 +1869,9 @@ void CHUD_ContactList::Draw()
 
     m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)((int)m_Contacts.size() - 1));
 
-    SwapRowLabels(this);
+    SwapRowLabels();
     CWinControl::Draw();
-    SwapRowLabels(this);
+    SwapRowLabels();
     PostDraw();
 }
 

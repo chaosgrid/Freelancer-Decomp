@@ -39,6 +39,10 @@ public:
     // generation.
     void RefreshFromSnapshot();
 
+    void SetSnapshot(ChatDisplaySnapshot* value) { m_Snapshot = value; }
+    void SetSnapshotGeneration(int value) { m_SnapshotGeneration = value; }
+
+private:
     ChatDisplaySnapshot* m_Snapshot;     // +0x498
     int m_SnapshotGeneration;             // +0x49c
 

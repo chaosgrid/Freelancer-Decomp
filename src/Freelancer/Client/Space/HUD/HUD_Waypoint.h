@@ -70,6 +70,10 @@ public:
     // FUN_004f4d20 -- returns bActive.
     bool IsActive() const;
 
+    BaseWatcher const& GetWaypoint() const { return m_Waypoint; }
+    BaseWatcher& GetWaypoint() { return m_Waypoint; }
+
+private:
     BaseWatcher m_Waypoint;          // +0x364 the waypoint Solar (its Watchable, IObjRW + 8)
     int m_SpawnCounter;              // +0x36c -1; "waypoint_target%d" uses it, then ++
     float m_SpinAngle;               // +0x370 degrees, += 250 * Dt in Render

@@ -53,6 +53,7 @@ public:
     // slot 42 LAB_0048af30 (RET 0xc) -- 0x26, a button was clicked
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
+private:
     unsigned char m_SavedCursorDrawFlag; // +0x32c -- FUN_004a7670's result (kind 6, in space)
     CWinControl* m_CloseButton;        // +0x330 "MissionCloseButton"
     CWinControl* m_Title;              // +0x334 "MissionMessageTitle"

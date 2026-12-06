@@ -125,6 +125,7 @@ public:
     // bit 0x80) whose shield is down.
     bool IsTargetTradeLaneDisrupted();
 
+private:
     CWinControl* m_Buttons[4];              // +0x36c "ManeuverButton0..3"
     std::vector<HUDManeuver> m_Maneuvers; // +0x37c (VC6: +0x380 first, +0x384 last, +0x388 end)
     FormationRequestState m_FormationState; // +0x38c

@@ -173,9 +173,9 @@ void CSpaceApp::UpdateSpaceDocking()
                     }
                 }
                 // HUD_Status is not null-tested.
-                if (GetHUDStatus()->m_RearView == 1)
+                if (GetHUDStatus()->GetRearView() == 1)
                     HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
-                if (GetHUDStatus()->m_TurretView == 1)
+                if (GetHUDStatus()->GetTurretView() == 1)
                     HUDPostCommand(USER_AUTO_TURRET, 0);
                 if (!IsLetterboxVisible())
                 {
@@ -355,7 +355,7 @@ void CSpaceApp::Resize(int width, int height)
 void CSpaceApp::RestoreViewAfterRear()
 {
     CHUD_Status* const status = GetHUDStatus();
-    if (status->m_TurretView != 0)
+    if (status->GetTurretView() != 0)
     {
         if (m_CameraReady != 0)
             SwitchCameraMode("turret", nullptr);
@@ -407,8 +407,8 @@ bool CSpaceAppEventFace::OnEvent(unsigned msgID)
         if (HUDIsMousePickBlocked())
             return false;
         status = GetHUDStatus();
-        status->m_TurretView = status->m_TurretView == 0 ? 1 : 0;
-        if (GetHUDStatus()->m_TurretView != 0)
+        status->SetTurretView(status->GetTurretView() == 0 ? 1 : 0);
+        if (GetHUDStatus()->GetTurretView() != 0)
         {
             // The player's behaviour manager drops its steering direction.
             IBehaviorManager* const manager =
@@ -432,10 +432,10 @@ bool CSpaceAppEventFace::OnEvent(unsigned msgID)
         // The rear view follows the key (the command record's key-down
         // byte, FUN_00576240 +0x18). With the mouse pick blocked only a rear view already up
         // gets through (to be released).
-        if (HUDIsMousePickBlocked() && GetHUDStatus()->m_RearView == 0)
+        if (HUDIsMousePickBlocked() && GetHUDStatus()->GetRearView() == 0)
             return false;
-        GetHUDStatus()->m_RearView = HUDCommandRecord()->keyDown != 0 ? 1 : 0;
-        if (GetHUDStatus()->m_RearView != 0)
+        GetHUDStatus()->SetRearView(HUDCommandRecord()->keyDown != 0 ? 1 : 0);
+        if (GetHUDStatus()->GetRearView() != 0)
         {
             if (app->m_CameraReady != 0)
                 CSpaceApp::SwitchCameraMode("rearview", nullptr);
@@ -454,7 +454,7 @@ bool CSpaceAppEventFace::OnEvent(unsigned msgID)
 
     case USER_REARVIEW_CAMERA_MODE_OFF:
         // Rear view off; the same tail as 0x38's release.
-        GetHUDStatus()->m_RearView = 0;
+        GetHUDStatus()->SetRearView(0);
         if (app->m_ActiveCamera != &app->m_RearView)
         {
             GetHUDStatus()->UpdateSpecialModeCaptions();
@@ -569,9 +569,9 @@ void CSpaceApp::ArmDeathCamera()
         {
             // Something close -- the rear view and the turret view closed when up, and the
             // drift limited to 100.
-            if (GetHUDStatus()->m_RearView == 1)
+            if (GetHUDStatus()->GetRearView() == 1)
                 HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
-            if (GetHUDStatus()->m_TurretView == 1)
+            if (GetHUDStatus()->GetTurretView() == 1)
                 HUDPostCommand(USER_AUTO_TURRET, 0);
             death->SetMaxDriftSpeed(100.0f);
             crowded = true;
@@ -579,7 +579,7 @@ void CSpaceApp::ArmDeathCamera()
         else
         {
             // Nothing close -- only the rear view is closed.
-            if (GetHUDStatus()->m_RearView == 1)
+            if (GetHUDStatus()->GetRearView() == 1)
                 HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
         }
     }

@@ -586,6 +586,26 @@ void CNNGroupControl::AddTradeRequest(unsigned shipID)
     ChatCommitEntries();
 }
 
+void CNNGroupControl::RemoveTradeRequest(unsigned shipID)
+{
+    // Nothing found: no refresh.
+    for (std::list<NNGroupRequest>::iterator it = m_Requests.begin(); it != m_Requests.end(); ++it)
+    {
+        if (it->shipID != 0 && it->shipID == shipID)
+        {
+            m_Requests.erase(it);
+            RefreshRequestDisplay();
+            return;
+        }
+    }
+}
+
+void CNNGroupControl::ClearMembersAndRequests()
+{
+    m_GroupMembers.clear();
+    m_Requests.clear();
+}
+
 void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes)
 {
     // FUN_00463630

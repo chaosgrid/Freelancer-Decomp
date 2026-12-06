@@ -87,6 +87,7 @@ public:
     // NavBar (0x0043e0c8, 0x0043e1b0, 0x0043e59d; NavBar.cpp).
     static bool PlayerNeedsRepair();
 
+private:
     std::vector<RepairItem> m_Items;      // +0x330 (retail: allocator byte, +0x334 first,
                                          //         +0x338 last, +0x33c end)
     int m_ScrollOffset;                    // +0x340 first item in row 0

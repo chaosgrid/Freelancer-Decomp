@@ -213,10 +213,10 @@ CI3DMathEngine* NavMapMath()
 void BindMapModelview(CNNNavMap const* map, float depth)
 {
     Transform offset;
-    offset.rotation = map->m_MapRotation;
+    offset.rotation = map->GetMapRotation();
     offset.translation = {0.0f, 0.0f, depth};
     Transform model;
-    model.rotation = map->m_MapRotation;
+    model.rotation = map->GetMapRotation();
     Vector zero;
     zero = {0.0f, 0.0f, 0.0f};
     CI3DMathEngine* const math = NavMapMath();

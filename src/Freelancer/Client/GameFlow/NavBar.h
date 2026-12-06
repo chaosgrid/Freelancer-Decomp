@@ -138,6 +138,15 @@ public:
 
     bool IsAnimating() const { return CButtonMover::IsActive() || CButtonScaler::IsActive(); }
 
+    std::list<NavBarButton>& GetMutableButtons() { return m_Buttons; }
+    NavBarButton* GetCurrent() const { return m_Current; }
+    void SetCurrent(NavBarButton* value) { m_Current = value; }
+    unsigned char GetRepairRedirect() const { return m_RepairRedirect; }
+    void SetReturnToDesk(unsigned char value) { m_ReturnToDesk = value; }
+    CWinControl* GetScaledBackground() const { return m_ScaledBackground; }
+    void SetScaledBackground(CWinControl* value) { m_ScaledBackground = value; }
+
+private:
     std::string m_VirtualRoom;                // +0x36c
     std::list<NavBarButton> m_Buttons;       // +0x37c
     std::map<std::string, char*> m_INIValues; // +0x388 values: operator new(0x80)

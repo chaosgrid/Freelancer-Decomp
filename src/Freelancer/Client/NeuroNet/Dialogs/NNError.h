@@ -48,6 +48,10 @@ public:
     // Event::Handler face, LAB_004727f0
     bool OnEvent(unsigned msgID) override;
 
+    CNNTextControl* GetText() const { return m_Text; }
+    CNNTextControl* GetTitle() const { return m_Title; }
+
+private:
     unsigned char m_CursorDrawFlag; // +0x330
     CNNTextControl* m_Text;           // +0x334
     CWinControl* m_OkayButton;        // +0x338

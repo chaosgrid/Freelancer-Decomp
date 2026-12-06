@@ -59,67 +59,67 @@ namespace
     float const NAV_MAP_TOOLS_LEGEND_V = -0.0133f;
     // DAT_005d3f14 -- the smallest scaled marker size (System view) the select tool accepts.
     float const NAV_MAP_SELECT_MIN_SIZE = 700.0f;
-
-    // Not a retail function: the tail SetProperty's waypoint buttons share (LAB_00493aad and
-    // an inlined copy) -- "clear all" hidden while there is no waypoint or the
-    // objectives follow the best path, then the objectives and the jump links again.
-    void RefreshWaypointButtons(CNNNavMap& map)
-    {
-        uintptr_t hide = GetPlayerWaypointCountRetail() == 0 ? 1 : 0; // FUN_004c4690
-        if (map.m_BestPathObjectives != 0)
-            hide = 1;
-        map.m_ClearAllWaypointsButton->SetProperty(WIN_PROP_HIDE, hide, 0);
-        map.m_ClearAllWaypointsText->SetProperty(WIN_PROP_HIDE, hide, 0);
-        map.RefreshObjectives(); // FUN_0049f7a0
-        map.BuildJumpLinks();    // FUN_004975a0
-    }
-
-    // Not a retail function: the item half of the info request SetProperty and MouseEvent
-    // inline -- refresh the item's visit
-    // bits and shown flag from the visit map, then its card.
-    void ShowItemInfoCard(CNNNavMap& map, NavMapItem* item)
-    {
-        if (item->id != 0)
-        {
-            unsigned char flags = 0;
-            GetPlayerVisitFlagsRetail(item->id, &flags, 0, 0); // FUN_004c4da0
-            item->visit = (unsigned char)(item->visit | flags);
-            item->shown = (unsigned char)(item->visit & VISIT_SHOWN);
-            if (map.m_DebugShowAll != 0)
-                item->shown = 1;
-        }
-        int const idsName = item->stridName;
-        int const idsInfo = item->idsInfo;
-        unsigned char visit = 0;
-        GetPlayerVisitFlagsRetail(item->id, &visit, 0, 0);
-        visit = (unsigned char)(visit | item->visit);
-        map.ShowInfoCard(idsName, idsInfo, visit, map.ObjectBaseID(item->id)); // FUN_004978c0
-    }
-
-    // Not a retail function: the zone half --
-    // the named-info zone at the last click (m_ClickMapPos, unscaled), its card; false when none.
-    bool ShowZoneInfoCard(CNNNavMap& map)
-    {
-        double const invScale = 1.0 / (double)map.m_SystemScale;
-        Vector pos;
-        pos.x = (float)(invScale * (double)map.m_ClickMapPos.x);
-        pos.y = (float)(invScale * (double)map.m_ClickMapPos.y);
-        pos.z = (float)(invScale * (double)map.m_ClickMapPos.z);
-        Universe::IZone const* const zone =
-            NavMapZoneAt(map.m_CurrentSystem, &pos, 0, 1, map.m_DebugShowAll); // FUN_004a1b50
-        if (zone == nullptr)
-            return false;
-        unsigned char visit = 0;
-        GetPlayerVisitFlagsRetail(zone->GetID(), &visit, 1, 0);
-        visit = (unsigned char)(visit | zone->GetVisit());
-        // The arguments are built right to left: 0, the visit bits, slot 0x88 (ids_info), then
-        // slot 0x84 (ids_name).
-        int const idsInfo = zone->GetIDsInfo();
-        int const idsName = zone->GetName();
-        map.ShowInfoCard(idsName, idsInfo, visit, 0);
-        return true;
-    }
 } // namespace
+
+// Not a retail function: the zone half --
+// the named-info zone at the last click (m_ClickMapPos, unscaled), its card; false when none.
+bool CNNNavMap::ShowZoneInfoCard()
+{
+    double const invScale = 1.0 / (double)m_SystemScale;
+    Vector pos;
+    pos.x = (float)(invScale * (double)m_ClickMapPos.x);
+    pos.y = (float)(invScale * (double)m_ClickMapPos.y);
+    pos.z = (float)(invScale * (double)m_ClickMapPos.z);
+    Universe::IZone const* const zone =
+        NavMapZoneAt(m_CurrentSystem, &pos, 0, 1, m_DebugShowAll); // FUN_004a1b50
+    if (zone == nullptr)
+        return false;
+    unsigned char visit = 0;
+    GetPlayerVisitFlagsRetail(zone->GetID(), &visit, 1, 0);
+    visit = (unsigned char)(visit | zone->GetVisit());
+    // The arguments are built right to left: 0, the visit bits, slot 0x88 (ids_info), then
+    // slot 0x84 (ids_name).
+    int const idsInfo = zone->GetIDsInfo();
+    int const idsName = zone->GetName();
+    ShowInfoCard(idsName, idsInfo, visit, 0);
+    return true;
+}
+
+// Not a retail function: the item half of the info request SetProperty and MouseEvent
+// inline -- refresh the item's visit
+// bits and shown flag from the visit map, then its card.
+void CNNNavMap::ShowItemInfoCard(NavMapItem* item)
+{
+    if (item->id != 0)
+    {
+        unsigned char flags = 0;
+        GetPlayerVisitFlagsRetail(item->id, &flags, 0, 0); // FUN_004c4da0
+        item->visit = (unsigned char)(item->visit | flags);
+        item->shown = (unsigned char)(item->visit & VISIT_SHOWN);
+        if (m_DebugShowAll != 0)
+            item->shown = 1;
+    }
+    int const idsName = item->stridName;
+    int const idsInfo = item->idsInfo;
+    unsigned char visit = 0;
+    GetPlayerVisitFlagsRetail(item->id, &visit, 0, 0);
+    visit = (unsigned char)(visit | item->visit);
+    ShowInfoCard(idsName, idsInfo, visit, ObjectBaseID(item->id)); // FUN_004978c0
+}
+
+// Not a retail function: the tail SetProperty's waypoint buttons share (LAB_00493aad and
+// an inlined copy) -- "clear all" hidden while there is no waypoint or the
+// objectives follow the best path, then the objectives and the jump links again.
+void CNNNavMap::RefreshWaypointButtons()
+{
+    uintptr_t hide = GetPlayerWaypointCountRetail() == 0 ? 1 : 0; // FUN_004c4690
+    if (m_BestPathObjectives != 0)
+        hide = 1;
+    m_ClearAllWaypointsButton->SetProperty(WIN_PROP_HIDE, hide, 0);
+    m_ClearAllWaypointsText->SetProperty(WIN_PROP_HIDE, hide, 0);
+    RefreshObjectives(); // FUN_0049f7a0
+    BuildJumpLinks();    // FUN_004975a0
+}
 
 // ----------------------------------------------------------------------------------------
 // Slot 42 -- the children's notifications
@@ -219,10 +219,10 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         NavMapItem* const item = ItemAt(&m_ClickMapPos, 1); // FUN_00496d40
         if (item != nullptr)
         {
-            ShowItemInfoCard(*this, item);
+            ShowItemInfoCard(item);
             return 1;
         }
-        ShowZoneInfoCard(*this);
+        ShowZoneInfoCard();
         return 1;
     }
     if (a == reinterpret_cast<uintptr_t>(m_SetWaypointButton))
@@ -249,7 +249,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
             m_BestPathObjectives = 0;
             m_ObjectiveFirstRow = 0;
         }
-        RefreshWaypointButtons(*this);
+        RefreshWaypointButtons();
         return 1;
     }
     if (a == reinterpret_cast<uintptr_t>(m_BestPathButton))
@@ -287,7 +287,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         RequestBestPathRetail(from, to, targetID, m_CurrentSystem->GetID()); // FUN_004c4eb0
         PlayOrRewindUISoundSlot(UI_SOUND_HUD_WAYPOINT);
         HideObjectTools();
-        RefreshWaypointButtons(*this);
+        RefreshWaypointButtons();
         return 1;
     }
     if (a == reinterpret_cast<uintptr_t>(m_ClearWaypointButton))
@@ -311,14 +311,14 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         HideObjectTools();
         if (GetPlayerWaypointCountRetail() == 0)
             m_BestPathObjectives = 1;
-        RefreshWaypointButtons(*this);
+        RefreshWaypointButtons();
         return 1;
     }
     if (a == reinterpret_cast<uintptr_t>(m_ClearAllWaypointsButton))
     {
         m_BestPathObjectives = 1;
         ResetPlayerWaypointsRetail(); // FUN_004c46c0
-        RefreshWaypointButtons(*this);
+        RefreshWaypointButtons();
         return 0;
     }
     if (a == reinterpret_cast<uintptr_t>(m_CloseButton))
@@ -633,10 +633,10 @@ bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
         {
             if (item->kind != NAV_MAP_ITEM_SOLAR)
                 return true;
-            ShowItemInfoCard(*this, item);
+            ShowItemInfoCard(item);
             return true;
         }
-        ShowZoneInfoCard(*this);
+        ShowZoneInfoCard();
         return true;
     }
     if (event->action != WIN3D_MOUSE_RELEASE)

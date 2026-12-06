@@ -311,10 +311,18 @@ public:
     // FUN_0058d960 (RET 8) -- mode 3 only.
     ToolTipHoverInfo* GetCellTip(unsigned row, unsigned column);
 
+    std::vector<float> const& GetRowEdges() const { return m_RowEdges; }
+    std::vector<float> const& GetColEdges() const { return m_ColEdges; }
+
+private:
     float m_Width;                            // +0x488
     float m_Height;                           // +0x48c
     std::vector<UIFastTableCell> m_Cells;    // +0x490
+
+protected:
     std::vector<float> m_RowEdges;            // +0x4a0
+
+private:
     std::vector<float> m_ColEdges;            // +0x4b0
     std::vector<UIFastTableRow> m_Rows;      // +0x4c0
     unsigned char m_Selected;                // +0x4d8
@@ -390,6 +398,7 @@ public:
     // FUN_0058f810 (RET 4) -- +0x3fc, then re-place the scrollbar beside the table.
     void SetScrollBarGap(float gap);
 
+private:
     UIScrollTableCallback m_Callback;    // +0x578
     unsigned m_ItemCount;                 // +0x57c
     unsigned m_FixedRows;                 // +0x580

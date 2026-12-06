@@ -53,6 +53,9 @@ public:
     // Event::Handler face, LAB_004723d0
     bool OnEvent(unsigned msgID) override;
 
+    CNNTextControl* GetExitText() const { return m_ExitText; }
+
+private:
     NNDialogResultFn m_ResultFn;    // +0x330
     void* m_ResultArg;               // +0x334
     unsigned char m_CursorDrawFlag; // +0x338
@@ -60,6 +63,7 @@ public:
 
     // Port-only helper for the close retail inlines at 0x004723e3, 0x00472463 and in
     // FUN_00473b60: resume, the callback with 0, release the mouse, delete the window.
+public:
     void Close();
 };
 

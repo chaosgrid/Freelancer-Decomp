@@ -44,6 +44,7 @@ public:
     // FUN_005753b0 (thiscall, RET 8) -- +0xe3 = 1, +0xe4 = A, +0xe5 = B.
     void SetFlagsE4E5(unsigned char a, unsigned char b);
 
+private:
     int m_Command; // +0xec -- the ProcessMessage argument sent on a click
 };
 
@@ -72,6 +73,17 @@ public:
 
     typedef BOOL(WINAPI* IsNetworkAliveFn)(LPDWORD flags);
 
+    int GetNextState() const { return m_NextState; }
+    void SetNextState(int value) { m_NextState = value; }
+    CTextMsgButton const* GetButtons() const { return m_Buttons; }
+    CTextMsgButton* GetButtons() { return m_Buttons; }
+    void SetStatic(int index, CWin3D* value) { m_Statics[index] = value; }
+    void SetVersion(CWin3D* value) { m_Version = value; }
+    void SetAnimTime(double value) { m_AnimTime = value; }
+    void SetPendingCommand(int value) { m_PendingCommand = value; }
+    void SetAnimating(unsigned char value) { m_Animating = value; }
+
+private:
     int m_NextState;                    // +0x080 -- DAT_0067b800, polled by IntroFocus state 1
     CTextMsgButton m_Buttons[5];         // +0x084 -- DAT_0067b804 + i * 0xf0
     CWin3D* m_Statics[5];                // +0x534 -- DAT_0067bcb4: the "bImg" StaticControls
@@ -88,6 +100,8 @@ public:
 private:
     // The "is the network there" probe retail inlines in Create and Update.
     unsigned char ProbeMultiplayerAvailable();
+    // Button Index and its mesh at their slide position for the current m_AnimTime.
+    void PlaceColumnButton(unsigned index);
 };
 
 // DAT_0067b780.

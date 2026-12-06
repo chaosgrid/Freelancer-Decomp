@@ -48,6 +48,9 @@ public:
     // Event::Handler face, LAB_00471b90
     bool OnEvent(unsigned msgID) override;
 
+    void SetImmediate(unsigned char value) { m_Immediate = value; }
+
+private:
     NNDialogResultFn m_ResultFn;   // +0x330
     void* m_ResultArg;              // +0x334
     unsigned char m_Immediate;     // +0x338

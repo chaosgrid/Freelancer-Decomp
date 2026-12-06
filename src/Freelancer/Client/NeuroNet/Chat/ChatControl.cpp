@@ -169,16 +169,6 @@ namespace
             static_cast<CChatControl*>(context)->FillPrivate(firstItem, visibleRows);
     }
 
-    // The sequence every refresh site spells out inline.
-    void ChatControlRefreshAll(CChatControl* control)
-    {
-        control->RefreshCounts();
-        control->FillPrivate(control->m_PrivateList->GetFirstItem(),
-                             (unsigned)control->m_PrivateList->m_RowEdges.size());
-        control->FillBroadcast(control->m_BroadcastList->GetFirstItem(),
-                               (unsigned)control->m_BroadcastList->m_RowEdges.size());
-    }
-
     // Create's row payload loop, inlined twice there.
     void ChatControlSeedRowPayloads(CUIScrollTable* list, unsigned rowCount)
     {
@@ -193,6 +183,16 @@ namespace
         }
     }
 } // namespace
+
+// The sequence every refresh site spells out inline.
+void CChatControl::RefreshAll()
+{
+    RefreshCounts();
+    FillPrivate(m_PrivateList->GetFirstItem(),
+                (unsigned)m_PrivateList->GetRowEdges().size());
+    FillBroadcast(m_BroadcastList->GetFirstItem(),
+                  (unsigned)m_BroadcastList->GetRowEdges().size());
+}
 
 // ---------------------------------------------------------------------------------------------
 
@@ -271,8 +271,8 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         m_HistoryDisplay->SetAttachOffset(&attachOffset);
         m_HistoryDisplay->SetNormSize(g_ChatHistoryWidth, 0.335f);  // DAT_0066d4d8 / DAT_005cef08
         m_HistoryDisplay->SetAutoScrollbar(true);
-        m_HistoryDisplay->m_SnapshotGeneration = 0;
-        m_HistoryDisplay->m_Snapshot = g_ChatAllMessages;           // DAT_0066da64
+        m_HistoryDisplay->SetSnapshotGeneration(0);
+        m_HistoryDisplay->SetSnapshot(g_ChatAllMessages);           // DAT_0066da64
         m_HistoryDisplay->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
         m_HistoryDisplay->SetDrawFrame(false);
         m_HistoryDisplay->SetKeepScrolledToEnd(true);
@@ -381,10 +381,10 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     if (g_ChatChannelTable != nullptr)
     {
         m_Table = g_ChatChannelTable;
-        ChatControlRefreshAll(this);
+        RefreshAll();
     }
     // Retail refreshes once more unconditionally.
-    ChatControlRefreshAll(this);
+    RefreshAll();
 
     WinControlHalfExtentsFromMesh(&m_HalfExtents, &m_MeshHolder);
     return true;
@@ -406,7 +406,7 @@ void CChatControl::Update()
     // FUN_00468260
     if (m_Table != nullptr && m_TableGeneration != m_Table->m_Generation)
     {
-        ChatControlRefreshAll(this);
+        RefreshAll();
         m_TableGeneration = m_Table->m_Generation;
     }
     CWin3D::Update();    // tail jump FUN_005a17b0
@@ -513,7 +513,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                         }
                         // The group channel is live only with group members.
                         if (g_ChatGroupControl != nullptr)
-                            enabled = g_ChatGroupControl->m_GroupMembers.empty() ? 0 : 1;
+                            enabled = g_ChatGroupControl->GetGroupMembers().empty() ? 0 : 1;
                     }
                     else if (entry.key == CHAT_ID_NONE.m_ID)
                     {
@@ -744,7 +744,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
 
     // Retail reads the group size from DAT_0066da84 without a null test.
     unsigned const ownKey = GetPlayerConnectionID() & 0xffff;
-    unsigned const groupSize = (unsigned)g_ChatGroupControl->m_GroupMembers.size();
+    unsigned const groupSize = (unsigned)g_ChatGroupControl->GetGroupMembers().size();
 
     // Retail alloca(Names.size() * 12) and places the others from index GroupSize + 1, which can
     // run past that block when the group set holds ids the name map lacks; the port sizes the
@@ -773,7 +773,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
             entry = &entries[0];
             ++ownCount;
         }
-        else if (g_ChatGroupControl->m_GroupMembers.find(key) != g_ChatGroupControl->m_GroupMembers.end())
+        else if (g_ChatGroupControl->GetGroupMembers().find(key) != g_ChatGroupControl->GetGroupMembers().end())
         {
             entry = &entries[1 + (size_t)groupCount];
             ++groupCount;
@@ -840,7 +840,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     {
         do
         {
-            if (m_PrivateList->m_RowEdges.empty() || row >= m_PrivateList->m_RowEdges.size())
+            if (m_PrivateList->GetRowEdges().empty() || row >= m_PrivateList->GetRowEdges().size())
                 break;
             ChatControlEntry const* const entry = &entries[index];
             RenderPrivateRow(row, entry, entry->key != ownKey);
@@ -883,7 +883,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     {
         if (m_Parent != nullptr)
             SetPosition(&m_Parent->GetPosition());
-        ChatControlRefreshAll(this);
+        RefreshAll();
         ShowAndActivate();
         // Retail does not test m_HistoryDisplay for null.
         m_HistoryDisplay->Update();
@@ -936,7 +936,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             line->SetTarget(target);
             line->RebuildDisplay();
         }
-        ChatControlRefreshAll(this);
+        RefreshAll();
         return true;
     }
     if (msg == WIN_MSG_PRESS && ownList)
@@ -952,7 +952,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             m_SortAscending[column] = m_SortAscending[column] == 0 ? 1 : 0;
         else
             m_SortColumn = column;
-        ChatControlRefreshAll(this);
+        RefreshAll();
         return true;
     }
     if (msg == WIN_MSG_DOUBLE_CLICK && ownList)

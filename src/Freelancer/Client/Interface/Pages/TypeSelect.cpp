@@ -50,37 +50,37 @@ namespace
     float const COLUMN_STEP_Y = 0.0822000017f; // DAT_005e28c4
     float const COLUMN_Z = -1.0f;           // DAT_005c7500
 
-    // Button i's slide position for the current m_AnimTime; retail inlines it in both the
-    // slide-in and the slide-out.
-    void PlaceColumnButton(CTypeSelect* self, unsigned index)
-    {
-        int const count = 6 - (int)index;
-        double const offset = (double)count * 0.1; // DAT_005c7720
-        double const slideX = offset + self->m_AnimTime - 0.45500001311302185; // DAT_005e28d0
-        Vector position;
-        position.y = (float)((double)COLUMN_TOP_Y -
-                                         (double)index *
-                                             (double)COLUMN_STEP_Y);
-        position.z = COLUMN_Z;
-        Vector staticOffset = {0.0f, 0.0f, 0.0f};
-        // DAT_005e28c8: at or left of -0.455 (or unordered) the button follows the slide and
-        // the mesh is pushed by Offset + m_AnimTime; right of it the button rests at -0.455 and
-        // the mesh at its origin.
-        if (slideX > -0.45500001311302185)
-        {
-            position.x = SLIDE_X;
-        }
-        else
-        {
-            position.x = (float)slideX;
-            staticOffset.x = (float)(offset + self->m_AnimTime);
-        }
-        self->m_Buttons[index].SetPosition(&position);
-        self->m_Statics[index]->SetPosition(&staticOffset);
-    }
-
     CTypeSelect g_TypeSelect; // DAT_0067b780
 } // namespace
+
+// Button i's slide position for the current m_AnimTime; retail inlines it in both the
+// slide-in and the slide-out.
+void CTypeSelect::PlaceColumnButton(unsigned index)
+{
+    int const count = 6 - (int)index;
+    double const offset = (double)count * 0.1; // DAT_005c7720
+    double const slideX = offset + m_AnimTime - 0.45500001311302185; // DAT_005e28d0
+    Vector position;
+    position.y = (float)((double)COLUMN_TOP_Y -
+                                     (double)index *
+                                         (double)COLUMN_STEP_Y);
+    position.z = COLUMN_Z;
+    Vector staticOffset = {0.0f, 0.0f, 0.0f};
+    // DAT_005e28c8: at or left of -0.455 (or unordered) the button follows the slide and
+    // the mesh is pushed by Offset + m_AnimTime; right of it the button rests at -0.455 and
+    // the mesh at its origin.
+    if (slideX > -0.45500001311302185)
+    {
+        position.x = SLIDE_X;
+    }
+    else
+    {
+        position.x = (float)slideX;
+        staticOffset.x = (float)(offset + m_AnimTime);
+    }
+    m_Buttons[index].SetPosition(&position);
+    m_Statics[index]->SetPosition(&staticOffset);
+}
 
 // ---------------------------------------------------------------------------------------
 // TextMsgButton
@@ -347,7 +347,7 @@ void CTypeSelect::Update()
             dt = 0.5;
         m_AnimTime = dt * 1.5 + m_AnimTime;
         for (unsigned index = 0; index < 5; ++index)
-            PlaceColumnButton(this, index);
+            PlaceColumnButton(index);
 
         // DAT_005d5078 / DAT_005d5070.
         if (!(m_AnimTime > -0.80000000000000004))
@@ -360,7 +360,7 @@ void CTypeSelect::Update()
     // Slide-out, dt uncapped.
     m_AnimTime = m_AnimTime - GetClientFrameTimeCapped() * 1.5;
     for (unsigned index = 0; index < 5; ++index)
-        PlaceColumnButton(this, index);
+        PlaceColumnButton(index);
 
     // DAT_005e28b8 / DAT_005c8ba8.
     if (m_AnimTime < 0.0 && m_AnimTime > -0.40000000000000002)

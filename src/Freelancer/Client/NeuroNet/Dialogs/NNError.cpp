@@ -174,10 +174,10 @@ namespace
         CNNError* const dialog = static_cast<CNNError*>(created);
         Vector const zero = {0.0f, 0.0f, 0.0f};
         dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
-        if (dialog->m_Title != nullptr)
-            dialog->m_Title->HideAndDeactivate();
-        if (dialog->m_Text != nullptr)
-            dialog->m_Text->SetProperty(TEXT_PROP_SET_IDS, ids, 0);
+        if (dialog->GetTitle() != nullptr)
+            dialog->GetTitle()->HideAndDeactivate();
+        if (dialog->GetText() != nullptr)
+            dialog->GetText()->SetProperty(TEXT_PROP_SET_IDS, ids, 0);
         dialog->CaptureMouse();
     }
 } // namespace
@@ -242,12 +242,12 @@ bool NNErrorRunModalMessage(char const* message)
             CNNError* const dialog = static_cast<CNNError*>(created);
             Vector const zero = {0.0f, 0.0f, 0.0f};
             dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
-            if (dialog->m_Title != nullptr)
-                dialog->m_Title->ShowAndActivate();
+            if (dialog->GetTitle() != nullptr)
+                dialog->GetTitle()->ShowAndActivate();
             wchar_t wide[0x400];
             mbstowcs(wide, message, 0x400);
-            if (dialog->m_Text != nullptr)
-                dialog->m_Text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(wide), 0);
+            if (dialog->GetText() != nullptr)
+                dialog->GetText()->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(wide), 0);
             dialog->CaptureMouse();
         }
     }

@@ -55,6 +55,7 @@ public:
     // Callers: Create, HUD_Target.
     void ShowObjectInfo(IObjRW* object);
 
+private:
     CWinControl* m_CloseButton;  // +0x32c "PlayerInfoCloseButton"
     CRichTextWin* m_Text;        // +0x330 "PlayerInfoText"
     CWinControl* m_Title;        // +0x334 "PlayerInfoTitle"

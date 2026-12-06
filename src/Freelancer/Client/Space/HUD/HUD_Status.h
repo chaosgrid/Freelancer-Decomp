@@ -185,6 +185,12 @@ public:
     // ship's archetype allows on Hardpoint; cached per name in m_HPRowCache. 0 when nothing fits.
     int FindHardpointRow(char const* hardpoint);
 
+    unsigned char GetRearView() const { return m_RearView; }
+    void SetRearView(unsigned char value) { m_RearView = value; }
+    unsigned char GetTurretView() const { return m_TurretView; }
+    void SetTurretView(unsigned char value) { m_TurretView = value; }
+
+private:
     unsigned char m_PendingWeaponGroupInit;         // +0x4fc (retail +0x500) ctor 1
     // +0x500 (retail +0x504) ctor 0: the weapon group OnEvent 0x91..0x96 selected last. Firing
     // that group (FireWeaponGroup, OnEvent 0xab) fires every active launcher instead of the

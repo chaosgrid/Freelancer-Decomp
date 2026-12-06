@@ -80,6 +80,7 @@ public:
     // all four arrows first; then +0.7 on the quadrant's arrow as in FlashFromPosition.
     void FlashTowards(Vector const* point);
 
+private:
     HUDDamageIndicatorPart m_PartDeg180;     // +0x364 (WinControl +0x32c)
     HUDDamageIndicatorPart m_PartDeg0;       // +0x390 (+0x358)
     HUDDamageIndicatorPart m_PartDegMinus90; // +0x3bc (+0x384)

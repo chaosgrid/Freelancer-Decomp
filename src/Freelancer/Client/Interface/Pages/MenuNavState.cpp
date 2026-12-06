@@ -156,35 +156,35 @@ namespace
         {"bigBox", g_ShortOptionsBox, {0.019999999f, -0.019999999f, -0.98000002f}},
         {"smallBox", g_InfoWindowMesh, {-0.34999999f, -0.19699999f, -1.0f}},
     };
-
-    CWin3D*& SingleSelectStaticSlot(CPageCharacterSelectSingle& page, int index)
-    {
-        if (index < 3)
-            return page.m_ButtonImages[index];
-        if (index == 3)
-            return page.m_BigBox;
-        return page.m_SmallBox;
-    }
-
-    // Built before the page is loaded. Init's flags: NoWireRender, NoColoring and NoClearRender
-    // set, the rest clear. The three "bImg" skip the Init on a null create; "bigBox" and
-    // "smallBox" have no null test, as retail. Every entry into case 18 builds them again (no
-    // latch; the page's Destroy on the way out destroys the old ones as its children).
-    void BuildSingleSelectStatics(CPageCharacterSelectSingle& page)
-    {
-        Vector const zero = {0.0f, 0.0f, 0.0f};
-        for (int index = 0; index < 5; ++index)
-        {
-            SingleSelectStatic const& slot = g_SingleSelectStatics[index];
-            CWin3D* const created = WinFactoryCreate(slot.nickname, "StaticControl", &page, nullptr);
-            SingleSelectStaticSlot(page, index) = created;
-            if (index < 3 && created == nullptr)
-                continue;
-            static_cast<CNNStaticControl*>(created)->Init(slot.mesh, &slot.offset, nullptr, &zero, 0, 0,
-                                                         0, 1, 1, 0, 1, 0, 0, 0, &zero);
-        }
-    }
 } // namespace
+
+CWin3D*& CPageCharacterSelectSingle::StaticSlot(int index)
+{
+    if (index < 3)
+        return m_ButtonImages[index];
+    if (index == 3)
+        return m_BigBox;
+    return m_SmallBox;
+}
+
+// Built before the page is loaded. Init's flags: NoWireRender, NoColoring and NoClearRender
+// set, the rest clear. The three "bImg" skip the Init on a null create; "bigBox" and
+// "smallBox" have no null test, as retail. Every entry into case 18 builds them again (no
+// latch; the page's Destroy on the way out destroys the old ones as its children).
+void CPageCharacterSelectSingle::BuildStatics()
+{
+    Vector const zero = {0.0f, 0.0f, 0.0f};
+    for (int index = 0; index < 5; ++index)
+    {
+        SingleSelectStatic const& slot = g_SingleSelectStatics[index];
+        CWin3D* const created = WinFactoryCreate(slot.nickname, "StaticControl", this, nullptr);
+        StaticSlot(index) = created;
+        if (index < 3 && created == nullptr)
+            continue;
+        static_cast<CNNStaticControl*>(created)->Init(slot.mesh, &slot.offset, nullptr, &zero, 0, 0,
+                                                     0, 1, 1, 0, 1, 0, 0, 0, &zero);
+    }
+}
 
 // Retail inlines this at each page change; `this` is never tested.
 void MenuNavState::ReleaseActivePage()
@@ -254,7 +254,7 @@ void MenuNavState::EnterState(int state)
 
     case MENU_STATE_SERVER_SELECT:
     {
-        GetPageCharacterSelect().m_CurrentCharacter = g_NoCharacterID;
+        GetPageCharacterSelect().SetCurrentCharacter(g_NoCharacterID);
         LoadingScreenStart();
         ShutdownServerConnection();
         // The chat window is hidden in multiplayer.
@@ -270,7 +270,7 @@ void MenuNavState::EnterState(int state)
         g_LoginMgr.ResetServerLists();
         g_LoginMgr.CreateGun();
         ReleaseActivePage();
-        if (!serverPage.m_Desc.LoadFromFile(GetFullFilename(g_PageServerSelect)))
+        if (!serverPage.GetDesc().LoadFromFile(GetFullFilename(g_PageServerSelect)))
         {
             m_CurrentState = MENU_STATE_MAIN_MENU;
             break;
@@ -292,7 +292,7 @@ void MenuNavState::EnterState(int state)
         if (m_ActivePage == &accountPage)
             break;
         ReleaseActivePage();
-        if (!accountPage.m_Desc.LoadFromFile(GetFullFilename(g_PageAccountSelect)))
+        if (!accountPage.GetDesc().LoadFromFile(GetFullFilename(g_PageAccountSelect)))
         {
             m_CurrentState = MENU_STATE_MAIN_MENU;
             break;
@@ -320,7 +320,7 @@ void MenuNavState::EnterState(int state)
         if (!SinglePlayer())
             ChatShowMsgWin(false);
         CPageCharacterSelect& characterPage = GetPageCharacterSelect();
-        if (!characterPage.m_Desc.LoadFromFile(GetFullFilename(g_PageCharacterSelect)))
+        if (!characterPage.GetDesc().LoadFromFile(GetFullFilename(g_PageCharacterSelect)))
         {
             m_CurrentState = MENU_STATE_MAIN_MENU;
             break;
@@ -418,9 +418,9 @@ void MenuNavState::EnterMainMenu()
     }
 
     CTypeSelect& column = GetTypeSelect();
-    column.m_NextState = MENU_STATE_NONE;
-    column.m_Animating = 0;
-    column.m_PendingCommand = MENU_STATE_NONE;
+    column.SetNextState(MENU_STATE_NONE);
+    column.SetAnimating(0);
+    column.SetPendingCommand(MENU_STATE_NONE);
     column.Create(nullptr, nullptr);
 
     // The caption box height is the "Normal" font's line height (unsigned) times 0.002.
@@ -432,7 +432,7 @@ void MenuNavState::EnterMainMenu()
     for (int index = 0; index < 5; ++index)
     {
         CWin3D* const created = WinFactoryCreate("bImg", "StaticControl", &column, nullptr);
-        column.m_Statics[index] = created;
+        column.SetStatic(index, created);
         if (created == nullptr)
             continue;
         float const posY =
@@ -449,18 +449,18 @@ void MenuNavState::EnterMainMenu()
     {
         wchar_t caption[0x40];
         GetIDsStringWWithRawFallback(g_MainColumnSlots[index].labelIDs, caption, 0x40);
-        column.m_Buttons[index].Init(&column, caption, MAIN_COLUMN_BOX_WIDTH, boxHeight,
+        column.GetButtons()[index].Init(&column, caption, MAIN_COLUMN_BOX_WIDTH, boxHeight,
                                    g_MainColumnSlots[index].command);
     }
     for (int index = 0; index < 5; ++index)
     {
-        column.m_Buttons[index].SetHAlign(FONT_ALIGN_CENTER);
-        column.m_Buttons[index].SetFlagsE4E5(1, 1);
+        column.GetButtons()[index].SetHAlign(FONT_ALIGN_CENTER);
+        column.GetButtons()[index].SetFlagsE4E5(1, 1);
     }
-    column.m_AnimTime = -2.0;
+    column.SetAnimTime(-2.0);
 
     CWin3D* const versionWin = WinFactoryCreate("Version", "TextControl", &column, nullptr);
-    column.m_Version = versionWin;
+    column.SetVersion(versionWin);
     if (versionWin != nullptr)
     {
         // The text comes from property 0x1d below.
@@ -481,7 +481,7 @@ void MenuNavState::EnterMainMenu()
 
     column.RegisterEvent(USER_CANCEL); // USER_CANCEL
     m_ActivePage = &column;
-    GetPageCharacterSelect().m_CurrentCharacter = g_NoCharacterID;
+    GetPageCharacterSelect().SetCurrentCharacter(g_NoCharacterID);
 }
 
 void MenuNavState::EnterLogin()
@@ -564,15 +564,15 @@ void MenuNavState::EnterSingleCharacterSelect()
     // The path is computed before the statics are built.
     char const* const pagePath = GetFullFilename(g_PageCharSelectSingle);
     CPageCharacterSelectSingle& singlePage = GetPageCharacterSelectSingle();
-    BuildSingleSelectStatics(singlePage);
-    if (singlePage.m_Desc.LoadFromFile(pagePath))
+    singlePage.BuildStatics();
+    if (singlePage.GetDesc().LoadFromFile(pagePath))
     {
         singlePage.Create(nullptr, nullptr);
         m_ActivePage = &singlePage;
     }
     else
     {
-        singlePage.m_SlideT = -2.0;
+        singlePage.SetSlideT(-2.0);
         m_CurrentState = MENU_STATE_MAIN_MENU;
     }
 }
@@ -652,7 +652,7 @@ int MenuNavState::Update(float deltaSeconds)
     case 0:
     {
         // State 1: not cleared here -- EnterState case 1 clears it.
-        int const next = GetTypeSelect().m_NextState;
+        int const next = GetTypeSelect().GetNextState();
         if (next != MENU_STATE_NONE)
         {
             m_CurrentState = next;
@@ -665,10 +665,10 @@ int MenuNavState::Update(float deltaSeconds)
     {
         // State 5: cleared once taken.
         CPageServerSelect& serverPage = GetPageServerSelect();
-        if (serverPage.m_Result != MENU_STATE_NONE)
+        if (serverPage.GetResult() != MENU_STATE_NONE)
         {
-            m_CurrentState = serverPage.m_Result;
-            serverPage.m_Result = MENU_STATE_NONE;
+            m_CurrentState = serverPage.GetResult();
+            serverPage.SetResult(MENU_STATE_NONE);
         }
         break;
     }
@@ -676,10 +676,10 @@ int MenuNavState::Update(float deltaSeconds)
     {
         // State 6: cleared once taken.
         CPageAccountSelect& accountPage = GetPageAccountSelect();
-        if (accountPage.m_Result != MENU_STATE_NONE)
+        if (accountPage.GetResult() != MENU_STATE_NONE)
         {
-            m_CurrentState = accountPage.m_Result;
-            accountPage.m_Result = MENU_STATE_NONE;
+            m_CurrentState = accountPage.GetResult();
+            accountPage.SetResult(MENU_STATE_NONE);
         }
         break;
     }
@@ -687,19 +687,19 @@ int MenuNavState::Update(float deltaSeconds)
     {
         // State 9. When reloading the character, DAT_00668762 is cleared a second time.
         CPageCharacterSelect& characterPage = GetPageCharacterSelect();
-        if (characterPage.m_LoadRequested != 0)
+        if (characterPage.GetLoadRequested() != 0)
         {
             if (GetIntroConfigState()->drawScripts)
                 LeaveIntroBase();
             if (g_IntroModeLatch == INTRO_MODE_RELOAD_CHARACTER)
                 SetClientLocationNoServerNotify(false);
-            characterPage.m_IntroBaseLeft = 1;
+            characterPage.SetIntroBaseLeft(1);
         }
         // The Result field is not cleared.
-        if (characterPage.m_Result != MENU_STATE_NONE)
+        if (characterPage.GetResult() != MENU_STATE_NONE)
         {
-            m_CurrentState = characterPage.m_Result;
-            m_CharacterID = characterPage.m_SelectedCharacter;
+            m_CurrentState = characterPage.GetResult();
+            m_CharacterID = characterPage.GetSelectedCharacter();
             m_HasCharacterPick = 1;
         }
         break;
@@ -708,27 +708,27 @@ int MenuNavState::Update(float deltaSeconds)
     {
         // State 10.
         CPageOptions& options = GetPageOptions();
-        CWinControl* const preferences = options.m_Preferences;
+        CWinControl* const preferences = options.GetPreferences();
         if (preferences == nullptr)
         {
             m_CurrentState = MENU_STATE_MAIN_MENU;
-            options.m_Result = MENU_STATE_NONE;
+            options.SetResult(MENU_STATE_NONE);
             break;
         }
         // CNNPreferences::bClosed (+0x32c), set by its close paths and by a failed Create.
-        bool const closed = static_cast<CNNPreferences*>(preferences)->m_Closed != 0;
+        bool const closed = static_cast<CNNPreferences*>(preferences)->IsClosed();
         if (closed)
         {
             CWin3D::DeleteTree(preferences);
-            options.m_Preferences = nullptr;
+            options.SetPreferences(nullptr);
             m_CurrentState = MENU_STATE_MAIN_MENU;
-            options.m_Result = MENU_STATE_NONE;
+            options.SetResult(MENU_STATE_NONE);
             break;
         }
-        if (options.m_Result != MENU_STATE_NONE)
+        if (options.GetResult() != MENU_STATE_NONE)
         {
-            m_CurrentState = options.m_Result;
-            options.m_Result = MENU_STATE_NONE;
+            m_CurrentState = options.GetResult();
+            options.SetResult(MENU_STATE_NONE);
         }
         break;
     }
@@ -751,17 +751,17 @@ int MenuNavState::Update(float deltaSeconds)
     {
         // State 18. Unlike state 9 there is no write for the character reload.
         CPageCharacterSelectSingle& singlePage = GetPageCharacterSelectSingle();
-        if (singlePage.m_LoadRequested != 0)
+        if (singlePage.GetLoadRequested() != 0)
         {
             if (GetIntroConfigState()->drawScripts)
                 LeaveIntroBase();
-            singlePage.m_IntroBaseLeft = 1;
+            singlePage.SetIntroBaseLeft(1);
         }
         // The Result field is not cleared.
-        if (singlePage.m_Result != MENU_STATE_NONE)
+        if (singlePage.GetResult() != MENU_STATE_NONE)
         {
-            m_CurrentState = singlePage.m_Result;
-            m_CharacterID = singlePage.m_SelectedCharacter;
+            m_CurrentState = singlePage.GetResult();
+            m_CharacterID = singlePage.GetSelectedCharacter();
             m_HasCharacterPick = 1;
         }
         break;

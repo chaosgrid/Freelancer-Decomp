@@ -45,6 +45,7 @@ public:
     // cruise charge.
     void Draw() override;
 
+private:
     CNNTextControl* m_CruiseProgressText; // +0x364 (WinControl +0x32c) "m_CruiseProgressText"
     wchar_t m_ChargingCaption[0x30];   // +0x368 (+0x330) ids 0x585, "%s - %d%%" while charging
     wchar_t m_CountdownCaption[0x30];  // +0x3c8 (+0x390) ids 0x64f, "%s - %d%" before the charge

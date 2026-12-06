@@ -87,6 +87,9 @@ public:
     // FUN_0045e940 -- Up: the previous player / channel.
     void PrevTarget();
 
+    void SetCloseAfterSend(unsigned char value) { m_CloseAfterSend = value; }
+
+private:
     ChatChannelTable* m_Table;           // +0x530
     int m_TableGeneration;                // +0x534
     unsigned char m_DrawBackground;      // +0x538

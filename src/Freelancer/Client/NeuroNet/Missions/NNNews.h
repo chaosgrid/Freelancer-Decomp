@@ -69,6 +69,7 @@ public:
     // Event::Handler face LAB_004a5f40 (RET 4) -- USER_STACKABLE_CANCEL (0x10) closes the window.
     bool OnEvent(unsigned msgID) override;
 
+private:
     Vector m_BasePosition;               // +0x330 {0, -0.1, -1.498}, set by Create
     ResultCallback m_ResultCallback;      // +0x33c
     void* m_ResultContext;                 // +0x340
@@ -130,27 +131,35 @@ private:
     // scrolled out of the rows): the dword that far from the array in retail's layout.
     uintptr_t RowDword(size_t arrayOffset, int index) const;
 
+    struct LayoutCheck;
+
+    // The icon mesh path and tooltip ids of a news category (the default ones past the table).
+    void NewsIconFor(unsigned category, char const** outPath, int* outIDs) const;
+
     CNNNews(CNNNews const&) = delete;
     CNNNews& operator=(CNNNews const&) = delete;
 };
 
-static_assert(offsetof(CNNNews, m_BasePosition) == 0x330, "NN_News +0x330");
-static_assert(offsetof(CNNNews, m_ResultCallback) == 0x33c, "NN_News +0x33c");
-static_assert(offsetof(CNNNews, m_TickerText) == 0x344, "NN_News +0x344");
-static_assert(offsetof(CNNNews, m_TickerView) == 0x358, "NN_News +0x358");
-static_assert(offsetof(CNNNews, m_MaterialGroup) == 0x55c, "NN_News +0x55c");
-static_assert(offsetof(CNNNews, m_VideoMaterial) == 0x564, "NN_News +0x564");
-static_assert(offsetof(CNNNews, m_ScrollOffset) == 0x578, "NN_News +0x578");
-static_assert(offsetof(CNNNews, m_News) == 0x584, "NN_News +0x584");
-static_assert(offsetof(CNNNews, m_IconIDs) == 0x594, "NN_News +0x594");
-static_assert(offsetof(CNNNews, m_CloseButton) == 0x5b4, "NN_News +0x5b4");
-static_assert(offsetof(CNNNews, m_HeadlineIcons) == 0x5bc, "NN_News +0x5bc");
-static_assert(offsetof(CNNNews, m_IconFrames) == 0x5d0, "NN_News +0x5d0");
-static_assert(offsetof(CNNNews, m_HeadlineBoxes) == 0x5e4, "NN_News +0x5e4");
-static_assert(offsetof(CNNNews, m_Headlines) == 0x5f8, "NN_News +0x5f8");
-static_assert(offsetof(CNNNews, m_HeadlinePositions) == 0x60c, "NN_News +0x60c");
-static_assert(offsetof(CNNNews, m_Scroll) == 0x648, "NN_News +0x648");
-static_assert(offsetof(CNNNews, m_Hovered) == 0x660, "NN_News +0x660");
-static_assert(offsetof(CNNNews, m_OpenSound) == 0x668, "NN_News +0x668");
-static_assert(offsetof(CNNNews, m_Background) == 0x670, "NN_News +0x670");
+struct CNNNews::LayoutCheck
+{
+    static_assert(offsetof(CNNNews, m_BasePosition) == 0x330, "NN_News +0x330");
+    static_assert(offsetof(CNNNews, m_ResultCallback) == 0x33c, "NN_News +0x33c");
+    static_assert(offsetof(CNNNews, m_TickerText) == 0x344, "NN_News +0x344");
+    static_assert(offsetof(CNNNews, m_TickerView) == 0x358, "NN_News +0x358");
+    static_assert(offsetof(CNNNews, m_MaterialGroup) == 0x55c, "NN_News +0x55c");
+    static_assert(offsetof(CNNNews, m_VideoMaterial) == 0x564, "NN_News +0x564");
+    static_assert(offsetof(CNNNews, m_ScrollOffset) == 0x578, "NN_News +0x578");
+    static_assert(offsetof(CNNNews, m_News) == 0x584, "NN_News +0x584");
+    static_assert(offsetof(CNNNews, m_IconIDs) == 0x594, "NN_News +0x594");
+    static_assert(offsetof(CNNNews, m_CloseButton) == 0x5b4, "NN_News +0x5b4");
+    static_assert(offsetof(CNNNews, m_HeadlineIcons) == 0x5bc, "NN_News +0x5bc");
+    static_assert(offsetof(CNNNews, m_IconFrames) == 0x5d0, "NN_News +0x5d0");
+    static_assert(offsetof(CNNNews, m_HeadlineBoxes) == 0x5e4, "NN_News +0x5e4");
+    static_assert(offsetof(CNNNews, m_Headlines) == 0x5f8, "NN_News +0x5f8");
+    static_assert(offsetof(CNNNews, m_HeadlinePositions) == 0x60c, "NN_News +0x60c");
+    static_assert(offsetof(CNNNews, m_Scroll) == 0x648, "NN_News +0x648");
+    static_assert(offsetof(CNNNews, m_Hovered) == 0x660, "NN_News +0x660");
+    static_assert(offsetof(CNNNews, m_OpenSound) == 0x668, "NN_News +0x668");
+    static_assert(offsetof(CNNNews, m_Background) == 0x670, "NN_News +0x670");
+};
 static_assert(sizeof(CNNNews) == 0x674, "retail NN_News is 0x674 bytes (operator_new 0x004a6038)");

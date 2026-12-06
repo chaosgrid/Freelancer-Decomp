@@ -28,6 +28,7 @@ public:
     // slot 13 (+0x34) -- 0x0059a6a0.
     void Draw() override;
 
+private:
     float m_LocalWidth;                       // +0x8b0 -- unprojected width (slot 9 payload)
     float m_LocalHeight;                      // +0x8b4 -- unprojected height (slot 9 payload)
 

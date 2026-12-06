@@ -496,9 +496,9 @@ void HUDWaypointOnPlayerWaypointsCleared()
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return;
-    if (WatchedObject(g_HUDWaypoint->m_Waypoint) == nullptr)
+    if (WatchedObject(g_HUDWaypoint->GetWaypoint()) == nullptr)
         return;
-    if (g_HUDWaypoint->m_Active == 0)
+    if (!g_HUDWaypoint->IsActive())
         return;
     static_cast<IObjAffect*>(player)->SetTarget(nullptr, SUBOBJ_ID_NONE,
                                                  (int)GetPlayerConnectionID());

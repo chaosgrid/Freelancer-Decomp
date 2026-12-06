@@ -60,9 +60,9 @@ namespace
     float NeuroNetShare(CNNMainButton const* main, CWin3D const* object)
     {
         CButtonMover const* const mover = main;
-        if (ChainContains(object, main, main->m_OpenButton))
+        if (ChainContains(object, main, main->GetOpenButton()))
             return mover->IsActive() ? 1.0f - mover->GetProgress() : 0.0f;
-        if (ChainContains(object, main, main->m_ClosingButton))
+        if (ChainContains(object, main, main->GetClosingButton()))
             return mover->IsActive() ? mover->GetProgress() : 0.0f;
         return 1.0f;
     }

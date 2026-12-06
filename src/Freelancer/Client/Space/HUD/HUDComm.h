@@ -365,6 +365,12 @@ public:
     // CommComplete(sender, receiver, last text id, Msg->Result).
     static void CommCancelled(CommMessage const* msg);
 
+    CommChannel const& GetChannelA() const { return m_ChannelA; }
+    CommChannel& GetChannelA() { return m_ChannelA; }
+    CommChannel const& GetChannelB() const { return m_ChannelB; }
+    CommChannel& GetChannelB() { return m_ChannelB; }
+
+private:
     CommChannel m_ChannelA;            // +0x0b4
     CommChannel m_ChannelB;            // +0x284
     CommSlot m_SlotA;                  // +0x454

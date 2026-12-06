@@ -24,6 +24,7 @@ public:
     // slot 9 (+0x24) -- FUN_0059c010 (RET 8).
     bool Create(CWin3D* newParent, void* payload) override;
 
+private:
     Vector m_HalfExtent; // +0x570
 
 private:

@@ -85,6 +85,7 @@ public:
     // FUN_004379b0, ch2 0x20 GFMISSIONVENDORACCEPTANCE (IClientImpl.cpp).
     static void OnAcceptResult(MissionVendorAcceptanceInfo const& result);
 
+private:
     Vector m_BasePosition;               // +0x330 {0, -0.1, -1.498}, set by Create
     ResultCallback m_ResultCallback;      // +0x33c
     void* m_ResultContext;                 // +0x340
@@ -143,6 +144,8 @@ private:
     // scrolled out of the rows): the dword that far from the array in retail's layout.
     uintptr_t RowDword(size_t arrayOffset, int index) const;
 
+    struct LayoutCheck;
+
     CNNMissionVendor(CNNMissionVendor const&) = delete;
     CNNMissionVendor& operator=(CNNMissionVendor const&) = delete;
 };
@@ -150,15 +153,18 @@ private:
 // Retail's VC6 std::string is 0x10 bytes; everything after +0x34c moves by the difference.
 constexpr size_t MISSION_VENDOR_STRING_DELTA = sizeof(std::string) - 0x10;
 
-static_assert(offsetof(CNNMissionVendor, m_BasePosition) == 0x330, "NN_MissionVendor +0x330");
-static_assert(offsetof(CNNMissionVendor, m_MaterialGroup) == 0x348, "NN_MissionVendor +0x348");
-static_assert(offsetof(CNNMissionVendor, m_VideoTexture) == 0x34c, "NN_MissionVendor +0x34c");
-static_assert(offsetof(CNNMissionVendor, m_VideoMaterial) == 0x35c + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x35c");
-static_assert(offsetof(CNNMissionVendor, m_StatusText) == 0x37c + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x37c");
-static_assert(offsetof(CNNMissionVendor, m_AcceptButton) == 0x3a4 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x3a4");
-static_assert(offsetof(CNNMissionVendor, m_SummaryIcons) == 0x3b0 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x3b0");
-static_assert(offsetof(CNNMissionVendor, m_IconFrames) == 0x3c4 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x3c4");
-static_assert(offsetof(CNNMissionVendor, m_SummaryScroll) == 0x428 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x428");
-static_assert(offsetof(CNNMissionVendor, m_Hovered) == 0x448 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x448");
-static_assert(offsetof(CNNMissionVendor, m_NoMissions) == 0x458 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x458");
+struct CNNMissionVendor::LayoutCheck
+{
+    static_assert(offsetof(CNNMissionVendor, m_BasePosition) == 0x330, "NN_MissionVendor +0x330");
+    static_assert(offsetof(CNNMissionVendor, m_MaterialGroup) == 0x348, "NN_MissionVendor +0x348");
+    static_assert(offsetof(CNNMissionVendor, m_VideoTexture) == 0x34c, "NN_MissionVendor +0x34c");
+    static_assert(offsetof(CNNMissionVendor, m_VideoMaterial) == 0x35c + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x35c");
+    static_assert(offsetof(CNNMissionVendor, m_StatusText) == 0x37c + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x37c");
+    static_assert(offsetof(CNNMissionVendor, m_AcceptButton) == 0x3a4 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x3a4");
+    static_assert(offsetof(CNNMissionVendor, m_SummaryIcons) == 0x3b0 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x3b0");
+    static_assert(offsetof(CNNMissionVendor, m_IconFrames) == 0x3c4 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x3c4");
+    static_assert(offsetof(CNNMissionVendor, m_SummaryScroll) == 0x428 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x428");
+    static_assert(offsetof(CNNMissionVendor, m_Hovered) == 0x448 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x448");
+    static_assert(offsetof(CNNMissionVendor, m_NoMissions) == 0x458 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x458");
+};
 static_assert(sizeof(CNNMissionVendor) == 0x45c + MISSION_VENDOR_STRING_DELTA, "retail NN_MissionVendor is 0x45c bytes (operator_new 0x0048d638)");
