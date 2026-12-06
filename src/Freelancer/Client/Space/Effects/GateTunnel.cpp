@@ -90,20 +90,6 @@ namespace
                     (double)v->z * v->z);
     }
 
-    // EmitLayer's inlined Brightness sample: the curve at T as
-    // FUN_00501810 computes it, except that the fraction is rounded to a float and evaluated
-    // through FUN_00501c40.
-    double SampleWithFloatFraction(GateTunnelCurve const* curve, float t)
-    {
-        int const count = (int)curve->m_Coeffs.size();
-        if (t == 1.0f)
-            return curve->m_Samples.data()[count];
-        double intPart = 0.0;
-        float const frac =
-            (float)modf((double)count * (double)t, &intPart);
-        return (curve->m_Coeffs.data() + (int)intPart)->Eval(frac);
-    }
-
     // The normalise the light code inlines twice.
     void NormalizeInPlace(Vector* v, double lengthSq)
     {
@@ -441,10 +427,9 @@ void CGateTunnel::RebuildPath(int shift)
     std::vector<float> xStore;
     xStore.resize((size_t)count, 0.0f);
     float* const xValues = xStore.data();
-    m_PathX.m_Minimum = (float)((double)m_XRange * -0.5);
-    m_PathX.m_Maximum = (float)((double)m_XRange * 0.5);
+    m_PathX.SetRange((float)((double)m_XRange * -0.5), (float)((double)m_XRange * 0.5));
     for (int index = 0; index < count; ++index)
-        xValues[index] = RandomInRange(m_PathX.m_Minimum, m_PathX.m_Maximum);
+        xValues[index] = RandomInRange(m_PathX.GetMinimum(), m_PathX.GetMaximum());
     for (int index = 0; index < 3; ++index)
         xValues[index] = 0.0f;
     m_PathX.SetFromSamples(count, xValues, 1);
@@ -927,11 +912,11 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
         colour1.b = (float)((double)layer->color.z + offsetB1);
 
         // Scaled by the brightness curve.
-        double const brightness0 = SampleWithFloatFraction(&m_Brightness, t);
+        double const brightness0 = m_Brightness.SampleWithFloatFraction(t);
         colour0.r = (float)(colour0.r * brightness0);
         colour0.g = (float)(colour0.g * brightness0);
         colour0.b = (float)(brightness0 * colour0.b);
-        double const brightness1 = SampleWithFloatFraction(&m_Brightness, next);
+        double const brightness1 = m_Brightness.SampleWithFloatFraction(next);
         colour1.r = (float)(colour1.r * brightness1);
         colour1.g = (float)(colour1.g * brightness1);
         colour1.b = (float)(brightness1 * colour1.b);
@@ -997,6 +982,17 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
 // ---------------------------------------------------------------------------------------------
 // The tunnel list
 
+double GateTunnelCurve::SampleWithFloatFraction(float t) const
+{
+    int const count = (int)m_Coeffs.size();
+    if (t == 1.0f)
+        return m_Samples.data()[count];
+    double intPart = 0.0;
+    float const frac =
+        (float)modf((double)count * (double)t, &intPart);
+    return (m_Coeffs.data() + (int)intPart)->Eval(frac);
+}
+
 CGateTunnel* GateTunnelFind(IDString const* id)
 {
     // FUN_004fedd0 (list DAT_00674f9c..DAT_00674fa0). The id is read once. No test of Id or of an
@@ -1005,7 +1001,7 @@ CGateTunnel* GateTunnelFind(IDString const* id)
     for (size_t index = 0; index < g_GateTunnels.size(); ++index)
     {
         CGateTunnel* const tunnel = g_GateTunnels[index];
-        if (tunnel->m_ID.m_ID == wanted)
+        if (tunnel->GetID().m_ID == wanted)
             return tunnel;
     }
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GateTunnel %s not found", g_GateTunnelCpp, 0xfc,

@@ -51,7 +51,7 @@ namespace
     char const* EffectArchNickname(EffectArch const* arch)
     {
         IDString name;
-        name.m_ID = arch->m_NicknameID;
+        name.m_ID = arch->GetNicknameID();
         return name.GetString();
     }
 
@@ -192,24 +192,6 @@ namespace
         reader->LogLink(buffer);
     }
 
-    // The four bytes +0x4c..+0x4f as the one dword FUN_0040e6e0 compares and prints.
-    unsigned EffectArchColorDword(EffectArch const* arch)
-    {
-        return ((unsigned)arch->m_LgtColorA << 24) |
-               ((unsigned)arch->m_LgtColorB << 16) |
-               ((unsigned)arch->m_LgtColorG << 8) |
-               (unsigned)arch->m_LgtColorR;
-    }
-
-    // The dword +0x50..+0x53 FUN_0040e6e0 compares and copies.
-    unsigned EffectArchFlagsDword(EffectArch const* arch)
-    {
-        return (unsigned)arch->m_Flags |
-               ((unsigned)arch->m_FlagsHigh[0] << 8) |
-               ((unsigned)arch->m_FlagsHigh[1] << 16) |
-               ((unsigned)arch->m_FlagsHigh[2] << 24);
-    }
-
     // FUN_0040eac0's [Effect] branch.
     void LoadEffectSection(INIReader* reader, bool reload)
     {
@@ -224,7 +206,7 @@ namespace
 
         // FUN_0046d6d0.
         std::pair<std::map<unsigned, EffectArch*>::iterator, bool> const inserted =
-            g_EffectArchs.insert(std::make_pair(arch->m_NicknameID, arch));
+            g_EffectArchs.insert(std::make_pair(arch->GetNicknameID(), arch));
         if (inserted.second)
             return;
 
@@ -319,6 +301,22 @@ namespace
         return entry != nullptr;
     }
 } // namespace
+
+unsigned EffectArch::ColorDword() const
+{
+    return ((unsigned)m_LgtColorA << 24) |
+           ((unsigned)m_LgtColorB << 16) |
+           ((unsigned)m_LgtColorG << 8) |
+           (unsigned)m_LgtColorR;
+}
+
+unsigned EffectArch::FlagsDword() const
+{
+    return (unsigned)m_Flags |
+           ((unsigned)m_FlagsHigh[0] << 8) |
+           ((unsigned)m_FlagsHigh[1] << 16) |
+           ((unsigned)m_FlagsHigh[2] << 24);
+}
 
 int EffectArchLoadINI(char const* path, bool reload)
 {
@@ -595,8 +593,8 @@ void EffectArch::Merge(EffectArch const* incoming)
         m_LgtTimeScale = incoming->m_LgtTimeScale;
     }
 
-    unsigned const oldColor = EffectArchColorDword(this);
-    unsigned const newColor = EffectArchColorDword(incoming);
+    unsigned const oldColor = ColorDword();
+    unsigned const newColor = incoming->ColorDword();
     if (newColor != oldColor)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %x: 'lgt_color_value' changed to %x.",
@@ -615,8 +613,8 @@ void EffectArch::Merge(EffectArch const* incoming)
         m_LgtRadius = incoming->m_LgtRadius;
     }
 
-    unsigned const oldFlags = EffectArchFlagsDword(this);
-    unsigned const newFlags = EffectArchFlagsDword(incoming);
+    unsigned const oldFlags = FlagsDword();
+    unsigned const newFlags = incoming->FlagsDword();
     if (newFlags == oldFlags)
         return;
 

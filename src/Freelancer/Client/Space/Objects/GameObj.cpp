@@ -753,7 +753,7 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
         return;
 
     // No m_VisEffect -> straight to the sound.
-    if (effectArch->m_VisEffect != nullptr)
+    if (effectArch->GetVisEffect() != nullptr)
     {
         // No null test on the allocation.
         CParticleEffect* const effect = ParticleEffectCreate();
@@ -808,8 +808,8 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
         }
     }
 
-    if (effectArch->m_SndEffect != nullptr)
-        PlayHitSound(sourceID, effectArch->m_SndEffect, pos);
+    if (effectArch->GetSndEffect() != nullptr)
+        PlayHitSound(sourceID, effectArch->GetSndEffect(), pos);
 }
 
 void CClientGameobj::SpawnSplashHitEffect(EffectArch* effectArch, Vector const* pos,
@@ -822,7 +822,7 @@ void CClientGameobj::SpawnSplashHitEffect(EffectArch* effectArch, Vector const* 
         return;
     if (effectArch == nullptr)
         return;
-    if (!EffectTypeWithinPerf(effectArch->m_EffectType))
+    if (!EffectTypeWithinPerf(effectArch->GetEffectType()))
         return;
 
     // Into object space. The object-space velocity is computed and never read again (retail

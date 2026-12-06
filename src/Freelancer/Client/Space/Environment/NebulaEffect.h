@@ -53,6 +53,7 @@ struct NebulaCloudPuff
 // Exterior panels.
 struct NebulaClouds
 {
+private:
     NebulaCloudPuff** m_PuffTable;              // +0x00
     int m_PuffCountINI;                          // +0x04 puff_count
     float m_DetailCountScale;                    // +0x08 from the detail level (FUN_00552530)
@@ -99,6 +100,14 @@ struct NebulaClouds
     int m_DisableLightningBolts;                 // +0x120 disable_lightning_bolts
     int m_DisableLightningFlash;                 // +0x124 disable_lightning_flash
     int m_DisableBatcher;                        // +0x128 disable_batcher
+
+public:
+    float GetPuffRadius() const { return m_PuffRadius; }
+    float GetMaxDistance() const { return m_MaxDistance; }
+    void SetOwner(Universe::IZoneImmersion const* owner) { m_Owner = owner; }
+    void SetFullVisibility(float fullVisibility) { m_FullVisibility = fullVisibility; }
+    void SetBudgetVisibility(float budgetVisibility) { m_BudgetVisibility = budgetVisibility; }
+    void SetAcceptVisibility(float acceptVisibility) { m_AcceptVisibility = acceptVisibility; }
 
     // FUN_00550180 -- the detail factors, centre, table, counts, owner and flags; the rest
     // keeps what operator new left there until the parse.

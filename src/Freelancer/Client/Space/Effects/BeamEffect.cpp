@@ -107,7 +107,7 @@ CBeamEffect::~CBeamEffect()
 unsigned char CBeamEffect::Start(EffectArch* effectArch)
 {
     // No null test on the arch.
-    BeamEffectArch* const beamArch = effectArch->m_VisBeam;
+    BeamEffectArch* const beamArch = effectArch->GetVisBeam();
     m_Arch = beamArch;
     if (beamArch == nullptr)
         return 0;

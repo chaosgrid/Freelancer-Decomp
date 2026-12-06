@@ -166,7 +166,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* a, voi
 
     // The manager's common field (no null test) at the camera position the draw last stored
     // (+0x28).
-    Universe::IZone const* const zone = owner->m_CmnField->GetLootableZone(owner->m_CameraPos);
+    Universe::IZone const* const zone = owner->GetCmnField()->GetLootableZone(owner->GetCameraPos());
     if (zone == nullptr)
         return;
     CmnAsteroid::LootableZoneEntry const* const loot =
@@ -182,7 +182,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* a, voi
 
     // min and max - min are rounded to float first.
     float const minimum = (float)loot->dynamicLootCountMin;
-    float const invDetail = owner->m_InvDetailScale;
+    float const invDetail = owner->GetInvDetailScale();
     float const range = (float)((double)loot->dynamicLootCountMax - minimum);
     double const scaled =
         (double)rand() * invDetail * range * RAND_SCALE + minimum + 0.5f;
@@ -860,15 +860,15 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
 void CliDynamicAsteroid::ApplyParentTints(CliAsteroid* parent)
 {
     ColorRGB diffuse;
-    diffuse.r = parent->m_DiffuseColor0 * m_ColorShift0;
-    diffuse.g = m_ColorShift1 * parent->m_DiffuseColor1;
-    diffuse.b = m_ColorShift2 * parent->m_DiffuseColor2;
+    diffuse.r = parent->GetDiffuseColor0() * m_ColorShift0;
+    diffuse.g = m_ColorShift1 * parent->GetDiffuseColor1();
+    diffuse.b = m_ColorShift2 * parent->GetDiffuseColor2();
     m_TintedDiffuse0 = diffuse.r;
     m_TintedDiffuse1 = diffuse.g;
     m_TintedDiffuse2 = diffuse.b;
 
     ColorRGB ambient;
-    CliAsteroidMulColor(&ambient, &m_ColorShift0, &parent->m_AmbientColor0);
+    CliAsteroidMulColor(&ambient, &m_ColorShift0, parent->GetAmbientColor());
     m_TintedAmbient0 = ambient.r;
     m_TintedAmbient1 = ambient.g;
     m_TintedAmbient2 = ambient.b;

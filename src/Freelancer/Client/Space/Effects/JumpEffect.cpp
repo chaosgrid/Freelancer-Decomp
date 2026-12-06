@@ -523,7 +523,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
         if (found != nullptr)
         {
             found->SetShip(m_Ship);
-            found->m_Frame = m_GateHardpointFrame;
+            found->SetFrame(m_GateHardpointFrame);
         }
         m_DestSystem = solarObj->GetDestSystem();
     }

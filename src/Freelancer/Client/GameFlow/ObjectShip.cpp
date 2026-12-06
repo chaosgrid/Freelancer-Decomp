@@ -175,7 +175,7 @@ void ObjectShipEngineFX::Start(unsigned archID, float inLifetime, InstanceIndex 
             EffectArch* const arch = FindEffectArch(&flame->m_ID);
             if (arch != nullptr)
             {
-                if (m_Particles.Create(arch->m_VisEffect))
+                if (m_Particles.Create(arch->GetVisEffect()))
                 {
                     m_Stopping = 0;
                     m_Lifetime = inLifetime;
@@ -291,7 +291,7 @@ CObjectShip::~CObjectShip()
         delete m_Equipment;
     MallocStrfree(&m_LaunchScript);
     int index = 0;
-    for (index = 0; index < m_Visuals.m_Count; ++index)
+    for (index = 0; index < m_Visuals.GetCount(); ++index)
         m_Visuals.Detach(index);
     delete[] m_EngineFX;
     delete[] m_LoopSounds;
@@ -337,7 +337,7 @@ void CObjectShip::RebuildModel()
     // FUN_00447210.
     g_GFObjectShip = this;
     int index = 0;
-    for (index = 0; index < m_Visuals.m_Count; ++index)
+    for (index = 0; index < m_Visuals.GetCount(); ++index)
         m_Visuals.Detach(index);
     delete[] m_EngineFX;
     delete[] m_LoopSounds;
@@ -387,7 +387,7 @@ void CObjectShip::RebuildModel()
 void CObjectShip::BuildHardpointArrays()
 {
     // FUN_00447690.
-    int const hpCount = m_Visuals.m_Count;
+    int const hpCount = m_Visuals.GetCount();
     m_EngineFX = new ObjectShipEngineFX[hpCount];
     m_LoopSounds = new ObjectShipEngineSound[hpCount];
     m_RumbleSounds = new ObjectShipEngineSound[hpCount];
@@ -396,9 +396,9 @@ void CObjectShip::BuildHardpointArrays()
     for (index = 0; index < hpCount; ++index)
     {
         m_LoopSounds[index].instance =
-            m_Visuals.m_Summary->GetInstance(index);
+            m_Visuals.GetSummary()->GetInstance(index);
         m_RumbleSounds[index].instance =
-            m_Visuals.m_Summary->GetInstance(index);
+            m_Visuals.GetSummary()->GetInstance(index);
     }
 }
 
@@ -412,7 +412,7 @@ void CObjectShip::Update(double deltaSeconds)
 
     float const delta = deltaSeconds;
     int index = 0;
-    for (index = 0; index < m_Visuals.m_Count; ++index)
+    for (index = 0; index < m_Visuals.GetCount(); ++index)
     {
         // A bound sound follows its instance.
         ObjectShipEngineSound& loop = m_LoopSounds[index];
@@ -489,7 +489,7 @@ void CObjectShip::DrawEffects(ICamera* camera)
     if (GetGameOption(GAME_OPT_PARTICLES) == 0)
         return;
     int index = 0;
-    for (index = 0; index < m_Visuals.m_Count; ++index)
+    for (index = 0; index < m_Visuals.GetCount(); ++index)
         m_EngineFX[index].m_Particles.Draw(camera);
 }
 
@@ -515,12 +515,12 @@ void CObjectShip::StartEngineEffects()
     for (number = 1; number <= nozzles; ++number)
     {
         FormatHardpointName(&hpName, "HpEngine0%d", number);
-        int const index = m_Visuals.m_Summary->FindName(hpName.m_Value);
+        int const index = m_Visuals.GetSummary()->FindName(hpName.m_Value);
         if (index == -1)
             continue;
-        HardpointInfo const& info = m_Visuals.m_Summary->GetInfo(index);
+        HardpointInfo const& info = m_Visuals.GetSummary()->GetInfo(index);
         const InstanceIndex hpInstance =
-            m_Visuals.m_Summary->GetInstance(index);
+            m_Visuals.GetSummary()->GetInstance(index);
         m_EngineFX[index].Start(archID, -1.0f, hpInstance, info.position, info.orient);
     }
 }
@@ -529,7 +529,7 @@ void CObjectShip::StopEngineEffects()
 {
     // FUN_00447f00.
     int index = 0;
-    for (index = 0; index < m_Visuals.m_Count; ++index)
+    for (index = 0; index < m_Visuals.GetCount(); ++index)
     {
         ObjectShipEngineFX& fx = m_EngineFX[index];
         if (fx.m_Particles.m_Effect != nullptr)
@@ -561,7 +561,7 @@ void CObjectShip::StartEngineSound()
         for (number = 1; number <= nozzles; ++number)
         {
             FormatHardpointName(&hpName, "HpEngine0%d", number);
-            int const index = m_Visuals.m_Summary->FindName(hpName.m_Value);
+            int const index = m_Visuals.GetSummary()->FindName(hpName.m_Value);
             if (index == -1)
                 continue;
 
@@ -595,7 +595,7 @@ void CObjectShip::StopEngineSound()
 {
     // FUN_004481b0.
     int index = 0;
-    for (index = 0; index < m_Visuals.m_Count; ++index)
+    for (index = 0; index < m_Visuals.GetCount(); ++index)
     {
         if (m_LoopSounds[index].source != nullptr)
             m_LoopSounds[index].source->SetLooping(0);
@@ -608,7 +608,7 @@ void CObjectShip::SetEngineSoundAttenuation(float attenuation)
 {
     // FUN_00448210.
     int index = 0;
-    for (index = 0; index < m_Visuals.m_Count; ++index)
+    for (index = 0; index < m_Visuals.GetCount(); ++index)
     {
         if (m_LoopSounds[index].source != nullptr)
             m_LoopSounds[index].source->SetAttenuation(attenuation);
@@ -638,7 +638,7 @@ void CObjectShip::MountEquipment(int combined, unsigned archID, unsigned short /
     // FUN_004477d0. The cargo bay is compared by pointer.
     if (hardpoint->m_Value == EquipDesc::CARGO_BAY_HP_NAME.m_Value)
         return;
-    int const index = m_Visuals.m_Summary->FindName(hardpoint->m_Value);
+    int const index = m_Visuals.GetSummary()->FindName(hardpoint->m_Value);
     if (index == -1)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing hardpoint (%s)", g_ObjectShipCpp, 0x275,
@@ -656,7 +656,7 @@ void CObjectShip::UnmountEquipment(int removeResult, unsigned /*ArchId*/, unsign
     // FUN_00447850.
     if (hardpoint->m_Value == EquipDesc::CARGO_BAY_HP_NAME.m_Value)
         return;
-    int const index = m_Visuals.m_Summary->FindName(hardpoint->m_Value);
+    int const index = m_Visuals.GetSummary()->FindName(hardpoint->m_Value);
     if (index == -1)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing hardpoint (%s)", g_ObjectShipCpp, 0x295,

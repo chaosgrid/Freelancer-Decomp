@@ -78,6 +78,19 @@ public:
     // FUN_00556710 -- rebuild the Y side plane and YScale from m_TanHalfFovY.
     void RebuildPlaneY();
 
+    // One edge of m_Viewport (GetViewport is the ICamera slot).
+    int GetViewportEdge(int index) const { return m_Viewport[index]; }
+
+private:
+    // The factory and the Thorn setters rebuild the projection key by key; the letterbox
+    // reshapes the viewport and both planes.
+    friend CRoomCamera* RoomCameraConstruct(float const* posOrient12, Rect const& viewport,
+                                            float halfFovXDeg, float zNear, float zFar);
+    friend void RoomCameraSetHalfFovXValue(CRoomCamera* camera, const float* halfFovXDeg);
+    friend void RoomCameraSetZNearValue(CRoomCamera* camera, const float* zNear);
+    friend void RoomCameraSetZFarValue(CRoomCamera* camera, const float* zFar);
+    friend void UpdateRoomLetterbox(CRoomCamera* cam, float deltaSeconds);
+
     int m_Viewport[4];             // +0x04  ViewRect: left, top, right, bottom
     float m_HalfFovXDeg;           // +0x14
     float m_HalfFovYDeg;           // +0x18
@@ -96,6 +109,8 @@ public:
     Matrix m_Orient;               // +0x5c  followed by Pos -- together a Transform
     Vector m_Pos;                // +0x80
     Transform m_View;              // +0x8c  GetViewTransform's output
+
+    struct LayoutCheck;
 };
 
 // FUN_00556280 -- cdecl (Transform12, Rect by value, HalfFovX, ZNear, ZFar). Transform12 is

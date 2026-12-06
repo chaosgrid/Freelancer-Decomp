@@ -187,6 +187,25 @@ struct JumpShipEffect
     // the tunnel effect m_FXB is stopped and released and +0x6d latches.
     void Update(float dt);
 
+    float GetJumpOutTime() const { return m_JumpOutTime; }
+    float GetJumpOutTunnelTime() const { return m_JumpOutTunnelTime; }
+    float GetJumpInTunnelTime() const { return m_JumpInTunnelTime; }
+    float GetJumpInTime() const { return m_JumpInTime; }
+    unsigned char const* GetAmbient() const { return m_Ambient; }
+    unsigned char const* GetColor() const { return m_Color; }
+    CGateTunnel* GetTunnel() const { return m_Tunnel; }
+    float GetClock() const { return m_Clock; }
+    void SetClock(float clock) { m_Clock = clock; }
+    // m_Clock = m_Clock + Dt.
+    void AdvanceClock(float dt) { m_Clock = m_Clock + dt; }
+    Vector const& GetJumpInPosition() const { return m_JumpInPosition; }
+    void SetJumpInPosition(Vector const& jumpInPosition) { m_JumpInPosition = jumpInPosition; }
+    Matrix const& GetJumpInOrientation() const { return m_JumpInOrientation; }
+    void SetJumpInOrientation(Matrix const& jumpInOrientation) { m_JumpInOrientation = jumpInOrientation; }
+    unsigned GetDestSystem() const { return m_DestSystem; }
+    Transform const& GetGateHardpointFrame() const { return m_GateHardpointFrame; }
+
+private:
     JumpShipEffectDesc* m_Desc;        // +0x00  FUN_00502b00 / DAT_00674fd0
     // +0x04 .. +0x20 -- FUN_00503440 copies them from the gate's JumpEffectDesc (+0x44..+0x63;
     // JumpOutTime is 0 when the gate's type has bit 0x800). FUN_00503e20 divides by JumpOutTime

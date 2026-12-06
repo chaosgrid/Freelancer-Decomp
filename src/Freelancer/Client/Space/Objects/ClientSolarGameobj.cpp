@@ -389,7 +389,7 @@ namespace
         EffectArch& arch = scoped.arch;
         IDString const* const soundID =
             Archetype::CliSolarDoorSound(solar->GetArchetype()->m_Companion, open);
-        arch.m_SndEffect = LookupClientSoundArch(soundID);
+        arch.SetSndEffect(LookupClientSoundArch(soundID));
 
         Transform pose = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f), {0.0f, 0.0f, 0.0f}};
         long const engineIndex = go->GetIndex();

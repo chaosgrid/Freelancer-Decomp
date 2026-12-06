@@ -862,6 +862,10 @@ namespace
         // The body both the constructor and ReloadSounds run.
         void LoadSounds();
 
+        // Factory arm: operator new(0x18), null-tested; FUN_0052e200.
+        static CCliShieldEquipFX* Construct(CEquip* equip, CClientGameobj* host);
+
+    private:
         Archetype::ISound* m_CollapseSound; // +0x10  CliEQShieldGenerator +0x58 (FUN_0042ae40, Acquire'd)
         Archetype::ISound* m_RebuiltSound;  // +0x14  CliEQShieldGenerator +0x5c
     };
@@ -1138,7 +1142,10 @@ namespace
         ~CCliRepairDroidEquipFX() override;
         // LAB_00532980.
         void Notify(Event code, void* param) override;
+        // Factory arm: operator new(0x20), null-tested; FUN_00532800.
+        static CCliRepairDroidEquipFX* Construct(CEquip* equip, CClientGameobj* host);
 
+    private:
         // +0x10 the 0x10-byte effect companion {arch, ISoundSource*, effect, CGameLight*} that
         // FUN_00503070 fills on activation.
         EffectCompanion m_Companion;
@@ -1153,7 +1160,10 @@ namespace
         ~CCliInternalFXEquipFX() override;
         // LAB_005327d0.
         void Notify(Event code, void* param) override;
+        // FUN_00532530, with the base (FUN_00531a30) inlined.
+        static CCliInternalFXEquipFX* Construct(CEquip* equip, CClientGameobj* host);
 
+    private:
         ISoundSource* m_Voice; // +0x10 Source3D looping on the companion's +0x54 sound
     };
 
@@ -1170,7 +1180,10 @@ namespace
         unsigned char StartBeam();
         // FUN_0052f9a0.
         void DropLoot(unsigned lootID, int units);
+        // Factory arm: operator new(0x38), null-tested; FUN_0052f540.
+        static CCliTractorEquipFX* Construct(CEquip* equip, CClientGameobj* host);
 
+    private:
         EffectCompanion m_BeamCompanion; // +0x10 {0, 0, the CliTractorBeam, 0} (FUN_0052fa10)
         EffectCompanion m_OperatingCompanion; // +0x20 the operating_effect one-shot (notify 0xb)
         EffectArch* m_OperatingEffect; // +0x30 CliEQTractor +0x58, FUN_0040e960(..., 1)
@@ -1252,7 +1265,8 @@ namespace
         // FUN_00528240: the rumble / character / cruise loop sounds.
         void UpdateSound(float throttle, float dt);
 
-        CliEngineNozzleVector m_Nozzles;   // +0x10 .. +0x1c
+    private:
+        CliEngineNozzleVector m_Nozzles;  // +0x10 .. +0x1c
         float m_FXThrottle;                // +0x20 the throttle the effects follow (LAB_00528020)
         float m_ThrottleSteadyTime;         // +0x24 seconds m_FXThrottle has not moved
         float m_CruiseTime;                 // +0x28 seconds the cruise loop has played
@@ -1262,7 +1276,6 @@ namespace
         ISoundSource* m_SoundEmitters[ENGINE_SOUND_COUNT];   // one per EngineSound, null when the cue is missing
         EffectArch* m_TrailEffect;         // +0x5c companion+0xa8
 
-    private:
         // FUN_00528d70 -- the average nozzle position in the host's frame, added into OutPos;
         // returns how many nozzles resolved.
         int AvgNozzleLocalPos(Vector* outPos);
@@ -1278,6 +1291,11 @@ namespace
         void SetCruiseState(CruiseState state);
         // FUN_005296d0 -- notify 0xd: every emitter re-seated on the nozzles that are left.
         void RepositionSounds();
+        // FUN_005299b0 as FUN_00528980 calls it: insert(end, 1, empty slot) and the new slot
+        // (the caller overwrites it).
+        CliEngineNozzleSlot* PushNozzle();
+        // FUN_00529920 (on the vector at +0x10): erase(begin, end).
+        void ClearNozzles();
     };
     // Retail sizeof 0x60 (operator new(0x60) in FUN_00527b80's caller); the offsets on the
     // members above are retail's -- the std::vector at +0x10 is not VC6-sized, and nothing
@@ -1482,14 +1500,14 @@ namespace
     // which leaves every count as it was -- std::vector relocates the plain slots as they are.
     // The new slot is the empty value: both effects null (its id is a stray stack word the
     // caller overwrites; 0 here).
-    CliEngineNozzleSlot* CliEngineNozzlePushBack(CCliEngineEquipFX* wrapper)
+    CliEngineNozzleSlot* CCliEngineEquipFX::PushNozzle()
     {
         CliEngineNozzleSlot empty;
         empty.m_SubObjID = 0;
         empty.m_TrailFX = nullptr;
         empty.m_CruiseFX = nullptr;
-        wrapper->m_Nozzles.m_Slots.push_back(empty);
-        return &wrapper->m_Nozzles.m_Slots.back();
+        m_Nozzles.m_Slots.push_back(empty);
+        return &m_Nozzles.m_Slots.back();
     }
 
     // The reference store both arms of FUN_00528980 inline: when the effect is not already the slot's, release the old one
@@ -1549,7 +1567,7 @@ namespace
                 continue;
 
             // An empty slot appended, then it takes the nozzle's +0 word.
-            CliEngineNozzleSlot* const slot = CliEngineNozzlePushBack(this);
+            CliEngineNozzleSlot* const slot = PushNozzle();
             slot->m_SubObjID = cur->m_SubObjID;
             Transform const* const local = &hpXform;
             int const part = (int)cur->m_ParentInstance;
@@ -1614,8 +1632,16 @@ namespace
         ~CCliTradeLaneEquipFX() override;
         // LAB_00516ea0.
         bool Update(float dt) override;
+        // FUN_00516c30 -- TradeLane 0x800000.
+        static CCliTradeLaneEquipFX* Construct(CEquip* equip, CClientGameobj* host);
 
-        CTradeLaneRingChannel m_TlrLeft;          // +0x10
+        float GetSpinAngle() const { return m_SpinAngle; }
+
+    private:
+        // The solar's lane switch reads and writes m_ShipsUsingLane through it.
+        friend int* ::CliTradeLaneEquipFXShipCount(CClientEquip* wrapper);
+
+        CTradeLaneRingChannel m_TlrLeft;         // +0x10
         CTradeLaneRingChannel m_TlrRight;         // +0x1c
         float m_SpinAngle;                        // +0x28 degrees, wrapped to (.., 360]
         float m_SpinSpeed;                        // +0x2c degrees/s, starts at CliEQTradeLane +0xac
@@ -1624,6 +1650,7 @@ namespace
         // spins the rings up while it is 0 and down otherwise.
         int m_ShipsUsingLane;
 
+    public:
         // FUN_00516af0 -- the TLR_Left / TLR_Right joint channels.
         void FindTlrHardpoints();
         // FUN_00516d10 -- the lane and shield effects.
@@ -1635,7 +1662,7 @@ namespace
 
     void CTradeLaneRingChannel::Tick(float /*Dt*/)
     {
-        float const radians = m_Owner->m_SpinAngle * TRADE_LANE_DEG_TO_RAD;
+        float const radians = m_Owner->GetSpinAngle() * TRADE_LANE_DEG_TO_RAD;
         int const id = GetID();
         DALib::g_Engine->SetJointParams(id, 0,
                                       &radians);
@@ -1753,7 +1780,7 @@ namespace
         return wrapper;
     }
 
-    CCliRepairDroidEquipFX* CliRepairDroidEquipFXConstruct(CEquip* equip, CClientGameobj* host)
+    CCliRepairDroidEquipFX* CCliRepairDroidEquipFX::Construct(CEquip* equip, CClientGameobj* host)
     {
         // Factory arm: operator new(0x20), null-tested; FUN_00532800.
         CCliRepairDroidEquipFX* wrapper = new (std::nothrow) CCliRepairDroidEquipFX();
@@ -1824,7 +1851,7 @@ namespace
         }
     }
 
-    CCliShieldEquipFX* CliShieldEquipFXConstruct(CEquip* equip, CClientGameobj* host)
+    CCliShieldEquipFX* CCliShieldEquipFX::Construct(CEquip* equip, CClientGameobj* host)
     {
         // Factory arm: operator new(0x18), null-tested; FUN_0052e200. LoadSounds reads the
         // equipment's +0x70 with no cast, as every shield slot does.
@@ -1838,7 +1865,7 @@ namespace
         return wrapper;
     }
 
-    CCliTractorEquipFX* CliTractorEquipFXConstruct(CEquip* equip, CClientGameobj* host)
+    CCliTractorEquipFX* CCliTractorEquipFX::Construct(CEquip* equip, CClientGameobj* host)
     {
         // Factory arm: operator new(0x38), null-tested; FUN_0052f540.
         CCliTractorEquipFX* wrapper = new (std::nothrow) CCliTractorEquipFX();
@@ -2191,7 +2218,7 @@ namespace
         return new CCliAttachedFXEquipFX(equip, host);
     }
 
-    CCliInternalFXEquipFX* CliInternalFXEquipFXConstruct(CEquip* equip, CClientGameobj* host)
+    CCliInternalFXEquipFX* CCliInternalFXEquipFX::Construct(CEquip* equip, CClientGameobj* host)
     {
         // FUN_00532530, with the base (FUN_00531a30) inlined.
         CCliInternalFXEquipFX* wrapper = new (std::nothrow) CCliInternalFXEquipFX();
@@ -2281,7 +2308,7 @@ namespace
         return new (std::nothrow) CCliEngineEquipFX(equip, host);
     }
 
-    CCliTradeLaneEquipFX* CliTradeLaneEquipFXConstruct(CEquip* equip, CClientGameobj* host)
+    CCliTradeLaneEquipFX* CCliTradeLaneEquipFX::Construct(CEquip* equip, CClientGameobj* host)
     {
         // FUN_00516c30 — TradeLane 0x800000. Wires FUN_00516af0 / FUN_00516d10 / FUN_0040c690.
         CCliTradeLaneEquipFX* wrapper = new (std::nothrow) CCliTradeLaneEquipFX();
@@ -2409,9 +2436,9 @@ namespace
     // FUN_00529920 (on the vector at +0x10): erase(begin, end). The copy-down loop
     // over [end, end) moves nothing, so what is left is the element destructor on every slot
     // and End = Begin.
-    void CliEngineClearNozzles(CCliEngineEquipFX* wrapper)
+    void CCliEngineEquipFX::ClearNozzles()
     {
-        CliEngineNozzleVector& vec = wrapper->m_Nozzles;
+        CliEngineNozzleVector& vec = m_Nozzles;
         for (CliEngineNozzleSlot* slot = vec.First(); slot != vec.Last(); ++slot)
             slot->Destruct();
         vec.m_Slots.clear();
@@ -2624,7 +2651,7 @@ namespace
                     CliEngineReleaseParticleRef(slot->m_CruiseFX);
                 }
             }
-            CliEngineClearNozzles(this);
+            ClearNozzles();
             ReleaseSoundEmitters();
             if (CliEquipHostIsLivePlayer(m_Host, CObject::CLASS_SHIP))
                 NNVoiceEnqueue(ENGINE_DESTROYED_ID, 0);
@@ -2701,7 +2728,7 @@ namespace
             }
         }
         // The inlined erase(begin, end).
-        CliEngineClearNozzles(this);
+        ClearNozzles();
         ReleaseSoundEmitters();
         // The pointer is left as it is.
         if (m_TrailEffect != nullptr)
@@ -3068,21 +3095,21 @@ void CClientGameobj::CreateEquipFX(unsigned short equipID)
     else if (type == (unsigned)EQUIP_TYPE_THRUSTER)
         wrapper = CliThrusterEquipFXConstruct(equip, this);
     else if (type == (unsigned)EQUIP_TYPE_TRACTOR)
-        wrapper = CliTractorEquipFXConstruct(equip, this);
+        wrapper = CCliTractorEquipFX::Construct(equip, this);
     else if (type == (unsigned)EQUIP_TYPE_MINE_DROPPER)
         wrapper = CliMineEquipFXConstruct(equip, this);
     else if (type == (unsigned)EQUIP_TYPE_CM_DROPPER)
         wrapper = CliCmEquipFXConstruct(equip, this);
     else if (type == (unsigned)EQUIP_TYPE_SHIELD)
-        wrapper = CliShieldEquipFXConstruct(equip, this);
+        wrapper = CCliShieldEquipFX::Construct(equip, this);
     else if (type == (unsigned)EQUIP_TYPE_CLOAK)
         wrapper = CliCloakEquipFXConstruct(equip, this);
     else if (type == (unsigned)EQUIP_TYPE_REPAIR_DROID)
-        wrapper = CliRepairDroidEquipFXConstruct(equip, this);
+        wrapper = CCliRepairDroidEquipFX::Construct(equip, this);
     else if (type == (unsigned)EQUIP_TYPE_INTERNAL_FX)
-        wrapper = CliInternalFXEquipFXConstruct(equip, this);
+        wrapper = CCliInternalFXEquipFX::Construct(equip, this);
     else if (type == (unsigned)EQUIP_TYPE_TRADE_LANE)
-        wrapper = CliTradeLaneEquipFXConstruct(equip, this);
+        wrapper = CCliTradeLaneEquipFX::Construct(equip, this);
     else
     {
         return;

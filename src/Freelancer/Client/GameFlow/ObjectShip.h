@@ -123,7 +123,7 @@ public:
     void DrawEffects(ICamera* camera) override;     // 9  LAB_004475b0
 
     // FUN_0043d940. Caller: the Gf spawn's PlayerShip target.
-    CHardpointSummary* GetHardpointSummary() const { return m_Visuals.m_Summary; }
+    CHardpointSummary* GetHardpointSummary() const { return m_Visuals.GetSummary(); }
 
     // FUN_00447d70 -- start the engine particle effects: on each "HpEngine0<n>" hardpoint
     // (n = 1..the ship's m_NumExhaustNozzles) of the model, the flame effect of the first engine

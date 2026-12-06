@@ -223,7 +223,7 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
 
     // Signed: a positive id is kept, zero or negative takes the arch's.
     if ((int)m_EffectTypeID <= 0)
-        m_EffectTypeID = (unsigned)effectArch->m_EffectType;
+        m_EffectTypeID = (unsigned)effectArch->GetEffectType();
 
     // FUN_004fd560 is called twice; the first result only seeds the priority.
     EffectTypeInfo const* const firstInfo =
@@ -247,14 +247,14 @@ unsigned char CParticleEffect::Start(EffectArch* effectArch)
     // arch has one.
     float const perf = GetPerfGenericEffectPerf();
     if (!(typeInfo->priority < perf) || !(typeInfo->genericPriority >= perf) ||
-        effectArch->m_VisGeneric == nullptr)
+        effectArch->GetVisGeneric() == nullptr)
     {
-        m_Vis = effectArch->m_VisEffect;                 // +0x08
+        m_Vis = effectArch->GetVisEffect();                 // +0x08
         m_Priority = typeInfo->priority;
     }
     else
     {
-        m_Vis = effectArch->m_VisGeneric;                // +0x10
+        m_Vis = effectArch->GetVisGeneric();                // +0x10
         m_Priority = typeInfo->genericPriority;
     }
 
@@ -817,14 +817,14 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
     ISoundSource* sound = nullptr;
     CGameLight* light = nullptr;
 
-    if (GetGameOption(GAME_OPT_PARTICLES) != 0 && effectArch->m_VisEffect != nullptr &&
-        effectArch->m_VisEffect->m_Nickname[0] != '\0')
+    if (GetGameOption(GAME_OPT_PARTICLES) != 0 && effectArch->GetVisEffect() != nullptr &&
+        effectArch->GetVisEffect()->m_Nickname[0] != '\0')
     {
         particle = CreateParticle();
     }
-    if (effectArch->m_SndEffect != nullptr)
+    if (effectArch->GetSndEffect() != nullptr)
         sound = CreateSound();
-    if (effectArch->m_LgtRadius > 0.0f)
+    if (effectArch->GetLgtRadius() > 0.0f)
         light = CreateLight();
 
     // ListOwner is a CliProjectile or a Gameobj.
@@ -845,9 +845,9 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
     }
     if (sound != nullptr)
     {
-        sound->SetLooping((unsigned char)(effectArch->m_Flags & 1));
-        if (effectArch->m_SndEffect == nullptr ||
-            sound->Start(effectArch->m_SndEffect, 0) == 0)
+        sound->SetLooping((unsigned char)(effectArch->GetFlags() & 1));
+        if (effectArch->GetSndEffect() == nullptr ||
+            sound->Start(effectArch->GetSndEffect(), 0) == 0)
         {
             sound->Release();
             sound = nullptr;
@@ -856,21 +856,21 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
     if (light != nullptr)
     {
         light->SetType(LIGHT_POINT, true);
-        unsigned char const rgb[3] = {effectArch->m_LgtColorR, effectArch->m_LgtColorG,
-                                      effectArch->m_LgtColorB};
+        unsigned char const rgb[3] = {effectArch->GetLgtColorR(), effectArch->GetLgtColorG(),
+                                      effectArch->GetLgtColorB()};
         light->SetColorBytesAlt(rgb);
-        light->SetRadius(effectArch->m_LgtRadius);
+        light->SetRadius(effectArch->GetLgtRadius());
         if (!light->Enable())
         {
             light->Release();
             light = nullptr;
         }
-        else if (effectArch->m_LgtEffectLen != 0)
+        else if (effectArch->GetLgtEffectLen() != 0)
         {
-            Light::CAnimationArch* anim = GameLightFindAnimByName(effectArch->m_LgtEffect);
+            Light::CAnimationArch* anim = GameLightFindAnimByName(effectArch->GetLgtEffect());
             if (anim != nullptr)
-                light->AttachAnim(anim, effectArch->m_LgtRangeScale,
-                                  effectArch->m_LgtTimeScale, 0.0f);
+                light->AttachAnim(anim, effectArch->GetLgtRangeScale(),
+                                  effectArch->GetLgtTimeScale(), 0.0f);
         }
     }
 
@@ -940,14 +940,14 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
     ISoundSource* sound = nullptr;
     CGameLight* light = nullptr;
 
-    if (GetGameOption(GAME_OPT_PARTICLES) != 0 && effectArch->m_VisEffect != nullptr &&
-        effectArch->m_VisEffect->m_Nickname[0] != '\0')
+    if (GetGameOption(GAME_OPT_PARTICLES) != 0 && effectArch->GetVisEffect() != nullptr &&
+        effectArch->GetVisEffect()->m_Nickname[0] != '\0')
     {
         particle = CreateParticle();
     }
-    if (effectArch->m_SndEffect != nullptr)
+    if (effectArch->GetSndEffect() != nullptr)
         sound = CreateSound();
-    if (effectArch->m_LgtRadius > 0.0f)
+    if (effectArch->GetLgtRadius() > 0.0f)
         light = CreateLight();
 
     if (particle != nullptr)
@@ -991,9 +991,9 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
     }
     if (sound != nullptr)
     {
-        sound->SetLooping((unsigned char)(effectArch->m_Flags & 1));
-        if (effectArch->m_SndEffect == nullptr ||
-            sound->Start(effectArch->m_SndEffect, 0) == 0)
+        sound->SetLooping((unsigned char)(effectArch->GetFlags() & 1));
+        if (effectArch->GetSndEffect() == nullptr ||
+            sound->Start(effectArch->GetSndEffect(), 0) == 0)
         {
             sound->Release();
             sound = nullptr;
@@ -1002,21 +1002,21 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
     if (light != nullptr)
     {
         light->SetType(LIGHT_POINT, true);
-        unsigned char const rgb[3] = {effectArch->m_LgtColorR, effectArch->m_LgtColorG,
-                                      effectArch->m_LgtColorB};
+        unsigned char const rgb[3] = {effectArch->GetLgtColorR(), effectArch->GetLgtColorG(),
+                                      effectArch->GetLgtColorB()};
         light->SetColorBytesAlt(rgb);
-        light->SetRadius(effectArch->m_LgtRadius);
+        light->SetRadius(effectArch->GetLgtRadius());
         if (!light->Enable())
         {
             light->Release();
             light = nullptr;
         }
-        else if (effectArch->m_LgtEffectLen != 0)
+        else if (effectArch->GetLgtEffectLen() != 0)
         {
-            Light::CAnimationArch* anim = GameLightFindAnimByName(effectArch->m_LgtEffect);
+            Light::CAnimationArch* anim = GameLightFindAnimByName(effectArch->GetLgtEffect());
             if (anim != nullptr)
-                light->AttachAnim(anim, effectArch->m_LgtRangeScale,
-                                  effectArch->m_LgtTimeScale, 0.0f);
+                light->AttachAnim(anim, effectArch->GetLgtRangeScale(),
+                                  effectArch->GetLgtTimeScale(), 0.0f);
         }
     }
 

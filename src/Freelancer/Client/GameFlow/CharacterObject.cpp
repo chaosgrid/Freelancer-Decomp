@@ -519,7 +519,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
 
     // The hotspot is enabled only with a behaviour or a role (FUN_00445a60, inlined).
     m_Hotspot = new CCharacterHotspot();
-    m_Hotspot->m_Character = this;
+    m_Hotspot->SetCharacter(this);
     m_Hotspot->m_Enabled = 1;
     m_Hotspot->m_Owner = this;
     m_Hotspot->m_Cookie = 0;

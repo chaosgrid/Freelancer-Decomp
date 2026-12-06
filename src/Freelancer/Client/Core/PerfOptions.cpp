@@ -149,8 +149,8 @@ namespace
         StarSphereListNode* const sentinel = GetStarSphereList()->sentinel;
         for (StarSphereListNode* node = sentinel->next; node != sentinel; node = node->next)
         {
-            SunEffectBody* const body = node->sphere->m_SunBody;
-            body->m_LODReduction = (int)((double)body->m_MaxLOD * keep + 0.5);
+            SunEffectBody* const body = node->sphere->GetSunBody();
+            body->SetLODReduction((int)((double)body->GetMaxLOD() * keep + 0.5));
         }
     }
 

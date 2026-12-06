@@ -329,12 +329,7 @@ int CTexturePanels::SetupPipeline()
     return 1;
 }
 
-// Helpers local to this file.
-namespace
-{
-
-    // The list erase FUN_0050b170 and FUN_0050a170 (FUN_00516f70 per node) run. No null test.
-    void ListUnlinkAndDelete(TexturePanelsListNode* sentinel, CTexturePanels* owner)
+    void CTexturePanels::UnlinkAndDeleteList(TexturePanelsListNode* sentinel)
     {
         TexturePanelsListNode* node = sentinel->next;
         while (node != sentinel)
@@ -343,12 +338,10 @@ namespace
             node->prev->next = node->next;
             node->next->prev = node->prev;
             operator delete(node);
-            owner->m_ListCount -= 1;
+            m_ListCount -= 1;
             node = next;
         }
     }
-
-} // namespace
 
 void CTexturePanels::PushCloudsNode(NebulaClouds* clouds)
 {
@@ -441,7 +434,7 @@ void CTexturePanels::Clear()
             operator delete(n->clouds);
         }
     }
-    ListUnlinkAndDelete(sentinel, this);
+    UnlinkAndDeleteList(sentinel);
 
     // Retail quirk: the ring mesh and the pieces are freed but neither pointer is cleared, and
     // their counts keep their values. Clear runs from Load (which reassigns all four unless
@@ -461,7 +454,7 @@ CTexturePanels::~CTexturePanels()
 {
     // FUN_0050a170 (thiscall): no test of `this` or of the sentinel.
     CTexturePanels::Clear(); // direct call during destruction
-    ListUnlinkAndDelete(m_ListSentinel, this);
+    UnlinkAndDeleteList(m_ListSentinel);
     operator delete(m_ListSentinel);
     m_ListSentinel = nullptr;
     m_ListCount = 0;
@@ -980,10 +973,10 @@ void CTexturePanels::Load(char const* iniPath,
                     static_cast<NebulaClouds*>(operator new(sizeof(NebulaClouds)));
                 clouds->Construct();
                 clouds->ParseINI(reader, &m_Shapes);
-                clouds->m_Owner = this;
-                clouds->m_FullVisibility = 0.5f;   // 0x3f000000
-                clouds->m_BudgetVisibility = 0.9f; // 0x3f666666
-                clouds->m_AcceptVisibility = 1.1f; // 0x3f8ccccd
+                clouds->SetOwner(this);
+                clouds->SetFullVisibility(0.5f);   // 0x3f000000
+                clouds->SetBudgetVisibility(0.9f); // 0x3f666666
+                clouds->SetAcceptVisibility(1.1f); // 0x3f8ccccd
                 PushCloudsNode(clouds);
             }
         } while (reader.ReadHeader());

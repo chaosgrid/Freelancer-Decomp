@@ -47,6 +47,7 @@ struct FlashLight
     // of half-size m_BulbSize in m_BlendColor. Nothing for a black m_BlendColor.
     void DrawBulb(ICamera* camera);
 
+private:
     Vector m_Color;              // +0x00 companion +0x54 "color"
     Vector m_MinColor;           // +0x0c companion +0x6c "min_color"
     Vector m_BlendColor;         // +0x18 m_MinColor + t * (Color - m_MinColor)
@@ -60,6 +61,10 @@ struct FlashLight
     float m_FlareConeInnerCos;   // +0x48 companion +0x90 "flare_cone" (first value)
     Matrix m_Orient;             // +0x4c
     Vector m_Pos;                // +0x70
+
+public:
+    void SetOrient(Matrix const& orient) { m_Orient = orient; }
+    void SetPos(Vector const& pos) { m_Pos = pos; }
 };
 
 // The heap pair each list node of FlashLightSet holds (operator new(8) at 0x0055832c).

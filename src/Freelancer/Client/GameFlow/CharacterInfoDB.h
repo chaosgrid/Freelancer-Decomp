@@ -69,6 +69,12 @@ public:
     // FDUMP, line 0x1c2).
     void FlushQueuedScripts();
 
+private:
+    // The shutdown and the script reset empty and recreate the database's containers and
+    // m_AnimScript.
+    friend void ShutdownCharacterInfo();
+    friend void ResetCharacterScripts();
+
     std::list<std::string> m_ScriptFiles;           // +0x00 each "anim =" file once
     std::map<unsigned, CharacterScript> m_Scripts; // +0x0c by CreateID(name)
     std::list<CharacterScript*> m_Queued;          // +0x20 QueueScript's entries

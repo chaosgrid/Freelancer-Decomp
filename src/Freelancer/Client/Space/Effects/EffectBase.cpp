@@ -130,7 +130,7 @@ unsigned char CEffectBase::Start(EffectArch* arch)
 
     // A signed test on the type id.
     if ((int)m_EffectTypeID <= 0)
-        m_EffectTypeID = (unsigned)arch->m_EffectType;
+        m_EffectTypeID = (unsigned)arch->GetEffectType();
     // Retail's own null test.
     EffectTypeInfo const* const info =
         EffectTypeInfoByIndex((int)m_EffectTypeID);

@@ -335,8 +335,8 @@ void FlashLightSet::Add(Archetype::ICliObj* companion, int hardpointIndex)
     // An identity frame copied in again (the constructor already left the same values there).
     Matrix identity;
     MatrixSetIdentity(identity);
-    light->m_Orient = identity;
-    light->m_Pos = {0.0f, 0.0f, 0.0f};
+    light->SetOrient(identity);
+    light->SetPos({0.0f, 0.0f, 0.0f});
     entry->light = light;
     entry->hardpointIndex = hardpointIndex;
     m_Entries.push_back(entry);
@@ -355,8 +355,8 @@ void FlashLightSet::Update(CHardpointSummary const* hardpoints, float delta)
         local.m_Pos = hardpoints->GetInfo(entry->hardpointIndex).position;
         local.m_Orient = hardpoints->GetInfo(entry->hardpointIndex).orient;
         Csys const placed = world.TransFromFrame(local);
-        entry->light->m_Orient = placed.m_Orient;
-        entry->light->m_Pos = placed.m_Pos;
+        entry->light->SetOrient(placed.m_Orient);
+        entry->light->SetPos(placed.m_Pos);
         entry->light->Update(delta);
     }
 }

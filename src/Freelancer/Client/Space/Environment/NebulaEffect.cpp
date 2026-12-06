@@ -648,7 +648,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
                 }
                 clouds->SetDetail(g_NebulaDetail);
                 clouds->ParseINI(reader, &m_Shapes);
-                clouds->m_Owner = m_Zone;
+                clouds->SetOwner(m_Zone);
                 PushClouds(clouds);
             }
             else if (reader.IsHeader("ObjectFog"))
@@ -1578,7 +1578,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
         {
             NebulaClouds const* const clouds = n->clouds;
             double const reach =
-                (double)clouds->m_MaxDistance * 0.5f + clouds->m_PuffRadius;
+                (double)clouds->GetMaxDistance() * 0.5f + clouds->GetPuffRadius();
             if (reach > m_MaxCloudsReach)
                 m_MaxCloudsReach = (float)reach;
         }

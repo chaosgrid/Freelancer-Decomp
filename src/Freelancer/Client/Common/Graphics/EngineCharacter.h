@@ -163,6 +163,18 @@ struct EngineCharacterBody
     // is played and false is returned (retail writes slot -1).
     bool PlayAnimation(char const* name, unsigned arg2, float arg3, float arg4, int arg5);
 
+    void* GetDeformable() const { return m_Deformable; }
+    int GetAnimID(int index) const { return m_AnimIDs[index]; }
+    // IDeformable::Play writes the playback id through the slot's address.
+    int& GetMutableAnimID(int index) { return m_AnimIDs[index]; }
+    FixedString<0x80> const& GetAnimName(int index) const { return m_AnimNames[index]; }
+    void SetAnimName(int index, char const* name) { m_AnimNames[index] = name; }
+    void SetRootTransform(Transform const& rootTransform) { m_RootTransform = rootTransform; }
+
+private:
+    // The cache's FindOrCreate builds a new body inline (the deformable and the accessories).
+    friend class EngineCharacterCache;
+
     void* m_Deformable;                // +0x000 IDeformable instance
     CMeshHolder m_Accessories[4];        // +0x004 one per accessory (+0x04 = engine instance)
     FixedString<0x80> m_AnimNames[4];        // +0x044 the script each playback slot runs

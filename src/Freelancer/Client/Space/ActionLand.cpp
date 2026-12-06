@@ -189,7 +189,7 @@ CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* inShip, float inDuration, u
     endXform = shipXform;
     JumpShipEffect* const effect = m_Ship->GetJumpEffect();
     if (effect != nullptr)
-        endXform = effect->m_GateHardpointFrame;
+        endXform = effect->GetGateHardpointFrame();
 
     // Retail converts the start frame a second time into a local nothing reads.
     ShipMath()->MatrixToQuaternion(m_StartRotation,

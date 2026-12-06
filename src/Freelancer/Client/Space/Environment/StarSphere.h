@@ -68,6 +68,7 @@ struct SunCoronaSlot
 // of FUN_0050d420.
 struct SunEffectBody
 {
+private:
     SunCoronaSlot m_Slots[13];          // +0x000 the centre (0) and the rim ring (1..12)
     SunCoronaSlot m_InteriorSlots[12];  // +0x138 between the centre and the rim, interior_tween
     int m_EdgeFlags[12];                 // +0x258 diagonal choice per interior quad (LOD >= 3)
@@ -87,6 +88,22 @@ struct SunEffectBody
     float m_InteriorTween;               // +0x2f0 interior_tween
     float m_InteriorRayTween;            // +0x2f4 interior_ray_tween
     int m_LODPixelThresholds[5];         // +0x2f8 8, 15, 25, 40, 60
+
+public:
+    SunCoronaSlot const& GetSlot(int index) const { return m_Slots[index]; }
+    SunCoronaSlot const& GetInteriorSlot(int index) const { return m_InteriorSlots[index]; }
+    float GetRadiusScale() const { return m_RadiusScale; }
+    int GetLOD() const { return m_LOD; }
+    int GetMaxLOD() const { return m_MaxLOD; }
+    void SetLODReduction(int lodReduction) { m_LODReduction = lodReduction; }
+    float GetGlowFadeIn() const { return m_GlowFadeIn; }
+    float GetGlowFadeOut() const { return m_GlowFadeOut; }
+    float GetInteriorTween() const { return m_InteriorTween; }
+
+    // ApproachAlpha(1.0f, stepUp, stepDown, 1.0f) on every rim slot, then every interior slot.
+    void ApproachSlotAlphas(float stepUp, float stepDown);
+    // Every rim and interior slot's alpha fades toward 0 with the two steps.
+    void FadeSlotsToZero(double stepUp, double stepDown);
 
     // FUN_0050d420 — parse [lens_glow] into m_SunBody. Returns 0 on ok.
     int LensGlowLoadFromINI(char const* iniPath, char const* nickname);
@@ -130,6 +147,7 @@ static_assert(sizeof(StarSpine) == 0x2c, "spine element 0x2c");
 // StarSpine records.
 struct StarFXChild40
 {
+private:
     unsigned char m_AllocatorByte; // +0x00
     union                        // +0x04 vector begin
     {
@@ -152,6 +170,7 @@ struct StarFXChild40
     float m_MinRadius;             // +0x38 min_radius (the pixel scale's floor)
     float m_MaxRadius;             // +0x3c max_radius (its ceiling)
 
+public:
     // FUN_0050f3a0 — parse [lens_flare] into child at m_StarSphere+0x18. Returns 0 on ok.
     int LensFlareLoadFromINI(char const* iniPath, char const* nickname);
 
@@ -169,6 +188,20 @@ struct StarFXChild40
 
     // FUN_00510160 -- the spine strips (this = the spines child; the camera is never read).
     void SpinesDraw(void* cam, CStarSphere* sphere, float intensityMul);
+
+    StarSpine* GetSpineBegin() const { return m_SpineBegin; }
+    StarSpine* GetSpineEnd() const { return m_SpineEnd; }
+
+    // The lens-flare / spines 0x40 shell, inlined twice in the m_StarSphere ctor. The allocator
+    // byte +0x00 is a stack byte in retail; +0x10 and the name byte +0x14 are written twice. The
+    // rest of the inline name (+0x15..+0x33) is not written.
+    static StarFXChild40* Create(float minRadius, float maxRadius);
+
+private:
+    // FUN_00537260 -- push a float[6] bead into the [+4, +8) pointer vector.
+    void PushBead(float const values[6]);
+    // FUN_005126f0 -- append one StarSpine record.
+    void PushSpine(float const elem[11]);
 };
 
 
@@ -188,6 +221,7 @@ struct CStarSphere
     virtual void DrawFlare(CSpaceCamera* camera, float dt);              // +0x14
     virtual void DrawBillboard(CSpaceCamera* camera, float a, float b);   // +0x18
 
+private:
     IObjInspect* m_Owner;              // +0x04 borrowed solar IObjRW primary base
     float m_Radius;                    // +0x08  default 1000
     StarGlowDesc* m_StarCenter;       // +0x0c
@@ -212,6 +246,16 @@ struct CStarSphere
     float m_ScreenY;                   // +0x58 (retail +0x80)  Project OutY
     float m_ScreenZFlat;               // +0x5c (retail +0x84)  forced 0 for 2D corona
     float m_PixelScale;                // +0x60 (retail +0x88)  znear·xscale / depth
+
+public:
+    IObjInspect* GetOwner() const { return m_Owner; }
+    SunEffectBody* GetSunBody() const { return m_SunBody; }
+    void SetZoneOcclusion(float zoneOcclusion) { m_ZoneOcclusion = zoneOcclusion; }
+    float GetIntensity() const { return m_Intensity; }
+    float GetScreenX() const { return m_ScreenX; }
+    float GetScreenY() const { return m_ScreenY; }
+    float GetScreenZFlat() const { return m_ScreenZFlat; }
+    float GetPixelScale() const { return m_PixelScale; }
 
     Vector* GetOwnerPosition(Vector* out) const;
 

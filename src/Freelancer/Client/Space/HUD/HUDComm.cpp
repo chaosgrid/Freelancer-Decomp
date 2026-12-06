@@ -976,12 +976,12 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
                 pose.translation = m_MaleOffset;
             }
             // IDeformable slots 24 (only with an instance), 19 and 20 (always).
-            if (m_Body->m_Deformable != nullptr)
+            if (m_Body->GetDeformable() != nullptr)
             {
-                DALib::g_Deform->SetHeight(m_Body->m_Deformable, pose.translation.y);
+                DALib::g_Deform->SetHeight(m_Body->GetDeformable(), pose.translation.y);
             }
-            DALib::g_Deform->SetPosePos(m_Body->m_Deformable, &pose.translation);
-            DALib::g_Deform->SetPoseOri(m_Body->m_Deformable, &pose.rotation);
+            DALib::g_Deform->SetPosePos(m_Body->GetDeformable(), &pose.translation);
+            DALib::g_Deform->SetPoseOri(m_Body->GetDeformable(), &pose.rotation);
 
             // One pass over the voice's scripts.
             std::list<std::string>& scripts = profile->GetScripts();
@@ -990,14 +990,14 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
                 char const* const scriptName = it->c_str();
                 Transform root;
                 m_Body->GetRootTransform(&root); // inlined: slot 18, IEngine slot 40
-                m_Body->m_RootTransform = root;
+                m_Body->SetRootTransform(root);
                 if (scriptName[0] == 0)
                     continue;
 
                 int playbackSlot = -1;
                 for (int index = 0; index < 4; ++index)
                 {
-                    if (m_Body->m_AnimIDs[index] == -1)
+                    if (m_Body->GetAnimID(index) == -1)
                     {
                         playbackSlot = index;
                         break;
@@ -1008,14 +1008,14 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
                 // the port skips this script then (no name, no Play, no warning).
                 if (playbackSlot == -1)
                     continue;
-                m_Body->m_AnimNames[playbackSlot] = scriptName; // FUN_004cec20
+                m_Body->SetAnimName(playbackSlot, scriptName); // FUN_004cec20
                 // The script from gf\CharacterInfo.cpp's database (FUN_004356c0,
                 // FUN_00434e90 on the stored name).
                 void* const animScript =
-                    GetCharacterInfoDB()->AcquireScriptByName(m_Body->m_AnimNames[playbackSlot].data);
+                    GetCharacterInfoDB()->AcquireScriptByName(m_Body->GetAnimName(playbackSlot).data);
                 // IDeformable::Play takes every trailing argument as a dword; a float goes through
                 // as its bit pattern.
-                if (DALib::g_Deform->Play(m_Body->m_Deformable, &m_Body->m_AnimIDs[playbackSlot], animScript,
+                if (DALib::g_Deform->Play(m_Body->GetDeformable(), &m_Body->GetMutableAnimID(playbackSlot), animScript,
                                         const_cast<char*>(scriptName), nullptr, nullptr,
                                         BitCast<void*>(1.0f), BitCast<void*>(1.0f), nullptr,
                                         BitCast<void*>(-1.0f), nullptr) == 0)
@@ -1046,14 +1046,14 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
                 char const* const scriptName = it->c_str();
                 Transform root;
                 m_Body->GetRootTransform(&root); // FUN_004cba10
-                m_Body->m_RootTransform = root;
+                m_Body->SetRootTransform(root);
                 if (scriptName[0] == 0)
                     continue;
 
                 int playbackSlot = -1;
                 for (int index = 0; index < 4; ++index)
                 {
-                    if (m_Body->m_AnimIDs[index] == -1)
+                    if (m_Body->GetAnimID(index) == -1)
                     {
                         playbackSlot = index;
                         break;
@@ -1062,10 +1062,10 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
                 // As in the first pass.
                 if (playbackSlot == -1)
                     continue;
-                m_Body->m_AnimNames[playbackSlot] = scriptName;
+                m_Body->SetAnimName(playbackSlot, scriptName);
                 void* const animScript =
-                    GetCharacterInfoDB()->AcquireScriptByName(m_Body->m_AnimNames[playbackSlot].data);
-                if (DALib::g_Deform->Play(m_Body->m_Deformable, &m_Body->m_AnimIDs[playbackSlot], animScript,
+                    GetCharacterInfoDB()->AcquireScriptByName(m_Body->GetAnimName(playbackSlot).data);
+                if (DALib::g_Deform->Play(m_Body->GetDeformable(), &m_Body->GetMutableAnimID(playbackSlot), animScript,
                                         const_cast<char*>(scriptName), nullptr,
                                         BitCast<void*>(0.3f), BitCast<void*>(1.0f),
                                         BitCast<void*>(1.0f),
@@ -1437,12 +1437,12 @@ void CommChannel::DrawPortrait(CGameCamera* cam, CEngineLight* light, void* back
     Win3DSetDepthFunc(D3DCMP_LESSEQUAL);
     Win3DSetDepthWrite(1);
 
-    if (m_Body != nullptr && m_Body->m_Deformable != nullptr)
+    if (m_Body != nullptr && m_Body->GetDeformable() != nullptr)
     {
         int zeros[5] = {0, 0, 0, 0, 0};
         int outLOD = 0;
-        DALib::g_Deform->SetLOD(m_Body->m_Deformable, 0.0f, zeros);                  // slot 15
-        DALib::g_Deform->Draw(m_Body->m_Deformable, cam, zeros, nullptr, &outLOD, 0); // slot 16
+        DALib::g_Deform->SetLOD(m_Body->GetDeformable(), 0.0f, zeros);                  // slot 15
+        DALib::g_Deform->Draw(m_Body->GetDeformable(), cam, zeros, nullptr, &outLOD, 0); // slot 16
         DALib::g_MaterialBatcher->FlushAll(1);                                   // slot 10
     }
     EngineLightClearRegisteredList();
@@ -1735,7 +1735,7 @@ void CHUD_Receiver::Draw()
         if ((double)GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0)
         {
             ICamera* const win3DCam = AsCamera(Win3DGetCamera());
-            if (m_ChannelA.m_Body != nullptr && m_ChannelA.m_Body->m_Deformable != nullptr)
+            if (m_ChannelA.m_Body != nullptr && m_ChannelA.m_Body->GetDeformable() != nullptr)
             {
                 m_ChannelA.DrawPortrait(&m_Camera, portraitLight, backdropTexture);
                 Win3DSetViewport(win3DCam, g_HUDCommCpp, 0x6ee);

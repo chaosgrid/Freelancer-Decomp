@@ -1450,7 +1450,7 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
             Ctx* const c = static_cast<Ctx*>(raw);
             CSpaceCamera* const localCam = c->cam;
             // No test of the zone.
-            Universe::IZone* const zone = field->m_Zone;
+            Universe::IZone* const zone = field->GetZone();
 
             int const pieces = field->PieceCount(); // FUN_00524730
             if (pieces == 1)
@@ -1728,7 +1728,7 @@ namespace
     // +0x24, when there is one, draws for Cam (FUN_004ffab0).
     void JumpShipEffectDrawTunnel(void* jumpFX, CSpaceCamera* cam)
     {
-        CGateTunnel* const tunnel = static_cast<JumpShipEffect*>(jumpFX)->m_Tunnel;
+        CGateTunnel* const tunnel = static_cast<JumpShipEffect*>(jumpFX)->GetTunnel();
         if (tunnel != nullptr)
             tunnel->Draw(cam);
     }
@@ -1738,7 +1738,7 @@ namespace
     // GetZone slot.
     unsigned char const* JumpShipEffectColor(void* jumpFX)
     {
-        return static_cast<JumpShipEffect*>(jumpFX)->m_Color;
+        return static_cast<JumpShipEffect*>(jumpFX)->GetColor();
     }
 } // namespace
 
@@ -2023,7 +2023,7 @@ void CSpaceCamera::EnvFXBeginCockpitPass()
         CStarSphere* const item = n->sphere;
         if (g_FieldEnclosure == FIELD_ENCLOSURE_INSIDE)
         {
-            item->m_ZoneOcclusion = 1.0f;
+            item->SetZoneOcclusion(1.0f);
         }
         else
         {

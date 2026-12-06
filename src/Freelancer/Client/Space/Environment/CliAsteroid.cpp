@@ -257,17 +257,22 @@ void CliAsteroid::ApplyDetail(float detail)
     {
         CliDynamicAsteroid* const dyn = static_cast<CliDynamicAsteroid*>(*it);
         dyn->ReleaseSlots();
-        operator delete(dyn->m_SlotPtrs);
-        dyn->m_DetailScale = dynDetail;
-        dyn->m_SlotPtrs = nullptr;
-        dyn->m_InvDetailScale = invDyn;
-        dyn->m_SlotCount =
-            (int)((double)dyn->m_CountINI * dynDetail + 0.5f);
-        dyn->m_SlotPtrs = static_cast<CCliDynamicAsteroidGameobj**>(operator new(
-            (unsigned)dyn->m_SlotCount * sizeof(CCliDynamicAsteroidGameobj*)));
-        for (int i = 0; i < dyn->m_SlotCount; ++i)
-            dyn->m_SlotPtrs[i] = nullptr;
+        dyn->ResizeSlots(dynDetail, invDyn);
     }
+}
+
+void CliDynamicAsteroid::ResizeSlots(float detailScale, float invDetailScale)
+{
+    operator delete(m_SlotPtrs);
+    m_DetailScale = detailScale;
+    m_SlotPtrs = nullptr;
+    m_InvDetailScale = invDetailScale;
+    m_SlotCount =
+        (int)((double)m_CountINI * detailScale + 0.5f);
+    m_SlotPtrs = static_cast<CCliDynamicAsteroidGameobj**>(operator new(
+        (unsigned)m_SlotCount * sizeof(CCliDynamicAsteroidGameobj*)));
+    for (int i = 0; i < m_SlotCount; ++i)
+        m_SlotPtrs[i] = nullptr;
 }
 
 // FUN_005201e0. No null test of `this`: its one caller (CliAsteroidCreateAndLoad) tests
@@ -583,8 +588,8 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                 // m_InvDetailScale divides by the unrounded value; no zero guard.
                 double const detail = AsteroidDetailScalar();
                 double const detailScale = (1.0 - detail) * 0.5 + detail;
-                dyn->m_DetailScale = (float)detailScale;
-                dyn->m_InvDetailScale = (float)(1.0 / detailScale);
+                dyn->SetDetailScale((float)detailScale);
+                dyn->SetInvDetailScale((float)(1.0 / detailScale));
 
                 dyn->ParseINI(reader);
 
@@ -612,13 +617,13 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                         }
                         else
                         {
-                            dyn->m_Zone = z;
+                            dyn->SetZone(z);
                             zoneSet = 1;
                         }
                     } while (reader.ReadValue());
                 }
                 if (zoneSet == 0 && m_Zone != nullptr)
-                    dyn->m_Zone = m_Zone;
+                    dyn->SetZone(m_Zone);
 
                 dyn->ApplyParentTints(this);
             }
@@ -757,9 +762,9 @@ bool CliAsteroidCreateAndLoad(char const* fieldINIRel, char const* zoneNickname)
               zoneNickname);
     }
 
-    obj->m_Zone = zone;
-    if (obj->m_CmnField != nullptr)
-        obj->m_CmnField->SetZone(zone);
+    obj->SetZone(zone);
+    if (obj->GetCmnField() != nullptr)
+        obj->GetCmnField()->SetZone(zone);
 
     obj->ApplyDetail(AsteroidDetailScalar());
     obj->LoadFieldINI(fieldINIRel);

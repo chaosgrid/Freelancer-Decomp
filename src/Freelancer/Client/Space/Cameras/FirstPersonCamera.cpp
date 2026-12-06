@@ -445,8 +445,8 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
         {
             EngineLightClearRegisteredList();
             JumpShipEffect* const jumpFX = ship->GetJumpEffect();
-            if (jumpFX != nullptr && jumpFX->m_Ambient != nullptr)
-                EngineLightSetAmbientRGBBytes(jumpFX->m_Ambient);
+            if (jumpFX != nullptr && jumpFX->GetAmbient() != nullptr)
+                EngineLightSetAmbientRGBBytes(jumpFX->GetAmbient());
         }
         else
         {

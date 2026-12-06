@@ -48,7 +48,11 @@ struct AsteroidBillboardRock
 // .rdata:005e0b08).
 struct AsteroidBillboardBlock
 {
-    float m_SphereRadius;               // +0x00 (+0x19C) ctor 2500; FUN_0054de10: the rock sphere's
+private:
+    // The field sets up the block in its constructor and loader and frees the rocks itself.
+    friend struct CliAsteroid;
+
+    float m_SphereRadius;              // +0x00 (+0x19C) ctor 2500; FUN_0054de10: the rock sphere's
                                       //        R = Q*start_dist*tan(35deg) / (1 - tan(35deg))
     float m_SphereAhead;                // +0x04 (+0x1A0) ctor 4000; FUN_0054de10: R + Q*start_dist,
                                       //        the distance of the rock sphere's centre ahead
@@ -86,6 +90,7 @@ struct AsteroidBillboardBlock
     unsigned char m_Parsed;            // +0x7C (+0x218) FUN_0054dbe0; FUN_0054de10 builds no rocks
                                       //        while it is clear
 
+public:
     // FUN_0054e130 (thiscall on the billboard block): the ambient colour (D3DRS_AMBIENT *
     // ambient_intensity / 255 * tinted ambient * color_shift) into all five outputs, then for up
     // to m_MaxLights directional (type 3) lights within 100 of Pos, each light's ambient share and
@@ -224,7 +229,8 @@ static_assert(sizeof(RpVertexSrcDesc) == 0x70, "MeshDesc 0x70 at +0x30");
 
 struct CliAsteroid
 {
-    unsigned char m_TestPlacement;                      // +0x00  test_asteroid_placement: no near draw
+private:
+    unsigned char m_TestPlacement;                     // +0x00  test_asteroid_placement: no near draw
     CmnAsteroid::AsteroidField* m_CmnField;             // +0x04
     unsigned char m_CubeMapStorage[0x14];                // +0x08  CliAsteroidCubeMap in place
     Universe::IZone* m_Zone;                             // +0x1C
@@ -268,6 +274,18 @@ struct CliAsteroid
     Archetype::CliVc6Vector<void*> m_DynamicAsteroids;
     float m_FillDetailScale;                             // +0x230  FUN_00524880: (1 - d) * 0.65 + d
     unsigned char m_DrawFarBands;                       // +0x234  1 from the constructor, no writer
+
+    struct LayoutCheck;
+
+public:
+    CmnAsteroid::AsteroidField* GetCmnField() const { return m_CmnField; }
+    Universe::IZone* GetZone() const { return m_Zone; }
+    void SetZone(Universe::IZone* zone) { m_Zone = zone; }
+    float GetDiffuseColor0() const { return m_DiffuseColor0; }
+    float GetDiffuseColor1() const { return m_DiffuseColor1; }
+    float GetDiffuseColor2() const { return m_DiffuseColor2; }
+    // The three ambient colour floats from m_AmbientColor0 on.
+    float const* GetAmbientColor() const { return &m_AmbientColor0; }
 
     // FUN_005201e0. Writes no byte of +0x00, +0x30..+0x9f, +0xb0 or the padding bytes (see the body).
     CliAsteroid();
@@ -340,35 +358,38 @@ private:
 };
 
 static_assert(sizeof(CliAsteroid) == 0x238, "FCliAsteroid must match retail operator_new(0x238)");
-static_assert(offsetof(CliAsteroid, m_CmnField) == 0x04, "CmnField +0x04");
-static_assert(offsetof(CliAsteroid, m_Zone) == 0x1C, "Zone +0x1C");
-static_assert(offsetof(CliAsteroid, m_CubeSize) == 0x20, "CubeSize +0x20");
-static_assert(offsetof(CliAsteroid, m_FillDist) == 0x24, "FillDist +0x24");
-static_assert(offsetof(CliAsteroid, m_EmptyCubeFreq) == 0x28, "EmptyCubeFreq +0x28");
-static_assert(offsetof(CliAsteroid, m_Loaded) == 0x2C, "bLoaded +0x2C");
-static_assert(offsetof(CliAsteroid, m_MeshDesc) == 0x30, "MeshDesc +0x30");
-static_assert(offsetof(CliAsteroid, m_Material) == 0xA0, "Material +0xA0");
-static_assert(offsetof(CliAsteroid, m_MeshVerts) == 0xA4, "MeshVerts +0xA4");
-static_assert(offsetof(CliAsteroid, m_MeshIndices) == 0xA8, "MeshIndices +0xA8");
-static_assert(offsetof(CliAsteroid, m_MeshIndexCount) == 0xAC, "MeshIndexCount +0xAC");
-static_assert(offsetof(CliAsteroid, m_DiffuseColor0) == 0xB4, "DiffuseColor +0xB4");
-static_assert(offsetof(CliAsteroid, m_MaxAlpha) == 0xCC, "MaxAlpha +0xCC");
-static_assert(offsetof(CliAsteroid, m_FogNebula) == 0xD4, "FogNebula +0xD4");
-static_assert(offsetof(CliAsteroid, m_HasBand) == 0xF8, "bHasBand +0xF8");
-static_assert(offsetof(CliAsteroid, m_Band) == 0xFC, "Band +0xFC");
-static_assert(offsetof(CliAsteroid, m_HasExclusionBands) == 0x180, "bHasExclusionBands +0x180");
-static_assert(offsetof(CliAsteroid, m_ExclusionBands) == 0x184, "ExclusionBands +0x184");
-static_assert(offsetof(CliAsteroid, m_ExclusionBands.begin) == 0x188, "ExclusionBands first +0x188");
-static_assert(offsetof(CliAsteroid, m_HasBillboards) == 0x198, "bHasBillboards +0x198");
-static_assert(offsetof(CliAsteroid, m_Billboard) == 0x19C, "Billboard +0x19C");
-static_assert(offsetof(CliAsteroid, m_Billboard.m_StartDist) == 0x1A4, "StartDist +0x1A4");
-static_assert(offsetof(CliAsteroid, m_Billboard.m_Count) == 0x1AC, "Count +0x1AC");
-static_assert(offsetof(CliAsteroid, m_Billboard.m_ColorShift0) == 0x200, "ColorShift +0x200");
-static_assert(offsetof(CliAsteroid, m_NebulaLookupPending) == 0x21C, "bNebulaLookupPending +0x21C");
-static_assert(offsetof(CliAsteroid, m_DynamicAsteroids) == 0x220, "DynamicAsteroids +0x220");
-static_assert(offsetof(CliAsteroid, m_DynamicAsteroids.begin) == 0x224, "DynamicAsteroids first +0x224");
-static_assert(offsetof(CliAsteroid, m_FillDetailScale) == 0x230, "FillDetailScale +0x230");
-static_assert(offsetof(CliAsteroid, m_DrawFarBands) == 0x234, "bDrawFarBands +0x234");
+struct CliAsteroid::LayoutCheck
+{
+    static_assert(offsetof(CliAsteroid, m_CmnField) == 0x04, "CmnField +0x04");
+    static_assert(offsetof(CliAsteroid, m_Zone) == 0x1C, "Zone +0x1C");
+    static_assert(offsetof(CliAsteroid, m_CubeSize) == 0x20, "CubeSize +0x20");
+    static_assert(offsetof(CliAsteroid, m_FillDist) == 0x24, "FillDist +0x24");
+    static_assert(offsetof(CliAsteroid, m_EmptyCubeFreq) == 0x28, "EmptyCubeFreq +0x28");
+    static_assert(offsetof(CliAsteroid, m_Loaded) == 0x2C, "bLoaded +0x2C");
+    static_assert(offsetof(CliAsteroid, m_MeshDesc) == 0x30, "MeshDesc +0x30");
+    static_assert(offsetof(CliAsteroid, m_Material) == 0xA0, "Material +0xA0");
+    static_assert(offsetof(CliAsteroid, m_MeshVerts) == 0xA4, "MeshVerts +0xA4");
+    static_assert(offsetof(CliAsteroid, m_MeshIndices) == 0xA8, "MeshIndices +0xA8");
+    static_assert(offsetof(CliAsteroid, m_MeshIndexCount) == 0xAC, "MeshIndexCount +0xAC");
+    static_assert(offsetof(CliAsteroid, m_DiffuseColor0) == 0xB4, "DiffuseColor +0xB4");
+    static_assert(offsetof(CliAsteroid, m_MaxAlpha) == 0xCC, "MaxAlpha +0xCC");
+    static_assert(offsetof(CliAsteroid, m_FogNebula) == 0xD4, "FogNebula +0xD4");
+    static_assert(offsetof(CliAsteroid, m_HasBand) == 0xF8, "bHasBand +0xF8");
+    static_assert(offsetof(CliAsteroid, m_Band) == 0xFC, "Band +0xFC");
+    static_assert(offsetof(CliAsteroid, m_HasExclusionBands) == 0x180, "bHasExclusionBands +0x180");
+    static_assert(offsetof(CliAsteroid, m_ExclusionBands) == 0x184, "ExclusionBands +0x184");
+    static_assert(offsetof(CliAsteroid, m_ExclusionBands.begin) == 0x188, "ExclusionBands first +0x188");
+    static_assert(offsetof(CliAsteroid, m_HasBillboards) == 0x198, "bHasBillboards +0x198");
+    static_assert(offsetof(CliAsteroid, m_Billboard) == 0x19C, "Billboard +0x19C");
+    static_assert(offsetof(CliAsteroid, m_Billboard.m_StartDist) == 0x1A4, "StartDist +0x1A4");
+    static_assert(offsetof(CliAsteroid, m_Billboard.m_Count) == 0x1AC, "Count +0x1AC");
+    static_assert(offsetof(CliAsteroid, m_Billboard.m_ColorShift0) == 0x200, "ColorShift +0x200");
+    static_assert(offsetof(CliAsteroid, m_NebulaLookupPending) == 0x21C, "bNebulaLookupPending +0x21C");
+    static_assert(offsetof(CliAsteroid, m_DynamicAsteroids) == 0x220, "DynamicAsteroids +0x220");
+    static_assert(offsetof(CliAsteroid, m_DynamicAsteroids.begin) == 0x224, "DynamicAsteroids first +0x224");
+    static_assert(offsetof(CliAsteroid, m_FillDetailScale) == 0x230, "FillDetailScale +0x230");
+    static_assert(offsetof(CliAsteroid, m_DrawFarBands) == 0x234, "bDrawFarBands +0x234");
+};
 
 class CCliDynamicAsteroidGameobj; // CliDynamicAsteroidGameobj.h
 struct IMaterial;                 // Render/IMaterial.h
@@ -389,6 +410,7 @@ struct CliDynamicAsteroidMesh
 // CliDynamicAsteroidGameobj.cpp, ApplyParentTints in CliAsteroid.cpp.
 struct CliDynamicAsteroid
 {
+private:
     Universe::IZone* m_Zone;                       // +0x00
     CmnAsteroid::AsteroidField* m_CmnField;       // +0x04
     Archetype::CDynamicAsteroidArchetype* m_Arch;            // +0x08
@@ -419,6 +441,21 @@ struct CliDynamicAsteroid
     float m_ColorShift2;                           // +0xDC
     float m_DetailScale;                           // +0xE0
     float m_InvDetailScale;                        // +0xE4
+
+    struct LayoutCheck;
+
+public:
+    void SetZone(Universe::IZone* zone) { m_Zone = zone; }
+    CmnAsteroid::AsteroidField* GetCmnField() const { return m_CmnField; }
+    Vector const& GetCameraPos() const { return m_CameraPos; }
+    void SetDetailScale(float detailScale) { m_DetailScale = detailScale; }
+    float GetInvDetailScale() const { return m_InvDetailScale; }
+    void SetInvDetailScale(float invDetailScale) { m_InvDetailScale = invDetailScale; }
+
+    // Inlined in FUN_00524880 (FCliAsteroid::ApplyDetail), after ReleaseSlots: the slot array
+    // freed, the detail scales stored, the slot count recomputed from m_CountINI and a new
+    // zeroed slot array allocated (operator new even for 0 slots).
+    void ResizeSlots(float detailScale, float invDetailScale);
 
     // FUN_005256a0 -- the manager constructor over raw operator new(0xe8) memory: only the
     // fields it names are written. Called from FCliAsteroid::LoadFieldINI.
@@ -459,26 +496,29 @@ struct CliDynamicAsteroid
 };
 
 static_assert(sizeof(CliDynamicAsteroid) == 0xE8, "FCliDynamicAsteroid must be 0xE8");
-static_assert(offsetof(CliDynamicAsteroid, m_CmnField) == 0x04, "Dyn CmnField +0x04");
-static_assert(offsetof(CliDynamicAsteroid, m_Arch) == 0x08, "Dyn Arch +0x08");
-static_assert(offsetof(CliDynamicAsteroid, m_SlotPtrs) == 0x0C, "Dyn SlotPtrs +0x0C");
-static_assert(offsetof(CliDynamicAsteroid, m_CountINI) == 0x10, "Dyn CountIni +0x10");
-static_assert(offsetof(CliDynamicAsteroid, m_SlotCount) == 0x14, "Dyn SlotCount +0x14");
-static_assert(offsetof(CliDynamicAsteroid, m_MaxVelocity) == 0x18, "Dyn MaxVelocity +0x18");
-static_assert(offsetof(CliDynamicAsteroid, m_PlacementRadius) == 0x20, "Dyn PlacementRadius +0x20");
-static_assert(offsetof(CliDynamicAsteroid, m_CameraPos) == 0x28, "Dyn CameraPos +0x28");
-static_assert(offsetof(CliDynamicAsteroid, m_SpawnAllowed) == 0x34, "Dyn +0x34");
-static_assert(offsetof(CliDynamicAsteroid, m_AnyVisible) == 0x35, "Dyn +0x35");
-static_assert(offsetof(CliDynamicAsteroid, m_MeshDesc) == 0x38, "Dyn MeshDesc +0x38");
-static_assert(offsetof(CliDynamicAsteroid, m_Material) == 0xA8, "Dyn Material +0xA8");
-static_assert(offsetof(CliDynamicAsteroid, m_PrimitiveType) == 0xAC, "Dyn PrimitiveType +0xAC");
-static_assert(offsetof(CliDynamicAsteroid, m_Mesh) == 0xB0, "Dyn Mesh +0xB0");
-static_assert(offsetof(CliDynamicAsteroid, m_MeshVertTotal) == 0xB4, "Dyn +0xB4");
-static_assert(offsetof(CliDynamicAsteroid, m_MeshIndexTotal) == 0xB8, "Dyn +0xB8");
-static_assert(offsetof(CliDynamicAsteroid, m_TintedDiffuse0) == 0xBC, "Dyn TintedDiffuse +0xBC");
-static_assert(offsetof(CliDynamicAsteroid, m_ColorShift0) == 0xD4, "Dyn ColorShift +0xD4");
-static_assert(offsetof(CliDynamicAsteroid, m_DetailScale) == 0xE0, "Dyn DetailScale +0xE0");
-static_assert(offsetof(CliDynamicAsteroid, m_InvDetailScale) == 0xE4, "Dyn InvDetailScale +0xE4");
+struct CliDynamicAsteroid::LayoutCheck
+{
+    static_assert(offsetof(CliDynamicAsteroid, m_CmnField) == 0x04, "Dyn CmnField +0x04");
+    static_assert(offsetof(CliDynamicAsteroid, m_Arch) == 0x08, "Dyn Arch +0x08");
+    static_assert(offsetof(CliDynamicAsteroid, m_SlotPtrs) == 0x0C, "Dyn SlotPtrs +0x0C");
+    static_assert(offsetof(CliDynamicAsteroid, m_CountINI) == 0x10, "Dyn CountIni +0x10");
+    static_assert(offsetof(CliDynamicAsteroid, m_SlotCount) == 0x14, "Dyn SlotCount +0x14");
+    static_assert(offsetof(CliDynamicAsteroid, m_MaxVelocity) == 0x18, "Dyn MaxVelocity +0x18");
+    static_assert(offsetof(CliDynamicAsteroid, m_PlacementRadius) == 0x20, "Dyn PlacementRadius +0x20");
+    static_assert(offsetof(CliDynamicAsteroid, m_CameraPos) == 0x28, "Dyn CameraPos +0x28");
+    static_assert(offsetof(CliDynamicAsteroid, m_SpawnAllowed) == 0x34, "Dyn +0x34");
+    static_assert(offsetof(CliDynamicAsteroid, m_AnyVisible) == 0x35, "Dyn +0x35");
+    static_assert(offsetof(CliDynamicAsteroid, m_MeshDesc) == 0x38, "Dyn MeshDesc +0x38");
+    static_assert(offsetof(CliDynamicAsteroid, m_Material) == 0xA8, "Dyn Material +0xA8");
+    static_assert(offsetof(CliDynamicAsteroid, m_PrimitiveType) == 0xAC, "Dyn PrimitiveType +0xAC");
+    static_assert(offsetof(CliDynamicAsteroid, m_Mesh) == 0xB0, "Dyn Mesh +0xB0");
+    static_assert(offsetof(CliDynamicAsteroid, m_MeshVertTotal) == 0xB4, "Dyn +0xB4");
+    static_assert(offsetof(CliDynamicAsteroid, m_MeshIndexTotal) == 0xB8, "Dyn +0xB8");
+    static_assert(offsetof(CliDynamicAsteroid, m_TintedDiffuse0) == 0xBC, "Dyn TintedDiffuse +0xBC");
+    static_assert(offsetof(CliDynamicAsteroid, m_ColorShift0) == 0xD4, "Dyn ColorShift +0xD4");
+    static_assert(offsetof(CliDynamicAsteroid, m_DetailScale) == 0xE0, "Dyn DetailScale +0xE0");
+    static_assert(offsetof(CliDynamicAsteroid, m_InvDetailScale) == 0xE4, "Dyn InvDetailScale +0xE4");
+};
 
 // FUN_0051ff50 — called from the [Asteroids] arm of the system INI load (FUN_00553740).
 bool CliAsteroidCreateAndLoad(char const* fieldINIRel, char const* zoneNickname);

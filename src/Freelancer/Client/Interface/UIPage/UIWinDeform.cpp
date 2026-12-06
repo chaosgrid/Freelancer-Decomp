@@ -50,7 +50,7 @@ CUIWinDeform::CUIWinDeform()
 CUIWinDeform::~CUIWinDeform()
 {
     // FUN_0059ae60.
-    if (m_Body.m_Deformable != nullptr)
+    if (m_Body.GetDeformable() != nullptr)
         m_Body.Reset();
 }
 
@@ -59,7 +59,7 @@ void CUIWinDeform::SetPosition(Vector const* newPosition)
     // LAB_0059bb40 (RET 4).
     m_Position = *newPosition;
 
-    if (m_Body.m_Deformable == nullptr)
+    if (m_Body.GetDeformable() == nullptr)
         return;
     PoseBody();
 }
@@ -143,7 +143,7 @@ void CUIWinDeform::Update()
     // LAB_0059bc30. Win3D's Update inlined.
     CWin3D::Update();
 
-    if (m_Body.m_Deformable == nullptr)
+    if (m_Body.GetDeformable() == nullptr)
         return;
 
     // The frame time is kept as a float; the test is on the double (unordered -> out).
@@ -176,7 +176,7 @@ void CUIWinDeform::Draw()
         UIPageDrawLayoutFrame(&m_Placement, m_Width * -0.5f, m_Height * 0.5f, m_Width * 0.5f,
                               m_Height * -0.5f);
 
-    if (m_Body.m_Deformable != nullptr)
+    if (m_Body.GetDeformable() != nullptr)
     {
         int zeros[4] = {0, 0, 0, 0};
         // Retail does not initialize Draw's out-parameter.
@@ -188,8 +188,8 @@ void CUIWinDeform::Draw()
         DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
         DALib::g_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
 
-        DALib::g_Deform->SetLOD(m_Body.m_Deformable, 0.0f, zeros);
-        DALib::g_Deform->Draw(m_Body.m_Deformable, &m_Camera, zeros, nullptr, &outLOD, 0);
+        DALib::g_Deform->SetLOD(m_Body.GetDeformable(), 0.0f, zeros);
+        DALib::g_Deform->Draw(m_Body.GetDeformable(), &m_Camera, zeros, nullptr, &outLOD, 0);
 
         // The scene camera back.
         Win3DApplyCamera(AsCamera(Win3DGetCamera()));
@@ -202,7 +202,7 @@ void CUIWinDeform::Draw()
 void CUIWinDeform::SetCostume(char const* name)
 {
     // FUN_0059b020 (thiscall, RET 4).
-    if (m_Body.m_Deformable != nullptr)
+    if (m_Body.GetDeformable() != nullptr)
         m_Body.Reset();
 
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
@@ -229,7 +229,7 @@ void CUIWinDeform::SetCostume(char const* name)
         return;
     }
 
-    if (m_Body.m_Deformable == nullptr)
+    if (m_Body.GetDeformable() == nullptr)
         return;
     PoseBody();
 }
@@ -241,13 +241,13 @@ void CUIWinDeform::PoseBody()
     HUDMatrixRotateRows12(&rotation, 0.0f);
     HUDMatrixRotateRows01(&rotation, 0.0f);
 
-    if (m_Body.m_Deformable != nullptr)
-        DALib::g_Deform->SetHeight(m_Body.m_Deformable, m_PoseHeight);
+    if (m_Body.GetDeformable() != nullptr)
+        DALib::g_Deform->SetHeight(m_Body.GetDeformable(), m_PoseHeight);
 
     Vector pose = {0.0f, 0.0f, m_PoseZ};
-    DALib::g_Deform->SetPosePos(m_Body.m_Deformable, &pose);
+    DALib::g_Deform->SetPosePos(m_Body.GetDeformable(), &pose);
 
-    DALib::g_Deform->SetPoseOri(m_Body.m_Deformable, &rotation);
+    DALib::g_Deform->SetPoseOri(m_Body.GetDeformable(), &rotation);
 }
 
 // DAT_0067da94.

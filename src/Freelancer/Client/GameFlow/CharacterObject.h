@@ -86,6 +86,9 @@ public:
     // floor(v + 0.5); +0x24 = 0. Not projected: +0x24 = 1 and the rectangle zero.
     void UpdateScreenRect(ICamera* camera);
 
+    void SetCharacter(CCharacterObject* character) { m_Character = character; }
+
+private:
     CCharacterObject* m_Character;  // +0x20
     unsigned char m_Offscreen;     // +0x24
 };

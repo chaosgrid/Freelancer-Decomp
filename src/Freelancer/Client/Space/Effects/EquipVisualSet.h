@@ -70,6 +70,10 @@ struct EquipVisualSet
     // FUN_004582c0 -- FUN_00558470 on +0x20 with the summary.
     void UpdateFlashLights(float delta);
 
+    CHardpointSummary* GetSummary() const { return m_Summary; }
+    int GetCount() const { return m_Count; }
+
+private:
     CHardpointSummary* m_Summary;                                  // +0x00
     int m_Count;                                                  // +0x04
     long* m_Instances;                                            // +0x08

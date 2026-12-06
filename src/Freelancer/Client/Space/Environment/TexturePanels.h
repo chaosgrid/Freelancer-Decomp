@@ -74,6 +74,7 @@ struct CTexturePanels : IPlanetRing
     void ApplyDetail(float detail) override;
     ~CTexturePanels() override;
 
+private:
     ShapeDB m_Shapes;                     // +0x04, destroyed automatically on constructor failure
     unsigned char m_ShapePadding[0x18 - sizeof(ShapeDB)];
     Universe::IZone const* m_Zone;          // +0x1c  Load: Universe::get_zone(sysId, nickname)
@@ -105,6 +106,9 @@ private:
     int SetupPipeline();
     // A clouds node at the tail of the +0x68 list (inlined in Load, LAB_0050a240).
     void PushCloudsNode(NebulaClouds* clouds);
+    // The list erase FUN_0050b170 and FUN_0050a170 (FUN_00516f70 per node) run: every node
+    // after Sentinel unlinked and freed, m_ListCount stepped down per node. No null test.
+    void UnlinkAndDeleteList(TexturePanelsListNode* sentinel);
 };
 
 static_assert(sizeof(ShapeDB) < 0x18, "ShapeDB leaves room for reserved owner bytes");

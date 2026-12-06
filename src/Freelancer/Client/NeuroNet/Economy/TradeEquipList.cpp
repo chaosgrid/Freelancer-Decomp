@@ -176,7 +176,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     Vector zero;
     Vector at;
 
-    if (m_Owner != nullptr && m_Owner->m_InfoCard != 0)
+    if (m_Owner != nullptr && m_Owner->HasInfoCard() != 0)
     {
         // The "?" button (offsets DAT_005d6128, DAT_005d612c), created hidden and above
         // everything else.
@@ -406,8 +406,8 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
 
     // The row pitch is the first info frame's full height.
     float rowHeight;
-    if (line->m_InfoFrame != nullptr)
-        rowHeight = line->m_InfoFrame->m_HalfExtents.y + line->m_InfoFrame->m_HalfExtents.y;
+    if (line->GetInfoFrame() != nullptr)
+        rowHeight = line->GetInfoFrame()->m_HalfExtents.y + line->GetInfoFrame()->m_HalfExtents.y;
     else
         rowHeight = 0.0f;
 
@@ -543,13 +543,13 @@ void CTradeEquipList::Refresh(int index)
             {
                 // Only the frame, icon and bar; credits greyed out.
                 line->Hide();
-                line->m_IconFrame->Show();
-                line->m_IconMesh->Show();
-                line->m_HealthBar->Show();
-                if (line->m_Item != nullptr && line->m_Item->m_ArchID == 0)
+                line->GetIconFrame()->Show();
+                line->GetIconMesh()->Show();
+                line->GetHealthBar()->Show();
+                if (line->GetItem() != nullptr && line->GetItem()->m_ArchID == 0)
                 {
-                    line->m_IconFrame->Disable();
-                    line->m_IconMesh->Disable();
+                    line->GetIconFrame()->Disable();
+                    line->GetIconMesh()->Disable();
                 }
                 line->SetHighlight(1);
             }
@@ -568,10 +568,10 @@ void CTradeEquipList::Refresh(int index)
         for (; row < m_Lines.size(); ++row)
         {
             CTradeEquipListLine* const line = m_Lines[row];
-            line->m_IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(g_ItemViewMesh), 0);
-            line->m_ItemName->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-            line->m_ItemCount->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-            line->m_InUse = 0;
+            line->GetIconMesh()->SetProperty(WIN_PROP_MESH, PointerArg(g_ItemViewMesh), 0);
+            line->GetItemName()->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+            line->GetItemCount()->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
+            line->SetInUse(0);
             line->Hide();
         }
         return;
@@ -590,13 +590,13 @@ void CTradeEquipList::Refresh(int index)
     {
         CTradeEquipListLine* const line = m_Lines.at((size_t)row);
         line->Hide();
-        line->m_IconFrame->Show();
-        line->m_IconMesh->Show();
-        line->m_HealthBar->Show();
-        if (line->m_Item != nullptr && line->m_Item->m_ArchID == 0)
+        line->GetIconFrame()->Show();
+        line->GetIconMesh()->Show();
+        line->GetHealthBar()->Show();
+        if (line->GetItem() != nullptr && line->GetItem()->m_ArchID == 0)
         {
-            line->m_IconFrame->Disable();
-            line->m_IconMesh->Disable();
+            line->GetIconFrame()->Disable();
+            line->GetIconMesh()->Disable();
         }
         line->SetHighlight(1);
         return;

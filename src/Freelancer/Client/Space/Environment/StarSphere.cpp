@@ -125,13 +125,7 @@ void StarGlowDesc::InitDefaults(unsigned char ownerTag)
         m_Shape = nullptr;
     }
 
-// Helpers local to this file.
-namespace
-{
-    // The lens-flare / spines 0x40 shell, inlined twice in the m_StarSphere ctor. The allocator byte
-    // +0x00 is a stack byte in retail; +0x10 and the name byte +0x14 are written twice. The rest of
-    // the inline name (+0x15..+0x33) is not written.
-    StarFXChild40* AllocChild40(float minRadius, float maxRadius)
+StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
         {
             StarFXChild40* child = static_cast<StarFXChild40*>(operator new(sizeof(StarFXChild40)));
             if (child == nullptr)
@@ -147,7 +141,6 @@ namespace
             child->m_MaxRadius = maxRadius;
             return child;
         }
-} // namespace
 
     // ------------------------------------------------------------------ helpers
 
@@ -272,12 +265,20 @@ namespace
             *alpha = 1.0f;
     }
 
-    void FadeCoronaSlotsToZero(SunEffectBody* body, double stepUp, double stepDown)
+    void SunEffectBody::FadeSlotsToZero(double stepUp, double stepDown)
     {
         for (int i = 0; i < 13; ++i)
-            CoronaSlotFadeToZero(&body->m_Slots[i], stepUp, stepDown);
+            CoronaSlotFadeToZero(&m_Slots[i], stepUp, stepDown);
         for (int i = 0; i < 12; ++i)
-            CoronaSlotFadeToZero(&body->m_InteriorSlots[i], stepUp, stepDown);
+            CoronaSlotFadeToZero(&m_InteriorSlots[i], stepUp, stepDown);
+    }
+
+    void SunEffectBody::ApproachSlotAlphas(float stepUp, float stepDown)
+    {
+        for (int i = 0; i < 13; ++i)
+            m_Slots[i].ApproachAlpha(1.0f, stepUp, stepDown, 1.0f);
+        for (int i = 0; i < 12; ++i)
+            m_InteriorSlots[i].ApproachAlpha(1.0f, stepUp, stepDown, 1.0f);
     }
 
     // FUN_0050f2a0 — weighted corona alpha → Draw stores 1−result at m_CoronaOcclusion.
@@ -348,7 +349,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             Vector end{};
             end = {hitCtx->to[0], hitCtx->to[1], hitCtx->to[2]};
             Vector hit{};
-            if (field->m_Zone->Intersect(start, end, hit))
+            if (field->GetZone()->Intersect(start, end, hit))
                 hitCtx->hit = true;
         },
         &ctx);
@@ -399,7 +400,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         // bit of 0x303 (CLASS_SOLAR).
         CObject* excludeOwn = nullptr;
         {
-            CObject* const own = SunRayOwnerObject(sphere->m_Owner);
+            CObject* const own = SunRayOwnerObject(sphere->GetOwner());
             if (own != nullptr && IsObjectClass(own, CObject::CLASS_SOLAR))
                 excludeOwn = own;
         }
@@ -419,7 +420,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             PhySys::FindRayCollisions(StarSysGetActiveSystemID(), *from, *to, g_SunRayHits, 6);
 
         // 0.65f is DAT_005db53c.
-        float const threshold = sphere->m_PixelScale * 0.65f;
+        float const threshold = sphere->GetPixelScale() * 0.65f;
 
         for (int index = 0; index < count; ++index)
         {
@@ -530,9 +531,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         int const* const vp = camera->GetViewport();
         int const width = vp[2] - vp[0] + 1;
         int const height = vp[3] - vp[1] + 1;
-        float const screenX = sphere->m_ScreenX;
-        float const screenY = sphere->m_ScreenY;
-        float const pixelScale = sphere->m_PixelScale;
+        float const screenX = sphere->GetScreenX();
+        float const screenY = sphere->GetScreenY();
+        float const pixelScale = sphere->GetPixelScale();
 
         // Touched flags cleared -- rim and interior slot i for i = 0..11, then rim slot 12.
         for (int i = 0; i < 12; ++i)
@@ -575,7 +576,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         const Vector* const camPosPtr = camera->GetPosition();
         Vector camPos{};
         camPos = *camPosPtr;
-        float const* const sunPtr = OwnerGetWorldPos(sphere->m_Owner);
+        float const* const sunPtr = OwnerGetWorldPos(sphere->GetOwner());
         double const dx = (double)sunPtr[0] - camPos.x;
         double const dy = (double)sunPtr[1] - camPos.y;
         double const dz = (double)sunPtr[2] - camPos.z;
@@ -807,9 +808,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
         // The scale is rounded to a float.
         float const scale =
-            (float)((double)m_RadiusScale * sphere->m_PixelScale);
-        float const cx = sphere->m_ScreenX;
-        float const cy = sphere->m_ScreenY;
+            (float)((double)m_RadiusScale * sphere->GetPixelScale());
+        float const cx = sphere->GetScreenX();
+        float const cy = sphere->GetScreenY();
         int const lod = m_LOD;
         ColorRGB const* const centerRGB = &m_InnerColor;
         ColorRGB const* const midRGB = &m_InteriorColor;
@@ -938,18 +939,18 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         // The viewport middle (0.5 is the double DAT_005c75e8), the vertical one through a
         // float.
         int const* const rect = cam->GetViewport();
-        float const sunX = sphere->m_ScreenX;
-        float const sunY = sphere->m_ScreenY;
-        float const sunZ = sphere->m_ScreenZFlat;
+        float const sunX = sphere->GetScreenX();
+        float const sunY = sphere->GetScreenY();
+        float const sunZ = sphere->GetScreenZFlat();
         double const midX = (double)(rect[0] + rect[2]) * 0.5;
         float const midY = (float)((double)(rect[3] + rect[1]) * 0.5);
 
         // Brightness 1 - (1 - intensity)^2 (1.0 is the double DAT_005c89b8).
-        double const oneMinusIntensity = 1.0 - (double)sphere->m_Intensity;
+        double const oneMinusIntensity = 1.0 - (double)sphere->GetIntensity();
         double const brightness = 1.0 - oneMinusIntensity * oneMinusIntensity;
 
         // The pixel scale clamped to [+0x38, +0x3c]; unordered passes both.
-        float scale = sphere->m_PixelScale;
+        float scale = sphere->GetPixelScale();
         if (scale > m_MaxRadius)
             scale = m_MaxRadius;
         else if (scale < m_MinRadius)
@@ -1026,11 +1027,11 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     // interior slot i (+0x148), read as floats onto the FPU.
     double CoronaSlotOuter(SunEffectBody const* body, int slot)
     {
-        return (double)body->m_Slots[slot].m_Alpha;
+        return (double)body->GetSlot(slot).m_Alpha;
     }
     double CoronaSlotInner(SunEffectBody const* body, int slot)
     {
-        return (double)body->m_InteriorSlots[slot].m_Alpha;
+        return (double)body->GetInteriorSlot(slot).m_Alpha;
     }
 
     // FUN_00510990 (the third argument is never read) -- the spine's intensity, a weighted
@@ -1050,9 +1051,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             int next = spineIndex + 1;
             if (next > 12)
                 next -= 12;
-            SunEffectBody const* const body = sphere->m_SunBody;
+            SunEffectBody const* const body = sphere->GetSunBody();
             double const sum = CoronaSlotOuter(body, next);
-            if (body->m_LOD <= 2)
+            if (body->GetLOD() <= 2)
                 return sum / 1;
             return (sum + CoronaSlotInner(body, spineIndex)) / 2;
         }
@@ -1072,13 +1073,13 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             int plus2 = base + 2;
             if (plus2 > 12)
                 plus2 -= 12;
-            SunEffectBody const* const body = sphere->m_SunBody;
+            SunEffectBody const* const body = sphere->GetSunBody();
             double sum = CoronaSlotOuter(body, plus1);
             sum = sum + sum;
             sum = sum + CoronaSlotOuter(body, base);
             sum = sum + CoronaSlotOuter(body, plus2);
             // Lod not above 2 -> over 4.
-            if (body->m_LOD <= 2)
+            if (body->GetLOD() <= 2)
                 return sum / 4;
             // + inner(b-1) (wrapped below 0) + 3 * inner(b) (double
             // DAT_005db638) + inner(b+1) (wrapped above 11), over 9.
@@ -1113,14 +1114,14 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 plus2 -= 12;
             // ((outer(b-1) + 2 * outer(b)) + 4 * outer(b+1) (double
             // DAT_005db628)) + 2 * outer(b+2), + outer(b+2).
-            SunEffectBody const* const body = sphere->m_SunBody;
+            SunEffectBody const* const body = sphere->GetSunBody();
             double const twice = CoronaSlotOuter(body, base) + CoronaSlotOuter(body, base);
             double sum = CoronaSlotOuter(body, minus1) + twice;
             sum = sum + CoronaSlotOuter(body, plus1) * 4.0;
             sum = sum + (CoronaSlotOuter(body, plus2) + CoronaSlotOuter(body, plus2));
             sum = sum + CoronaSlotOuter(body, plus2);
             // Lod not above 2 -> over 10.
-            if (body->m_LOD <= 2)
+            if (body->GetLOD() <= 2)
                 return sum / 10;
             // + inner(b-2) (wrapped below 0) + 3 * inner(b-1) (the raw
             // one, wrapped below 0) + 6 * inner(b) + 3 * inner(b+1) (raw, wrapped above 11) +
@@ -1166,7 +1167,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             return;
 
         // The pixel scale clamped to [+0x38, +0x3c]; unordered passes both.
-        float scale = sphere->m_PixelScale;
+        float scale = sphere->GetPixelScale();
         if (scale > m_MaxRadius)
             scale = m_MaxRadius;
         else if (scale < m_MinRadius)
@@ -1174,15 +1175,15 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
         // From the SunEffect body: the inner and outer radius as floats (1.0 / 0.5 are the
         // doubles DAT_005c89b8 / DAT_005c75e8), and the slot-0 alpha.
-        float const sunX = sphere->m_ScreenX;
-        float const sunY = sphere->m_ScreenY;
-        SunEffectBody const* const body = sphere->m_SunBody;
-        double const tween = static_cast<double>(body->m_InteriorTween);
-        double const bodyScale = static_cast<double>(body->m_RadiusScale);
+        float const sunX = sphere->GetScreenX();
+        float const sunY = sphere->GetScreenY();
+        SunEffectBody const* const body = sphere->GetSunBody();
+        double const tween = static_cast<double>(body->GetInteriorTween());
+        double const bodyScale = static_cast<double>(body->GetRadiusScale());
         float const innerR = static_cast<float>(tween * bodyScale * scale);
         float const outerR =
             static_cast<float>(static_cast<double>(scale) * bodyScale * (tween + 1.0) * 0.5);
-        float const alpha0 = body->m_Slots[0].m_Alpha;
+        float const alpha0 = body->GetSlot(0).m_Alpha;
 
         // Element count, 0 when the begin pointer is null.
         int count = 0;
@@ -1252,7 +1253,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             double const spine = SpineIntensityFromCorona(index, count, alpha0, sphere);
             double const blend = static_cast<double>(SPINE_BLEND);
             float const alpha = static_cast<float>(
-                ((1.0 - blend) * sphere->m_Intensity + spine * blend) * elem->alpha * intensityMul);
+                ((1.0 - blend) * sphere->GetIntensity() + spine * blend) * elem->alpha * intensityMul);
 
             // The texture u at the inner / outer fraction,
             // t * u1 + u0 * (1 - t), as floats.
@@ -1765,12 +1766,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             // spilled to float, and the Draw returns.
             if (!(m_CoronaOcclusion < 1.0f))
                 return;
-            float const stepUp = this->m_Dt / body->m_GlowFadeIn;
-            float const stepDown = this->m_Dt / body->m_GlowFadeOut;
-            for (int i = 0; i < 13; ++i)
-                body->m_Slots[i].ApproachAlpha(1.0f, stepUp, stepDown, 1.0f);
-            for (int i = 0; i < 12; ++i)
-                body->m_InteriorSlots[i].ApproachAlpha(1.0f, stepUp, stepDown, 1.0f);
+            float const stepUp = this->m_Dt / body->GetGlowFadeIn();
+            float const stepDown = this->m_Dt / body->GetGlowFadeOut();
+            body->ApproachSlotAlphas(stepUp, stepDown);
             return;
         }
 
@@ -1803,7 +1801,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         // the unrounded value, and only an ordered R < 50 becomes 50. On screen = X > -R,
         // W + R > X, Y > -R, H + R > Y, each an ordered "greater".
         double const bodyExtent =
-            (double)body->m_RadiusScale * m_PixelScale * 2.0;
+            (double)body->GetRadiusScale() * m_PixelScale * 2.0;
         float bodyR = (float)bodyExtent;
         if (bodyExtent < 50.0)
             bodyR = 50.0f;
@@ -1821,10 +1819,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
  = 0.0;
         for (unsigned index = 0;; ++index)
         {
-            StarSpine* const begin = m_Spines->m_SpineBegin;
+            StarSpine* const begin = m_Spines->GetSpineBegin();
             if (begin == nullptr)
                 break;
-            StarSpine* const end = m_Spines->m_SpineEnd;
+            StarSpine* const end = m_Spines->GetSpineEnd();
             int const count = (int)(end - begin);
             if (index >= (unsigned)count)
                 break;
@@ -1853,9 +1851,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             // 5.0f / +0x2ec down, both kept on the FPU, and the Draw returns without drawing.
             if (!(m_CoronaOcclusion < 1.0f))
                 return;
-            double const stepUp = 5.0 / body->m_GlowFadeIn;
-            double const stepDown = 5.0 / body->m_GlowFadeOut;
-            FadeCoronaSlotsToZero(body, stepUp, stepDown);
+            double const stepUp = 5.0 / body->GetGlowFadeIn();
+            double const stepDown = 5.0 / body->GetGlowFadeOut();
+            body->FadeSlotsToZero(stepUp, stepDown);
             return;
         }
         else
@@ -1865,10 +1863,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             // (kept on the FPU) down; then the draw.
             if (m_CoronaOcclusion < 1.0f)
             {
-                float const stepUp = this->m_Dt / body->m_GlowFadeIn;
+                float const stepUp = this->m_Dt / body->GetGlowFadeIn();
                 double const stepDown =
-                    (double)this->m_Dt / body->m_GlowFadeOut;
-                FadeCoronaSlotsToZero(body, stepUp, stepDown);
+                    (double)this->m_Dt / body->GetGlowFadeOut();
+                body->FadeSlotsToZero(stepUp, stepDown);
             }
         }
 
@@ -2219,15 +2217,12 @@ void StarFXChild40::SpinesFree()
     m_SpineCapacity = nullptr;
 }
 
-// Helpers local to this file.
-namespace
-{
-    void FlarePushBead(StarFXChild40* flare, float const values[6])
+    void StarFXChild40::PushBead(float const values[6])
     {
         // FUN_00537260 — push float[6]* into [+4,+8) pointer vector.
-        float** begin = flare->m_BeadBegin;
-        float** end = flare->m_BeadEnd;
-        float** cap = flare->m_BeadCapacity;
+        float** begin = m_BeadBegin;
+        float** end = m_BeadEnd;
+        float** cap = m_BeadCapacity;
         if (end == cap)
         {
             int const oldCount = (begin != nullptr) ? (int)(end - begin) : 0;
@@ -2242,8 +2237,8 @@ namespace
             begin = newBegin;
             end = begin + oldCount;
             cap = begin + newCap;
-            flare->m_BeadBegin = begin;
-            flare->m_BeadCapacity = cap;
+            m_BeadBegin = begin;
+            m_BeadCapacity = cap;
         }
         float* elem = static_cast<float*>(operator new(sizeof(float) * 6));
         if (elem == nullptr)
@@ -2252,15 +2247,15 @@ namespace
             elem[i] = values[i];
         *end = elem;
         ++end;
-        flare->m_BeadEnd = end;
+        m_BeadEnd = end;
     }
 
-    void SpinesPushElem(StarFXChild40* spines, float const elem[11])
+    void StarFXChild40::PushSpine(float const elem[11])
     {
         // FUN_005126f0 — append one StarSpine record.
-        StarSpine* begin = spines->m_SpineBegin;
-        StarSpine* end = spines->m_SpineEnd;
-        StarSpine* cap = spines->m_SpineCapacity;
+        StarSpine* begin = m_SpineBegin;
+        StarSpine* end = m_SpineEnd;
+        StarSpine* cap = m_SpineCapacity;
         if (end == cap)
         {
             int const oldCount = (begin != nullptr) ? (int)(end - begin) : 0;
@@ -2276,14 +2271,13 @@ namespace
             begin = newBegin;
             end = begin + oldCount;
             cap = begin + newCap;
-            spines->m_SpineBegin = begin;
-            spines->m_SpineCapacity = cap;
+            m_SpineBegin = begin;
+            m_SpineCapacity = cap;
         }
         memcpy(end, elem, sizeof(StarSpine));
         ++end;
-        spines->m_SpineEnd = end;
+        m_SpineEnd = end;
     }
-} // namespace
 
 // -------------------------------------------------------------------- FUN_0050f3a0
 
@@ -2323,7 +2317,7 @@ int StarFXChild40::LensFlareLoadFromINI(char const* iniPath, char const* nicknam
                 float values[6];
                 for (int i = 0; i < 6; ++i)
                     values[i] = reader.GetValueFloat(i);
-                FlarePushBead(this, values);
+                PushBead(values);
             }
             else if (reader.IsValue("min_radius"))
             {
@@ -2441,7 +2435,7 @@ int StarFXChild40::SpinesLoadFromINI(char const* iniPath, char const* nickname)
                 memset(elem, 0, sizeof(elem));
                 for (int i = 0; i < 9; ++i)
                     elem[2 + i] = reader.GetValueFloat(i);
-                SpinesPushElem(this, elem);
+                PushSpine(elem);
             }
         }
         break;
@@ -2562,8 +2556,8 @@ CStarSphere::CStarSphere(IObjInspect* inOwner)
     m_SunBody = body;
 
     // Ctor allocates two 0x40 children (lens_flare defaults 5/800, spines 1/1000).
-    m_LensFlare = AllocChild40(5.0f, 800.0f);   // 0x40a00000 / 0x44480000
-    m_Spines = AllocChild40(1.0f, 1000.0f);     // 1.0 / 0x447a0000
+    m_LensFlare = StarFXChild40::Create(5.0f, 800.0f);   // 0x40a00000 / 0x44480000
+    m_Spines = StarFXChild40::Create(1.0f, 1000.0f);     // 1.0 / 0x447a0000
 
     m_IntensityFadeIn = 1.0f;
     m_IntensityFadeOut = 1.0f;
@@ -2584,10 +2578,10 @@ CStarSphere::CStarSphere(IObjInspect* inOwner)
     // m_SunBody+0x2b8 = ftol((1.0f - DAT_0067509c) * m_SunBody+0x2b4 + 0.5f), all unrounded.
     // m_SunBody is read back with no null check.
     {
-        int const maxLOD = m_SunBody->m_MaxLOD;
+        int const maxLOD = m_SunBody->GetMaxLOD();
         double const scaled =
             (1.0 - (double)g_SunEffectQuality) * (double)maxLOD + 0.5;
-        m_SunBody->m_LODReduction = (int)scaled;
+        m_SunBody->SetLODReduction((int)scaled);
     }
 }
 

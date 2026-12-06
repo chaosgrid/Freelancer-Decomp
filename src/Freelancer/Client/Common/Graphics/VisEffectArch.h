@@ -84,6 +84,7 @@ int ALELibShutdown();
 // Retail Effect record (EffectArch.cpp) — operator_new(0x58) in FUN_0040eac0.
 struct EffectArch
 {
+private:
     int m_EffectType;                      // +0x00  EFT_* index
     unsigned m_NicknameID;                 // +0x04  CreateID
     VisEffectArch* m_VisEffect;           // +0x08
@@ -105,6 +106,7 @@ struct EffectArch
     unsigned char m_FlagsHigh[3];          // +0x51  the flags dword's upper bytes, always 0
     int m_RefCount;                        // +0x54
 
+public:
     // FUN_0040e250 (thiscall) -- EffectArch's constructor (also inlined in FUN_0040eac0): only
     // the fields below are written; +0x21..+0x3f stay as they were.
     void Construct();
@@ -129,6 +131,31 @@ struct EffectArch
     // FUN_0040e6e0 (thiscall on the registered arch, RET 4) -- a reload's copy of an [Effect]
     // merged into the registered one: every field that differs is warned about, then copied.
     void Merge(EffectArch const* incoming);
+
+    int GetEffectType() const { return m_EffectType; }
+    unsigned GetNicknameID() const { return m_NicknameID; }
+    VisEffectArch* GetVisEffect() const { return m_VisEffect; }
+    VisEffectArch* GetVisGeneric() const { return m_VisGeneric; }
+    BeamEffectArch* GetVisBeam() const { return m_VisBeam; }
+    Archetype::ISound* GetSndEffect() const { return m_SndEffect; }
+    void SetSndEffect(Archetype::ISound* sndEffect) { m_SndEffect = sndEffect; }
+    unsigned GetLgtEffectLen() const { return m_LgtEffectLen; }
+    char const* GetLgtEffect() const { return m_LgtEffect; }
+    float GetLgtRangeScale() const { return m_LgtRangeScale; }
+    float GetLgtTimeScale() const { return m_LgtTimeScale; }
+    float GetLgtRadius() const { return m_LgtRadius; }
+    unsigned char GetLgtColorR() const { return m_LgtColorR; }
+    unsigned char GetLgtColorG() const { return m_LgtColorG; }
+    unsigned char GetLgtColorB() const { return m_LgtColorB; }
+    // The colour bytes from m_LgtColorR on (R, G, B, A).
+    unsigned char const* GetLgtColor() const { return &m_LgtColorR; }
+    unsigned char GetFlags() const { return m_Flags; }
+
+private:
+    // The four bytes +0x4c..+0x4f as the one dword FUN_0040e6e0 compares and prints.
+    unsigned ColorDword() const;
+    // The dword +0x50..+0x53 FUN_0040e6e0 compares and copies.
+    unsigned FlagsDword() const;
 };
 
 // EffectArch::Flags bit 0: the [m_EffectType]'s run_time is below 0 (runs until stopped). The

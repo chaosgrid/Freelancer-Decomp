@@ -79,6 +79,19 @@ public:
     // FUN_004bef00 (RET 4) -- show Item in this row (a null archetype is the credits entry).
     void SetItem(EquipDesc* newItem);
 
+    CTradeEquipList* GetOwner() const { return m_Owner; }
+    CNNButtonControl* GetIconFrame() const { return m_IconFrame; }
+    CNNButtonControl* GetInfoFrame() const { return m_InfoFrame; }
+    CNNButtonControl* GetInfoCard() const { return m_InfoCard; }
+    CWinControl* GetIconMesh() const { return m_IconMesh; }
+    CWinControl* GetItemName() const { return m_ItemName; }
+    CWinControl* GetItemCount() const { return m_ItemCount; }
+    CCargoBarControl* GetHealthBar() const { return m_HealthBar; }
+    EquipDesc* GetItem() const { return m_Item; }
+    bool IsInUse() const { return m_InUse != 0; }
+    void SetInUse(unsigned char inUse) { m_InUse = inUse; }
+
+private:
     CTradeEquipList* m_Owner;       // +0x04
     CNNButtonControl* m_IconFrame;   // +0x08 "m_IconFrame" -- TRADE_item_view
     CNNButtonControl* m_InfoFrame;   // +0x0c "m_InfoFrame" -- TRADE_plyr_item_info
@@ -119,6 +132,24 @@ public:
     // rows blanked; otherwise only the row showing list item Index (when it is on screen).
     void Refresh(int index);
 
+    CWinControl* GetScrollBar() const { return m_ScrollBar; }
+    std::vector<CTradeEquipListLine*> const& GetLines() const { return m_Lines; }
+    EquipDescList const& GetItems() const { return m_Items; }
+    // NN_Trade adds, removes and moves offer items in the list in place.
+    EquipDescList& GetMutableItems() { return m_Items; }
+    int GetTopIndex() const { return m_TopIndex; }
+    void SetTopIndex(int topIndex) { m_TopIndex = topIndex; }
+    int GetVisibleRows() const { return m_VisibleRows; }
+    EquipDesc const& GetCreditsTemplate() const { return m_CreditsTemplate; }
+    EquipDesc* GetSelectedItem() const { return m_SelectedItem; }
+    void SetSelectedItem(EquipDesc* selectedItem) { m_SelectedItem = selectedItem; }
+    bool HasInfoCard() const { return m_InfoCard != 0; }
+    unsigned char GetSelectMode() const { return m_SelectMode; }
+    void SetSelectMode(unsigned char selectMode) { m_SelectMode = selectMode; }
+    double GetCargoVolume() const { return m_CargoVolume; }
+    void SetCargoVolume(double cargoVolume) { m_CargoVolume = cargoVolume; }
+
+private:
     unsigned m_Field04;             // +0x04 -- not written by the ctor; no access in CTradeEquipList's code
                                   // (004bf120..004bfb5f)
     CWinControl* m_ScrollBar;        // +0x08 "m_ScrollBar" -- ScrollControl, its +0x2f0 = this

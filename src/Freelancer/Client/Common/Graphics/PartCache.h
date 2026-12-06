@@ -30,6 +30,10 @@ struct PartCacheVertex
 
 struct PartCacheEntry
 {
+private:
+    // The cache builds, searches, hides and draws its entries.
+    friend struct PartCache;
+
     unsigned m_VertexCount;           // +0x00
     PartCacheVertex* m_Vertices;     // +0x04
     unsigned m_IndexCount;            // +0x08
@@ -41,6 +45,7 @@ struct PartCacheEntry
     unsigned char m_Field1A;          // +0x1A  ctor (LAB_00405f80) 0; never read
     unsigned char m_SkipWeightTest;  // +0x1B  IMesh path weight cull gate
 
+public:
     // LAB_00405f80 — zero-init one entry (the constructor FUN_00405b10's vector constructor
     // iterator runs on each element).
     void Construct();
@@ -56,6 +61,10 @@ struct PartCacheEntry
 
     // FUN_00406200 — call BuildFromMesh twice; store first return in Entry->IndexCount.
     void BuildFromMeshTwice(IMesh* mesh, Transform const* xform);
+
+    // FUN_00405a00's per-record body (inlined twice): m_Active set; for a new tag, the tag
+    // stored and written into every vertex (VertexCount compared signed and re-read per pass).
+    void Activate(unsigned tag);
 };
 #pragma pack(pop)
 
@@ -65,12 +74,14 @@ static_assert(sizeof(PartCacheVertex) == 0x10, "FPartCacheVertex 0x10");
 // Root cache object — retail layout at consumer+0x3a0.
 struct PartCache
 {
+private:
     PartCacheEntry* m_Entries;       // +0x00  points past VC6 array count prefix
     unsigned m_PartCount;             // +0x04
     unsigned m_TotalIndices;          // +0x08
     unsigned m_TotalVertices;         // +0x0C
     unsigned short* m_MergedIndices;  // +0x10
 
+public:
     // FUN_004058e0 — destroy all entries + merged IB.
     void Clear();
 
@@ -88,6 +99,11 @@ struct PartCache
     // Returns true if the instance was found in the cache.
     bool ActivatePart(InstanceIndex instance, bool recurseChildren, unsigned tag);
     void Draw(ICamera* camera, Transform const* xform);
+
+private:
+    // The record search FUN_00405930 / FUN_00405a00 inline for the instance and for every
+    // child: m_PartCount compared signed and re-read per pass.
+    PartCacheEntry* FindRecord(InstanceIndex instance);
 };
 
 // FUN_004061a0 — byte size of packed FVF texcoord block.

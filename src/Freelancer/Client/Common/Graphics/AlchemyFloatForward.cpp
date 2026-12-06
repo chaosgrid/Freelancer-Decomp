@@ -23,7 +23,7 @@ __declspec(noinline) void ForwardAlchemyEffectFloat(
 __declspec(noinline) void CObjectShip::SetEngineSparam(float sparam)
 {
     int index = 0;
-    for (index = 0; index < m_Visuals.m_Count; ++index)
+    for (index = 0; index < m_Visuals.GetCount(); ++index)
     {
         IFxEffect* const effect = m_EngineFX[index].m_Particles.m_Effect;
         if (effect != nullptr)

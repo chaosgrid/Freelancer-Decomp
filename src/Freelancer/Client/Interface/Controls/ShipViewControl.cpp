@@ -805,7 +805,7 @@ void CShipViewControl::LoadEquipment(EquipDescList const* list)
     m_Visuals->Populate(m_Instance);
 
     // Drop internal items and items on a hardpoint the summary lacks.
-    CHardpointSummary* const summary = m_Visuals->m_Summary;
+    CHardpointSummary* const summary = m_Visuals->GetSummary();
     std::list<EquipDesc>::iterator it = m_Equipment.begin();
     while (it != m_Equipment.end())
     {
@@ -823,7 +823,7 @@ void CShipViewControl::LoadEquipment(EquipDescList const* list)
     for (size_t holderIndex = 0; holderIndex < m_MountHolders.size(); ++holderIndex)
         DeleteMountHolder(m_MountHolders[holderIndex]);
     m_MountHolders.clear();
-    int const count = m_Visuals->m_Count;
+    int const count = m_Visuals->GetCount();
     if (m_MountHolders.capacity() < (size_t)(count < 0 ? 0 : count))
         m_MountHolders.reserve((size_t)(count < 0 ? 0 : count));
     for (int remaining = count; remaining > 0; --remaining)
@@ -1104,10 +1104,10 @@ char const* CShipViewControl::GetHardpointOfInstance(long itemInstance) const
     // FUN_00585e20 (RET 4).
     if (itemInstance == -1 || m_Visuals == nullptr)
         return nullptr;
-    for (int index = 0; index < m_Visuals->m_Count; ++index)
+    for (int index = 0; index < m_Visuals->GetCount(); ++index)
     {
-        if (m_Visuals->GetInstance(index) == itemInstance && m_Visuals->m_Summary != nullptr)
-            return m_Visuals->m_Summary->GetName(index);
+        if (m_Visuals->GetInstance(index) == itemInstance && m_Visuals->GetSummary() != nullptr)
+            return m_Visuals->GetSummary()->GetName(index);
     }
     return nullptr;
 }
@@ -1117,7 +1117,7 @@ long CShipViewControl::GetInstanceOnHardpoint(char const* name) const
     // FUN_00585e80 (RET 4).
     if (m_Visuals == nullptr)
         return -1;
-    CHardpointSummary const* const summary = m_Visuals->m_Summary;
+    CHardpointSummary const* const summary = m_Visuals->GetSummary();
     if (summary == nullptr)
         return -1;
     for (int index = 0; index < summary->GetCount(); ++index)
@@ -1150,7 +1150,7 @@ char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMa
         (good != nullptr) ? ShipViewEquipmentHPClass(good->m_ArchID, &weapon, &shield) : 0;
 
     Archetype::CShipArchetype const* const ship = Archetype::GetShipByName(m_ShipID);
-    CHardpointSummary const* const summary = m_Visuals->m_Summary;
+    CHardpointSummary const* const summary = m_Visuals->GetSummary();
     std::vector<char const*> names; // the free weapon hardpoints
 
     int const entryCount = (int)ship->m_LegalHps.size();
@@ -1429,7 +1429,7 @@ void CShipViewControl::BuildHardpointList()
 
     // Per hardpoint the highest hp type (by value) the caption table lists among its legal
     // types.
-    CHardpointSummary const* const summary = m_Visuals->m_Summary;
+    CHardpointSummary const* const summary = m_Visuals->GetSummary();
     std::vector<ShipViewHPEntry> collected;
     if (summary != nullptr)
     {

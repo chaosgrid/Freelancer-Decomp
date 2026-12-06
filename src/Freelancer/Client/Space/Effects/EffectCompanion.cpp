@@ -132,7 +132,7 @@ void GameobjEffectListStorage::Clear(int effectType)
         if (effectType != 0)
         {
             if (node->companion.m_EffectArch == nullptr ||
-                node->companion.m_EffectArch->m_EffectType != effectType)
+                node->companion.m_EffectArch->GetEffectType() != effectType)
                 continue;
         }
         CliEffectCompanionArmStop(&node->companion);

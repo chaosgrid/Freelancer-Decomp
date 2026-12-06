@@ -389,35 +389,27 @@ void PartCacheEntry::BuildFromMeshTwice(IMesh* mesh, Transform const* xform)
     BuildFromMesh(mesh, xform);
 }
 
-// Helpers local to this file.
-namespace
+PartCacheEntry* PartCache::FindRecord(InstanceIndex instance)
 {
-    // The record search FUN_00405930 / FUN_00405a00 inline for the instance and for every
-    // child: PartCount compared SIGNED and re-read per pass.
-    PartCacheEntry* PartCacheFindRecord(PartCache* cache, InstanceIndex instance)
+    int const partCount = (int)m_PartCount;
+    for (int partIndex = 0; partIndex < partCount; ++partIndex)
     {
-        int const partCount = (int)cache->m_PartCount;
-        for (int partIndex = 0; partIndex < partCount; ++partIndex)
-        {
-            PartCacheEntry* entry = cache->m_Entries + partIndex;
-            if (entry->m_InstanceID == instance)
-                return entry;
-        }
-        return nullptr;
+        PartCacheEntry* entry = m_Entries + partIndex;
+        if (entry->m_InstanceID == instance)
+            return entry;
     }
+    return nullptr;
+}
 
-    // FUN_00405a00's per-record body (inlined twice): VertexCount compared signed and re-read
-    // per pass.
-    void PartCacheActivateRecord(PartCacheEntry* entry, unsigned tag)
-    {
-        entry->m_Active = 1;
-        if (tag == entry->m_Tag)
-            return;
-        entry->m_Tag = tag;
-        for (int vertIndex = 0; vertIndex < (int)entry->m_VertexCount; ++vertIndex)
-            entry->m_Vertices[vertIndex].tag = tag;
-    }
-} // namespace
+void PartCacheEntry::Activate(unsigned tag)
+{
+    m_Active = 1;
+    if (tag == m_Tag)
+        return;
+    m_Tag = tag;
+    for (int vertIndex = 0; vertIndex < (int)m_VertexCount; ++vertIndex)
+        m_Vertices[vertIndex].tag = tag;
+}
 
 // FUN_00405930 (thiscall, RET 8: Instance, bRecurseChildren). No test of the cache or of
 // DALib::g_Engine.
@@ -425,7 +417,7 @@ void PartCache::MarkHidden(InstanceIndex instance, bool recurseChildren)
 {
     const InstanceIndex INVALID = INVALID_INSTANCE_INDEX;
 
-    PartCacheEntry* found = PartCacheFindRecord(this, instance);
+    PartCacheEntry* found = FindRecord(instance);
     if (found != nullptr)
         found->m_Hidden = 1;
 
@@ -435,7 +427,7 @@ void PartCache::MarkHidden(InstanceIndex instance, bool recurseChildren)
     InstanceIndex child = DALib::g_Engine->GetRelatedInstance(instance, 0, INVALID);
     while (child != INVALID)
     {
-        found = PartCacheFindRecord(this, child);
+        found = FindRecord(child);
         if (found != nullptr)
             found->m_Hidden = 1;
         child = DALib::g_Engine->GetRelatedInstance(instance, 0, child);
@@ -461,11 +453,11 @@ bool PartCache::ActivatePart(InstanceIndex instance, bool recurseChildren, unsig
     const InstanceIndex INVALID = INVALID_INSTANCE_INDEX;
     bool foundFlag = false;
 
-    PartCacheEntry* found = PartCacheFindRecord(this, instance);
+    PartCacheEntry* found = FindRecord(instance);
     if (found != nullptr)
     {
         foundFlag = true;
-        PartCacheActivateRecord(found, tag);
+        found->Activate(tag);
     }
 
     if (!recurseChildren)
@@ -474,11 +466,11 @@ bool PartCache::ActivatePart(InstanceIndex instance, bool recurseChildren, unsig
     InstanceIndex child = DALib::g_Engine->GetRelatedInstance(instance, 0, INVALID);
     while (child != INVALID)
     {
-        found = PartCacheFindRecord(this, child);
+        found = FindRecord(child);
         if (found != nullptr)
         {
             foundFlag = true;
-            PartCacheActivateRecord(found, tag);
+            found->Activate(tag);
         }
         child = DALib::g_Engine->GetRelatedInstance(instance, 0, child);
     }

@@ -75,6 +75,20 @@ struct GateTunnelCurve
     // of floats, then the spline.
     void SetFromSamples(int count, float const* source, int stride);
 
+    // EmitLayer's inlined Brightness sample: the curve at T as FUN_00501810 computes it,
+    // except that the fraction is rounded to a float and evaluated through FUN_00501c40.
+    double SampleWithFloatFraction(float t) const;
+
+    float GetMinimum() const { return m_Minimum; }
+    float GetMaximum() const { return m_Maximum; }
+    // m_Minimum, then m_Maximum.
+    void SetRange(float minimum, float maximum)
+    {
+        m_Minimum = minimum;
+        m_Maximum = maximum;
+    }
+
+private:
     std::vector<float> m_Samples;              // +0x00 (VC6: first +0x04, last +0x08)
     std::vector<GateTunnelCoeff> m_Coeffs;    // +0x10 (VC6: first +0x14, last +0x18)
     float m_Minimum;                           // +0x20
@@ -141,6 +155,7 @@ struct CGateTunnel
     // FUN_00500de0.
     void RebuildColorOffsets(int shift);
 
+private:
     IDString m_ID;                  // +0x004 nickname ("default")
     int m_LayerCount;                // +0x008
     GateTunnelLayer m_Layers[2];    // +0x00c
@@ -182,8 +197,16 @@ struct CGateTunnel
     CGameLight* m_Light;             // +0x2a8
     Vector m_LightDirection;         // +0x2ac
 
+    // The loader fills the tunnel and its layers key by key.
+    friend void GateTunnelINILoad(char const* path);
+
+public:
     // FUN_004ff3b0 -- +0x260 = Ship. Caller: FUN_00503440.
     void SetShip(CClientShipGameobj* ship);
+
+    IDString const& GetID() const { return m_ID; }
+    void SetFrame(Transform const& frame) { m_Frame = frame; }
+    CGameLight* GetLight() const { return m_Light; }
 };
 
 // DAT_00674f98 (allocator byte; first DAT_00674f9c, last DAT_00674fa0, end DAT_00674fa4) -- the
