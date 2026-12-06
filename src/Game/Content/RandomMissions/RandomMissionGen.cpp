@@ -113,7 +113,7 @@ unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const
     Vector const where = *position;
     unsigned int zones[0x14];
     unsigned int zoneCount = 0;
-    pub::System::InZones(system->m_SystemID, where, 1.0f, zones, 0x14, zoneCount);
+    pub::System::InZones(system->GetSystemID(), where, 1.0f, zones, 0x14, zoneCount);
 
     std::vector<std::pair<unsigned int, float>> named;
     if (zoneCount > 0)
@@ -143,7 +143,7 @@ unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const
         return bestZone;
 
     float scale = 0.0f;
-    pub::GetNavMapScale(system->m_SystemID, scale);
+    pub::GetNavMapScale(system->GetSystemID(), scale);
     float const size = 133333.0f / scale;
     float const cell = size * 0.25f;
     int const column = (int)(
@@ -2726,7 +2726,7 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
         offer->m_RepReward = query->repReward;
         offer->m_OfferBase = query->offerBase;
         unsigned int const offerGroup = (unsigned int)query->offerGroup;
-        offer->m_McCostume = GetFactionProps(&offerGroup)->m_McCostume;
+        offer->m_McCostume = GetFactionProps(&offerGroup)->GetMcCostume();
         pub::GetVoiceID(offer->m_VoiceID, "mc_leg_m01");
         BuildOfferTexts(query, path, filter, *outOffer, outOffer);
         // *OutOffer is read again; a local holder plus its by-value copy for FUN_06f9e770.
@@ -2753,8 +2753,8 @@ void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
     CRmOffer* const offer = *outOffer;
     FmtStr* const text = &offer->m_Text;
     unsigned int const offerGroup = (unsigned int)query->offerGroup;
-    bool const offerGroupSingular = GetFactionProps(&offerGroup)->m_SingularNickname;
-    bool const hostileGroupSingular = GetFactionProps(&query->enemyGroup)->m_SingularNickname;
+    bool const offerGroupSingular = GetFactionProps(&offerGroup)->HasSingularNickname();
+    bool const hostileGroupSingular = GetFactionProps(&query->enemyGroup)->HasSingularNickname();
 
     CRmVignetteNode* node = &m_Nodes.find(m_RootNodeID)->second;
     CRmObjectiveText objectives;

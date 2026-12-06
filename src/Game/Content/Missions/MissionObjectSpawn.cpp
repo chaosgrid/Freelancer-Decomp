@@ -208,7 +208,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
             CSystemInfo* playerSystem = m_PlayerState->GetSystemRecord();
             if (playerSystem != nullptr && ship->m_Radius > 0.0f)
             {
-                unsigned int systemID = playerSystem->m_SystemID;
+                unsigned int systemID = playerSystem->GetSystemID();
                 Vector position;
                 position = local.translation;
                 bool empty = true;
@@ -337,7 +337,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     solar->m_SpaceObjID = pub::GetNicknameID(info.nickname);
     info.controllerID = m_ControllerID;
     info.solarArchID = solar->m_ArchetypeID;
-    info.systemID = playerSystem != nullptr ? playerSystem->m_SystemID : 0;
+    info.systemID = playerSystem != nullptr ? playerSystem->GetSystemID() : 0;
 
     // A solar with a positive radius whose record position is taken moves to an empty spot.
     // Retail quirk: the gender slot below shares its stack dword with System, and the
@@ -348,7 +348,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     Vector position = solar->m_Position;
     if (playerSystem != nullptr && solar->m_Radius > 0.0f)
     {
-        unsigned int const systemID = system->m_SystemID;
+        unsigned int const systemID = system->GetSystemID();
         bool empty = true;
         pub::SpaceObj::IsPosEmpty(systemID, solar->m_Position, solar->m_Radius, empty);
         if (!empty)
@@ -482,7 +482,7 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
     if (m_PlayerState->GetSystemRecord() == nullptr)
         return;
 
-    loot->m_Info.systemID = m_PlayerState->GetSystemRecord()->m_SystemID;
+    loot->m_Info.systemID = m_PlayerState->GetSystemRecord()->GetSystemID();
     loot->m_Info.canAITractor = 0;
     loot->m_Info.mission = loot->m_CannotJettison;
 
@@ -563,13 +563,13 @@ void CMissionObject::DestroyMissionObjects()
 void CMissionObject::RegisterNpc(CContentNpcShip* const* npcParms)
 {
     CContentNpcShip* npc = *npcParms;
-    unsigned int npcID = npc->m_SpaceObjID;
+    unsigned int npcID = npc->GetSpaceObjID();
     m_NpcObjects.emplace(npcID, npc);
 
     std::list<MissionInvulnerable>::iterator invIt = m_Invulnerables.begin();
     for (; invIt != m_Invulnerables.end(); ++invIt)
     {
-        if (std::strcmp(npc->m_Nickname.data, invIt->nickname.data) != 0)
+        if (std::strcmp(npc->GetNickname().data, invIt->nickname.data) != 0)
             continue;
         pub::SpaceObj::SetInvincible(npcID, true, invIt->playerCanDamage != 0, invIt->maxHPLoss);
     }
@@ -577,7 +577,7 @@ void CMissionObject::RegisterNpc(CContentNpcShip* const* npcParms)
     std::list<FixedString<0x30>>::iterator decIt = m_DecloakedNames.begin();
     for (; decIt != m_DecloakedNames.end(); ++decIt)
     {
-        if (std::strcmp(npc->m_Nickname.data, decIt->data) != 0)
+        if (std::strcmp(npc->GetNickname().data, decIt->data) != 0)
             continue;
         pub::SpaceObj::EQInfo equipInfo;
         std::memset(&equipInfo, 0, sizeof(equipInfo));

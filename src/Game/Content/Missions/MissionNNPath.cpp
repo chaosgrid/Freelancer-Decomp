@@ -202,7 +202,7 @@ void MissionNNPath::Rebuild()
     // Retail's stack slot is left as it was when FUN_06f2a190 finds no connection.
     Vector destination = {0.0f, 0.0f, 0.0f};
     bool const hasShip = owner->GetPlayerState()->GetShipObject() != nullptr;
-    if (system->m_SystemID == m_SystemID)
+    if (system->GetSystemID() == m_SystemID)
     {
         if (hasShip && m_Label.length != 0)
         {
@@ -223,10 +223,10 @@ void MissionNNPath::Rebuild()
     }
     else
     {
-        target = GetNextHopConnectionObject(system->m_SystemID, m_SystemID, CONN_TYPE_JUMP_GATE);
+        target = GetNextHopConnectionObject(system->GetSystemID(), m_SystemID, CONN_TYPE_JUMP_GATE);
         if ((target & ID_VALUE_MASK) == 0)
-            target = GetNextHopConnectionObject(system->m_SystemID, m_SystemID, CONN_TYPE_ALL);
-        GetConnectionPosition(system->m_SystemID, target, &destination);
+            target = GetNextHopConnectionObject(system->GetSystemID(), m_SystemID, CONN_TYPE_ALL);
+        GetConnectionPosition(system->GetSystemID(), target, &destination);
     }
 
     m_Objectives.Clear();
@@ -238,7 +238,7 @@ void MissionNNPath::Rebuild()
                 0x19, &radius, 0);
 
     int ids = m_TravelIDs;
-    if (m_Legs.size() <= 1 && system->m_SystemID == m_SystemID)
+    if (m_Legs.size() <= 1 && system->GetSystemID() == m_SystemID)
     {
         ids = m_TargetIDs;
         if (m_Arrived == 0)

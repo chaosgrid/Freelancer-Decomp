@@ -100,6 +100,7 @@ struct FSystemInfoField0xc8Value
 // Ctor FUN_06f721c0, copy ctor FUN_06f79d30 and dtor FUN_06f75d10 are member-wise.
 struct CSystemInfo : public CCommReferrable
 {
+private:
     unsigned int m_SystemID;                          // +0x48
     int m_LoadCount = 0;                              // +0x4c FUN_06f74ae0 / FUN_06f75840
     // +0x50: the zone paths, one per path_label (FUN_06f76380); FUN_06f75840 keeps them.
@@ -136,8 +137,13 @@ struct CSystemInfo : public CCommReferrable
     // deletes it with every value after the zones are read).
     std::map<unsigned int, EncounterParameters*>* m_EncounterParameters = nullptr;
 
+public:
     // FUN_06f721c0.
     explicit CSystemInfo(unsigned int const* inSystemID);
+
+    unsigned int GetSystemID() const { return m_SystemID; }
+    std::list<CContentSpaceObj*> const& GetSpaceObjs() const { return m_SpaceObjs; }
+    std::vector<SystemJump> const& GetJumps() const { return m_Jumps; }
 
     // FUN_06f75830: LoadFromReader(nullptr, bLoadEncounters).
     void Load(bool loadEncounters);

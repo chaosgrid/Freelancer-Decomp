@@ -114,7 +114,7 @@ namespace
              player != players->end(); ++player)
         {
             CContentPlayerShip* ship = (*player)->GetShipObject();
-            if (ship == nullptr || ship->m_SpaceObjID == request->playerShip->m_SpaceObjID)
+            if (ship == nullptr || ship->GetSpaceObjID() == request->playerShip->GetSpaceObjID())
                 continue;
             Vector position;
             ship->GetPosition(&position);                                           // FUN_06eb70f0
@@ -137,7 +137,7 @@ namespace
     // (squared radius + 90000 above the squared distance).
     bool IsClearOfObjects(Vector const* position, CSystemInfo* system)
     {
-        unsigned int const systemID = system->m_SystemID;
+        unsigned int const systemID = system->GetSystemID();
         unsigned int ids[0x40];
         unsigned int count;
         pub::System::ScanObjects(systemID, ids, 0x40, *position, 300.0f, OBJ_SHIP_MASK, count);
@@ -313,7 +313,7 @@ namespace
 
                 if (SpacePopGetSolarDetection())                                    // FUN_06f5a7e0
                 {
-                    unsigned int const systemID = system->m_SystemID;
+                    unsigned int const systemID = system->GetSystemID();
                     unsigned int ids[0x20];
                     unsigned int count;
                     pub::System::ScanObjects(systemID, ids, 0x20, *outPosition, 200.0f,
@@ -426,7 +426,7 @@ namespace
                     scanClear = true;
                     if (SpacePopGetSolarDetection())                                // FUN_06f5a7e0
                     {
-                        unsigned int const systemID = system->m_SystemID;
+                        unsigned int const systemID = system->GetSystemID();
                         unsigned int ids[0x20];
                         unsigned int count;
                         pub::System::ScanObjects(systemID, ids, 0x20, *outFrom, 200.0f,

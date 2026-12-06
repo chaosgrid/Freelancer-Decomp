@@ -510,7 +510,7 @@ namespace
                     break;
             }
         }
-        unsigned int shipID = ship->m_SpaceObjID;
+        unsigned int shipID = ship->GetSpaceObjID();
         // Unsigned compare: forward when the entry comes first.
         if (entryIndex < targetIndex)
         {

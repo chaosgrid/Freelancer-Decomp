@@ -738,7 +738,7 @@ namespace
             connection.pos = pos;
             connection.visit = visit;
             connection.gateType = gateType;
-            system.m_Connections.push_back(connection);
+            system.AddConnection(connection);
         }
 
         // An object that names a base updates that base.
@@ -790,7 +790,7 @@ namespace
                 if (inserted != nullptr)
                 {
                     entry.zone = inserted;
-                    system.m_Zones.push_back(entry);      // FUN_0633e920
+                    system.AddZone(entry);      // FUN_0633e920
                 }
             }
             else if (reader.IsHeader("Music"))
@@ -800,7 +800,7 @@ namespace
                 do
                 {
                     if (reader.IsValue("space"))
-                        system.m_SpaceMusicID = CreateID(reader.GetValueString());
+                        system.SetSpaceMusicID(CreateID(reader.GetValueString()));
                 } while (reader.ReadValue());
             }
             else if (reader.IsHeader("Object"))
@@ -1241,9 +1241,9 @@ namespace Universe
         std::map<unsigned, CSystem>::iterator found = g_Systems.find(systemID);
         if (found == g_Systems.end())
             return nullptr;
-        if (found->second.m_Zones.size() == 0)
+        if (found->second.GetZoneList().size() == 0)
             return nullptr;
-        return found->second.m_Zones.front().zone;
+        return found->second.GetZoneList().front().zone;
     }
 
     IZone const* __cdecl NextZone(IZone const* current)
@@ -1256,7 +1256,7 @@ namespace Universe
         if (found == g_Systems.end())
             return nullptr;
 
-        std::list<SystemZone> const& zones = found->second.m_Zones;
+        std::list<SystemZone> const& zones = found->second.GetZoneList();
         std::list<SystemZone>::const_iterator it = zones.begin();
         std::list<SystemZone>::const_iterator end = zones.end();
         for (; it != end; ++it)

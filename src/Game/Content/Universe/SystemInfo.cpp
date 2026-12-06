@@ -326,7 +326,7 @@ void CSystemInfo::LoadSolarNpcs(INIReader* reader)
             // msg_id_prefix becomes a solar NPC.
             if (desc.m_Nickname.length != 0 &&
                 (desc.m_StateGraph != -1 || desc.m_Base != nullptr || docked ||
-                 desc.m_ReputationGroup != 0xffffffff || desc.m_MsgIDPrefix.length != 0))
+                 desc.m_ReputationGroup != 0xffffffff || desc.GetStoredMsgIDPrefix().length != 0))
             {
                 CSolarNpc npc(&desc);                                     // FUN_06ed5720
                 m_SolarNpcs.insert(m_SolarNpcs.end(), 1, npc);
@@ -513,7 +513,7 @@ void CSystemInfo::RemoveSpaceObj(unsigned int spaceObjID, bool deleteFlag)
 {
     for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        if ((*it)->m_SpaceObjID != spaceObjID)
+        if ((*it)->GetSpaceObjID() != spaceObjID)
             continue;
         if (deleteFlag)
             delete *it;
@@ -528,12 +528,12 @@ CContentSpaceObj* CSystemInfo::FindShip(unsigned int spaceObjID)
     for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
         CContentPlayerShip* ship = (*it)->GetShipObject();
-        if (ship != nullptr && ship->m_SpaceObjID == spaceObjID)
+        if (ship != nullptr && ship->GetSpaceObjID() == spaceObjID)
             return ship;
     }
     for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        if ((*it)->m_SpaceObjID == spaceObjID)
+        if ((*it)->GetSpaceObjID() == spaceObjID)
             return *it;
     }
     return nullptr;
@@ -548,7 +548,7 @@ CContentSpaceObj* CSystemInfo::FindShipOrSolar(unsigned int spaceObjID)
     // No break: the last match wins.
     for (std::vector<CSolarNpc>::iterator npc = m_SolarNpcs.begin(); npc != m_SolarNpcs.end(); ++npc)
     {
-        if (npc->m_SpaceObjID == spaceObjID)
+        if (npc->GetSpaceObjID() == spaceObjID)
             found = &*npc;
     }
     return found;
@@ -559,7 +559,7 @@ CContentSpaceObj* CSystemInfo::FindSpaceObj(unsigned int spaceObjID)
 {
     for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        if ((*it)->m_SpaceObjID == spaceObjID)
+        if ((*it)->GetSpaceObjID() == spaceObjID)
             return *it;
     }
     return nullptr;
@@ -570,7 +570,7 @@ CContentSpaceObj* CSystemInfo::FindSpaceObjByNickname(char const* nickname)
 {
     for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        if (strcmp(nickname, (*it)->m_Nickname.data) == 0)
+        if (strcmp(nickname, (*it)->GetNickname().data) == 0)
             return *it;
     }
     return nullptr;
@@ -763,7 +763,7 @@ void CSystemInfo::AddJumpingInSpaceObj(CContentSpaceObj* object, unsigned int ga
     // The AddSpaceObj body (FUN_06f74380) inlined.
     m_SpaceObjs.push_back(object);
     object->SetSystem(this);                                              // FUN_06eb7090
-    unsigned int const shipID = object->m_SpaceObjID;
+    unsigned int const shipID = object->GetSpaceObjID();
     pub::SpaceObj::JumpIn(shipID, gateID);
 }
 
@@ -882,7 +882,7 @@ namespace
             CContentPlayerShip* playerShip = (*it)->GetShipObject();
             if (playerShip == nullptr)
                 continue;
-            unsigned int const playerShipID = playerShip->m_SpaceObjID;
+            unsigned int const playerShipID = playerShip->GetSpaceObjID();
             unsigned int targetID = 0;
             pub::SpaceObj::GetTarget(playerShipID, targetID);
             if (targetID == shipID)
@@ -904,14 +904,14 @@ void CSystemInfo::UpdateNpcShipLives(float deltaTime)
         CContentNpcShip* ship = static_cast<CContentNpcShip*>(*it);
 
         // A formation member only has its life refilled.
-        if (ship->m_FormationSlot != 0 && ship->m_FormationID != NO_FORMATION_ID)
+        if (ship->GetFormationSlot() != 0 && ship->GetFormationID() != NO_FORMATION_ID)
         {
-            if (ship->m_LifeTime < ship->m_Longevity)
-                ship->m_LifeTime = ship->m_Longevity;
+            if (ship->GetLifeTime() < ship->GetLongevity())
+                ship->SetLifeTime(ship->GetLongevity());
             continue;
         }
         // -1.0f (DAT_06fbbee0) is immortal.
-        if (ship->m_Longevity == -1.0f)
+        if (ship->GetLongevity() == -1.0f)
             continue;
 
         // The product stays on the x87 stack for the compare and is stored as a float for the
@@ -921,23 +921,23 @@ void CSystemInfo::UpdateNpcShipLives(float deltaTime)
         if (product < 0.0)
         {
             // A player is near: refill as above.
-            if (ship->m_LifeTime < ship->m_Longevity)
-                ship->m_LifeTime = ship->m_Longevity;
+            if (ship->GetLifeTime() < ship->GetLongevity())
+                ship->SetLifeTime(ship->GetLongevity());
             continue;
         }
         // Less or unordered: skip.
-        if (!(ship->m_LifeTime >= 0.0f))
+        if (!(ship->GetLifeTime() >= 0.0f))
             continue;
-        ship->m_LifeTime = (float)((double)ship->m_LifeTime - step);
+        ship->SetLifeTime((float)((double)ship->GetLifeTime() - step));
         // Only a negative life expires.
-        if (!(ship->m_LifeTime < 0.0f))
+        if (!(ship->GetLifeTime() < 0.0f))
             continue;
-        ship->m_LifeTime = 0.0f;
+        ship->SetLifeTime(0.0f);
 
-        if (pub::SinglePlayer() && IsTargetedByPlayerShip(m_Players, ship->m_SpaceObjID))
+        if (pub::SinglePlayer() && IsTargetedByPlayerShip(m_Players, ship->GetSpaceObjID()))
             continue;
 
-        if (ship->m_FormationID == NO_FORMATION_ID)
+        if (ship->GetFormationID() == NO_FORMATION_ID)
         {
             expired.push_back(ship);
             continue;
@@ -946,12 +946,12 @@ void CSystemInfo::UpdateNpcShipLives(float deltaTime)
         // The whole formation expires together unless one of its ships is a player's
         // (FUN_06f49bc0) or, in single player, targeted by a player.
         std::vector<CContentShipBase*> members;
-        CollectFormationMembers(&members, ship->m_FormationID);             // FUN_06f66220
+        CollectFormationMembers(&members, ship->GetFormationID());             // FUN_06f66220
         bool keep = false;
         for (std::vector<CContentShipBase*>::iterator member = members.begin();
              member != members.end(); ++member)
         {
-            unsigned int const memberID = (*member)->m_SpaceObjID;
+            unsigned int const memberID = (*member)->GetSpaceObjID();
             if (FindContentPlayerStateByShip(&memberID) != nullptr)
             {
                 keep = true;
@@ -1380,13 +1380,13 @@ unsigned int CSystemInfo::FindObjectIDByName(FixedString<0x30> const* name, unsi
         CContentPlayerShip* ship = state->GetShipObject();
         if (ship == nullptr)
             return 0;
-        return ship->m_SpaceObjID;
+        return ship->GetSpaceObjID();
     }
 
     for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
     {
-        if (*name == (*it)->m_Nickname.data && *it != nullptr)
-            return (*it)->m_SpaceObjID;
+        if (*name == (*it)->GetNickname().data && *it != nullptr)
+            return (*it)->GetSpaceObjID();
     }
 
     unsigned int id = pub::GetNicknameID(name->data);

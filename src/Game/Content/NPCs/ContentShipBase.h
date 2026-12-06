@@ -126,9 +126,23 @@ public:
     // FUN_06f57c90.
     void SetPriority(int const* inPriority);
 
+    bool IsScanTarget() const { return m_ScanTarget != 0; }
+    void MarkScanTarget() { m_ScanTarget = 1; }
+    void ClearScanTarget() { m_ScanTarget = 0; }
+    std::vector<unsigned int> const& GetClassIDs() const { return m_ClassIDs; }
+    unsigned int GetShipArchID() const { return m_ShipArchID; }
+    unsigned int GetFormationSlot() const { return m_FormationSlot; }
+    Formation* GetFormation() const { return m_Formation; }
+    unsigned int GetFormationID() const { return m_FormationID; }
+    MissionDirectiveList const& GetDirectives() const { return m_Directives; }
+    unsigned int GetControllerID() const { return m_ControllerID; }
+
+protected:
     // +0x11c: NPC: set from combat_state_notification; player: set while hostile contacts
     // exist.
     unsigned char m_InCombat = 0;
+
+private:
     // +0x11d: the ship (formation leader) is claimed as a patrol cargo-scan target; cleared
     // for a player entering a system.
     unsigned char m_ScanTarget = 0;
@@ -152,7 +166,11 @@ public:
     // the port starts it at end() so the iterator is never singular.
     std::list<CObjListDirective*>::iterator m_CurrentDirective;
     int m_Priority;                                                 // +0x168
+
+protected:
     CObjListDirective* m_ActiveDirective = nullptr;                 // +0x16c
+
+private:
     // +0x170: the owning controller (mission, SpacePop, ...), the target of the NPC ship's
     // 0x1006/0x100a/0x1011 messages.
     unsigned int m_ControllerID;

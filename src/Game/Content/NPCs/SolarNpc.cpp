@@ -75,13 +75,13 @@ CSolarNpc::CSolarNpc(CSolarNpcDesc const* desc)
     if (m_HasPersonality)
         m_Personality = desc->m_Personality;
 
-    m_SpaceObjID = pub::GetNicknameID(m_Nickname.data);
-    m_MsgIDPrefix = desc->m_MsgIDPrefix.data;
+    m_SpaceObjID = pub::GetNicknameID(GetNickname().data);
+    SetMsgIDPrefix(desc->GetStoredMsgIDPrefix().data);
 
     if ((m_SpaceObjID & ID_VALUE_MASK) != 0 && desc->m_ReputationGroup != 0xffffffff)
     {
         unsigned int group = desc->m_ReputationGroup;
-        m_ReputationHandle = new CSolarNpcReputation(m_Nickname.data, group);
+        m_ReputationHandle = new CSolarNpcReputation(GetNickname().data, group);
     }
     else
     {
@@ -102,7 +102,7 @@ void CSolarNpc::CombatStateNotification(CSNType type, Uint param1, Uint param2)
     msg.type = (unsigned int)type;
     msg.objectID = param1;
     msg.targetID = param2;
-    msg.systemID = GetSystem()->m_SystemID;
+    msg.systemID = GetSystem()->GetSystemID();
     m_InCombat = (type == CSN_ENGAGE);
     unsigned int controller = 0;
     pub::Controller::_SendMessage(controller, pub::Controller::Message::COMBAT_STATE, &msg);

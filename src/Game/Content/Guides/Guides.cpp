@@ -555,10 +555,10 @@ int CTradeRoute::Update(std::list<CObjListDirective*>* out)
 bool CTradeRoute::AddFormationWaitDirective(std::list<CObjListDirective*>* out)
 {
     std::vector<CContentShipBase*> members;
-    CollectFormationMembers(&members, m_Ship->m_FormationID);               // FUN_06f66220
+    CollectFormationMembers(&members, m_Ship->GetFormationID());               // FUN_06f66220
     for (std::vector<CContentShipBase*>::iterator it = members.begin(); it != members.end(); ++it)
     {
-        if ((*it)->m_SpaceObjID == m_Ship->m_SpaceObjID)
+        if ((*it)->GetSpaceObjID() == m_Ship->GetSpaceObjID())
             continue;
         if (!(*it)->IsInTradeLane())                                      // FUN_06f57710
             continue;
@@ -644,7 +644,7 @@ void CTradeGuide::Start()
             return;
         case TRADE_GUIDE_DOCKING:
         {
-            unsigned int const shipID = m_Ship->m_SpaceObjID;
+            unsigned int const shipID = m_Ship->GetSpaceObjID();
             unsigned int dockTarget;
             int dockIndex;
             if (GetShipDockingTarget(&shipID, &dockTarget, &dockIndex, nullptr))   // FUN_06f6eca0
@@ -850,7 +850,7 @@ void CWanderGuide::Start()
     Vector const shipPosition = GetShipPosition(m_Ship);
     CSystemInfo* system = m_Ship->GetSystem();
     Vector obstacle;
-    if (FindObstacleCenter(system->m_SystemID, shipPosition, g_WanderObstacleRange, &obstacle))
+    if (FindObstacleCenter(system->GetSystemID(), shipPosition, g_WanderObstacleRange, &obstacle))
     {
         Vector away = SubtractVectors(shipPosition, obstacle);         // 06f0b4a5
         double const length = std::sqrt(                                // FUN_06f0bb50

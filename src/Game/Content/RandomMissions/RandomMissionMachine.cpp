@@ -813,7 +813,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         info.mission = 0;
         info.markForPlayer = 0;
 
-        info.systemID = player->GetSystemRecord()->m_SystemID;
+        info.systemID = player->GetSystemRecord()->GetSystemID();
         pub::SpaceObj::GetArchetypeID(record->m_GoodID, info.equipArchID);
         unsigned int const playerShip = player->GetShipID();
         info.ownerObjID = playerShip;
@@ -1028,7 +1028,7 @@ void CRmRuntimeMachine::Shutdown()
 unsigned int CRmRuntimeMachine::GetSystemID()
 {
     if (m_Objectives.IsEmpty())
-        return m_Offer->m_System->m_SystemID;
+        return m_Offer->m_System->GetSystemID();
     unsigned int systemID = 0;
     std::vector<CRmObjective*>::iterator it = m_ActiveObjectives.begin();
     for (; it != m_ActiveObjectives.end(); ++it)
@@ -1038,7 +1038,7 @@ unsigned int CRmRuntimeMachine::GetSystemID()
     }
     if (it != m_ActiveObjectives.end())
         return systemID;
-    return m_Offer->m_System->m_SystemID;
+    return m_Offer->m_System->GetSystemID();
 }
 
 // FUN_06f89e30.
@@ -1169,7 +1169,7 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
                 ++it;
                 continue;
             }
-            unsigned int const playerSystem = (*it)->GetSystemRecord()->m_SystemID;
+            unsigned int const playerSystem = (*it)->GetSystemRecord()->GetSystemID();
             bool const same = playerSystem == GetSystemID();
             if (same == (line->GetTargetKind() == RM_TARGET_PLAYERS_IN_SYSTEM))
                 line->AddPlayerID((*it)->GetPlayerID());
@@ -1295,7 +1295,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
 
     // Only a player in this machine's system gets anything sent.
     CContentPlayerState* state = player->GetPlayerState();
-    if (state->GetSystemRecord()->m_SystemID != GetSystemID())
+    if (state->GetSystemRecord()->GetSystemID() != GetSystemID())
         return;
 
     bool pathChanged = false;
@@ -1403,7 +1403,7 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
             unsigned int targetObjectID = 0;
             if (first->GetKey() == RM_OBJ_RETURN_LOOT)
             {
-                unsigned int scanSystem = system->m_SystemID;
+                unsigned int scanSystem = system->GetSystemID();
                 unsigned int buffer[0x20] = {};
                 unsigned int count = 0;
                 pub::System::ScanObjects(scanSystem, buffer, 0x20, target, 0.0f,
@@ -1504,7 +1504,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
     std::strcpy(info.nickname, solar->m_Nickname.data);
     info.controllerID = m_Mission->GetControllerID();
     info.solarArchID = solar->m_ArchetypeID;
-    info.systemID = system != nullptr ? system->m_SystemID : 0;
+    info.systemID = system != nullptr ? system->GetSystemID() : 0;
     info.position = solar->m_Position;
     info.hitPts = solar->hitpoints;
     info.orientation = solar->m_Orientation;
@@ -1600,7 +1600,7 @@ namespace
         Transform base;
         RmSetIdentity(&base.rotation);
         base.translation = group->position;
-        unsigned int systemID = group->system->m_SystemID;
+        unsigned int systemID = group->system->GetSystemID();
         if (pub::SpaceObj::GetEmptyPos(systemID, base, startRadius, clearance, selection,
                                        *outPosition) == 0)
             return;
@@ -1611,7 +1611,7 @@ namespace
         raised.z = group->position.z + 0.0f;
         RmSetIdentity(&base.rotation);
         base.translation = raised;
-        systemID = group->system->m_SystemID;
+        systemID = group->system->GetSystemID();
         pub::SpaceObj::GetEmptyPos(systemID, base, startRadius, clearance, selection,
                                    *outPosition);
     }
@@ -1792,15 +1792,15 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
          ++record, ++spawned)
     {
         CContentNpcShip* const npc = *spawned;
-        record->m_ObjectID = npc->m_SpaceObjID;
+        record->m_ObjectID = npc->GetSpaceObjID();
         record->m_NpcShip = npc;
         pub::AI::Personality tuned = *npc->GetPersonality();
         RmTuneShipJob(&tuned.m_JobParams);
         pub::AI::CSetPersonalityParams op;
         op.m_SetPersonality = 1;
         op.m_Value = tuned;
-        op.m_StateGraphID = pub::AI::GetStateGraphID(npc->m_SpaceObjID);
-        pub::AI::SubmitState(npc->m_SpaceObjID, &op);
+        op.m_StateGraphID = pub::AI::GetStateGraphID(npc->GetSpaceObjID());
+        pub::AI::SubmitState(npc->GetSpaceObjID(), &op);
         m_Ships->AddRecord(new CRmShipRecord(*record));
     }
 
@@ -1853,7 +1853,7 @@ bool CRmRuntimeMachine::SpawnLoot(RmLootSpawn* inLoot)
     if (system == nullptr)
         return false;
     pub::SpaceObj::LootInfo* info = &inLoot->m_Info;
-    info->systemID = system->m_SystemID;
+    info->systemID = system->GetSystemID();
     if (inLoot->kind == RM_LOOT_CRITICAL)
         info->mission = 1;
     if (inLoot->criticalLoot != nullptr)
@@ -2059,9 +2059,9 @@ void CRmVignetteMachine::Shutdown()
          it != shipList.m_Records.end(); ++it)
     {
         CContentNpcShip* const ship = (*it)->m_NpcShip;
-        ship->m_Longevity = 24.0f;
-        pub::AI::SubmitState(ship->m_SpaceObjID, &zoneParams);
-        if (ship->m_FormationSlot == 0 || ship->m_FormationID == NO_FORMATION_ID)
+        ship->SetLongevity(24.0f);
+        pub::AI::SubmitState(ship->GetSpaceObjID(), &zoneParams);
+        if (ship->GetFormationSlot() == 0 || ship->GetFormationID() == NO_FORMATION_ID)
         {
             CGuideDesc desc(GUIDE_TYPE_WANDER, ship);
             ship->SetGuideFromDesc(&desc, true);
@@ -2130,7 +2130,7 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const* 
         CContentNpcShip* const ship = (*it)->m_NpcShip;
         for (std::vector<CContentPlayerState*>::const_iterator player = players->begin();
              player != players->end(); ++player)
-            pub::Player::MarkObj((*player)->GetPlayerID(), ship->m_SpaceObjID, 0);
+            pub::Player::MarkObj((*player)->GetPlayerID(), ship->GetSpaceObjID(), 0);
     }
     CRmRecordList solarList = m_Solars->Query(-1, RM_RECORD_ALIVE, 0);
     for (std::list<CRmSpawnRecord*>::iterator it = solarList.m_Records.begin();

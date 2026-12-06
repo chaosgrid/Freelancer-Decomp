@@ -311,7 +311,7 @@ namespace
             }
 
             record->CEqObjArchetype::operator=(*donor);
-            record->m_MsgIDPrefix = donor->m_MsgIDPrefix.data;         // FUN_062fb910
+            record->SetMsgIDPrefix(donor->GetStoredMsgIDPrefix().data);       // FUN_062fb910
             record->m_BayDoorAnim = donor->m_BayDoorAnim;              // +0xdc..+0x12c
             record->m_HPBaySurface = donor->m_HPBaySurface;
             record->m_HPBayExternal = donor->m_HPBayExternal;

@@ -70,10 +70,10 @@ namespace
     {
         std::vector<VendorFaction>& items = factions->m_Items;
 
-        items.reserve(base->m_Factions.size());
+        items.reserve(base->GetFactions().size());
 
-        for (std::vector<BaseFaction>::iterator it = base->m_Factions.begin();
-             it != base->m_Factions.end(); ++it)
+        for (std::vector<BaseFaction>::const_iterator it = base->GetFactions().begin();
+             it != base->GetFactions().end(); ++it)
         {
             if (!it->missionTypes.empty())
                 items.insert(items.end(), 1, VendorFaction(it->group, it->weight));
@@ -115,7 +115,7 @@ namespace
             unsigned int attempt = 0;
 
             // FUN_06f4d5e0 loads the player's system for the missions.
-            RegisterRmDestSystem(state->GetSystemRecord()->m_SystemID);
+            RegisterRmDestSystem(state->GetSystemRecord()->GetSystemID());
 
             while (count != 0 && attempt <= maxAttempts)
             {
@@ -185,7 +185,7 @@ namespace
                         // Difficulty 0.0 = DAT_06fb8030.
                         RmMissionRequest request;
                         request.playerID = state->GetPlayerID();
-                        request.offerBase = base->m_BaseID;
+                        request.offerBase = base->GetBaseID();
                         request.offerGroup = (int)picked->first;
                         request.difficulty = 0.0f;
                         request.difficulty = PickRmMissionDifficulty(
@@ -264,8 +264,8 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
 
     // The offer count divides signed.
     std::vector<BarMissionOfferData> offers;
-    int const range = base->m_VendorOffersMax - base->m_VendorOffersMin + 1;
-    int const count = RandomIndex(range) + base->m_VendorOffersMin;
+    int const range = base->GetVendorOffersMax() - base->GetVendorOffersMin() + 1;
+    int const count = RandomIndex(range) + base->GetVendorOffersMin();
     int const reason = GenerateVendorMissions(&offers, state, base, &factions, count);
 
     // The reason is reported whatever it is.

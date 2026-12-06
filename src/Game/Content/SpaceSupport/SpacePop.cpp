@@ -583,14 +583,14 @@ void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,
     // Without the attack clamp only for a player in a random mission's area.
     if (g_SpacePopAttackClamp == 0)
     {
-        unsigned int const shipID = playerShip->m_SpaceObjID;
+        unsigned int const shipID = playerShip->GetSpaceObjID();
         CContentPlayerState* state = FindContentPlayerStateByShip(&shipID);   // not null-tested
         if ((state->GetFlags() & PLAYER_FLAG_MISSION_AREA) == 0)
             return;
     }
 
     // Every ship / solar-ish object of the system (type mask 0x7f0000, radius -1 = no limit).
-    unsigned int const systemID = playerShip->GetSystem()->m_SystemID;
+    unsigned int const systemID = playerShip->GetSystem()->GetSystemID();
     unsigned int objects[0x40];
     unsigned int objectCount = 0;
     Vector origin;
@@ -644,7 +644,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
     // survives -- the ids of the rest are zeroed so the later lists do not skip them.
     unsigned int atShipIDs[0x14];
     unsigned int atShipCount = 0;
-    pub::System::InZones(system->m_SystemID, *position, 10.0f, atShipIDs, 0x14, atShipCount);
+    pub::System::InZones(system->GetSystemID(), *position, 10.0f, atShipIDs, 0x14, atShipCount);
     int best = -1;
     float bestRadius = -1.0f;
     for (unsigned int index = 0; index < atShipCount; ++index)
@@ -693,7 +693,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
     // The population_additive zones within 2000 that were not seen above.
     unsigned int nearIDs[0x14];
     unsigned int nearCount = 0;
-    pub::System::InZones(system->m_SystemID, *position, 2000.0f, nearIDs, 0x14, nearCount);
+    pub::System::InZones(system->GetSystemID(), *position, 2000.0f, nearIDs, 0x14, nearCount);
     for (unsigned int index = 0; index < nearCount; ++index)
     {
         bool seen = false;
@@ -721,7 +721,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
     unsigned int aheadCount = 0;
     float const angleX = 1.2217305f;                                        // 0x3f9c61aa
     float const angleY = 0.9671219f;                                        // 0x3f77954d
-    pub::System::InZones(system->m_SystemID, view, angleX, angleY, 4000.0f, aheadIDs, 0x14,
+    pub::System::InZones(system->GetSystemID(), view, angleX, angleY, 4000.0f, aheadIDs, 0x14,
                          aheadCount);
     for (unsigned int index = 0; index < aheadCount; ++index)
     {

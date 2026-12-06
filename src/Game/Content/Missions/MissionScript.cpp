@@ -587,9 +587,9 @@ void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
     // The player's system record is not null-checked.
     Vector currentPosition;
     Matrix currentOrientation;
-    pub::SpaceObj::GetLocation(ship->m_SpaceObjID, currentPosition, currentOrientation);
-    unsigned int const systemID = m_PlayerState->GetSystemRecord()->m_SystemID;
-    unsigned int const shipID = m_PlayerState->GetShipObject()->m_SpaceObjID;
+    pub::SpaceObj::GetLocation(ship->GetSpaceObjID(), currentPosition, currentOrientation);
+    unsigned int const systemID = m_PlayerState->GetSystemRecord()->GetSystemID();
+    unsigned int const shipID = m_PlayerState->GetShipObject()->GetSpaceObjID();
     RelocateShip(&shipID, &systemID, position, &currentOrientation);
 }
 
@@ -693,7 +693,7 @@ void CMissionScript::StartRTCScript(MissionRTC* rtc)
     {
         CContentBase* base = m_PlayerState->GetBaseRecord();
         // Load = FUN_06ed44a0; the script's base must be the player's.
-        if (base != nullptr && script->Load(rtc->path.data) && base->m_BaseID == script->m_BaseID)
+        if (base != nullptr && script->Load(rtc->path.data) && base->GetBaseID() == script->m_BaseID)
         {
             // A mission text without a live mission takes the loaded text id.
             if (script->m_MissionTextID != 0 && (m_PlayerState->GetLiveMission() & ID_VALUE_MASK) == 0)
@@ -1189,7 +1189,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     {
         CContentNpcShip* const* npcParms = static_cast<CContentNpcShip* const*>(messageParms);
         CContentNpcShip* npc = *npcParms;
-        if (npc->m_ControllerID == m_ControllerID)
+        if (npc->GetControllerID() == m_ControllerID)
         {
             RegisterNpc(npcParms);
             SubmitNpcPersonality(npc, 0);
@@ -1464,7 +1464,7 @@ void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const* sy
         return;
     // NPC_SYSTEM_ENTER for the player's ship; the arrival object only on a system change.
     pub::Controller::NpcSystemEnterMessage npcEnter;
-    npcEnter.shipID = ship->m_SpaceObjID;
+    npcEnter.shipID = ship->GetSpaceObjID();
     npcEnter.systemID = systemEnter->systemID;
     npcEnter.arrivalObjID = (systemEnter->otherSystemID & ID_VALUE_MASK) != 0 ? systemEnter->arrivalObjID : 0;
     eventID = Message::NPC_SYSTEM_ENTER;
@@ -1511,7 +1511,7 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
     CContentPlayerShip* const ship = m_PlayerState->GetShipObject();
     if (ship == nullptr)
         return;
-    if (reputation->attackerID != ship->m_SpaceObjID || reputation->provoked != 1)
+    if (reputation->attackerID != ship->GetSpaceObjID() || reputation->provoked != 1)
         return;
     // A victim named by a friendly-fire label is excused.
     std::list<FixedString<0x30>>::iterator it = m_FriendlyFireOffLabels.begin();
@@ -1814,7 +1814,7 @@ void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, int mode)
 {
     if (npc == nullptr)
         return;
-    unsigned int const flid = npc->m_SpaceObjID;
+    unsigned int const flid = npc->GetSpaceObjID();
     pub::AI::Personality localPersonality;
     if (!pub::AI::GetPersonality(flid, localPersonality))
         return;
@@ -1833,11 +1833,11 @@ void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, int mode)
         // The job fields come from the ship's own pilot or, when that is empty, from the
         // pilot of its npcships entry (FUN_06f324d0).
         pub::AI::Personality pilotPersonality;
-        IDString pilotID = npc->m_PilotID;
+        IDString pilotID = npc->GetPilotID();
         bool loaded = false;
         if (pilotID.IsEmpty())
         {
-            NpcShipArch* const arch = FindNpcShipArchByShip(npc->m_ShipArchID, &g_NpcShipArchs);
+            NpcShipArch* const arch = FindNpcShipArchByShip(npc->GetShipArchID(), &g_NpcShipArchs);
             if (arch != nullptr)
                 loaded = GetPilotPersonality(&arch->m_Pilot.m_ID, &pilotPersonality);
         }

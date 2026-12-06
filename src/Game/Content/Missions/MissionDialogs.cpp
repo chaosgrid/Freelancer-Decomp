@@ -71,7 +71,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
     if (playerState != nullptr)
     {
         CSystemInfo* playerSystem = playerState->GetSystemRecord();
-        if (playerSystem != nullptr && m_System != nullptr && playerSystem->m_SystemID != m_System->m_SystemID)
+        if (playerSystem != nullptr && m_System != nullptr && playerSystem->GetSystemID() != m_System->GetSystemID())
             return false;
     }
     if (m_System == nullptr)
@@ -102,7 +102,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
                     targetPlayer = FindContentPlayerState(*playerID);
                 if (targetPlayer != nullptr && targetPlayer->GetShipObject() != nullptr)
                 {
-                    lineTargetID = targetPlayer->GetShipObject()->m_SpaceObjID;
+                    lineTargetID = targetPlayer->GetShipObject()->GetSpaceObjID();
                     targetFound = true;
                 }
             }
@@ -170,7 +170,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
             owner = m_System->FindShipOrSolar(ownerID);
         }
         if (owner != nullptr)
-            owner->m_PendingComms = comms;
+            owner->SetPendingComms(comms);
         else
             result = false;
     }
@@ -190,7 +190,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
             break;
         }
     }
-    m_System->SendComm(speaker->m_SpaceObjID, targetID, textID, 0, 0, nullptr, duration);
+    m_System->SendComm(speaker->GetSpaceObjID(), targetID, textID, 0, 0, nullptr, duration);
     return result;
 }
 

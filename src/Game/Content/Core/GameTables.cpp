@@ -86,11 +86,11 @@ void __cdecl LoadContentGameTables()
     reader.Close();
 
     OpenContentDataINI("missions\\faction_prop.ini", &reader);
-    LoadFactionProps(&reader);                          // FUN_06f4f870
+    CFactionProps::LoadFactionProps(&reader);           // FUN_06f4f870
     reader.Close();
 
     OpenContentDataINI("equipment\\commodities_per_faction.ini", &reader);
-    LoadFactionGoods(&reader);                          // FUN_06f503d0
+    CFactionProps::LoadFactionGoods(&reader);           // FUN_06f503d0
     reader.Close();
 
     OpenContentDataINI("missions\\shipclasses.ini", &reader);

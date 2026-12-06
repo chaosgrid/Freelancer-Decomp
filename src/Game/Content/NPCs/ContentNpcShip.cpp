@@ -208,16 +208,16 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
                               0.0f, 0.0f, 1.0f);
 
     // No null check on the system.
-    info.shipArchID = m_ShipArchID;
+    info.shipArchID = GetShipArchID();
     info.loadoutID = params->m_Loadout;
     info.hitPts = params->m_HitPoints;
-    info.systemID = params->m_System->m_SystemID;
+    info.systemID = params->m_System->GetSystemID();
     info.position = params->m_Position;
     info.orientation = params->m_Orientation;
-    info.controllerID = m_ControllerID;
+    info.controllerID = GetControllerID();
 
     if (params->m_Base != nullptr)
-        info.dockingBaseID = params->m_Base->m_BaseID;
+        info.dockingBaseID = params->m_Base->GetBaseID();
     else
         info.dockingBaseID = 0;
 
@@ -257,8 +257,8 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     unsigned int affiliation = m_ReputationHandle->GetAffiliation();
     CFactionProps* factionProps = GetFactionProps(&affiliation);
     m_Personality.m_JobParams.scanForCargoCount = 0;
-    for (std::vector<FactionScanCargo>::const_iterator it = factionProps->m_ScanForCargo.begin();
-         it != factionProps->m_ScanForCargo.end(); ++it)
+    for (std::vector<FactionScanCargo>::const_iterator it = factionProps->GetScanForCargo().begin();
+         it != factionProps->GetScanForCargo().end(); ++it)
     {
         if (m_Personality.m_JobParams.scanForCargoCount >= 16)
             break;
@@ -316,7 +316,7 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
             if (desc->m_Type != GUIDE_TYPE_NONE)
             {
                 CreateGuide(desc, &m_Guide.pointer);
-                if (start && m_Directives.m_Items.empty())
+                if (start && GetDirectives().m_Items.empty())
                     m_Guide->Start();
             }
         }
@@ -354,8 +354,8 @@ int CContentNpcShip::GetScanForCargo(unsigned int* out, int maxCount)
     unsigned int affiliation = m_ReputationHandle->GetAffiliation();
     CFactionProps* factionProps = GetFactionProps(&affiliation);
     int count = 0;
-    for (std::vector<FactionScanCargo>::const_iterator it = factionProps->m_ScanForCargo.begin();
-         it != factionProps->m_ScanForCargo.end(); ++it)
+    for (std::vector<FactionScanCargo>::const_iterator it = factionProps->GetScanForCargo().begin();
+         it != factionProps->GetScanForCargo().end(); ++it)
     {
         if (count >= maxCount)
             break;
@@ -423,7 +423,7 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
     msg.watchedID = objectID2;
     msg.Field_0x08 = 0;
     msg.tetherReleased = 0;
-    unsigned int controller = m_ControllerID;
+    unsigned int controller = GetControllerID();
     pub::Controller::_SendMessage(controller, pub::Controller::Message::TETHER_OBJECT, &msg);
 }
 
@@ -500,7 +500,7 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
     msg.progress = progressValue;
     msg.value = value;
     msg.position = position;
-    unsigned int controller = m_ControllerID;
+    unsigned int controller = GetControllerID();
     pub::Controller::_SendMessage(controller, pub::Controller::Message::LEAD_OBJECT, &msg);
 }
 
@@ -510,7 +510,7 @@ void CContentNpcShip::ShipInSightsEvent(Uint objectID)
     pub::Controller::ObjectPairMessage msg;
     msg.objectID = m_SpaceObjID;
     msg.otherID = objectID;
-    msg.systemID = GetSystem()->m_SystemID;
+    msg.systemID = GetSystem()->GetSystemID();
     pub::Controller::_SendMessage(g_SpaceSupportControllerID, pub::Controller::Message::SHIP_IN_SIGHTS,
                                   &msg);
 }
@@ -593,7 +593,7 @@ bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
     pub::Controller::FleeRequestMessage msg;
     msg.shipID = m_SpaceObjID;
     msg.reason = (unsigned int)reason;
-    msg.systemID = GetSystem()->m_SystemID;
+    msg.systemID = GetSystem()->GetSystemID();
     pub::Controller::_SendMessage(g_SpaceSupportControllerID, pub::Controller::Message::FLEE_REQUEST,
                                   &msg);
     return result;
@@ -613,7 +613,7 @@ void CContentNpcShip::CombatStateNotification(CSNType type, Uint param1, Uint pa
     msg.type = (unsigned int)type;
     msg.objectID = param1;
     msg.targetID = param2;
-    msg.systemID = GetSystem()->m_SystemID;
+    msg.systemID = GetSystem()->GetSystemID();
     m_InCombat = (type == CSN_ENGAGE) ? 1 : 0;
     unsigned int controller = 0;
     pub::Controller::_SendMessage(controller, pub::Controller::Message::COMBAT_STATE, &msg);
@@ -624,7 +624,7 @@ void CContentNpcShip::CombatDriftEvent()
 {
     pub::Controller::NpcShipSystemMessage msg;
     msg.shipID = m_SpaceObjID;
-    msg.systemID = GetSystem()->m_SystemID;
+    msg.systemID = GetSystem()->GetSystemID();
     pub::Controller::_SendMessage(g_SpaceSupportControllerID, pub::Controller::Message::COMBAT_DRIFT,
                                   &msg);
 }
@@ -642,7 +642,7 @@ pub::AI::CContentCallback::CreationType CContentNpcShip::GetCreationType()
 // FUN_06f33e80.
 bool CContentNpcShip::IsSpacePopShip() const
 {
-    return m_ControllerID == g_SpacePopControllerID;
+    return GetControllerID() == g_SpacePopControllerID;
 }
 
 // FUN_06f33ea0.
@@ -709,9 +709,9 @@ void CContentNpcShip::OnCommLineDone()
     msg.shipID = m_SpaceObjID;
     msg.noFail = 0;
     msg.failTextID = 1;
-    if (!m_Directives.m_Items.empty())
+    if (!GetDirectives().m_Items.empty())
     {
-        CObjListDirective* first = m_Directives.m_Items.front();
+        CObjListDirective* first = GetDirectives().m_Items.front();
         int directiveType = first->GetType();
         if (directiveType == OBJLIST_GOTO_SHIP)
             msg.failTextID = (unsigned int)static_cast<CObjListGotoShip*>(first)->GetFailTextID();
@@ -726,7 +726,7 @@ void CContentNpcShip::OnCommLineDone()
         else if (directiveType == OBJLIST_GUIDE_SHIP)
             msg.failTextID = (unsigned int)static_cast<CObjListGuideShip*>(first)->GetFailTextID();
     }
-    unsigned int controller = m_ControllerID;
+    unsigned int controller = GetControllerID();
     pub::Controller::_SendMessage(controller, pub::Controller::Message::GUIDE_NOT_FOLLOWED, &msg);
 }
 
@@ -741,14 +741,14 @@ void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
     unsigned int newSystemID = 0;
     if (newSystem != nullptr)
     {
-        newSystemID = newSystem->m_SystemID;
+        newSystemID = newSystem->GetSystemID();
     }
     else if (m_System != nullptr)
     {
         pub::Controller::NpcShipSystemMessage msg;
         msg.shipID = m_SpaceObjID;
-        msg.systemID = m_System->m_SystemID;
-        unsigned int controller = m_ControllerID;
+        msg.systemID = m_System->GetSystemID();
+        unsigned int controller = GetControllerID();
         pub::Controller::_SendMessage(controller, pub::Controller::Message::NPC_SYSTEM_EXIT, &msg);
     }
 
@@ -791,7 +791,7 @@ void CContentNpcShip::SetGuideFromDesc(CGuideDescBase* desc, bool start)
     if (desc->m_Type == GUIDE_TYPE_NONE)
         return;
     CreateGuide(desc, &m_Guide.pointer);
-    if (start && m_Directives.m_Items.empty())
+    if (start && GetDirectives().m_Items.empty())
         m_Guide->Start();
 }
 
@@ -813,7 +813,7 @@ void CContentNpcShip::SetGuide(CContentGuide* newGuide, bool start, bool reset)
         m_Guide->SetShip(this);
         if (reset)
             m_Guide->Reset();
-        if (start && m_Directives.m_Items.empty())
+        if (start && GetDirectives().m_Items.empty())
             m_Guide->Start();
         return;
     }

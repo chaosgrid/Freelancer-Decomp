@@ -109,7 +109,7 @@ CMissionNag::~CMissionNag()
 void CMissionNag::FillSpeaker(CMissionScript* mission, MsnNpc* npc)
 {
     m_PlayerID = mission->GetPlayerID();
-    m_SystemID = mission->GetPlayerState()->GetSystemRecord()->m_SystemID;
+    m_SystemID = mission->GetPlayerState()->GetSystemRecord()->GetSystemID();
     m_SpeakerCostume = npc != nullptr ? &npc->appearance : nullptr;
     m_VoiceID = npc != nullptr ? npc->voice : 0;
     m_SpeakerNameID = npc != nullptr ? (unsigned int)npc->individualName : 1;
@@ -234,7 +234,7 @@ void CMissionNagDist::Say(char const* name)
         (m_SpeakerID & ID_VALUE_MASK) != 0 ? m_Mission->FindNpcByID(&m_SpeakerID) : nullptr;
     CContentPlayerShip* const ship = state != nullptr ? state->GetShipObject() : nullptr;
     bool const sameGroup = npc != nullptr && ship != nullptr &&
-                            npc->m_FormationID == ship->m_FormationID && npc->m_FormationID != NO_FORMATION_ID;
+                            npc->GetFormationID() == ship->GetFormationID() && npc->GetFormationID() != NO_FORMATION_ID;
     if (!sameGroup)
     {
         if (m_PositionMode != 0)

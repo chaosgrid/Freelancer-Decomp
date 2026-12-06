@@ -212,22 +212,22 @@ namespace
         // No ship, or a wingman -> false.
         if (ship == nullptr)
             return false;
-        if (ship->m_FormationSlot != 0 && ship->m_FormationID != NO_FORMATION_ID)
+        if (ship->GetFormationSlot() != 0 && ship->GetFormationID() != NO_FORMATION_ID)
             return false;
 
         std::vector<CContentShipBase*> members;
         std::list<CContentShipBase*> npcWingmen;
         std::list<CContentShipBase*> playerWingmen;
-        CollectFormationMembers(&members, ship->m_FormationID);               // FUN_06f66220
+        CollectFormationMembers(&members, ship->GetFormationID());               // FUN_06f66220
 
         // The wingmen, split by whether a player flies them.
         for (std::vector<CContentShipBase*>::iterator it = members.begin(); it != members.end();
              ++it)
         {
             CContentShipBase* member = *it;
-            if (member->m_FormationSlot == 0 || member->m_FormationID == NO_FORMATION_ID)
+            if (member->GetFormationSlot() == 0 || member->GetFormationID() == NO_FORMATION_ID)
                 continue;
-            unsigned int memberID = member->m_SpaceObjID;
+            unsigned int memberID = member->GetSpaceObjID();
             if (FindContentPlayerStateByShip(&memberID) == nullptr)
                 npcWingmen.push_back(member);
             else
@@ -242,10 +242,10 @@ namespace
                  it != playerWingmen.end(); ++it)
             {
                 CContentShipBase* wingman =
-                    static_cast<CContentShipBase*>((*it)->GetSystem()->FindShip((*it)->m_SpaceObjID));
-                if (wingman == nullptr || wingman->m_FormationID == NO_FORMATION_ID)
+                    static_cast<CContentShipBase*>((*it)->GetSystem()->FindShip((*it)->GetSpaceObjID()));
+                if (wingman == nullptr || wingman->GetFormationID() == NO_FORMATION_ID)
                     continue;
-                CancelDockingBehindLeader(wingman, wingman->m_FormationID);  // FUN_06f6ee40
+                CancelDockingBehindLeader(wingman, wingman->GetFormationID());  // FUN_06f6ee40
                 wingman->SetFormation(0xffffffff, 0, nullptr);              // FUN_06f576c0
             }
             return false;
@@ -259,7 +259,7 @@ namespace
         // The new leader, a new formation of the same layout (FUN_06f66ec0), the old
         // leader's directives (FUN_06f579c0) and its guide (+0x178, FUN_06f34b70).
         CContentShipBase* newLeader = PickFormationLeader(&npcWingmen);
-        FormFormation(&npcWingmen, ship->m_Formation, false);
+        FormFormation(&npcWingmen, ship->GetFormation(), false);
         newLeader->FollowDirectivesOf(ship);
         static_cast<CContentNpcShip*>(newLeader)->SetGuide(ship->GetGuide(), true, false);
 
@@ -572,7 +572,7 @@ namespace
             CSystemInfo* system = FindSystemInfo(&docked->systemID);
             if (system == nullptr)
                 break;
-            unsigned int systemID = system->m_SystemID;
+            unsigned int systemID = system->GetSystemID();
             BreakFormationAtDock(&systemID, &docked->shipID, true, false);   // FUN_06f6d920
             SetDockEquipment(docked->shipID, false, false, nullptr);         // FUN_06f6dff0
             std::list<DockQueueEntry>::iterator it = FindDockingShip(docked->shipID);
@@ -628,9 +628,9 @@ namespace
                 static_cast<pub::Controller::ShipRequestMessage const*>(parms);
             CSystemInfo* system = FindSystemInfo(&request->systemID);         // not null-tested
             CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(request->shipID));
-            if (ship != nullptr && ship->m_FormationID != NO_FORMATION_ID)
+            if (ship != nullptr && ship->GetFormationID() != NO_FORMATION_ID)
             {
-                CancelDockingBehindLeader(ship, ship->m_FormationID);           // FUN_06f6ee40
+                CancelDockingBehindLeader(ship, ship->GetFormationID());           // FUN_06f6ee40
                 ship->SetFormation(0xffffffff, 0, nullptr);                   // FUN_06f576c0
             }
             ResetFormationState(static_cast<CContentShipBase*>(system->FindShip(request->shipID)));
@@ -764,7 +764,7 @@ namespace
                 break;
             if (FindContentPlayerStateByShip(&reputation->attackerID) == nullptr)
                 break;
-            if (ship->m_FormationID == other->m_FormationID)
+            if (ship->GetFormationID() == other->GetFormationID())
                 RemoveFromFormation(ship);                                    // FUN_06f67090
             break;
         }
@@ -908,7 +908,7 @@ namespace
             // The docking entry of the ship is finished unless its system is the one the
             // player goes to.
             std::list<DockQueueEntry>::iterator it =
-                FindDockingShip(player->GetShipObject()->m_SpaceObjID);
+                FindDockingShip(player->GetShipObject()->GetSpaceObjID());
             if (it != g_DockingShips.end() && it->systemID != systemExit->toSystemID)
                 FinishDocking(&it);
         }
@@ -925,7 +925,7 @@ namespace
             system->AddPlayer(player);                                    // FUN_06f72a20
             if (player->GetShipObject() != nullptr)
             {
-                player->GetShipObject()->m_ScanTarget = 0;
+                player->GetShipObject()->ClearScanTarget();
                 player->GetShipObject()->ResetHostileState();                  // FUN_06f47850
             }
         }
@@ -1002,7 +1002,7 @@ namespace
                 ship->GetTopDamagers(&topPlayer, &topAny);                    // FUN_06f57500
                 if (topPlayer != 0 && topPlayer == topAny)
                 {
-                    PrepareLoot(system, ship->m_SpaceObjID, &event->droppedEquip, true);
+                    PrepareLoot(system, ship->GetSpaceObjID(), &event->droppedEquip, true);
                 }
                 else
                 {
@@ -1015,12 +1015,12 @@ namespace
                     guideKept = PromoteFormationLeader(system, npcShip);
                 CContentPlayerState* killer = FindContentPlayerStateByShip(&event->killerID);
                 if (killer != nullptr)
-                    killer->CountShipTypeKilled(ship->m_ShipArchID);            // FUN_06f48fb0
+                    killer->CountShipTypeKilled(ship->GetShipArchID());            // FUN_06f48fb0
             }
 
             // An NPC ship's guide loses its ship unless kept.
             if (npcShip != nullptr && !guideKept && npcShip->GetGuide() != nullptr)
-                npcShip->m_Guide->SetShip(nullptr);                             // FUN_06f34ca0
+                npcShip->GetGuide()->SetShip(nullptr);                             // FUN_06f34ca0
         }
 
         // A killed object owned by a player -> "music_death" for him.

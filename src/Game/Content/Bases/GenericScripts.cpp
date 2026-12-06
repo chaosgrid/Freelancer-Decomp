@@ -419,7 +419,7 @@ namespace
         // FUN_06f48770; not found -> NONE.
         CContentPlayerState* state = FindContentPlayerState(character->m_PlayerID);
         unsigned int missionState = VNPC_MISSION_NONE;
-        if (!state->FindVnpcMissionState(state->GetBaseRecord()->m_BaseID, &character->m_Nickname.m_ID,
+        if (!state->FindVnpcMissionState(state->GetBaseRecord()->GetBaseID(), &character->m_Nickname.m_ID,
                                          &missionState))
             missionState = VNPC_MISSION_NONE;
         if (missionState == VNPC_MISSION_NONE)
@@ -597,7 +597,7 @@ namespace
                                               postureValue);
         int const posture = (int)postureValue;
         unsigned int const vnpcTalkCount =
-            state->GetVnpcTalkCount(state->GetBaseRecord()->m_BaseID, character->m_Nickname.m_ID);
+            state->GetVnpcTalkCount(state->GetBaseRecord()->GetBaseID(), character->m_Nickname.m_ID);
         // Status ignored; the attitude slot is unset in retail when it fails. 0.0 is
         // DAT_06fb444c; an unordered attitude counts as friendly.
         int const reputation = state->GetReputation();
@@ -652,7 +652,7 @@ namespace
                 CContentBase const* base =
                     FindContentPlayerState(character->m_PlayerID)->GetBaseRecord();
                 AppendGenericScript(&behavior,
-                                    (base->m_LocalFaction == character->m_Affiliation) ? GSEG_D07AG : GSEG_D07BG,
+                                    (base->GetLocalFaction() == character->m_Affiliation) ? GSEG_D07AG : GSEG_D07BG,
                                     character, posture, SCRIPT_ENTRY_PLAIN);
             }
         }

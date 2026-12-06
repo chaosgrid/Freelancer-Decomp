@@ -24,11 +24,13 @@ namespace CmnUniverse
     // copies it into the system map by value (FUN_0633e020 / FUN_0633dea0); so does the port.
     struct CSystem : public Universe::ISystem, public CCommReferrable
     {
+    private:
         std::vector<Universe::SystemConnection> m_Connections; // +0x54 (begin +0x58)
         std::list<Universe::SystemZone> m_Zones;               // +0x80 (head +0x84, size +0x88)
         mutable ISpatialPartition* m_Spatial;                   // +0x8c
         unsigned m_SpaceMusicID;                                // +0x94
 
+    public:
         CSystem();
         ~CSystem();
 
@@ -54,6 +56,12 @@ namespace CmnUniverse
         void SetVisit(unsigned char newVisit) override;
         float GetNavMapScale() const override;
         unsigned GetSpaceMusic() const override;
+
+        // Non-virtual read of the zone list (GetZones is the virtual slot).
+        std::list<Universe::SystemZone> const& GetZoneList() const { return m_Zones; }
+        void AddConnection(Universe::SystemConnection const& connection) { m_Connections.push_back(connection); }
+        void AddZone(Universe::SystemZone const& zone) { m_Zones.push_back(zone); }
+        void SetSpaceMusicID(unsigned value) { m_SpaceMusicID = value; }
 
     private:
         // The lazy zone-tree build retail inlines at the head of slots 7-12.

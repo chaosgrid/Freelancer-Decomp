@@ -157,7 +157,7 @@ unsigned int CContentPlayerState::GetSystemID() const
 {
     if (m_SystemRecord == nullptr)
         return 0;
-    return m_SystemRecord->m_SystemID;
+    return m_SystemRecord->GetSystemID();
 }
 
 // FUN_06f481e0 (06f481e0-06f481ed).
@@ -165,7 +165,7 @@ unsigned int CContentPlayerState::GetShipID() const
 {
     if (m_ShipObject == nullptr)
         return 0;
-    return m_ShipObject->m_SpaceObjID;
+    return m_ShipObject->GetSpaceObjID();
 }
 
 // FUN_06ef00d0 (TU27).
@@ -185,8 +185,8 @@ Vector* CContentPlayerState::GetPosition(Vector* out) const
     }
     else
     {
-        unsigned int const baseID = m_BaseRecord != nullptr ? m_BaseRecord->m_BaseID : 0;
-        unsigned int const systemID = m_SystemRecord != nullptr ? m_SystemRecord->m_SystemID : 0;
+        unsigned int const baseID = m_BaseRecord != nullptr ? m_BaseRecord->GetBaseID() : 0;
+        unsigned int const systemID = m_SystemRecord != nullptr ? m_SystemRecord->GetSystemID() : 0;
         pub::GF::GetBasePosition(systemID, baseID, position);
     }
     *out = position;
@@ -577,7 +577,7 @@ CContentPlayerState* FindContentPlayerStateByShip(unsigned int const* shipID)
          it != g_ContentPlayerStates.end(); ++it)
     {
         CContentPlayerShip* ship = it->second->GetShipObject();
-        if (ship != nullptr && ship->m_SpaceObjID == *shipID)
+        if (ship != nullptr && ship->GetSpaceObjID() == *shipID)
             return it->second.get();
     }
     return nullptr;
@@ -915,7 +915,7 @@ void CContentPlayerState::CountShipTypeKilled(unsigned int shipArchID)
 bool IsContentSystemOccupied(unsigned int systemID)
 {
     CSystemInfo* system = FindSystemInfo(&systemID);
-    return !system->m_Players.empty();
+    return !system->GetPlayers()->empty();
 }
 
 // FUN_06f47850 (06f47850-06f4786a).
@@ -956,8 +956,8 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
     CSystemInfo* shipSystem = GetSystem();                                    // FUN_06eea860
     Vector position;
     GetPosition(&position);                                                   // FUN_06eb70f0
-    for (std::list<CContentSpaceObj*>::iterator objIt = shipSystem->m_SpaceObjs.begin();
-         objIt != shipSystem->m_SpaceObjs.end(); ++objIt)
+    for (std::list<CContentSpaceObj*>::const_iterator objIt = shipSystem->GetSpaceObjs().begin();
+         objIt != shipSystem->GetSpaceObjs().end(); ++objIt)
     {
         CContentSpaceObj* object = *objIt;
         Vector objectPosition;
@@ -981,7 +981,7 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
             if (pub::SinglePlayer())
             {
                 int shipRep = m_ReputationHandle->GetReputation();
-                int objectRep = object->m_ReputationHandle->GetReputation();
+                int objectRep = object->GetReputationHandle()->GetReputation();
                 float attitude = 0.0f;
                 pub::Reputation::GetAttitude(objectRep, shipRep, attitude);
                 if (attitude > -0.6f)
@@ -993,7 +993,7 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
         }
 
         int shipRep = m_ReputationHandle->GetReputation();
-        int objectRep = object->m_ReputationHandle->GetReputation();
+        int objectRep = object->GetReputationHandle()->GetReputation();
         float attitude = 0.0f;
         pub::Reputation::GetAttitude(objectRep, shipRep, attitude);
         if (!(attitude <= -0.6f))

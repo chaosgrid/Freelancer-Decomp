@@ -159,7 +159,7 @@ namespace
         // A copy of the factions (FUN_06eb33f0) without the ones of weight <= 0 (NaN stays) or
         // with no GF_NPC; each kept faction's GF_NPCs lose the ones whose room list is
         // non-empty and lacks RoomId.
-        std::vector<BaseFaction> factions = base->m_Factions;
+        std::vector<BaseFaction> factions = base->GetFactions();
         std::vector<BaseFaction>::iterator faction = factions.begin();
         while (faction != factions.end())
         {
@@ -169,7 +169,7 @@ namespace
                 while (id != faction->npcs.end())
                 {
                     // FUN_06f7b0f0 (map::find), not tested.
-                    std::vector<unsigned int> const& rooms = base->m_Npcs.find(*id)->second.m_Rooms;
+                    std::vector<unsigned int> const& rooms = base->GetNpcs().find(*id)->second.m_Rooms;
                     if (!rooms.empty() && std::find(rooms.begin(), rooms.end(), roomID) == rooms.end())
                         id = faction->npcs.erase(id);                       // FUN_06f69a10
                     else
@@ -194,7 +194,7 @@ namespace
                 [](BaseFaction const& entry) { return entry.weight; });
             std::vector<unsigned int>* npcs = &picked->npcs;
             unsigned int* npcID = PickUniform(npcs);
-            BaseNpc const* npc = &base->m_Npcs.find(*npcID)->second;          // FUN_06f7b0f0
+            BaseNpc const* npc = &base->GetNpcs().find(*npcID)->second;          // FUN_06f7b0f0
             int* placement = PickUniform(placements);
             out->push_back(CreateBasePopCharacter(player, base, roomID, *placement, npc));   // FUN_06eb5770
             placements->erase(placements->begin() + (placement - placements->data()));   // FUN_06f6a640

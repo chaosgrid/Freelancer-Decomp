@@ -68,7 +68,7 @@ namespace
         msg.provoked = provoked;
         msg.attackerID = event.inflictorID;
         msg.victimID = event.objID;
-        msg.systemID = system->m_SystemID;
+        msg.systemID = system->GetSystemID();
         unsigned int const controller = 0;
         pub::Controller::_SendMessage(controller, pub::Controller::Message::DAMAGE_REPUTATION, &msg);
     }
@@ -219,16 +219,16 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
         CContentSpaceObj* victim = system->FindSpaceObj(event.objID);
         if (victim == nullptr)
             return;
-        unsigned int const group = static_cast<CContentShipBase*>(victim)->m_FormationID;
+        unsigned int const group = static_cast<CContentShipBase*>(victim)->GetFormationID();
         if (group == 0xffffffff)
             return;
-        for (std::list<CContentSpaceObj*>::iterator it = system->m_SpaceObjs.begin();
-             it != system->m_SpaceObjs.end(); ++it)
+        for (std::list<CContentSpaceObj*>::const_iterator it = system->GetSpaceObjs().begin();
+             it != system->GetSpaceObjs().end(); ++it)
         {
-            if (static_cast<CContentShipBase*>(*it)->m_FormationID != group)
+            if (static_cast<CContentShipBase*>(*it)->GetFormationID() != group)
                 continue;
             int memberRep = -1;
-            pub::SpaceObj::GetRep((*it)->m_SpaceObjID, memberRep);
+            pub::SpaceObj::GetRep((*it)->GetSpaceObjID(), memberRep);
             pub::Reputation::SetAttitude(memberRep, attackerRep, -1.0f);
         }
         return;
@@ -260,7 +260,7 @@ void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int cons
         return;
     // Retail passes uninitialised slots; both calls always write them.
     int shipRep;
-    pub::SpaceObj::GetRep(ship->m_SpaceObjID, shipRep);
+    pub::SpaceObj::GetRep(ship->GetSpaceObjID(), shipRep);
     unsigned int affiliation;
     pub::Reputation::GetAffiliation(shipRep, affiliation);
     // Event 0. x87: unordered does not return.
@@ -296,7 +296,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
             // Up to 32 objects (type mask 0x7f31e0) within 5000.
             Vector position;
             playerShip->GetPosition(&position);
-            unsigned int const systemID = system->m_SystemID;
+            unsigned int const systemID = system->GetSystemID();
             pub::System::ScanObjects(systemID, found, 0x20, position, 5000.0f,
                                      OBJ_SHIP_MASK | OBJ_DESTROYABLE_DEPOT | OBJ_WEAPONS_PLATFORM | OBJ_STATION |
                                      OBJ_TRADELANE_RING | OBJ_JUMP_GATE | OBJ_DOCKING_RING, count);   // 0x7f31e0
@@ -318,7 +318,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                      it != players->end(); ++it)
                 {
                     CContentPlayerShip* ship = (*it)->GetShipObject();
-                    if (ship != nullptr && ship->m_SpaceObjID == entry.spaceObjID)
+                    if (ship != nullptr && ship->GetSpaceObjID() == entry.spaceObjID)
                         entry.player = 1;
                 }
                 if (entry.spaceObjID == 0)
@@ -331,7 +331,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                 if (object != nullptr)
                 {
                     CContentNpcShip* npc = static_cast<CContentNpcShip*>(object);
-                    if (!multiplayer && (npc->m_CreationKind == 0 || npc->m_CreationKind == 1))
+                    if (!multiplayer && (npc->GetCreationKind() == 0 || npc->GetCreationKind() == 1))
                         excluded = true;
                     if (npc->IsInTradeLane())
                         excluded = true;
@@ -511,7 +511,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                             msg.objectID = entryA.spaceObjID;
                             msg.otherID = entryB.spaceObjID;
                         }
-                        msg.systemID = system->m_SystemID;
+                        msg.systemID = system->GetSystemID();
                         pub::Controller::_SendMessage(g_SpaceSupportControllerID,
                                                       pub::Controller::Message::NPC_TURNED_HOSTILE, &msg);
                     }

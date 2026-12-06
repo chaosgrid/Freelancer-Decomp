@@ -149,8 +149,10 @@ public:
     double GetCalmSince() const;
     // FUN_06f47870 (caller TU29): m_HostileContactCount.
     int GetHostileContactCount() const;
+    unsigned int GetTargetID() const { return m_TargetID; }
 
-    unsigned int m_TargetID = 0;                                // +0x174
+private:
+    unsigned int m_TargetID = 0;                               // +0x174
     // +0x178: the game time the last hostile contact was lost (FUN_06f47590); -1.0
     // (DAT_06fb7d70) while hostiles are near.
     double m_CalmSince = -1.0;

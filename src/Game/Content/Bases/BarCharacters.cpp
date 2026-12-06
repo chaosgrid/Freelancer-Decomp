@@ -292,7 +292,7 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
         {
             unsigned int controller = pub::Controller::Create(
                 "content.dll", data->type.data, data->mission, pub::Controller::ABOVE_NORMAL);
-            state->JoinMissionAsGroup(controller, state->GetBaseRecord()->m_BaseID,
+            state->JoinMissionAsGroup(controller, state->GetBaseRecord()->GetBaseID(),
                                       &character->m_Nickname, false, 0);     // FUN_06f488b0
             pub::Controller::MissionResponseMessage msg;
             msg.offerID = controller;
@@ -472,8 +472,7 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
 
     // A missing room gives null, which the lock loop below dereferences without a test
     // (as retail).
-    std::map<unsigned int, BaseRoomState>::iterator room = m_Base->m_RoomStates.find(m_RoomID);
-    BaseRoomState* state = room != m_Base->m_RoomStates.end() ? &room->second : nullptr;
+    BaseRoomState* state = m_Base->FindRoomState(&m_RoomID);
 
     for (std::vector<int>::iterator placement = m_Placements.begin();
          placement != m_Placements.end(); ++placement)
@@ -741,7 +740,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
             break;
 
         BarMissionOfferData offerData;
-        if (CreateBarMissionOffer(&*mission, player, player->GetBaseRecord()->m_BaseID,
+        if (CreateBarMissionOffer(&*mission, player, player->GetBaseRecord()->GetBaseID(),
                                   m_Desc.m_Affiliation, &offerData))                 // FUN_06f041c0
         {
             out->m_Kind = BAR_OFFER_MISSION;

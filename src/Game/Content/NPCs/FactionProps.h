@@ -57,6 +57,24 @@ struct CFactionProps : public CCommReferrable
 {
     CFactionProps();                                            // FUN_06f4f060
 
+    // FUN_06f4f870: after the last section every reputation group is appended to
+    // g_FactionGroups (once each).
+    static void __cdecl LoadFactionProps(INIReader* reader);
+
+    // FUN_06f503d0: the named faction's props are not null-checked (as retail).
+    static void __cdecl LoadFactionGoods(INIReader* reader);
+
+    std::vector<unsigned int> const& GetNpcShips() const { return m_NpcShips; }
+    int GetJumpPreference() const { return m_JumpPreference; }
+    std::vector<FactionScanCargo> const& GetScanForCargo() const { return m_ScanForCargo; }
+    float GetScanChance() const { return m_ScanChance; }
+    bool GetScanAnnounce() const { return m_ScanAnnounce; }
+    std::vector<unsigned int> const& GetMarketGoods() const { return m_MarketGoods; }
+    int GetLegality() const { return m_Legality; }
+    bool HasSingularNickname() const { return m_SingularNickname; }
+    int GetMcCostume() const { return m_McCostume; }
+
+private:
     std::vector<unsigned int> m_NpcShips;             // +0x48 npc_ship, CreateID
     int m_JumpPreference;                             // +0x58 FactionJumpPreference, 0
     std::vector<FactionScanCargo> m_ScanForCargo;    // +0x5c scan_for_cargo, each pair once
@@ -73,6 +91,7 @@ struct CFactionProps : public CCommReferrable
     std::vector<unsigned int> m_Voices;               // +0xc0 voice, pub::GetVoiceID
     int m_McCostume;                                  // +0xd0 mc_costume, pub::GetCostumeID; 0
 
+public:
     // FUN_06f4f3d0.
     bool GetFormation(unsigned int const* key, unsigned int* out) const;
 
@@ -244,13 +263,6 @@ extern FactionPropsMap g_FactionProps;              // DAT_06fd0cb8
 extern FactionNamesMap g_FactionNames;              // DAT_06fd0ca4
 extern FactionEmpathyMap g_FactionEmpathy;          // DAT_06fd0c90
 extern std::vector<unsigned int> g_FactionGroups;    // DAT_06fd0cdc
-
-// FUN_06f4f870: after the last section every reputation group is appended to g_FactionGroups
-// (once each).
-void __cdecl LoadFactionProps(INIReader* reader);
-
-// FUN_06f503d0: the named faction's props are not null-checked (as retail).
-void __cdecl LoadFactionGoods(INIReader* reader);
 
 // FUN_06f50880: opens RelativePath itself.
 void __cdecl LoadFactionEmpathy(char const* relativePath);

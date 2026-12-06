@@ -551,7 +551,7 @@ unsigned int CContentBase::FindDockObject(Vector* outPosition) const
     CSystemInfo* system = nullptr;
     if (pub::GetSystem(systemID, m_BaseID) == 0)
         system = FindSystemInfo(&systemID);
-    pub::System::EnumerateObjects(system->m_SystemID, finder);
+    pub::System::EnumerateObjects(system->GetSystemID(), finder);
     return nickname;
 }
 

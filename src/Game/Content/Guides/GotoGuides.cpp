@@ -39,7 +39,7 @@ namespace
     void SendGuideComm(CContentNpcShip* ship, unsigned int targetID, char const* name)
     {
         unsigned int voiceID = 0;
-        unsigned int const shipID = ship->m_SpaceObjID;
+        unsigned int const shipID = ship->GetSpaceObjID();
         pub::SpaceObj::GetVoiceID(shipID, voiceID);
         CSystemInfo* system = ship->GetSystem();
         if (system == nullptr)
@@ -48,7 +48,7 @@ namespace
         line.Clear();
         if (PickVoiceLine(name, "-", voiceID, &line) != 0)
             return;
-        system->SendComm(ship->m_SpaceObjID, targetID, pub::GetNicknameID(line.data), 0, 0,
+        system->SendComm(ship->GetSpaceObjID(), targetID, pub::GetNicknameID(line.data), 0, 0,
                          nullptr, 0.5f);                                // FUN_06f72930
     }
 
@@ -56,14 +56,14 @@ namespace
     // 06f09529-06f0954f: the target is a ship of the system in the ship's group.
     bool IsTargetInShipGroup(CContentNpcShip* ship, unsigned int targetID)
     {
-        unsigned int const group = ship->m_FormationID;
+        unsigned int const group = ship->GetFormationID();
         CSystemInfo* system = ship->GetSystem();
         if (system == nullptr)
             return false;
         CContentSpaceObj* target = system->FindShip(targetID);          // FUN_06f73930
         if (target == nullptr)
             return false;
-        return static_cast<CContentShipBase*>(target)->m_FormationID == group;
+        return static_cast<CContentShipBase*>(target)->GetFormationID() == group;
     }
 } // namespace
 
@@ -110,11 +110,11 @@ CGotoGuide::CGotoGuide(CMbGotoGuide const* desc)
     m_TargetName = desc->m_TargetName.data;
     if (m_Ship == nullptr)
         return;
-    m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->m_ControllerID);
+    m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
     CSystemInfo* system = m_Ship->GetSystem();
     if (system != nullptr)
     {
-        m_TargetID = system->FindObjectIDByName(&m_TargetName, m_Ship->m_ControllerID);
+        m_TargetID = system->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
         if (m_Path.empty())
         {
             float const pathRange = 1000.0f;
@@ -230,7 +230,7 @@ void CGotoGuide::RefreshTarget()
 {
     if (m_Ship == nullptr)
         return;
-    m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->m_ControllerID);
+    m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
 }
 
 // LAB_06f084d0. The first leg is copied once; the loop runs on m_PrevState
@@ -422,7 +422,7 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         if (lane->shipID == m_TargetID)
             pub::AI::LockManeuvers(m_TargetID, false);
         // Skipped when r^2 >= distance or NaN.
-        if (lane->shipID == m_Ship->m_SpaceObjID && m_State == GOTO_TRADE_LANE &&
+        if (lane->shipID == m_Ship->GetSpaceObjID() && m_State == GOTO_TRADE_LANE &&
             approachSquared < DistanceSquaredZyx(GetShipPosition(m_Ship), leg.pointB))
             SetState(GOTO_WAIT_FOR_TARGET);
         break;
@@ -449,7 +449,7 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         pub::Controller::ShipRequestMessage const* const request =
             static_cast<pub::Controller::ShipRequestMessage const*>(parms);
         if (m_State == GOTO_WAIT_FOR_TARGET && m_TargetID == request->shipID &&
-            m_Ship->m_SpaceObjID == request->targetID)
+            m_Ship->GetSpaceObjID() == request->targetID)
         {
             m_PrevState = GOTO_WAIT_FOR_TARGET;
             m_State = GOTO_TRADE_LANE;
@@ -519,7 +519,7 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
             }
             if (type != 0)
                 break;
-            if (a != m_TargetID && a != m_Ship->m_SpaceObjID && b != m_TargetID && b != m_Ship->m_SpaceObjID)
+            if (a != m_TargetID && a != m_Ship->GetSpaceObjID() && b != m_TargetID && b != m_Ship->GetSpaceObjID())
                 break;
             bool knownID = false;
             for (std::list<unsigned int>::iterator it = m_CombatIDs.begin(); it != m_CombatIDs.end(); ++it)
@@ -538,7 +538,7 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
             break;
         if (type != 0)
             break;
-        if (a != m_TargetID && a != m_Ship->m_SpaceObjID && b != m_TargetID && b != m_Ship->m_SpaceObjID)
+        if (a != m_TargetID && a != m_Ship->GetSpaceObjID() && b != m_TargetID && b != m_Ship->GetSpaceObjID())
             break;
         bool known = false;
         for (std::list<unsigned int>::iterator it = m_CombatIDs.begin(); it != m_CombatIDs.end(); ++it)
@@ -833,7 +833,7 @@ CDockGuide::CDockGuide(CMbDockGuide const* desc)
     , m_DockTargetID(desc->m_DockTargetID)
 {
     if (m_Ship != nullptr)
-        m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->m_ControllerID);
+        m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_DockTargetID, m_Destination, orientation);
     if (m_Ship == nullptr)
@@ -856,7 +856,7 @@ CDockGuide::CDockGuide(CDockGuide const& other)
     , m_Docking(false)
 {
     if (m_Ship != nullptr)
-        m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->m_ControllerID);
+        m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_DockTargetID, m_Destination, orientation);
 }
@@ -871,7 +871,7 @@ CContentGuide* CDockGuide::Clone()
 void CDockGuide::RefreshTarget()
 {
     if (m_Ship != nullptr)
-        m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->m_ControllerID);
+        m_TargetID = m_Ship->GetSystem()->FindObjectIDByName(&m_TargetName, m_Ship->GetControllerID());
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_DockTargetID, m_Destination, orientation);
 }
@@ -912,7 +912,7 @@ void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         }
         pub::Controller::DockEventMessage const* const dock =
             static_cast<pub::Controller::DockEventMessage const*>(parms);
-        if (dock->shipID != m_Ship->m_SpaceObjID)
+        if (dock->shipID != m_Ship->GetSpaceObjID())
             break;
         unsigned int type;
         if (pub::SpaceObj::GetType(m_DockTargetID, type) != 0)
@@ -941,7 +941,7 @@ void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         }
         pub::Controller::DockCompleteMessage const* const docked =
             static_cast<pub::Controller::DockCompleteMessage const*>(parms);
-        if (docked->shipID != m_Ship->m_SpaceObjID)
+        if (docked->shipID != m_Ship->GetSpaceObjID())
             break;
         unsigned int type;
         if (pub::SpaceObj::GetType(m_DockTargetID, type) != 0)
@@ -967,7 +967,7 @@ void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         }
         pub::Controller::TradelaneMessage const* const lane =
             static_cast<pub::Controller::TradelaneMessage const*>(parms);
-        if (lane->shipID == m_Ship->m_SpaceObjID && lane->entranceRingID == m_DockTargetID)
+        if (lane->shipID == m_Ship->GetSpaceObjID() && lane->entranceRingID == m_DockTargetID)
         {
             m_PrevState = GOTO_DOCK_GUIDE_DOCKING;
             m_State = GOTO_DOCK_GUIDE_DOCKED;

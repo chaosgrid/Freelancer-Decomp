@@ -174,6 +174,21 @@ public:
         return false;
     }
 
+    std::list<unsigned int> const& GetLabelIDs() const { return m_LabelIDs; }
+    void AddLabelID(unsigned int labelID) { m_LabelIDs.push_back(labelID); }
+    CContentPlayerState* GetLastHailPlayer() const { return m_LastHailPlayer; }
+    double GetLastHailTime() const { return m_LastHailTime; }
+    unsigned int GetCreationKind() const { return m_CreationKind; }
+    void SetCommLinesLeft(int value) { m_CommLinesLeft = value; }
+    float GetLongevity() const { return m_Longevity; }
+    void SetLongevity(float value) { m_Longevity = value; }
+    float GetLifeTime() const { return m_LifeTime; }
+    void SetLifeTime(float value) { m_LifeTime = value; }
+    IDString const& GetPilotID() const { return m_PilotID; }
+    bool IsExcludedFromShipCount() const { return m_ExcludeFromShipCount != 0; }
+    void SetEncounterParamsID(unsigned int id) { m_EncounterParamsID.m_ID = id; }
+
+private:
     // +0x178: ref-holding; the dtor's unwind map (FuncInfo 06fc3b8c) releases it after
     // LabelIds and before the TU50 base.
     ContentGuideHandle m_Guide;

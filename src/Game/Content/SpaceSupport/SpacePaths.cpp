@@ -471,7 +471,7 @@ bool __cdecl IsSegmentClear(Vector const* from, Vector const* to, CSystemInfo* s
     center.position.x = (float)(dx * 0.5 + from->x);
     center.position.y = (float)(dy * 0.5f + from->y);
     center.position.z = (float)(dz * 0.5f + from->z);
-    center.systemID = system->m_SystemID;
+    center.systemID = system->GetSystemID();
 
     unsigned int objects[0x20];
     unsigned int count = 0;
@@ -876,9 +876,9 @@ bool __cdecl IsSameShipOrFormation(CContentShipBase* ship, unsigned int otherID)
         static_cast<CContentShipBase*>(ship->GetSystem()->FindShip(otherID));    // FUN_06f73930
     if (other == nullptr)
         return false;
-    if (other->m_FormationID != NO_FORMATION_ID && other->m_FormationID == ship->m_FormationID)
+    if (other->GetFormationID() != NO_FORMATION_ID && other->GetFormationID() == ship->GetFormationID())
         return true;
-    return ship->m_SpaceObjID == other->m_SpaceObjID;
+    return ship->GetSpaceObjID() == other->GetSpaceObjID();
 }
 
 // Helpers local to this file.
@@ -888,13 +888,13 @@ namespace
     // room for 5 is reserved), or Object alone when it flies in no group (+0x154 == -1).
     void CollectAttitudeMembers(std::vector<CContentShipBase*>* out, CContentShipBase* object)
     {
-        if (object->m_FormationID == NO_FORMATION_ID)
+        if (object->GetFormationID() == NO_FORMATION_ID)
         {
             out->push_back(object);
             return;
         }
         out->reserve(5);
-        CollectFormationMembers(out, object->m_FormationID);
+        CollectFormationMembers(out, object->GetFormationID());
     }
 } // namespace
 
@@ -939,18 +939,18 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
         {
             if ((*member)->IsNpcShip())
             {
-                int memberRep = (*member)->m_ReputationHandle->GetReputation();
+                int memberRep = (*member)->GetReputationHandle()->GetReputation();
                 pub::Reputation::SetAttitude(memberRep, otherRep, attitude);
                 if (mutual)
                 {
-                    int memberRepAgain = (*member)->m_ReputationHandle->GetReputation();
+                    int memberRepAgain = (*member)->GetReputationHandle()->GetReputation();
                     pub::Reputation::SetAttitude(otherRep, memberRepAgain, attitude);
                 }
             }
             else if (mutual)
             {
                 int memberRep;
-                pub::SpaceObj::GetRep((*member)->m_SpaceObjID, memberRep);
+                pub::SpaceObj::GetRep((*member)->GetSpaceObjID(), memberRep);
                 pub::Reputation::SetAttitude(otherRep, memberRep, attitude);
             }
         }
@@ -971,13 +971,13 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
             {
                 if ((*target)->IsNpcShip())
                 {
-                    int targetRep = (*target)->m_ReputationHandle->GetReputation();
-                    int memberRep = (*member)->m_ReputationHandle->GetReputation();
+                    int targetRep = (*target)->GetReputationHandle()->GetReputation();
+                    int memberRep = (*member)->GetReputationHandle()->GetReputation();
                     pub::Reputation::SetAttitude(memberRep, targetRep, attitude);
                     if (mutual)
                     {
-                        int memberRepAgain = (*member)->m_ReputationHandle->GetReputation();
-                        int targetRepAgain = (*target)->m_ReputationHandle->GetReputation();
+                        int memberRepAgain = (*member)->GetReputationHandle()->GetReputation();
+                        int targetRepAgain = (*target)->GetReputationHandle()->GetReputation();
                         pub::Reputation::SetAttitude(targetRepAgain, memberRepAgain, attitude);
                     }
                 }
@@ -985,8 +985,8 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
                 {
                     // Towards a player's ship, one way only.
                     int targetRep;
-                    pub::SpaceObj::GetRep((*target)->m_SpaceObjID, targetRep);
-                    int memberRep = (*member)->m_ReputationHandle->GetReputation();
+                    pub::SpaceObj::GetRep((*target)->GetSpaceObjID(), targetRep);
+                    int memberRep = (*member)->GetReputationHandle()->GetReputation();
                     pub::Reputation::SetAttitude(memberRep, targetRep, attitude);
                 }
             }
@@ -1000,8 +1000,8 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
                 if (!(*target)->IsNpcShip())
                     continue;
                 int memberRep;
-                pub::SpaceObj::GetRep((*member)->m_SpaceObjID, memberRep);
-                int targetRep = (*target)->m_ReputationHandle->GetReputation();
+                pub::SpaceObj::GetRep((*member)->GetSpaceObjID(), memberRep);
+                int targetRep = (*target)->GetReputationHandle()->GetReputation();
                 pub::Reputation::SetAttitude(targetRep, memberRep, attitude);
             }
         }

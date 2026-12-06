@@ -117,10 +117,22 @@ public:
     // FUN_06eb7280: always returns true.
     bool FindOrAllocAttacker(unsigned int victimID, SpaceObjAttacker** out);
 
+    unsigned int GetSpaceObjID() const { return m_SpaceObjID; }
+    CContentPlayerStateBase* GetReputationHandle() const { return m_ReputationHandle; }
+    FixedString<0x30> const& GetNickname() const { return m_Nickname; }
+    void SetPendingComms(std::vector<SpaceObjPendingComm> const& value) { m_PendingComms = value; }
+
+protected:
     unsigned int m_SpaceObjID;                              // +0x04 0 from the ctor
     CContentPlayerStateBase* m_ReputationHandle;            // +0x08 not released by the dtor
+
+private:
     CContentBase* m_Base;                                   // +0x0c
+
+protected:
     CSystemInfo* m_System;                                  // +0x10
+
+private:
     SpaceObjAttacker m_Attackers[8];                       // +0x14
     FixedString<0x30> m_Nickname;                               // +0xd4 (chars at +0xd8)
     std::vector<SpaceObjPendingComm> m_PendingComms;       // +0x108

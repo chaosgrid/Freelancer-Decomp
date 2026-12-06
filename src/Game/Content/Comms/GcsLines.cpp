@@ -148,9 +148,9 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
             return result;
         }
         result = name;
-        unsigned int affiliation = object->m_ReputationHandle->GetAffiliation();
+        unsigned int affiliation = object->GetReputationHandle()->GetAffiliation();
         CFactionProps* const props = GetFactionProps(&affiliation);
-        result.Append(props->m_Legality == FACTION_LEGALITY_LAWFUL ? "_leg" : "_ill");
+        result.Append(props->GetLegality() == FACTION_LEGALITY_LAWFUL ? "_leg" : "_ill");
         return result;
     }
     case GCS_OBJECT_REFERENCE_FORMATION_DESIG:
@@ -158,7 +158,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
         if (static_cast<CContentShipBase*>(object)->IsNpcShip())
         {
             int value = 0;
-            if (!static_cast<CNpcNameReputation*>(object->m_ReputationHandle)
+            if (!static_cast<CNpcNameReputation*>(object->GetReputationHandle())
                      ->GetFormationDesig(&value))
                 return result;
             FormatTString64(&result, "gcs_refer_formationdesig_%02d", value - 0x304af);
@@ -172,7 +172,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
         if (static_cast<CContentShipBase*>(object)->IsNpcShip())
         {
             int value = 0;
-            if (!static_cast<CNpcNameReputation*>(object->m_ReputationHandle)
+            if (!static_cast<CNpcNameReputation*>(object->GetReputationHandle())
                      ->GetFormationDesigNumber(&value))
                 return result;
             if (suffix != nullptr)
@@ -182,7 +182,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
             return result;
         }
         // A player: unsigned (PlayerId - 1) % 20 + 1; the state is not null-tested.
-        unsigned int shipID = object->m_SpaceObjID;
+        unsigned int shipID = object->GetSpaceObjID();
         CContentPlayerState* const player = FindContentPlayerStateByShip(&shipID);
         FormatTString64(&result, "gcs_misc_number_%d", (player->GetPlayerID() - 1) % 20 + 1);
         return result;
@@ -194,11 +194,11 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
         if (static_cast<CContentShipBase*>(object)->IsNpcShip())
         {
             int value = 0;
-            static_cast<CNpcNameReputation*>(object->m_ReputationHandle)->RollNameValue(&value);
+            static_cast<CNpcNameReputation*>(object->GetReputationHandle())->RollNameValue(&value);
             FormatTString64(&result, "gcs_misc_number_%d-", value);
             return result;
         }
-        unsigned int shipID = object->m_SpaceObjID;
+        unsigned int shipID = object->GetSpaceObjID();
         FindContentPlayerStateByShip(&shipID);
         FormatTString64(&result, "gcs_misc_number_%d-", 1);
         return result;
@@ -242,7 +242,7 @@ bool __cdecl HasFormationWingmen(CContentSpaceObj* ship)
 {
     // FUN_06eeb870.
     std::vector<CContentShipBase*> members;
-    CollectFormationMembers(&members, static_cast<CContentShipBase*>(ship)->m_FormationID);
+    CollectFormationMembers(&members, static_cast<CContentShipBase*>(ship)->GetFormationID());
     return members.size() > 1;
 }
 
@@ -320,7 +320,7 @@ FixedString<0x40> __cdecl MakeFleeReasonName(int reason, unsigned int voiceID)
 bool __cdecl IsSpaceObjIDMultipleOf5(CContentSpaceObj* object)
 {
     // FUN_06eeb900.
-    return object->m_SpaceObjID % 5 == 0;
+    return object->GetSpaceObjID() % 5 == 0;
 }
 
 // =======================================================================================
@@ -381,7 +381,7 @@ void CGcsLine::Play()
         return;
     GcsDelayedMessage entry;
     entry.delay = (float)((double)GetDuration() + 1.25);
-    entry.systemID = m_System->m_SystemID;
+    entry.systemID = m_System->GetSystemID();
     entry.speaker = m_Speaker;
     entry.listener = m_Listener;
     entry.lastTextID = m_TextIDs.back();
@@ -392,7 +392,7 @@ void CGcsLine::Play()
 bool CGcsLine::IsDone(pub::Controller::CommCompleteMessage const* done)
 {
     // LAB_06ed67c0.
-    return m_System->m_SystemID == done->systemID && m_Listener == done->listenerID &&
+    return m_System->GetSystemID() == done->systemID && m_Listener == done->listenerID &&
            m_Speaker == done->speakerID && m_TextIDs.back() == done->lastTextID;
 }
 
@@ -524,7 +524,7 @@ void CGcsPlayerListLine::Play()
     GcsDelayedMessage entry;
     entry.delay = (float)((double)GetDuration() + 1.25);
     entry.listener = lastState->GetShipID();
-    entry.systemID = m_System->m_SystemID;
+    entry.systemID = m_System->GetSystemID();
     entry.speaker = m_Speaker;
     entry.lastTextID = m_TextIDs.back();
     entry.elapsed = 0.0f;
@@ -559,7 +559,7 @@ namespace
     {
         FixedString<0x40> name;
         name.Clear();
-        if (GetFactionMsgIDPrefix(ship->m_ReputationHandle->GetAffiliation(), &name) != 0)
+        if (GetFactionMsgIDPrefix(ship->GetReputationHandle()->GetAffiliation(), &name) != 0)
             name = "gcs_refer_faction_player";
         name.Append("_short");
         return name;
@@ -884,7 +884,7 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* inSystem, unsigned int inSpeaker
         PushText("gcs_dockhail_dock_incoming+");
         FixedString<0x40> shipPrefix;
         shipPrefix.Clear();
-        pub::TranslateShipToMsgIDPrefix(ship->m_ShipArchID, shipPrefix);
+        pub::TranslateShipToMsgIDPrefix(ship->GetShipArchID(), shipPrefix);
         AddText(shipPrefix);
         AddText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_BUSINESS, ship, nullptr));
         AddText(MakeVoiceLineName(MakeTString64("gcs_dhail_nopermission").data, "-", m_VoiceID));
@@ -898,7 +898,7 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* inSystem, unsigned int inSpeaker
         PushText("gcs_dockhail_dock_incoming+");
         FixedString<0x40> shipPrefix;
         shipPrefix.Clear();
-        pub::TranslateShipToMsgIDPrefix(ship->m_ShipArchID, shipPrefix);
+        pub::TranslateShipToMsgIDPrefix(ship->GetShipArchID(), shipPrefix);
         PushText(shipPrefix.data);
         PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_BUSINESS, ship, nullptr).data);
         PushText("gcs_misc_thisis+");
@@ -915,7 +915,7 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* inSystem, unsigned int inSpeaker
     PushText("gcs_misc_to");
     FixedString<0x40> shipPrefix;
     shipPrefix.Clear();
-    pub::TranslateShipToMsgIDPrefix(ship->m_ShipArchID, shipPrefix);
+    pub::TranslateShipToMsgIDPrefix(ship->GetShipArchID(), shipPrefix);
     PushText(shipPrefix.data);
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_BUSINESS, ship, nullptr).data);
     PushText(MakeVoiceLineName("gcs_dockhail_dock_idreq", "-", m_VoiceID).data);
@@ -1781,7 +1781,7 @@ CGcsLineFidgetStatusReport::CGcsLineFidgetStatusReport(CSystemInfo* inSystem,
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).data);
     // The health (status not tested; GetRelativeHealth writes 0 first, so a failure gives 0).
     float health = 0.0f;
-    pub::SpaceObj::GetRelativeHealth(ship->m_SpaceObjID, health);
+    pub::SpaceObj::GetRelativeHealth(ship->GetSpaceObjID(), health);
     // Double DAT_06fb7120 (0.3) / DAT_06fb70f0 (0.75) / DAT_06fb70c0 (1.0); unordered falls
     // through to "none".
     char const* name = "gcs_fidget_saystatus_damagenone";

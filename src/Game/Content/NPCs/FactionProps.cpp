@@ -710,7 +710,7 @@ void FactionNames::ReleaseFirstPendingFormationDesig()
 // ---------------------------------------------------------------------------------------
 
 // FUN_06f4f870.
-void __cdecl LoadFactionProps(INIReader* reader)
+void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
 {
     // Frame locals that outlive a section. Retail never initialises them; the port starts
     // them at 0.
@@ -860,7 +860,7 @@ void __cdecl LoadFactionProps(INIReader* reader)
 }
 
 // FUN_06f503d0.
-void __cdecl LoadFactionGoods(INIReader* reader)
+void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
 {
     // The good id outlives the section; retail never initialises it.
     unsigned int good = 0;

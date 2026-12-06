@@ -272,7 +272,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
 
             if ((targetType & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0)
             {
-                unsigned int shipID = ship->m_SpaceObjID;
+                unsigned int shipID = ship->GetSpaceObjID();
                 pub::SpaceObj::JumpIn(shipID, *dockTargetID);
             }
             else if ((targetType & (OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING |
@@ -280,10 +280,10 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                                     OBJ_CAPITAL | OBJ_MINING)) != 0)   // 0x600de0
             {
                 DockQueueEntry entry;
-                entry.systemID = params.m_System->m_SystemID;
+                entry.systemID = params.m_System->GetSystemID();
                 entry.dockIndex = dockIndex;
                 entry.dockTargetID = *dockTargetID;
-                entry.shipID = ship->m_SpaceObjID;
+                entry.shipID = ship->GetSpaceObjID();
                 entry.finishOnClear = true;
                 g_DockingShips.push_back(entry);
 
@@ -293,7 +293,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                     // phantom DAT_06fbbb98 = 0, i.e. any).
                     int const handlerType = GCS_HANDLER_DOCK_HAIL;
                     void* const anyPhantom = nullptr;
-                    unsigned int shipID = ship->m_SpaceObjID;
+                    unsigned int shipID = ship->GetSpaceObjID();
                     static_cast<CGcsDockHailHandler*>(GetGcsHandler(&handlerType))
                         ->SuppressHail(&shipID, &anyPhantom, 0x1e);
                 }
@@ -306,12 +306,12 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 event.m_TerminalType = info.value;
                 event.m_Speaker = entry.dockTargetID;
                 event.m_DockIndex = entry.dockIndex;
-                event.m_Listener = ship->m_SpaceObjID;
+                event.m_Listener = ship->GetSpaceObjID();
                 g_GcsConversations.QueueConversation(&event);
 
                 if ((targetType & OBJ_STATION) == 0)
                 {
-                    unsigned int shipID = ship->m_SpaceObjID;
+                    unsigned int shipID = ship->GetSpaceObjID();
                     pub::SpaceObj::Launch(shipID, *dockTargetID, 0);
                 }
             }

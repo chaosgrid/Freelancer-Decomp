@@ -215,6 +215,14 @@ struct CContentBase : public CCommReferrable
     // FUN_06ea8f80 (thiscall, RET 4).
     explicit CContentBase(unsigned int const* inBaseID);
 
+    unsigned int GetBaseID() const { return m_BaseID; }
+    unsigned int GetLocalFaction() const { return m_LocalFaction; }
+    std::vector<BaseFaction> const& GetFactions() const { return m_Factions; }
+    int GetVendorOffersMin() const { return m_VendorOffersMin; }
+    int GetVendorOffersMax() const { return m_VendorOffersMax; }
+    std::map<unsigned int, BaseNpc> const& GetNpcs() const { return m_Npcs; }
+
+private:
     unsigned int m_BaseID;                                // +0x48
     int m_Diff = 10;                                      // +0x4c [mBase] "diff"
     int m_LoadCount = 0;                                  // +0x50 FUN_06eaa820 runs once
@@ -227,6 +235,7 @@ struct CContentBase : public CCommReferrable
     std::list<BarScene> m_BarScenes;                     // +0x98 CreateBarScene appends
     std::vector<BaseRoom> m_Rooms;                       // +0xa4 [mRoom]
 
+public:
     // FUN_06eaa820 (thiscall, RET 4): the rest of this base's mbases.ini section
     // ([MVendor], [GF_NPC], [mRoom] up to the next [mBase]), once per base.
     void Load(INIReader* reader);

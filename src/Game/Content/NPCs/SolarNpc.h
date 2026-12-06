@@ -59,6 +59,7 @@ public:
     // FUN_06ed5960.
     void SubmitPersonalityState(bool submit);
 
+private:
     // +0x164: 0 from the ctor; combat_state_notification stores (Type == 0).
     // TODO: meaning of the CSN type values unknown.
     bool m_InCombat = false;

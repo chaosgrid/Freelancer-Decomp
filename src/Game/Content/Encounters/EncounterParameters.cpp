@@ -692,7 +692,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
         EncounterFormation* formation = &m_Formations[entry->formationIndex];
         CContentPlayerShip* playerShip = request->playerShip;
 
-        int const playerRep = playerShip->m_ReputationHandle->GetReputation();  // FUN_06f33f80
+        int const playerRep = playerShip->GetReputationHandle()->GetReputation();  // FUN_06f33f80
         float standing;
         pub::Reputation::GetReputation(playerRep, formation->m_Faction, standing);
         // In single player a hostile faction (<= -0.6f, DAT_06fb7830) needs the hostile
@@ -701,7 +701,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
             continue;
         // The player's flags refuse hostile factions or the others
         // (both tests are skipped for a NaN standing).
-        unsigned int const shipID = playerShip->m_SpaceObjID;
+        unsigned int const shipID = playerShip->GetSpaceObjID();
         unsigned int const flags = FindContentPlayerStateByShip(&shipID)->GetFlags();   // FUN_06f49bc0
         if ((flags & PLAYER_FLAG_NO_HOSTILE_ENCOUNTERS) != 0 && standing <= -0.6f)
             continue;
@@ -796,17 +796,17 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
                             static_cast<CGcsDockHailHandler*>(GetGcsHandler(&handlerType));   // FUN_06ee93f0
                         for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
                         {
-                            unsigned int const newShipID = (*it)->m_SpaceObjID;
+                            unsigned int const newShipID = (*it)->GetSpaceObjID();
                             handler->SuppressHail(&newShipID, &anyPhantom, 0x1e);   // FUN_06ee9b70
                         }
                     }
                 }
                 // Each ship remembers the encounter (+0x5ac).
                 for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
-                    (*it)->m_EncounterParamsID.m_ID = m_Nickname.m_ID;
+                    (*it)->SetEncounterParamsID(m_Nickname.m_ID);
                 for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
                 {
-                    unsigned int const newShipID = (*it)->m_SpaceObjID;
+                    unsigned int const newShipID = (*it)->GetSpaceObjID();
                     formation->m_CreatedObjects.insert(formation->m_CreatedObjects.end(), 1, newShipID);   // FUN_06f937c0
                 }
             }

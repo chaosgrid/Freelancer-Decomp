@@ -89,7 +89,7 @@ namespace
         CContentBase* const base = mission->GetPlayerState()->GetBaseRecord();
         if (base == nullptr)
             return false;
-        if (base->m_BaseID != baseID)
+        if (base->GetBaseID() != baseID)
             return false;
         return locationID ==
             static_cast<pub::Controller::LocationMessage const*>(eventParms)->locationID;
@@ -388,7 +388,7 @@ bool CCndCharSelect::Matches(pub::Controller::Message /*EventId*/, void const* e
         return false;
     // No null test on this base record, as in retail; the second lookup below is the tested
     // one.
-    if (m_Mission->GetPlayerState()->GetBaseRecord()->m_BaseID != m_BaseID)
+    if (m_Mission->GetPlayerState()->GetBaseRecord()->GetBaseID() != m_BaseID)
         return false;
     // The mission's current location is +0x308.
     if (m_LocationID != m_Mission->GetCurrentLocationID())
@@ -1357,7 +1357,7 @@ bool CCndInZone::Matches(pub::Controller::Message /*EventId*/, void const* /*Eve
     CSystemInfo* const systemRecord = m_Mission->GetPlayerState()->GetSystemRecord();
     if (systemRecord == nullptr)
         return false;
-    unsigned int const systemID = systemRecord->m_SystemID;
+    unsigned int const systemID = systemRecord->GetSystemID();
     Vector position;
     Matrix orientation;
     if (pub::SpaceObj::GetLocation(m_ObjectID, position, orientation) != 0)
@@ -1736,7 +1736,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         CContentPlayerShip* const ship = m_Mission->GetPlayerState()->GetShipObject();
         if (ship == nullptr)
             return true;
-        if (ship->m_SpaceObjID != msg->shipID)
+        if (ship->GetSpaceObjID() != msg->shipID)
             return true;
         if ((msg->arrivalObjID & ID_VALUE_MASK) == 0)
             return true;
@@ -1761,7 +1761,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         std::list<NpcSystemEntry>::iterator it = m_Awaited.begin();
         for (; it != m_Awaited.end(); ++it)
         {
-            if (strcmp(it->label.data, npc->m_Nickname.data) == 0)
+            if (strcmp(it->label.data, npc->GetNickname().data) == 0)
             {
                 m_Awaited.erase(it);
                 break;
@@ -2042,7 +2042,7 @@ bool CCndPlayerManeuver::Matches(pub::Controller::Message /*EventId*/, void cons
                 CContentPlayerShip* const ship = m_Mission->GetPlayerState()->GetShipObject();
                 CContentNpcShip* const npc = m_Mission->FindNpcByID(&target);
                 if (npc != nullptr && ship != nullptr)
-                    result = npc->m_FormationID == ship->m_FormationID;
+                    result = npc->GetFormationID() == ship->GetFormationID();
             }
             else if (m_TargetID == 0 || target == m_TargetID)
             {

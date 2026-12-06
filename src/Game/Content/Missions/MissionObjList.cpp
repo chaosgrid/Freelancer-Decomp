@@ -38,7 +38,7 @@ namespace
         CSystemInfo* system = ship->GetSystem();
         if (system == nullptr)
             return 0;
-        return system->FindObjectIDByName(name, ship->m_ControllerID);
+        return system->FindObjectIDByName(name, ship->GetControllerID());
     }
 
     // The inlined priority default (FUN_06f57c80).
@@ -71,17 +71,17 @@ namespace
         CSystemInfo* system = ship->GetSystem();
         if (system == nullptr)
             return;
-        for (std::list<CContentSpaceObj*>::iterator it = system->m_SpaceObjs.begin();
-             it != system->m_SpaceObjs.end(); ++it)
+        for (std::list<CContentSpaceObj*>::const_iterator it = system->GetSpaceObjs().begin();
+             it != system->GetSpaceObjs().end(); ++it)
         {
             CContentNpcShip* other = AsNpcShip(*it);
-            if (other->m_SpaceObjID == ship->m_SpaceObjID)
+            if (other->GetSpaceObjID() == ship->GetSpaceObjID())
                 continue;
-            if (ship->m_FormationID == NO_FORMATION_ID)
+            if (ship->GetFormationID() == NO_FORMATION_ID)
                 continue;
-            if (other->m_FormationID != ship->m_FormationID)
+            if (other->GetFormationID() != ship->GetFormationID())
                 continue;
-            pub::AI::SubmitState(other->m_SpaceObjID, op);
+            pub::AI::SubmitState(other->GetSpaceObjID(), op);
         }
     }
 
@@ -227,7 +227,7 @@ void __cdecl LoadObjList(INIReader* reader, std::list<CObjListDirective*>* list,
 // FUN_06f25f60 (AdvanceDirective = FUN_06f57b00).
 bool CObjListAvoidance::Execute(CContentShipBase* ship)
 {
-    pub::AI::SubmitState(ship->m_SpaceObjID, &m_Op);
+    pub::AI::SubmitState(ship->GetSpaceObjID(), &m_Op);
     SubmitStateToFormation(ship, &m_Op);
     ship->AdvanceDirective();
     return true;
@@ -842,24 +842,24 @@ bool CObjListSetLifeTime::Execute(CContentShipBase* ship)
     if (ship->IsNpcShip())
     {
         CContentNpcShip* npcShip = static_cast<CContentNpcShip*>(ship);
-        npcShip->m_Longevity = (float)m_LifeTime;
-        npcShip->m_LifeTime = (float)m_LifeTime;
+        npcShip->SetLongevity((float)m_LifeTime);
+        npcShip->SetLifeTime((float)m_LifeTime);
     }
     CSystemInfo* system = ship->GetSystem();
     if (system != nullptr)
     {
-        for (std::list<CContentSpaceObj*>::iterator it = system->m_SpaceObjs.begin();
-             it != system->m_SpaceObjs.end(); ++it)
+        for (std::list<CContentSpaceObj*>::const_iterator it = system->GetSpaceObjs().begin();
+             it != system->GetSpaceObjs().end(); ++it)
         {
             CContentNpcShip* other = AsNpcShip(*it);
-            if (ship->m_SpaceObjID == other->m_SpaceObjID)
+            if (ship->GetSpaceObjID() == other->GetSpaceObjID())
                 continue;
-            if (ship->m_FormationID == NO_FORMATION_ID)
+            if (ship->GetFormationID() == NO_FORMATION_ID)
                 continue;
-            if (other->m_FormationID != ship->m_FormationID)
+            if (other->GetFormationID() != ship->GetFormationID())
                 continue;
-            other->m_Longevity = (float)m_LifeTime;
-            other->m_LifeTime = (float)m_LifeTime;
+            other->SetLongevity((float)m_LifeTime);
+            other->SetLifeTime((float)m_LifeTime);
         }
     }
     ship->AdvanceDirective();
@@ -933,7 +933,7 @@ namespace
             }
         }
         DefaultPriority(op, ship);
-        pub::AI::SubmitState(ship->m_SpaceObjID, op);
+        pub::AI::SubmitState(ship->GetSpaceObjID(), op);
         SubmitStateToFormation(ship, op);
         ship->AdvanceDirective();
         return true;
@@ -1054,7 +1054,7 @@ bool CObjListMakeNewFormation::Execute(CContentShipBase* ship)
             CContentSpaceObj* object = system->FindSpaceObjByNickname(it->data);
             if (object == nullptr || ship == nullptr)
                 continue;
-            if (object->m_SpaceObjID == ship->m_SpaceObjID)
+            if (object->GetSpaceObjID() == ship->GetSpaceObjID())
                 continue;
             CContentNpcShip* member = AsNpcShip(object);
             member->CancelDirectives();
@@ -1123,14 +1123,14 @@ bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
         CContentSpaceObj* object = system->FindSpaceObjByNickname(it->data);
         if (object == nullptr || ship == nullptr)
             continue;
-        if (object->m_SpaceObjID == ship->m_SpaceObjID)
+        if (object->GetSpaceObjID() == ship->GetSpaceObjID())
             continue;
         CContentNpcShip* member = AsNpcShip(object);
-        if (member->m_FormationSlot != 0 && member->m_FormationID != NO_FORMATION_ID)
+        if (member->GetFormationSlot() != 0 && member->GetFormationID() != NO_FORMATION_ID)
             RemoveFromFormation(member);
 
         pub::AI::CDirectiveFollowOp followOp;
-        followOp.m_TargetID = ship->m_SpaceObjID;
+        followOp.m_TargetID = ship->GetSpaceObjID();
         followOp.m_FollowDistance = 1000.0f;
         Vector leaderPosition = m_Formation->GetSlotPosition((unsigned int)leaderSlot);
         Vector memberPosition = m_Formation->GetSlotPosition(memberSlot);
@@ -1188,7 +1188,7 @@ int CObjListBreakFormation::GetType()
 // FUN_06f28d90 (CancelDirectives = FUN_06f57740).
 bool CObjListCancelObjective::Execute(CContentShipBase* ship)
 {
-    if (ship->m_FormationID == NO_FORMATION_ID)
+    if (ship->GetFormationID() == NO_FORMATION_ID)
         ship->CancelDirectives();
     else
         RemoveFromFormation(ship);
@@ -1305,14 +1305,14 @@ bool CObjListLaunch::Execute(CContentShipBase* ship)
     ship->IsNpcShip();
     if (m_Op.m_DockPortIndex == -1 || m_Op.m_LaunchObjectID == 0)
     {
-        unsigned int shipID = ship->m_SpaceObjID;
+        unsigned int shipID = ship->GetSpaceObjID();
         unsigned int terminalType = (unsigned int)m_Op.m_TerminalType;
         if (!GetShipDockingTarget(&shipID, &m_Op.m_LaunchObjectID, &m_Op.m_DockPortIndex, &terminalType))
             return false;
         m_Op.m_TerminalType = (int32_t)terminalType;
     }
     DefaultPriority(&m_Op, ship);
-    SetDockEquipment(ship->m_SpaceObjID, false, false, nullptr);
+    SetDockEquipment(ship->GetSpaceObjID(), false, false, nullptr);
     return ship->SubmitDirective(&m_Op);
 }
 
@@ -1378,7 +1378,7 @@ bool CObjListWaitForPlayerManeuver::Execute(CContentShipBase* ship)
     if (pub::AI::GetBehaviorID(playerID) == BEHAVIOR_FORMATION)
     {
         CContentPlayerShip* playerShip = FindContentPlayerStateByShip(&playerID)->GetShipObject();
-        if (playerShip != nullptr && ship->m_FormationID == playerShip->m_FormationID)
+        if (playerShip != nullptr && ship->GetFormationID() == playerShip->GetFormationID())
         {
             ship->AdvanceDirective();
             return true;

@@ -501,7 +501,7 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     if (object == nullptr)
         return;
     CContentNpcShip* const ship = static_cast<CContentNpcShip*>(object);
-    if (ship->m_FormationSlot != 0 && ship->m_FormationID != NO_FORMATION_ID)
+    if (ship->GetFormationSlot() != 0 && ship->GetFormationID() != NO_FORMATION_ID)
         return;
     if (!ship->IsSpacePopShip())
         return;
@@ -659,14 +659,14 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
             return;
         if (victim != nullptr)
         {
-            unsigned int killerID = killer->m_SpaceObjID;
-            unsigned int victimID = victim->m_SpaceObjID;
+            unsigned int killerID = killer->GetSpaceObjID();
+            unsigned int victimID = victim->GetSpaceObjID();
             if (FindContentPlayerStateByShip(&killerID) != nullptr &&
                 FindContentPlayerStateByShip(&victimID) == nullptr)
             {
                 float feelings = 0.0f;
-                unsigned int const victimGroup = victim->m_ReputationHandle->GetAffiliation();
-                int const killerRep = killer->m_ReputationHandle->GetReputation();
+                unsigned int const victimGroup = victim->GetReputationHandle()->GetAffiliation();
+                int const killerRep = killer->GetReputationHandle()->GetReputation();
                 pub::Reputation::GetGroupFeelingsTowards(killerRep, victimGroup, feelings);
                 if (feelings >= -0.2f)
                     return;
@@ -829,13 +829,13 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
             return;
         if (!HasFormationWingmen(msg->newLeader))
             return;
-        if (!IsGcsCommAllowed(GCS_EVENT_LEADER_CHANGED, system, msg->newLeader->m_SpaceObjID, msg->oldLeader->m_SpaceObjID))
+        if (!IsGcsCommAllowed(GCS_EVENT_LEADER_CHANGED, system, msg->newLeader->GetSpaceObjID(), msg->oldLeader->GetSpaceObjID()))
             return;
-        RecordGcsComm(GCS_EVENT_LEADER_CHANGED, system, msg->newLeader->m_SpaceObjID, msg->oldLeader->m_SpaceObjID);
+        RecordGcsComm(GCS_EVENT_LEADER_CHANGED, system, msg->newLeader->GetSpaceObjID(), msg->oldLeader->GetSpaceObjID());
         CGcsCombatEvent event;
         event.m_System = system;
-        event.m_ObjectA = msg->newLeader->m_SpaceObjID;
-        event.m_ObjectB = msg->oldLeader->m_SpaceObjID;
+        event.m_ObjectA = msg->newLeader->GetSpaceObjID();
+        event.m_ObjectB = msg->oldLeader->GetSpaceObjID();
         event.m_Type = GCS_EVENT_LEADER_CHANGED;
         g_GcsConversations.QueueConversation(&event);
         return;
@@ -897,13 +897,13 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
         if (!IsRandBelow(0.0083333338f)) // DAT_06fb6230 (1/120)
             continue;
         CContentPlayerShip* const playerShip = player->GetShipObject();
-        if (!IsGcsCommAllowed(GCS_EVENT_FIDGET, playerShip->GetSystem(), 0, playerShip->m_SpaceObjID))
+        if (!IsGcsCommAllowed(GCS_EVENT_FIDGET, playerShip->GetSystem(), 0, playerShip->GetSpaceObjID()))
             continue;
 
         // A local copy of the system's space objects.
         CSystemInfo* const system = playerShip->GetSystem();
         std::list<CContentSpaceObj*> objects;
-        objects = system->m_SpaceObjs;
+        objects = system->GetSpaceObjs();
 
         // The candidates: SpacePop ships that lead their formation (+0x14c == 0) or fly
         // without one (+0x154 == -1) and are not busy.
@@ -915,7 +915,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
             if (!static_cast<CContentNpcShip*>(*objIt)->IsSpacePopShip())
                 continue;
             CContentShipBase* const candidate = static_cast<CContentShipBase*>(*objIt);
-            if (candidate->m_FormationSlot != 0 && candidate->m_FormationID != NO_FORMATION_ID)
+            if (candidate->GetFormationSlot() != 0 && candidate->GetFormationID() != NO_FORMATION_ID)
                 continue;
             if (candidate->IsInCombat())
                 continue;
@@ -942,7 +942,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
                 bool busy = false;
                 {
                     std::vector<CContentShipBase*> members;
-                    CollectFormationMembers(&members, (*pick)->m_FormationID);
+                    CollectFormationMembers(&members, (*pick)->GetFormationID());
                     for (std::vector<CContentShipBase*>::iterator member = members.begin();
                          member != members.end(); ++member)
                     {
@@ -990,7 +990,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
         if (speaker == nullptr)
             continue;
 
-        RecordGcsComm(GCS_EVENT_FIDGET, playerShip->GetSystem(), speaker->m_SpaceObjID, playerShip->m_SpaceObjID);
+        RecordGcsComm(GCS_EVENT_FIDGET, playerShip->GetSystem(), speaker->GetSpaceObjID(), playerShip->GetSpaceObjID());
         // Kind 2 below DAT_06fb6234 (1/30), else 1 below DAT_06fb6238 (0.2) of a second roll,
         // else 0. The result is dropped.
         CGcsFidgetEvent event;

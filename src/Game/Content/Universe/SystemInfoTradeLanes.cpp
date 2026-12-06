@@ -284,7 +284,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
                                        int entryIndex, TradeLane** lane)
 {
     // The player state is not null-tested.
-    unsigned int shipID = playerShip->m_SpaceObjID;
+    unsigned int shipID = playerShip->GetSpaceObjID();
     if ((FindContentPlayerStateByShip(&shipID)->GetFlags() & PLAYER_FLAG_MISSION_DEST_SYSTEM) != 0)
         return;
 

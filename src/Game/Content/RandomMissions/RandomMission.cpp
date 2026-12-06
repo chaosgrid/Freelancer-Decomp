@@ -58,7 +58,7 @@ namespace
         unsigned int zoneIDs[0x100];
         // Retail leaves the count uninitialised; pub::System::InZones always writes it.
         unsigned int count = 0;
-        pub::System::InZones(system->m_SystemID, position, radius, zoneIDs, 0x100, count);
+        pub::System::InZones(system->GetSystemID(), position, radius, zoneIDs, 0x100, count);
         for (unsigned int index = 0; index < count; ++index)
         {
             SystemZone* zone = system->FindZone(zoneIDs[index]);
@@ -419,11 +419,11 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
 
     // TU48 FUN_06f50650 (no null test) +0x58, 0 = any jump type.
     unsigned int offerGroupID = (unsigned int)m_Mission->m_OfferGroup;
-    int const jumpPreference = GetFactionProps(&offerGroupID)->m_JumpPreference;
+    int const jumpPreference = GetFactionProps(&offerGroupID)->GetJumpPreference();
 
-    for (unsigned int jumpIndex = 0; jumpIndex < system->m_Jumps.size(); ++jumpIndex)
+    for (unsigned int jumpIndex = 0; jumpIndex < system->GetJumps().size(); ++jumpIndex)
     {
-        SystemJump const jump = system->m_Jumps[jumpIndex];
+        SystemJump const jump = system->GetJumps()[jumpIndex];
 
         float const dx = position->x - jump.position.x;
         float const dy = position->y - jump.position.y;
@@ -448,16 +448,16 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
             continue;
 
         CSystemInfo* target = FindSystemInfo(&jump.gotoSystem);
-        RegisterRmDestSystem(target->m_SystemID);
+        RegisterRmDestSystem(target->GetSystemID());
 
         bool found = false;
         Vector arrival;
         arrival = {1e10f, 1e10f, 1e10f};                          // 0x501502f9
-        for (unsigned int backIndex = 0; backIndex < target->m_Jumps.size(); ++backIndex)
+        for (unsigned int backIndex = 0; backIndex < target->GetJumps().size(); ++backIndex)
         {
-            if (target->m_Jumps[backIndex].objectID == jump.gotoObject)
+            if (target->GetJumps()[backIndex].objectID == jump.gotoObject)
             {
-                arrival = target->m_Jumps[backIndex].position;
+                arrival = target->GetJumps()[backIndex].position;
                 found = true;
                 break;
             }
@@ -484,7 +484,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
 unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSystemInfo* system,
                                                      Vector const* position, float range)
 {
-    RegisterRmDestSystem(system->m_SystemID);
+    RegisterRmDestSystem(system->GetSystemID());
     std::vector<unsigned int> zones;
     unsigned int picked = 0;
 
@@ -504,10 +504,10 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
         {
             // TU48 FUN_06f50650 (no null test), looked up twice.
             unsigned int offerGroupID = (unsigned int)m_Mission->m_OfferGroup;
-            if (GetFactionProps(&offerGroupID)->m_Legality == FACTION_LEGALITY_LAWFUL &&
+            if (GetFactionProps(&offerGroupID)->GetLegality() == FACTION_LEGALITY_LAWFUL &&
                 zone->m_Lawful)
                 keep = true;
-            else if (GetFactionProps(&offerGroupID)->m_Legality == FACTION_LEGALITY_UNLAWFUL &&
+            else if (GetFactionProps(&offerGroupID)->GetLegality() == FACTION_LEGALITY_UNLAWFUL &&
                      zone->m_Unlawful)
                 keep = true;
         }
@@ -520,7 +520,7 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
     if (!zones.empty())
     {
         picked = PickRandomID(zones);
-        if (IsRouteBlocked(system->m_SystemID, pub::Zone::GetSystem(picked), playerID))
+        if (IsRouteBlocked(system->GetSystemID(), pub::Zone::GetSystem(picked), playerID))
             picked = 0;
     }
     return picked;
@@ -531,19 +531,19 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
 unsigned int CRandomMissionLoader::PickEnemyGroup(CSystemInfo* system, Vector const* position,
                                                   int offerGroup)
 {
-    RegisterRmDestSystem(system->m_SystemID);
+    RegisterRmDestSystem(system->GetSystemID());
     std::vector<unsigned int> groups;
 
     unsigned int zoneIDs[0x100];
     unsigned int count = 0;
-    pub::System::InZones(system->m_SystemID, *position, 7500.0f, zoneIDs, 0x100, count);
+    pub::System::InZones(system->GetSystemID(), *position, 7500.0f, zoneIDs, 0x100, count);
     for (unsigned int index = 0; index < count; ++index)
         CollectHostileGroups(zoneIDs[index], offerGroup, &groups);
 
     if (groups.empty())
     {
         CRmZoneEnumerator enumerator;
-        unsigned int systemID = system->m_SystemID;
+        unsigned int systemID = system->GetSystemID();
         pub::System::EnumerateZones(systemID, enumerator);
         for (std::vector<unsigned int>::iterator it = enumerator.m_Zones.begin();
              it != enumerator.m_Zones.end(); ++it)
@@ -587,14 +587,14 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
     FindContentBaseInfo(&m_Mission->m_OfferBase)->FindDockObject(&dockPosition);
 
     CSystemInfo* system = FindContentPlayerState(m_Mission->m_PlayerID)->GetSystemRecord();
-    RegisterRmDestSystem(system->m_SystemID);
+    RegisterRmDestSystem(system->GetSystemID());
 
     float range = 90.0f;                                            // 0x42b40000
     if (!pub::SinglePlayer())
     {
         // FUN_06f78ee0 = &m_SystemInfo +0xb8 (the players); a null begin counts 0.
         int const otherPlayers = (int)(
-            FindContentPlayerState(m_Mission->m_PlayerID)->GetSystemRecord()->m_Players.size()) - 1;
+            FindContentPlayerState(m_Mission->m_PlayerID)->GetSystemRecord()->GetPlayers()->size()) - 1;
         double scaled = (double)otherPlayers * 30.0 + 90.0; // DAT_06fb7828/7824
         if (scaled > 300.0)                                             // DAT_06fb7820
             scaled = 300.0;

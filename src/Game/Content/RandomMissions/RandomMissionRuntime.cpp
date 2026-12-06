@@ -242,7 +242,7 @@ bool CRmOffer::GetTextParam(int param, FmtStr* out)
     case RM_TEXT_PARAM_TARGET_SYSTEM:
     {
         unsigned int nameID = (unsigned int)param;    // the argument slot
-        pub::System::GetName(m_System->m_SystemID, nameID);
+        pub::System::GetName(m_System->GetSystemID(), nameID);
         out->AppendString(nameID);
         return true;
     }

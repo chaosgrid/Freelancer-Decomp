@@ -415,7 +415,7 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
         return false;
     MissionObjectiveList* list = &player->GetObjectives();
     CSystemInfo* system = state->GetSystemRecord();
-    if (system == nullptr || system->m_SystemID == targetSystem)
+    if (system == nullptr || system->GetSystemID() == targetSystem)
     {
         *changed = false;
         return false;
@@ -451,10 +451,10 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
     }
     player->ClearTradelanePathChecked();
     unsigned int const jumpObject =
-        GetNextHopConnectionObject(system->m_SystemID, targetSystem, GetJumpPreference());
+        GetNextHopConnectionObject(system->GetSystemID(), targetSystem, GetJumpPreference());
     // Retail's stack slot keeps whatever it held when FUN_06f2a190 finds no connection.
     Vector jumpPosition = {0.0f, 0.0f, 0.0f};
-    GetConnectionPosition(system->m_SystemID, jumpObject, &jumpPosition);
+    GetConnectionPosition(system->GetSystemID(), jumpObject, &jumpPosition);
     std::list<NNPathLeg> legs;
     // BuildNNPath is FUN_06f5ea40; its result is not read.
     float const noRange = 0.0f;

@@ -58,6 +58,11 @@ struct COMMON_API CCommReferrable  // retail: CommReferrable
     // Slot 2. .text:0632e7b0: "msg_id_prefix" -> m_MsgIDPrefix; false for any other key.
     virtual bool ReadCommINIData(INIReader& reader);  // retail: read_comm_ini_data
 
+    // Non-virtual reads of the member (GetMsgIDPrefix is the virtual slot 1).
+    FixedString<64> const& GetStoredMsgIDPrefix() const { return m_MsgIDPrefix; }
+    void SetMsgIDPrefix(char const* prefix) { m_MsgIDPrefix = prefix; }
+
+private:
     FixedString<64> m_MsgIDPrefix;    // +0x04
 };
 

@@ -46,7 +46,7 @@ namespace
         for (std::vector<CContentShipBase*>::const_iterator member = members.begin();
              member != members.end(); ++member)
         {
-            unsigned int const memberID = (*member)->m_SpaceObjID;
+            unsigned int const memberID = (*member)->GetSpaceObjID();
             AppendUnique(ids, memberID);
         }
     }
@@ -317,7 +317,7 @@ CCargoScanRoute::~CCargoScanRoute()
 
     CContentShipBase* target = FindSystemShip(m_Ship, m_TargetID);
     if (target != nullptr)
-        target->m_ScanTarget = 0;
+        target->ClearScanTarget();
     m_TargetID = 0;
 }
 
@@ -356,7 +356,7 @@ void CCargoScanRoute::Reset()
     {
         CContentShipBase* target = FindSystemShip(m_Ship, m_TargetID);
         if (target != nullptr)
-            target->m_ScanTarget = 0;
+            target->ClearScanTarget();
         m_TargetID = 0;
     }
     m_LootIDs.clear();
@@ -384,9 +384,9 @@ void CCargoScanRoute::SetShip(CContentNpcShip* inShip)
         return;
     }
 
-    unsigned int affiliation = inShip->m_ReputationHandle->GetAffiliation();   // FUN_06eb6bb0
+    unsigned int affiliation = inShip->GetReputationHandle()->GetAffiliation();   // FUN_06eb6bb0
     CFactionProps* props = GetFactionProps(&affiliation);              // FUN_06f50650
-    if (props->m_ScanForCargo.empty())
+    if (props->GetScanForCargo().empty())
     {
         if (m_State != SCAN_OFF)
             Reset();
@@ -395,7 +395,7 @@ void CCargoScanRoute::SetShip(CContentNpcShip* inShip)
     }
 
     int radarRange;
-    if (pub::SpaceObj::GetScannerRange(m_Ship->m_SpaceObjID, radarRange, m_ScanRange) != 0 ||
+    if (pub::SpaceObj::GetScannerRange(m_Ship->GetSpaceObjID(), radarRange, m_ScanRange) != 0 ||
         m_ScanRange <= 500)
     {
         if (m_State != SCAN_OFF)
@@ -404,12 +404,12 @@ void CCargoScanRoute::SetShip(CContentNpcShip* inShip)
         return;
     }
     m_ScanRange = 500;
-    m_ScanAnnounce = props->m_ScanAnnounce;                               // +0x70
+    m_ScanAnnounce = props->GetScanAnnounce();                               // +0x70
     pub::AI::Personality* personality = inShip->GetPersonality();      // slot 5
     if (personality->m_JobParams.scanChance != pub::AI::Personality::SCAN_CHANCE_DEFAULT)
         m_ScanChance = personality->m_JobParams.scanChance;
     else
-        m_ScanChance = props->m_ScanChance;                                 // +0x6c
+        m_ScanChance = props->GetScanChance();                                 // +0x6c
     if (m_State == SCAN_OFF)
         m_State = SCAN_IDLE;
 }
@@ -439,7 +439,7 @@ void CCargoScanRoute::AddGotoShipDirective(unsigned int inTargetID,
     objListGotoShip->SetOpPriority(0);
     list->push_back(directive.pointer);
     directive->AddRef();
-    pub::AI::SubmitForcedTarget(m_Ship->m_SpaceObjID, inTargetID);
+    pub::AI::SubmitForcedTarget(m_Ship->GetSpaceObjID(), inTargetID);
 }
 
 // LAB_06f0dbd0 (RET 4).
@@ -475,7 +475,7 @@ bool CCargoScanRoute::FindScanTarget()
         return false;
 
     CSystemInfo* system = m_Ship->GetSystem();
-    unsigned int const systemID = system->m_SystemID;                     // +0x48
+    unsigned int const systemID = system->GetSystemID();                     // +0x48
     unsigned int count = 0;
     unsigned int objects[16];
     Vector const position = GetShipPosition(m_Ship);
@@ -486,28 +486,28 @@ bool CCargoScanRoute::FindScanTarget()
         unsigned int const objectID = objects[index];
         if (Contains(m_ScannedIDs, objectID))
             continue;
-        if (m_Ship->m_SpaceObjID == objectID)
+        if (m_Ship->GetSpaceObjID() == objectID)
             continue;
 
         std::vector<CContentShipBase*> members;
         CContentShipBase* object = static_cast<CContentShipBase*>(system->FindShip(objectID));
         if (object == nullptr)
             continue;
-        CollectFormationMembers(&members, object->m_FormationID);         // FUN_06f66220
+        CollectFormationMembers(&members, object->GetFormationID());         // FUN_06f66220
         if (members.empty())
             members.push_back(object);                                  // FUN_06f937c0
         CContentShipBase* first = members[0];
-        if (first->m_ScanTarget != 0)
+        if (first->IsScanTarget())
             continue;
         if (first->IsInTradeLane())
             continue;
-        unsigned int firstID = first->m_SpaceObjID;
+        unsigned int firstID = first->GetSpaceObjID();
         AddMemberIDs(&m_ScannedIDs, members);
 
         int reputation;
         if (pub::SpaceObj::GetRep(firstID, reputation) != 0)
             continue;
-        int const ownReputation = m_Ship->m_ReputationHandle->GetReputation(); // FUN_06f33f80
+        int const ownReputation = m_Ship->GetReputationHandle()->GetReputation(); // FUN_06f33f80
         // GetAttitude's result is not checked (retail reads the unset local on a failure).
         float attitude = 0.0f;
         pub::Reputation::GetAttitude(ownReputation, reputation, attitude);
@@ -515,9 +515,9 @@ bool CCargoScanRoute::FindScanTarget()
         float maxAttitude = g_PatrolScanMaxAttitude;                      // DAT_06fd063c
         if (FindContentPlayerStateByShip(&firstID) != nullptr)          // FUN_06f49bc0
         {
-            unsigned int affiliation = m_Ship->m_ReputationHandle->GetAffiliation();
+            unsigned int affiliation = m_Ship->GetReputationHandle()->GetAffiliation();
             CFactionProps* props = GetFactionProps(&affiliation);
-            maxAttitude = props->m_Legality == FACTION_LEGALITY_UNLAWFUL ? 0.2f : 1.0f;   // DAT_06fb80f0 / 80f8
+            maxAttitude = props->GetLegality() == FACTION_LEGALITY_UNLAWFUL ? 0.2f : 1.0f;   // DAT_06fb80f0 / 80f8
         }
         // NaN fails both tests.
         if (!(attitude >= minAttitude))
@@ -529,8 +529,8 @@ bool CCargoScanRoute::FindScanTarget()
         if (!(roll < m_ScanChance))
             continue;
 
-        first->m_ScanTarget = 1;
-        m_TargetID = first->m_SpaceObjID;
+        first->MarkScanTarget();
+        m_TargetID = first->GetSpaceObjID();
         break;
     }
     return m_TargetID != 0;
@@ -542,12 +542,12 @@ void CCargoScanRoute::QueueScanEvent(int type, unsigned int lootTakerID, unsigne
     CGcsScanEvent event;
     event.m_System = m_Ship->GetSystem();                                   // FUN_06eea860
     event.m_Type = type;
-    event.m_Speaker = m_Ship->m_SpaceObjID;
+    event.m_Speaker = m_Ship->GetSpaceObjID();
     event.m_Listener = m_TargetID;
     event.m_LootTakerID = lootTakerID;
     event.m_CargoGoodID = goodID;
     event.m_ScanResponse = response;
-    m_CommSpeakerID = m_Ship->m_SpaceObjID;
+    m_CommSpeakerID = m_Ship->GetSpaceObjID();
     g_GcsConversations.QueueConversation(&event);                        // FUN_06ee8d70
 }
 
@@ -586,7 +586,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
         {
             if (done->speakerID == m_CommSpeakerID && done->listenerID == m_TargetID)
             {
-                pub::AI::GetScanResponse(m_Ship->m_SpaceObjID, m_TargetID, m_CargoGoodID);
+                pub::AI::GetScanResponse(m_Ship->GetSpaceObjID(), m_TargetID, m_CargoGoodID);
                 m_State = SCAN_WAIT_ANSWER;
             }
         }
@@ -601,7 +601,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
         LootAcquiredMessage const* const acquired = static_cast<LootAcquiredMessage const*>(parms);
         if (!Contains(m_LootIDs, acquired->lootID))
             break;
-        if (acquired->shipID == m_Ship->m_SpaceObjID)
+        if (acquired->shipID == m_Ship->GetSpaceObjID())
         {
             if (m_State != SCAN_TRACTORING)
                 break;
@@ -616,7 +616,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
         if (IsSameShipOrFormation(m_Ship, acquired->shipID))              // FUN_06f68270
             break;
         QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, acquired->shipID, 0, 1);
-        SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->m_SpaceObjID, acquired->shipID, true,
+        SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->GetSpaceObjID(), acquired->shipID, true,
                               true, -1.0f);                             // FUN_06f67d80
         break;
     }
@@ -724,7 +724,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
         int const reason = destroyed->kind;
         if (reason >= 0 && reason <= 2)
             QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, taker, 0, 1);
-        SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->m_SpaceObjID, taker, true, true, -1.0f);
+        SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->GetSpaceObjID(), taker, true, true, -1.0f);
         break;
     }
 
@@ -750,7 +750,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
         // 06f0d8f1.
         pub::Controller::CombatStateMessage const* const msg =
             static_cast<pub::Controller::CombatStateMessage const*>(parms);
-        if (msg->objectID != m_Ship->m_SpaceObjID)
+        if (msg->objectID != m_Ship->GetSpaceObjID())
             break;
         if (msg->type != 0)
             break;
@@ -795,7 +795,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
             if (m_ScannedIDs.empty())
             {
                 std::vector<CContentShipBase*> members;
-                CollectFormationMembers(&members, m_Ship->m_FormationID);
+                CollectFormationMembers(&members, m_Ship->GetFormationID());
                 AddMemberIDs(&m_ScannedIDs, members);
             }
             if (!FindScanTarget())                                      // FUN_06f0c6b0
@@ -850,17 +850,17 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
                 return;
             }
             CargoScanRequest scan(m_TargetID);
-            unsigned int const shipID = m_Ship->m_SpaceObjID;
+            unsigned int const shipID = m_Ship->GetSpaceObjID();
             pub::SpaceObj::ActivateEquipment(shipID, &scan.info);
-            unsigned int affiliation = m_Ship->m_ReputationHandle->GetAffiliation();
+            unsigned int affiliation = m_Ship->GetReputationHandle()->GetAffiliation();
             CFactionProps* props = GetFactionProps(&affiliation);
             // The wanted good of the highest level found in the cargo; on equal levels the one
             // taking more cargo space (a tie keeps the old one).
             m_Cargo = nullptr;
             int bestLevel = 0;
             float bestSpace = -1.0f;
-            for (std::vector<FactionScanCargo>::iterator wanted = props->m_ScanForCargo.begin();
-                 wanted != props->m_ScanForCargo.end(); ++wanted)
+            for (std::vector<FactionScanCargo>::const_iterator wanted = props->GetScanForCargo().begin();
+                 wanted != props->GetScanForCargo().end(); ++wanted)
             {
                 EquipDesc* found = scan.result->TraverseEquipmentType(wanted->archetype, nullptr);
                 if (found == nullptr)
@@ -981,7 +981,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
                 return;
             }
             QueueScanEvent(GCS_EVENT_SCAN_HOSTILE, 0, 0, 1);
-            SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->m_SpaceObjID, m_TargetID, true, true,
+            SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->GetSpaceObjID(), m_TargetID, true, true,
                                   -1.0f);                               // DAT_06fb80e8
             Reset();
             return;
@@ -1089,7 +1089,7 @@ void CPatrolGuide::Start()
             return;
         case PATROL_GUIDE_DOCKED:
         {
-            unsigned int const shipID = m_Ship->m_SpaceObjID;
+            unsigned int const shipID = m_Ship->GetSpaceObjID();
             unsigned int dockTarget;
             int dockIndex;
             if (GetShipDockingTarget(&shipID, &dockTarget, &dockIndex, nullptr))   // FUN_06f6eca0

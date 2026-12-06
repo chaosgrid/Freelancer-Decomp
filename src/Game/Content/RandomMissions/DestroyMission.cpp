@@ -104,7 +104,7 @@ int CDestroyMission::GetTargetSystemID()
 {
     if (!m_RunningMachines.empty())
         return (int)DmLookupMachine(m_RunningMachines[0])->GetSystemID();
-    return (int)m_DestSystem->m_SystemID;
+    return (int)m_DestSystem->GetSystemID();
 }
 
 // LAB_06eef730: +0x240 +0x50.
