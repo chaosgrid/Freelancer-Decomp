@@ -54,6 +54,7 @@ public:
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     void EngageEngine(bool on) override;
 
+private:
     // +0x3fc: FreeFlightBehavior's one own byte, past GotoBehavior's 0x3fc. OnEngage clears it
     // (.text:062c6f01); no reader found. Not written by the ctor.
     unsigned char m_Flag3fc;

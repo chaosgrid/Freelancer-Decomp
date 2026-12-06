@@ -30,6 +30,9 @@ public:
 	// The open chat window of a system, or null.
 	static CChatSystemDlg* FindBySystem(unsigned int systemID);
 
+	void SetSystemID(unsigned int value) { m_SystemID = value; }
+
+private:
 	unsigned int m_SystemID;       // +0x60, 0xffffffff until the creator sets it
 
 protected:
@@ -47,6 +50,7 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 
+private:
 	CRichEditCtrl m_InputEdit;     // +0x64, control 1047
 	CRichEditCtrl m_LogEdit;       // +0xa4, control 1048
 	CRichEditCtrl m_TitleEdit;     // +0xe4, control 1049

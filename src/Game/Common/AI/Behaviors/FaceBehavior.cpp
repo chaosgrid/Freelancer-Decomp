@@ -55,8 +55,8 @@ CFaceBehavior::CFaceBehavior(int inTypeID)
 CFaceBehavior::~CFaceBehavior()
 {
     // Retail's order: +0xf4 (Face), +0x7c (Move), +0x30.
-    m_Face.m_Watcher.Set(nullptr);
-    m_Move.m_Watcher.Set(nullptr);
+    m_Face.ClearWatcher();
+    m_Move.ClearWatcher();
     m_TargetWatcher.Set(nullptr);
 
     // FUN_062d2080 (~Behavior) runs as the base destructor.

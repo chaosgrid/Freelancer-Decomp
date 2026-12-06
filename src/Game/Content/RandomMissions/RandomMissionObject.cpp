@@ -224,7 +224,7 @@ bool CRandomMissionObject::UpdatePlayerCountObjective(CMissionPlayer* player, bo
 {
     if (m_PlayerNames.size() == 1)
         return *changed;
-    std::list<CMissionObjective*>& list = player->m_Objectives.m_Objectives;
+    std::list<CMissionObjective*>& list = player->GetObjectives().GetMutableObjectives();
     std::list<CMissionObjective*>::iterator it = list.begin();
     for (; it != list.end(); ++it)
     {
@@ -243,7 +243,7 @@ bool CRandomMissionObject::UpdatePlayerCountObjective(CMissionPlayer* player, bo
         *changed = true;
         return *changed;
     }
-    CNNObjectiveType8* created = static_cast<CNNObjectiveType8*>(player->m_Objectives.Add(8, this));
+    CNNObjectiveType8* created = static_cast<CNNObjectiveType8*>(player->GetObjectives().Add(8, this));
     created->SetObjectiveType(0x58);
     created->SetHidden(0);
     created->SetIDs(0x331a);
@@ -363,12 +363,12 @@ void CRandomMissionObject::RefreshObjectives(unsigned int inPlayerID)
 bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* changed)
 {
     *changed = false;
-    CMissionObjective* front = player->m_Objectives.GetFront();
-    if (player->m_PlayerState->m_ShipObject == nullptr)
+    CMissionObjective* front = player->GetObjectives().GetFront();
+    if (player->GetPlayerState()->m_ShipObject == nullptr)
     {
         if (front != nullptr && front->GetIDs() == 0x3319)
             return *changed;
-        CContentPlayerState* state = FindContentPlayerState(player->m_PlayerID);
+        CContentPlayerState* state = FindContentPlayerState(player->GetPlayerID());
         if (state == nullptr)
             return false;
         Vector position;
@@ -382,13 +382,13 @@ bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* c
         created->SetObjectiveType(0x10);
         CNNObjectiveNavMarker* marker = static_cast<CNNObjectiveNavMarker*>(created);
         marker->SetMarker(state->GetSystemID(), 0, position);
-        player->m_Objectives.m_Objectives.push_front(created);
+        player->GetObjectives().PushFront(created);
         *changed = true;
         return *changed;
     }
     if (front != nullptr && front->GetIDs() == 0x3319)
     {
-        player->m_Objectives.PopFront();
+        player->GetObjectives().PopFront();
         *changed = true;
     }
     return *changed;
@@ -406,14 +406,14 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
         *changed = false;
         return false;
     }
-    CContentPlayerState* state = FindContentPlayerState(player->m_PlayerID);
+    CContentPlayerState* state = FindContentPlayerState(player->GetPlayerID());
     if (state == nullptr)
         return false;
     Vector position;
     state->GetPosition(&position);
     if (!RmHasPosition(position))
         return false;
-    MissionObjectiveList* list = &player->m_Objectives;
+    MissionObjectiveList* list = &player->GetObjectives();
     CSystemInfo* system = state->GetSystemRecord();
     if (system == nullptr || system->m_SystemID == targetSystem)
     {
@@ -423,10 +423,10 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
     CContentPlayerShip* ship = state->m_ShipObject;
     if (ship != nullptr && ship->IsInTradeLane())
     {
-        if (player->m_TradelanePathChecked != 0)
+        if (player->IsTradelanePathChecked())
             return *changed;
-        player->m_TradelanePathChecked = 1;
-        if (list->m_Objectives.empty())
+        player->MarkTradelanePathChecked();
+        if (list->IsEmpty())
             return *changed;
         CMissionObjective* front = list->GetFront();
         if (front->GetType() != NNOBJ_TYPE5)
@@ -449,7 +449,7 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
         *changed = true;
         return true;
     }
-    player->m_TradelanePathChecked = 0;
+    player->ClearTradelanePathChecked();
     unsigned int const jumpObject =
         GetNextHopConnectionObject(system->m_SystemID, targetSystem, GetJumpPreference());
     // Retail's stack slot keeps whatever it held when FUN_06f2a190 finds no connection.
@@ -567,7 +567,7 @@ void CRandomMissionObject::RejoinPlayer(unsigned int inPlayerID)
     CMissionPlayer* record = FindPlayer(inPlayerID);
     if (record != nullptr)
     {
-        record->m_PlayerState = state;
+        record->SetPlayerState(state);
         RemovePlayer(record);
     }
 }

@@ -48,6 +48,9 @@ namespace PhySys
         // Slot 6, FUN_06285e80: Param1 = IVP_Ray_Solver*, Param2 = IVP_Real_Object*.
         void insert_all_ledges_hitting_ray(IVP_Ray_Solver* param1, IVP_Real_Object* param2) override;
 
+        CObject* GetOwner() const { return m_Owner; }
+
+    private:
         CObject* m_Owner; // +0x08
     };
 
@@ -121,7 +124,7 @@ void PhySys::CPhySurfaceManager::insert_all_ledges_hitting_ray(IVP_Ray_Solver* p
 // A ledge of a detached part reports no hit (0); any other goes to IVP_Ray_Solver_Os's test.
 int PhySys::CRaySolverMaskedSurface::check_ray_against_compact_ledge_os(const IVP_Compact_Ledge* ledge)
 {
-    if (!PhySys_LedgeIsAttached(m_Manager->m_Owner, ledge))
+    if (!PhySys_LedgeIsAttached(m_Manager->GetOwner(), ledge))
         return 0;
     return IVP_Ray_Solver_Os::check_ray_against_compact_ledge_os(ledge);
 }
@@ -335,7 +338,7 @@ void __cdecl PhySys::BuildIVPSphere(CObject* object, float radius, CreateParms c
         vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
 
     IVP_Ball* const body = system.CreateBallBody(object->GetPosition(), object->GetOrientation(), radius, &vpRealObjectConstructionTemplate);
-    object->SetBody(body, system.m_SystemID);
+    object->SetBody(body, system.GetSystemID());
     body->client_data = object;
 
     // With enableCollisions and a body, a collision state manager, enabled immediately.
@@ -740,7 +743,7 @@ namespace
             if (vpRealObjectConstructionTemplate.Material == nullptr)
                 vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
             IVP_Ball* const body = system.CreateBallBody(object->GetPosition(), object->GetOrientation(), radius, &vpRealObjectConstructionTemplate);
-            object->SetBody(body, system.m_SystemID);
+            object->SetBody(body, system.GetSystemID());
             body->client_data = object;
         }
 

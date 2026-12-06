@@ -249,7 +249,7 @@ int CBaseFollowerBehavior::OnUpdate()
                 }
                 // Same hand-down as IBehaviorManager: child +0x1c, then slot 7.
                 // +0x27c is not null-tested.
-                m_GotoDelegate->m_DeltaTime = m_DeltaTime;
+                m_GotoDelegate->SetDeltaTime(m_DeltaTime);
                 int const childResult = m_GotoDelegate->OnUpdate();
                 if (childResult == 1 || childResult == 0)
                 {
@@ -268,7 +268,7 @@ int CBaseFollowerBehavior::OnUpdate()
 
     if (m_DockDelegateActive != 0 && m_DockDelegate != nullptr)
     {
-        m_DockDelegate->m_DeltaTime = m_DeltaTime;
+        m_DockDelegate->SetDeltaTime(m_DeltaTime);
         int const childResult = m_DockDelegate->OnUpdate();
         if (childResult == 1 || childResult == 0)
         {
@@ -434,8 +434,8 @@ void CBaseFollowerBehavior::UpdateTickPayload(float delta)
         return;
     }
     case FORMATION_EXIT_OUTRUN:
-        m_BreakAway.m_RollThrottle = params.formationExitRollOutrunThrottle;           // FUN_062d94a0, +0x1818
-        m_BreakAway.m_BreakStyle = BREAK_STYLE_OUTRUN;                           // Outrun
+        m_BreakAway.SetRollThrottle(params.formationExitRollOutrunThrottle);           // FUN_062d94a0, +0x1818
+        m_BreakAway.SetBreakStyle(BREAK_STYLE_OUTRUN);                           // Outrun
         (void)m_BreakAway.Update(delta);
         return;
     default:
@@ -582,4 +582,11 @@ void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
         return;
     unsigned int zero = 0;                                          // retail reuses the argument slot
     (void)ObjAffectOf(m_OwnerContext)->RequestCancel(REQUEST_EVENT_TRADELANE, &zero, 0);          // IObjAffect +0x60
+}
+
+void CBaseFollowerBehavior::KeepThrottleAndFlyThrough()
+{
+    m_KeepThrottleOnCommit = 1;
+    m_MatchThrottle.SetKeepThrottleOnCommit(true);
+    m_Move.SetField44(MOVE_STOP_FLY_THROUGH);
 }

@@ -48,6 +48,20 @@ namespace PhySys
         // Slot 2, FUN_0628aab0
         void pset_is_going_to_be_deleted(IVP_U_Set_Active<IVP_Real_Object>* set) override;
 
+        // The tail of the three CreatePhantom bodies.
+        void ConvertToPhantom(PhantomParms const& parms);
+
+        IVP_Real_Object* GetBody() const { return m_Body; }
+        void SetBody(IVP_Real_Object* value) { m_Body = value; }
+        IVP_Compact_Surface* GetSurface() const { return m_Surface; }
+        void SetSurface(IVP_Compact_Surface* value) { m_Surface = value; }
+        IVP_SurfaceManager_Polygon* GetSurfaceManager() const { return m_SurfaceManager; }
+        void SetSurfaceManager(IVP_SurfaceManager_Polygon* value) { m_SurfaceManager = value; }
+        CObject* GetOwner() const { return m_Owner; }
+        void SetOwner(CObject* value) { m_Owner = value; }
+        void SetSystemID(unsigned value) { m_SystemID = value; }
+
+    private:
         IVP_Real_Object* m_Body;                      // +0x04  the phantom's IVP body
         IVP_Compact_Surface* m_Surface;               // +0x08  built and owned by the box phantom only
         IVP_SurfaceManager_Polygon* m_SurfaceManager; // +0x0c  box and part phantoms
@@ -97,27 +111,23 @@ void PhySys::CPhantom::pset_is_going_to_be_deleted(IVP_U_Set_Active<IVP_Real_Obj
     m_Listener = nullptr;
 }
 
-// Helpers local to this file.
-namespace
+// The tail all three CreatePhantom bodies share (inlined in each): the body becomes a
+// phantom with manage_intruding_objects = 1 and client_data = PhantomParms+0x05; with a
+// listener the phantom stores it and joins the listeners of the controller's object set.
+void PhySys::CPhantom::ConvertToPhantom(PhantomParms const& parms)
 {
-    // The tail all three CreatePhantom bodies share (inlined in each): the body becomes a
-    // phantom with manage_intruding_objects = 1 and client_data = PhantomParms+0x05; with a
-    // listener the phantom stores it and joins the listeners of the controller's object set.
-    void PhySys_ConvertToPhantom(PhySys::CPhantom* newPhantom, PhySys::PhantomParms const& parms)
-    {
-        IVP_Template_Phantom phantomTemplate;
-        phantomTemplate.manage_intruding_objects = 1;
-        phantomTemplate.client_data = (void*)(uintptr_t)parms.resolveCompoundMindists;
-        newPhantom->m_Body->convert_to_phantom(&phantomTemplate);
+    IVP_Template_Phantom phantomTemplate;
+    phantomTemplate.manage_intruding_objects = 1;
+    phantomTemplate.client_data = (void*)(uintptr_t)parms.resolveCompoundMindists;
+    m_Body->convert_to_phantom(&phantomTemplate);
 
-        PhySys::CObjectCB* const listener = parms.listener;
-        if (listener != nullptr)
-        {
-            newPhantom->m_Listener = listener;
-            newPhantom->m_Body->controller_phantom->set_of_objects->listeners.Add(newPhantom);
-        }
+    CObjectCB* const listener = parms.listener;
+    if (listener != nullptr)
+    {
+        m_Listener = listener;
+        m_Body->controller_phantom->set_of_objects->listeners.Add(this);
     }
-} // namespace
+}
 
 // The two pose helpers below are declared in PhySysInternal.h; their caller,
 // PhySys_BeamObject, is in PhySysQuery.cpp.
@@ -130,7 +140,7 @@ namespace CmnPhySys
             return 1;
         IVP_U_Quat rotation;
         IVP_U_Point position;
-        static_cast<PhySys::CPhantom*>(handle)->m_Body->calc_at_time_AT(&rotation, &position);
+        static_cast<PhySys::CPhantom*>(handle)->GetBody()->calc_at_time_AT(&rotation, &position);
         outPosition->x = position.x;
         outPosition->y = position.y;
         outPosition->z = position.z;
@@ -143,7 +153,7 @@ namespace CmnPhySys
     {
         if (handle == nullptr)
             return 1;
-        IVP_Real_Object* const body = static_cast<PhySys::CPhantom*>(handle)->m_Body;
+        IVP_Real_Object* const body = static_cast<PhySys::CPhantom*>(handle)->GetBody();
         IVP_U_Point target;
         target.set(newPosition->x, newPosition->y, newPosition->z);
         IVP_U_Quat rotation;
@@ -166,7 +176,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
     CPhysicalSystem& system = PhySys_FindSystem(parms.systemID);
 
     CPhantom* const newPhantom = new CPhantom();
-    newPhantom->m_SystemID = parms.systemID;
+    newPhantom->SetSystemID(parms.systemID);
 
     {
         IVP_SurfaceBuilder_Ledge_Soup soup;
@@ -194,11 +204,11 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
         IVP_Compact_Ledge* const hull = IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge(&points);
         soup.InsertLedge(hull);
         const int32_t compileOptions[4] = { 0, 1, 0, 1 };
-        newPhantom->m_Surface = static_cast<IVP_Compact_Surface*>(soup.Compile(compileOptions));
+        newPhantom->SetSurface(static_cast<IVP_Compact_Surface*>(soup.Compile(compileOptions)));
     }
 
     // The plain IVP_SurfaceManager_Polygon over the new surface.
-    newPhantom->m_SurfaceManager = new IVP_SurfaceManager_Polygon(newPhantom->m_Surface);
+    newPhantom->SetSurfaceManager(new IVP_SurfaceManager_Polygon(newPhantom->GetSurface()));
 
     IVP_U_Point position;
     position.set(parms.position.x, parms.position.y, parms.position.z);
@@ -210,10 +220,10 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
     if (vpRealObjectConstructionTemplate.Material == nullptr)
         vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
 
-    newPhantom->m_Body = system.m_Environment->create_polygon(newPhantom->m_SurfaceManager, &vpRealObjectConstructionTemplate,
-                                                          &rotation, &position);
+    newPhantom->SetBody(system.GetEnvironment()->create_polygon(newPhantom->GetSurfaceManager(), &vpRealObjectConstructionTemplate,
+                                                          &rotation, &position));
 
-    PhySys_ConvertToPhantom(newPhantom, parms);
+    newPhantom->ConvertToPhantom(parms);
 
     outHandle = newPhantom;
     return 0;
@@ -230,11 +240,11 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, float radius, void*
     CPhysicalSystem& system = PhySys_FindSystem(parms.systemID);
 
     CPhantom* const newPhantom = new CPhantom();
-    newPhantom->m_SystemID = parms.systemID;
+    newPhantom->SetSystemID(parms.systemID);
 
-    newPhantom->m_Body = system.CreateBallBody(parms.position, parms.orientation, radius, &vpRealObjectConstructionTemplate);
+    newPhantom->SetBody(system.CreateBallBody(parms.position, parms.orientation, radius, &vpRealObjectConstructionTemplate));
 
-    PhySys_ConvertToPhantom(newPhantom, parms);
+    newPhantom->ConvertToPhantom(parms);
 
     outHandle = newPhantom;
     return 0;
@@ -246,7 +256,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
 {
     // The phantom comes first here.
     CPhantom* const newPhantom = new CPhantom();
-    newPhantom->m_SystemID = parms.systemID;
+    newPhantom->SetSystemID(parms.systemID);
 
     // A part without a surface is a warning and result 1 with a null handle. Retail leaks the
     // phantom on this path; so does the port.
@@ -265,7 +275,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
     CPhysicalSystem& system = PhySys_FindSystem(parms.systemID);
 
     // Over the part's own surface; phantom+0x08 stays 0, the part keeps owning it.
-    newPhantom->m_SurfaceManager = new IVP_SurfaceManager_Polygon(part.m_Surface);
+    newPhantom->SetSurfaceManager(new IVP_SurfaceManager_Polygon(part.m_Surface));
 
     IVP_U_Point position;
     position.set(parms.position.x, parms.position.y, parms.position.z);
@@ -276,10 +286,10 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
     if (vpRealObjectConstructionTemplate.Material == nullptr)
         vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
 
-    newPhantom->m_Body = system.m_Environment->create_polygon(newPhantom->m_SurfaceManager, &vpRealObjectConstructionTemplate,
-                                                          &rotation, &position);
+    newPhantom->SetBody(system.GetEnvironment()->create_polygon(newPhantom->GetSurfaceManager(), &vpRealObjectConstructionTemplate,
+                                                          &rotation, &position));
 
-    PhySys_ConvertToPhantom(newPhantom, parms);
+    newPhantom->ConvertToPhantom(parms);
 
     outHandle = newPhantom;
     return 0;
@@ -296,11 +306,11 @@ void __cdecl PhySys::DestroyPhantom(void* handle)
     // Retail quirk kept (inside RemoveElement): a phantom created without a listener is not in
     // the vector, so the search gives -1 and the vector is corrupted. Retail's callers always
     // pass a listener.
-    oldPhantom->m_Body->controller_phantom->set_of_objects->listeners.RemoveElement(oldPhantom);
+    oldPhantom->GetBody()->controller_phantom->set_of_objects->listeners.RemoveElement(oldPhantom);
 
     // The owner's phantom list loses the node directly, not through DetachPhantom (no IVP
     // split). Unlike DetachPhantom this path checks for "not found".
-    CObject* const owner = oldPhantom->m_Owner;
+    CObject* const owner = oldPhantom->GetOwner();
     if (owner != nullptr)
     {
         std::list<void*>::iterator it = owner->GetMutablePhantoms().begin();
@@ -322,7 +332,7 @@ int __cdecl PhySys::AttachPhantom(CObject* object, void* handle)
 
     IVP_U_Quat phantomRotation;
     IVP_U_Point phantomPosition;
-    attachedPhantom->m_Body->calc_at_time_AT(&phantomRotation, &phantomPosition);
+    attachedPhantom->GetBody()->calc_at_time_AT(&phantomRotation, &phantomPosition);
 
     // x87: sqrt((dz*dz + dy*dy) + dx*dx), rounded once.
     const double dx = (double)(object->GetPosition().x) - phantomPosition.x;
@@ -330,10 +340,10 @@ int __cdecl PhySys::AttachPhantom(CObject* object, void* handle)
     const double dz = (double)(object->GetPosition().z) - phantomPosition.z;
     const float distance = (float)(sqrt((dz * dz + dy * dy) + dx * dx));
 
-    IVP_Merge_Object_Into_Core(object->GetBodyPtr(), attachedPhantom->m_Body, distance);   // FUN_06343700
+    IVP_Merge_Object_Into_Core(object->GetBodyPtr(), attachedPhantom->GetBody(), distance);   // FUN_06343700
 
     object->AddPhantom(handle);
-    attachedPhantom->m_Owner = object;
+    attachedPhantom->SetOwner(object);
     return 0;
 }
 
@@ -345,19 +355,19 @@ int __cdecl PhySys::DetachPhantom(void* handle)
     CPhantom* const detachedPhantom = static_cast<CPhantom*>(handle);
 
     IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
-    vpRealObjectConstructionTemplate.set_short_name(detachedPhantom->m_Owner->GetBodyPtr()->name);
+    vpRealObjectConstructionTemplate.set_short_name(detachedPhantom->GetOwner()->GetBodyPtr()->name);
     vpRealObjectConstructionTemplate.FlagsHi = 1;
     vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
 
     // Retail quirk kept: the erase does not test for "not found", so when Handle is not in the
     // list retail unlinks and frees the list head itself. Owner is also left set.
-    CObject* const owner = detachedPhantom->m_Owner;
+    CObject* const owner = detachedPhantom->GetOwner();
     std::list<void*>::iterator it = owner->GetMutablePhantoms().begin();
     while (it != owner->GetMutablePhantoms().end() && *it != handle)
         ++it;
     owner->GetMutablePhantoms().erase(it);
 
-    IVP_Split_Object_From_Core(detachedPhantom->m_Body, &vpRealObjectConstructionTemplate);   // FUN_06343940
+    IVP_Split_Object_From_Core(detachedPhantom->GetBody(), &vpRealObjectConstructionTemplate);   // FUN_06343940
     return 0;
 }
 
@@ -366,7 +376,7 @@ bool __cdecl PhySys::GetCollisionStatePhantom(void* const handle)
     // FUN_0628b510: the collision-detection bits (Body->flags & 0x300).
     if (handle == nullptr)
         return false;
-    IVP_Real_Object* const body = static_cast<CPhantom*>(handle)->m_Body;
+    IVP_Real_Object* const body = static_cast<CPhantom*>(handle)->GetBody();
     if (body == nullptr)
         return false;
     return (body->flags & 0x300) != 0;
@@ -377,7 +387,7 @@ void __cdecl PhySys::SetCollisionStatePhantom(void* handle, bool enable)
     // FUN_0628b540. The body is not tested.
     if (handle == nullptr)
         return;
-    static_cast<CPhantom*>(handle)->m_Body->enable_collision_detection(enable);
+    static_cast<CPhantom*>(handle)->GetBody()->enable_collision_detection(enable);
 }
 
 // ============================================================================
@@ -748,7 +758,7 @@ bool __cdecl PhySys::GetClosestPhantomIntruderPos(void* handle, unsigned filterA
     // -> false. The out parameters are written only when a closer intruder is found.
     if (handle == nullptr)
         return false;
-    IVP_Real_Object* const body = static_cast<CPhantom*>(handle)->m_Body;
+    IVP_Real_Object* const body = static_cast<CPhantom*>(handle)->GetBody();
     if (body->object_type != IVP_BALL)
         return false;
 

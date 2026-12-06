@@ -344,7 +344,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
         [](std::pair<SystemZone*, float> const& entry) { return entry.second; })->first;
 
     std::vector<int> indices;
-    indices.reserve(zone->m_Population.m_Encounters.size());
+    indices.reserve(zone->m_Population.GetEncounters().size());
 
     // The ring's owner (return codes ignored; GetAffiliation stores -1 on failure). The
     // original leaves Rep unset when GetSolarRep fails; here it starts at -1.
@@ -355,11 +355,11 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
     pub::Reputation::GetAffiliation(rep, affiliation);
 
     // The encounters whose factions hold one hostile to the owner.
-    for (int index = 0; (unsigned int)index < zone->m_Population.m_Encounters.size(); ++index)
+    for (int index = 0; (unsigned int)index < zone->m_Population.GetEncounters().size(); ++index)
     {
         // Hostile starts as a copy of the encounter's factions and is then filtered in place
         // from a second copy.
-        WeightedVector<unsigned int> hostile(zone->m_Population.m_Encounters[index].m_Factions);
+        WeightedVector<unsigned int> hostile(zone->m_Population.GetEncounters()[index].m_Factions);
         CollectHostileFactions(hostile, affiliation, &hostile);
         if (!hostile.m_Items.empty())
             indices.push_back(index);
@@ -369,7 +369,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
     // list nor the formation vector is tested for empty, as retail.
     int const count = (int)indices.size();
     int const picked = indices.data()[RandomIndex(count)];
-    EncounterFormation* formation = zone->m_Population.m_Encounters[picked].m_Formations.data();
+    EncounterFormation const* formation = zone->m_Population.GetEncounters()[picked].GetFormations().data();
 
     WeightedVector<unsigned int> hostileFactions;
     CollectHostileFactions(formation->m_Factions, affiliation, &hostileFactions);

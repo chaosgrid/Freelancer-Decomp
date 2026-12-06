@@ -151,6 +151,17 @@ public:
     // .text:062c43f4, on DockBehavior's MoveIdea (EDI = ESI+0x30 at .text:062c4380).
     void SetField59(unsigned char value);
 
+    void SetOffset(Vector const& value) { m_Offset = value; }
+
+    // The point tag, the point, then the point mirrored into the PathfindManager.
+    void MoveToPoint(Vector const& pos);
+
+    // The zero nudge when leaving trade-lane mode, then cruise mode stored.
+    void EnterCruiseMode();
+
+    void ClearWatcher() { m_Watcher.Set(nullptr); }
+
+private:
     // ---- Fields. m_Field58 has no reader in MoveIdea's code (062d4e60-062d5a80). ----
     BaseWatcher m_Watcher;        // +0x14, ends +0x1c.
     Vector m_Position;              // +0x1c, ends +0x28. Written by SetPosition()

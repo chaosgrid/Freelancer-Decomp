@@ -129,14 +129,14 @@ namespace
         unsigned int maxDensity = 0;
         for (std::vector<SystemZone*>::const_iterator it = atShip->begin(); it != atShip->end(); ++it)
         {
-            repopSum = (*it)->m_Population.m_RepopTime + repopSum;
+            repopSum = (*it)->m_Population.GetRepopTime() + repopSum;
             unsigned int const density = (*it)->m_Population.GetDensity();
             if (density > maxDensity)
                 maxDensity = density;
         }
         for (std::vector<SystemZone*>::const_iterator it = nearObject->begin(); it != nearObject->end(); ++it)
         {
-            repopSum = (*it)->m_Population.m_RepopTime + repopSum;
+            repopSum = (*it)->m_Population.GetRepopTime() + repopSum;
             // 0.6f = DAT_06fbbb38.
             unsigned int const density = (unsigned int)(__int64)(
                 (double)(*it)->m_Population.GetDensity() * (double)0.6f);
@@ -157,14 +157,14 @@ namespace
         for (std::vector<SystemZone*>::const_iterator it = atShip->begin(); it != atShip->end(); ++it)
         {
             float const weight = (float)((double)maxDensityF /
-                (double)(*it)->m_Population.m_RepopTime * (double)average);
+                (double)(*it)->m_Population.GetRepopTime() * (double)average);
             weights.push_back(weight);                                      // FUN_06eb5770
             weightSum = weight + weightSum;
         }
         for (std::vector<SystemZone*>::const_iterator it = nearObject->begin(); it != nearObject->end(); ++it)
         {
             float const weight = (float)((double)maxDensityF /
-                (double)(*it)->m_Population.m_RepopTime * (double)average);
+                (double)(*it)->m_Population.GetRepopTime() * (double)average);
             weights.insert(weights.end(), 1, weight);                       // FUN_06f937c0
             weightSum = weight + weightSum;
         }
@@ -683,7 +683,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
     *outBlocked = false;
     for (std::vector<SystemZone*>::iterator it = outAtShip->begin(); it != outAtShip->end(); ++it)
     {
-        if ((*it)->m_Population.m_Density == 0)
+        if ((*it)->m_Population.GetDensity() == 0)
         {
             *outBlocked = true;
             return;
@@ -708,7 +708,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
         if (seen)
             continue;
         SystemZone* zone = system->FindZone(nearIDs[index]);
-        if (zone != nullptr && !zone->m_Unpopulated && zone->m_Population.m_PopulationAdditive)
+        if (zone != nullptr && !zone->m_Unpopulated && zone->m_Population.IsPopulationAdditive())
             outNear->insert(outNear->end(), 1, zone);                       // FUN_06f937c0
     }
 
@@ -747,7 +747,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
         // Skipped when farther than 4000 (or NaN).
         if (!(pub::Zone::GetDistance(aheadIDs[index], *position) <= 4000.0f))
             continue;
-        if (zone->m_Unpopulated || !zone->m_Population.m_PopulationAdditive)
+        if (zone->m_Unpopulated || !zone->m_Population.IsPopulationAdditive())
             continue;
         outAhead->push_back(zone);
     }

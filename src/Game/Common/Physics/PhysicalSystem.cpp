@@ -260,6 +260,20 @@ void CPhysicalSystem::AddRef()
     m_Environment->anomaly_limits->MaxAngularVelocityPerPsi = PhySys::g_AnomLimitsMaxAngularVelocityPerPsi;
 }
 
+void CPhysicalSystem::Release()
+{
+    if (--m_RefCount == 0)
+    {
+        IVP_Environment* const env = m_Environment;
+        if (env != nullptr)
+        {
+            env->destroy();
+            ::operator delete(env);
+        }
+        m_Environment = nullptr;
+    }
+}
+
 // FUN_0628ca80
 void CPhysicalSystem::Update(float dt)
 {
@@ -506,17 +520,8 @@ void __cdecl PhySys::Shutdown(unsigned systemID)
     if (it != g_PhysicalSystems.end())
     {
         CPhysicalSystem& system = it->second;
-        if (--system.m_RefCount == 0)
-        {
-            IVP_Environment* const env = system.m_Environment;
-            if (env != nullptr)
-            {
-                env->destroy();
-                ::operator delete(env);
-            }
-            system.m_Environment = nullptr;
-        }
-        if (system.m_RefCount == 0)
+        system.Release();
+        if (system.GetRefCount() == 0)
             g_PhysicalSystems.erase(it);
     }
 

@@ -783,7 +783,7 @@ void CMissionObject::SaveMission(FILE* file)
     }
 
     // The first player's objectives; retail does not test the record for null.
-    SaveNNObjectives(file, &GetFirstPlayer()->m_Objectives);
+    SaveNNObjectives(file, &GetFirstPlayer()->GetObjectives());
 }
 
 // FUN_06f11f70. Params is not null-tested.

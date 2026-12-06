@@ -145,6 +145,7 @@ struct EncounterFormation
 // Dtor FUN_06ef93c0 and copy ctor FUN_06ef9e50 are member-wise.
 struct EncounterParameters
 {
+private:
     IDString m_Nickname;                 // +0x00 the [EncounterParameters] nickname id
     unsigned int m_SystemID;              // +0x04
     unsigned int m_ZoneID;                // +0x08 0; the zone "encounter" key writes it
@@ -159,6 +160,15 @@ struct EncounterParameters
     // +0x3c: faction weights; filled from the zone's "faction = name, weight" lines that
     // follow its "encounter" line (TU30 ZonePopulation::ParseValue).
     WeightedVector<unsigned int> m_Factions;
+
+    // CSystemInfo::GetEncounterParameters copies a loaded record into another field by field.
+    friend class CSystemInfo;
+
+public:
+    void SetZoneID(unsigned int value) { m_ZoneID = value; }
+    std::vector<EncounterFormation> const& GetFormations() const { return m_Formations; }
+    WeightedVector<unsigned int> const& GetFactions() const { return m_Factions; }
+    void SetFactions(WeightedVector<unsigned int> const& value) { m_Factions = value; }
 
     // FUN_06ef3950: the zone key's local; +0x04..+0x14 and +0x28 are left unset in retail
     // (the port zeroes them) and FUN_06f78ef0 overwrites every field before use.

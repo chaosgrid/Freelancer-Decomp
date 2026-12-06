@@ -379,7 +379,7 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
 {
     if (m_CommMuted)
         return;
-    if (g_NpcShipEvents.m_LastTetherStatus == (unsigned int)status)
+    if (g_NpcShipEvents.GetLastTetherStatus() == (unsigned int)status)
         return;
     CSystemInfo* sys = GetSystem();
     if (sys == nullptr)
@@ -432,7 +432,7 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
                                         float value, Vector const& position)
 {
     unsigned int const progressValue = (unsigned int)progress;
-    if (!m_CommMuted && g_NpcShipEvents.m_LastLeadProgress != progressValue)
+    if (!m_CommMuted && g_NpcShipEvents.GetLastLeadProgress() != progressValue)
     {
         CSystemInfo* sys = GetSystem();
         if (sys != nullptr)
@@ -453,7 +453,7 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
                 g_NpcShipEvents.StartTimer(this, 1.0f);
                 break;
             case LEAD_GOTO_FLAT:     // "bc_goto_flat"
-                if (g_NpcShipEvents.m_LastLeadProgress == LEAD_FOLLOW_FLAT)
+                if (g_NpcShipEvents.GetLastLeadProgress() == LEAD_FOLLOW_FLAT)
                     break;
                 if (PickVoiceLine("bc_goto_flat", "", voice, &line) == 0)
                     lineID = pub::GetNicknameID(line.data);
@@ -473,7 +473,7 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
                 break;
             }
             case LEAD_FOLLOW_FLAT:     // "bc_follow_flat"
-                if (g_NpcShipEvents.m_LastLeadProgress == LEAD_GOTO_FLAT)
+                if (g_NpcShipEvents.GetLastLeadProgress() == LEAD_GOTO_FLAT)
                     break;
                 if (PickVoiceLine("bc_follow_flat", "", voice, &line) == 0)
                     lineID = pub::GetNicknameID(line.data);

@@ -869,16 +869,15 @@ double CZone::GetDistance(Vector const& point) const
     case Universe::ZONE_SHAPE_ELLIPSOID:
     {
         ZoneEllipsoid ellipsoid;
-        ellipsoid.m_Orientation = m_Orientation;
-        ellipsoid.m_Pos = m_Pos;
+        ellipsoid.SetFrame(m_Orientation, m_Pos);
         ellipsoid.SetRadii(m_Size);
-        Vector delta = Vec3Sub(point, ellipsoid.m_Pos);
+        Vector delta = Vec3Sub(point, ellipsoid.GetPos());
         double const length = VecLength(delta);
         float const lengthF = (float)length;
         if (length < 1.0e-4)
             return -ellipsoid.MinRadius();
         VecScaleInPlace(delta, (float)(1.0 / lengthF));
-        Vector const local = MathTransposeTransform(ellipsoid.m_Orientation, delta);
+        Vector const local = MathTransposeTransform(ellipsoid.GetOrientation(), delta);
         return lengthF - ellipsoid.RadiusAlong(local); // left on the stack
     }
 
@@ -910,8 +909,7 @@ double CZone::GetRadiusAlong(Vector const& direction) const
     case Universe::ZONE_SHAPE_ELLIPSOID:
     {
         ZoneEllipsoid ellipsoid;
-        ellipsoid.m_Orientation = m_Orientation;
-        ellipsoid.m_Pos = m_Pos;
+        ellipsoid.SetFrame(m_Orientation, m_Pos);
         ellipsoid.SetRadii(m_Size);
         Vector const local = EngineTransposeTransform(m_Orientation, direction);
         return ellipsoid.RadiusAlong(local);

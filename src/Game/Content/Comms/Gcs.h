@@ -538,7 +538,10 @@ public:
     // (slot 5) is started and queued when valid, deleted otherwise; true when queued.
     bool Add(CRmConversationBase* conversation);
 
-    bool m_Enabled = true;                               // +0x04
+    void AppendDelayedMessage(GcsDelayedMessage const& entry) { m_DelayedMessages.insert(m_DelayedMessages.end(), 1, entry); }
+
+private:
+    bool m_Enabled = true;                              // +0x04
     std::list<CGcsConversation*> m_Conversations;         // +0x08 (head +0x0c, size +0x10)
     std::vector<GcsDelayedMessage> m_DelayedMessages;    // +0x18 (allocator byte +0x14)
 };

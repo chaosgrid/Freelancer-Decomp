@@ -61,8 +61,8 @@ void CMissionPlayer::SendObjectives()
 
     // Visible objectives whose BuildDescription succeeds.
     unsigned int count = 0;
-    std::list<CMissionObjective*>::iterator it = m_Objectives.m_Objectives.begin();
-    for (; it != m_Objectives.m_Objectives.end(); ++it)
+    std::list<CMissionObjective*>::const_iterator it = m_Objectives.GetObjectives().begin();
+    for (; it != m_Objectives.GetObjectives().end(); ++it)
     {
         if ((*it)->GetHidden() != 0)
             continue;
@@ -85,8 +85,8 @@ void CMissionPlayer::SendObjectives()
     for (unsigned int slot = 0; slot < count; ++slot)
         sent[slot].type = 1;
     unsigned int index = 0;
-    it = m_Objectives.m_Objectives.begin();
-    for (; it != m_Objectives.m_Objectives.end(); ++it)
+    it = m_Objectives.GetObjectives().begin();
+    for (; it != m_Objectives.GetObjectives().end(); ++it)
     {
         CMissionObjective* objective = *it;
         if (objective->GetHidden() != 0)
@@ -98,8 +98,8 @@ void CMissionPlayer::SendObjectives()
         {
             // Already sent (IsSame on a kept clone)?
             bool known = false;
-            std::list<CMissionObjective*>::iterator keptIt = m_SentObjectives.m_Objectives.begin();
-            for (; keptIt != m_SentObjectives.m_Objectives.end(); ++keptIt)
+            std::list<CMissionObjective*>::const_iterator keptIt = m_SentObjectives.GetObjectives().begin();
+            for (; keptIt != m_SentObjectives.GetObjectives().end(); ++keptIt)
             {
                 if ((*keptIt)->IsSame(objective))
                 {
@@ -132,7 +132,7 @@ void CMissionPlayer::SendObjectives()
                 if ((objective->GetObjective().type & 0x40) != 0)
                     objective->SetObjectiveType(objective->GetObjective().type & ~0x40u);
                 CMissionObjective* kept = objective->Clone();
-                m_SentObjectives.m_Objectives.push_back(kept);
+                m_SentObjectives.PushBack(kept);
             }
         }
         if (objective->GetIDs() == 1)
@@ -165,7 +165,7 @@ void CMissionPlayer::SendPlaceholderObjective()
     CMissionObjective* placeholder = nullptr;
     CreateMissionObjective(NNOBJ_TYPE7, m_Mission, &placeholder);
     if (placeholder != nullptr)
-        temp.m_Objectives.push_back(placeholder);
+        temp.PushBack(placeholder);
     placeholder->SetObjectiveType(0x89);
 
     m_Objectives = temp;

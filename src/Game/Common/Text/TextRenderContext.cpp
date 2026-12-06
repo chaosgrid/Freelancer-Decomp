@@ -776,11 +776,14 @@ void CDeviceTRC::ExecuteText(const wchar_t* text, bool draw, int len)
 // destructor FUN_06327ad0.
 class CDeviceTRC::CBMPImage : public CTextRenderContext::CTextImage  // retail: BMPImage
 {
-public:
+private:
     // Width (+0x04) / Height (+0x08) live in the Image base (ImageNode reads them there).
     HDC m_HdcSrc;       // +0x0C
     HBITMAP m_HBitmap;  // +0x10
     HGDIOBJ m_HOldBmp;  // +0x14
+
+public:
+    HDC GetHdcSrc() const { return m_HdcSrc; }
 
     // FUN_06327880, called only from create_image.
     explicit CBMPImage(const char* filename)
@@ -868,7 +871,7 @@ void CDeviceTRC::ExecuteImage(const CTextImage* img, bool draw)
         StretchBlt(m_MHdc, m_OriginH + m_PosH, m_OriginV + m_PosV,
                    (int)((double)g_RichTextImageScale * devImg->m_Width),
                    (int)((double)g_RichTextImageScale * devImg->m_Height),
-                   devImg->m_HdcSrc, 0, 0,
+                   devImg->GetHdcSrc(), 0, 0,
                    (int)devImg->m_Width, (int)devImg->m_Height, SRCCOPY);
     }
     // The sum is formed before truncation.

@@ -79,8 +79,8 @@ CLaunchBehavior::CLaunchBehavior(int inTypeID)
 CLaunchBehavior::~CLaunchBehavior()
 {
     m_TargetWatcher.Set(nullptr);
-    m_Face.m_Watcher.Set(nullptr);
-    m_Move.m_Watcher.Set(nullptr);
+    m_Face.ClearWatcher();
+    m_Move.ClearWatcher();
 }
 
 // Slot 1, LAB_062cd790.
@@ -433,7 +433,7 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
     math->TransposeTransform(rotated, ownerXform.rotation, m_LaunchOffset);
     m_LaunchOffset = rotated;
 
-    m_Move.m_Offset = m_LaunchOffset;                              // FUN_062d5a80
+    m_Move.SetOffset(m_LaunchOffset);                              // FUN_062d5a80
 }
 
 // FUN_062cdfa0, called only from Update() case 3, which ignores the result. Re-reads the
@@ -567,8 +567,7 @@ void CLaunchBehavior::SetApproachOffset(Vector const* offsetVector)
 // FaceIdea+0x34 (the data flows into the idea, not out of it).
 void CLaunchBehavior::PushApproachBasisToSubObjectB(void const* srcVectorBlock)
 {
-    m_Face.m_TargetKind = FACE_TARGET_BASIS;
-    std::memcpy(&m_Face.m_Basis, srcVectorBlock, sizeof(m_Face.m_Basis));
+    m_Face.CopyBasisFrom(srcVectorBlock);
 }
 
 // FUN_062d5a20, MoveIdea::SetThrottleScale (also called from DockBehavior::AdvancePreamble).
@@ -581,7 +580,7 @@ void CLaunchBehavior::SetApproachThrottleScale(float scale)
 // FUN_062d88b0: MoveIdea+0x44 (m_StopStyle).
 void CLaunchBehavior::SetApproachMode(int mode)
 {
-    m_Move.m_StopStyle = mode;
+    m_Move.SetField44(mode);
 }
 
 // BaseIdea slot 1 (Update) / slot 4 (Commit).
@@ -591,7 +590,7 @@ void CLaunchBehavior::ReleaseSubObject(CBaseIdea* subObject) { subObject->Commit
 // FUN_062d93c0: FaceIdea+0x8c (m_FacingTolerance).
 void CLaunchBehavior::SetHardpointCone(float angle)
 {
-    m_Face.m_FacingTolerance = angle;
+    m_Face.SetAngleWeight8c(angle);
 }
 
 // FUN_062e89a0, ThrustManager::SetThrottle.

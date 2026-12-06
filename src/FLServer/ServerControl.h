@@ -57,7 +57,31 @@ public:
 	unsigned char GetAllowPvp() const;
 	void SetAutoAcceptConfig(bool value);
 
-public:
+	char const* GetBandwidthLogPath() const { return m_BandwidthLogPath; }
+	char const* GetINIPath() const { return m_INIPath; }
+	char const* GetLocalServerINIPath() const { return m_LocalServerINIPath; }
+	std::wstring const& GetServerPassword() const { return m_ServerPassword; }
+	void AssignServerPassword(wchar_t const* text, size_t length) { m_ServerPassword.assign(text, length); }
+	bool IsListServerReporting() const { return m_ListServerReporting; }
+	void SetListServerReporting(bool value) { m_ListServerReporting = value; }
+	unsigned int GetMaxConsoleLines() const { return m_MaxConsoleLines; }
+	unsigned int GetConsoleTrimLines() const { return m_ConsoleTrimLines; }
+	char const* GetTitle() const { return m_Title; }
+	std::string const& GetListServerHost() const { return m_ListServerHost; }
+	int GetListServerPort() const { return m_ListServerPort; }
+	std::wstring const& GetServerName() const { return m_ServerName; }
+	std::wstring const& GetServerDescription() const { return m_ServerDescription; }
+	std::vector<int> const& GetLogCategories() const { return m_LogCategories; }
+	int GetLogLevel() const { return m_LogLevel; }
+	// CGunWrapper's constructor takes the GUID by non-const reference.
+	GUID& GetMutableAppGUID() { return m_AppGUID; }
+	StartupInfo const& GetStartupInfo() const { return m_StartupInfo; }
+	bool IsLogOpen() const { return m_LogOpen; }
+	bool IsUnmaskFpuExceptions() const { return m_UnmaskFpuExceptions; }
+	void SetUnmaskFpuExceptions(bool value) { m_UnmaskFpuExceptions = value; }
+	bool IsAutoAcceptConfig() const { return m_AutoAcceptConfig; }
+
+private:
 	char m_INIFileName[0x104];           // +0x000 "freelancer.ini"
 	char Field_0x104[0x104];           // +0x104 zeroed by the ctor (00401540, rep stos of 0x104 bytes), never read or
                                     // written otherwise

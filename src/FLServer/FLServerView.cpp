@@ -156,7 +156,7 @@ bool CFLServerView::TrimLines()
 {
 	CRichEditCtrl& ctrl = GetRichEditCtrl();
 	int chars = 0;
-	for (unsigned int line = 0; line < g_App->m_ServerControl.m_ConsoleTrimLines; ++line)
+	for (unsigned int line = 0; line < g_App->GetServerControl().GetConsoleTrimLines(); ++line)
 	{
 		chars += ctrl.LineLength(chars + 1) + 1;
 	}
@@ -178,9 +178,9 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 {
 	WaitForSingleObject(g_LogMutex, INFINITE);
 
-	ServerControl& control = g_App->m_ServerControl;
+	ServerControl& control = g_App->GetServerControl();
 	int level = ((int)(code.value << 28)) >> 28;
-	if (level > control.m_LogLevel)
+	if (level > control.GetLogLevel())
 	{
 		ReleaseMutex(g_LogMutex);
 		return 0;
@@ -188,7 +188,7 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 	if (level != 0)
 	{
 		int category = (int)code.value >> 4;
-		if (std::find(control.m_LogCategories.begin(), control.m_LogCategories.end(), category) == control.m_LogCategories.end())
+		if (std::find(control.GetLogCategories().begin(), control.GetLogCategories().end(), category) == control.GetLogCategories().end())
 		{
 			ReleaseMutex(g_LogMutex);
 			return 0;
@@ -230,12 +230,12 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 	g_LogView->GetRichEditCtrl().SetSel(-1, -1);
 	SendMessageA(g_LogView->m_hWnd, EM_REPLACESEL, 0, (LPARAM)g_LogBuffer);
 
-	++g_LogView->m_LineCount;
-	if (g_LogView->m_LineCount > control.m_MaxConsoleLines && g_LogView->TrimLines())
+	g_LogView->CountLine();
+	if (g_LogView->GetLineCount() > control.GetMaxConsoleLines() && g_LogView->TrimLines())
 	{
-		g_LogView->m_LineCount -= control.m_ConsoleTrimLines;
+		g_LogView->SubtractLineCount(control.GetConsoleTrimLines());
 	}
-	if (control.m_LogOpen)
+	if (control.IsLogOpen())
 	{
 		control.WriteLog(g_LogBuffer, (int)length);
 	}

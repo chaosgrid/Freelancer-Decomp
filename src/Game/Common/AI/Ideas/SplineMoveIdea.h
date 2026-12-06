@@ -59,7 +59,14 @@ public:
     // FUN_062da3f0 (.text:062da3f0-062da3f6): `FLD float ptr [ECX+0x134]; RET` -- the
     // embedded FaceIdea's m_RemainingAngle (+0x8c + 0xa8). Only caller: DockBehavior's
     // approach tail at .text:062c4de2 on its SplineMoveIdea (+0x168).
-    float GetFaceAngle() const { return m_Face.m_RemainingAngle; }
+    float GetFaceAngle() const { return m_Face.GetRemainingAngle(); }
+
+    // The watchers of the embedded FaceIdea, then MoveIdea, cleared.
+    void ClearWatchers()
+    {
+        m_Face.ClearWatcher();
+        m_Move.ClearWatcher();
+    }
 
     // Slot 4, LAB_062da310.
     void Commit() override;
@@ -101,6 +108,7 @@ public:
     // the second call's argument, so the two are not independent queries.
     void SetSpline(ICRSplineSegment* newSpline);
 
+private:
     // ---- Fields ----
     CMoveIdea m_Move;               // +0x14, ends +0x8c.
     CFaceIdea m_Face;               // +0x8c, ends +0x14c.

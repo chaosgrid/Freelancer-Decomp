@@ -320,7 +320,17 @@ public:
     // the current objectives, then restore clones of them.
     void SendPlaceholderObjective();
 
-    unsigned int m_PlayerID;                                // +0x04
+    unsigned int GetPlayerID() const { return m_PlayerID; }
+    MissionOwnedObjectiveList const& GetObjectives() const { return m_Objectives; }
+    MissionOwnedObjectiveList& GetObjectives() { return m_Objectives; }
+    CContentPlayerState* GetPlayerState() const { return m_PlayerState; }
+    void SetPlayerState(CContentPlayerState* value) { m_PlayerState = value; }
+    bool IsTradelanePathChecked() const { return m_TradelanePathChecked != 0; }
+    void MarkTradelanePathChecked() { m_TradelanePathChecked = 1; }
+    void ClearTradelanePathChecked() { m_TradelanePathChecked = 0; }
+
+private:
+    unsigned int m_PlayerID;                               // +0x04
     MissionOwnedObjectiveList m_Objectives;                // +0x08 (Owner +0x18 = this)
     CMissionObject* m_Mission;                              // +0x1c
     CContentPlayerState* m_PlayerState;                     // +0x20

@@ -33,6 +33,9 @@ public:
 	// The open chat window of an account, or null.
 	static CChatAccountDlg* FindByName(CaseInsensitiveWString& name);
 
+	void AssignAccountName(CaseInsensitiveWString const& name) { m_AccountName.assign(name, 0, CaseInsensitiveWString::npos); }
+
+private:
 	CaseInsensitiveWString m_AccountName;       // +0x60
 
 protected:
@@ -50,6 +53,7 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 
+private:
 	CRichEditCtrl m_InputEdit;     // +0x70, control 1047
 	CRichEditCtrl m_LogEdit;       // +0xb0, control 1048
 	CRichEditCtrl m_TitleEdit;     // +0xf0, control 1049

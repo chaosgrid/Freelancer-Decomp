@@ -64,7 +64,11 @@ public:
     void QueueTetherEvent(CContentNpcShip* ship, unsigned int objectID, unsigned int status,
                           Vector const* position);
 
-    std::list<NpcShipEvent> m_Events;       // +0x00
+    unsigned int GetLastLeadProgress() const { return m_LastLeadProgress; }
+    unsigned int GetLastTetherStatus() const { return m_LastTetherStatus; }
+
+private:
+    std::list<NpcShipEvent> m_Events;      // +0x00
     unsigned int m_LastLeadProgress = 0;     // +0x0c DAT_06fd1be4
     unsigned int m_LastFollowStatus = 0;     // +0x10 DAT_06fd1be8
     unsigned int m_LastTetherStatus = 0;     // +0x14 DAT_06fd1bec

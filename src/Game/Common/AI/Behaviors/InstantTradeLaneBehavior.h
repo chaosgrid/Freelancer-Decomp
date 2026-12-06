@@ -139,6 +139,7 @@ public:
     // the RequestCB vptr.
     // ------------------------------------------------------------------
 
+private:
     int m_LaneState;              // +0x30. ItlState: Update's switch; OnEngage 0, Update/OnResult/HandleTargetEvent
                                 // 3/4/5/6
 

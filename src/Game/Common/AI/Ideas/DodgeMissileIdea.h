@@ -60,6 +60,9 @@ public:
     // No tag byte. Only caller: EvadeBehavior::Slot7 mode 4 (.text:062c7f30/7f62/7f75/7faa).
     void SetWatchObject(IObjRW const* object);
 
+    void SetMode(DodgeMissileMode value) { m_Mode = value; }
+
+private:
     // ---- Fields ----
 
     // +0x14, ends +0x1c. A bare BaseWatcher (the ctor zeroes only these two dwords,

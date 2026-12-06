@@ -96,7 +96,7 @@ CMissionObject::~CMissionObject()
 {
     m_RandEncs.clear();
     while (!m_Players.empty() && m_Players.begin()->second != nullptr)
-        CMissionObject::RemovePlayer(CMissionObject::FindPlayer(m_Players.begin()->second->m_PlayerID));
+        CMissionObject::RemovePlayer(CMissionObject::FindPlayer(m_Players.begin()->second->GetPlayerID()));
     // A jumper out of every system (state not 0) is owned by nobody else.
     std::list<MissionJumper>::iterator it = m_Jumpers.begin();
     for (; it != m_Jumpers.end(); ++it)
@@ -170,7 +170,7 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
                                          int legType, int targetType,
                                          std::list<CMissionObjective*>::iterator const* where)
 {
-    std::list<CMissionObjective*>& nodes = list->m_Objectives;
+    std::list<CMissionObjective*>& nodes = list->GetMutableObjectives();
     std::list<CMissionObjective*>::iterator first = nodes.begin();
     for (; first != nodes.end(); ++first)
     {
@@ -308,9 +308,9 @@ void CMissionObject::RemovePlayer(CMissionPlayer* player)
 {
     if (player == nullptr)
         return;
-    player->m_Objectives.Clear();
+    player->GetObjectives().Clear();
     player->SendObjectives();
-    m_Players.erase(player->m_PlayerID);
+    m_Players.erase(player->GetPlayerID());
     delete player;
 }
 
@@ -334,7 +334,7 @@ void CMissionObject::EndMission()
     CMissionPlayer* player = GetFirstPlayer();
     while (player != nullptr)
     {
-        RemovePlayerByID(player->m_PlayerID);
+        RemovePlayerByID(player->GetPlayerID());
         player = GetFirstPlayer();
     }
     m_MissionTitle.Reset();
@@ -418,8 +418,8 @@ bool CMissionObject::SetObjectiveVisible(unsigned int const* nicknameID, bool vi
         CMissionPlayer* player = it->second;
         if (player == nullptr)
             continue;
-        std::list<CMissionObjective*>::iterator objIt = player->m_Objectives.m_Objectives.begin();
-        for (; objIt != player->m_Objectives.m_Objectives.end(); ++objIt)
+        std::list<CMissionObjective*>::const_iterator objIt = player->GetObjectives().GetObjectives().begin();
+        for (; objIt != player->GetObjectives().GetObjectives().end(); ++objIt)
         {
             if (*nicknameID != (*objIt)->GetNickname().m_ID)
                 continue;
@@ -440,15 +440,15 @@ void CMissionObject::SetObjectiveState(unsigned int const* nicknameID, int state
         CMissionPlayer* player = it->second;
         if (player == nullptr)
             continue;
-        std::list<CMissionObjective*>::iterator objIt = player->m_Objectives.m_Objectives.begin();
-        for (; objIt != player->m_Objectives.m_Objectives.end(); ++objIt)
+        std::list<CMissionObjective*>::const_iterator objIt = player->GetObjectives().GetObjectives().begin();
+        for (; objIt != player->GetObjectives().GetObjectives().end(); ++objIt)
         {
             CMissionObjective* objective = *objIt;
             if (*nicknameID != objective->GetNickname().m_ID)
                 continue;
             objective->SetObjectiveType((unsigned int)state);
             if (objective->GetIndex() > -1)
-                pub::Player::SetMissionObjectiveState(player->m_PlayerID, m_ControllerID,
+                pub::Player::SetMissionObjectiveState(player->GetPlayerID(), m_ControllerID,
                                                       objective->GetIndex(),
                                                       (unsigned int)state);
         }
@@ -462,7 +462,7 @@ void CMissionObject::ClearObjectives()
     for (; it != m_Players.end(); ++it)
     {
         CMissionPlayer* player = it->second;
-        player->m_Objectives.Clear();
+        player->GetObjectives().Clear();
         player->SendObjectives();
     }
 }
@@ -476,8 +476,8 @@ void CMissionObject::HideAllObjectives()
         CMissionPlayer* player = it->second;
         if (player == nullptr)
             continue;
-        std::list<CMissionObjective*>::iterator objIt = player->m_Objectives.m_Objectives.begin();
-        for (; objIt != player->m_Objectives.m_Objectives.end(); ++objIt)
+        std::list<CMissionObjective*>::const_iterator objIt = player->GetObjectives().GetObjectives().begin();
+        for (; objIt != player->GetObjectives().GetObjectives().end(); ++objIt)
             (*objIt)->SetHidden(1);
     }
 }
@@ -495,8 +495,8 @@ void CMissionObject::RenumberObjectives(unsigned int inPlayerID)
 {
     CMissionPlayer* player = FindPlayer(inPlayerID);
     int nextIndex = 0;
-    std::list<CMissionObjective*>::iterator objIt = player->m_Objectives.m_Objectives.begin();
-    for (; objIt != player->m_Objectives.m_Objectives.end(); ++objIt)
+    std::list<CMissionObjective*>::const_iterator objIt = player->GetObjectives().GetObjectives().begin();
+    for (; objIt != player->GetObjectives().GetObjectives().end(); ++objIt)
     {
         CMissionObjective* objective = *objIt;
         if (objective->GetHidden() != 0)
@@ -606,7 +606,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
             {
                 CMissionPlayer* first = GetFirstPlayer();
                 if (first != nullptr)
-                    SetPlayer(first->m_PlayerID);
+                    SetPlayer(first->GetPlayerID());
                 else
                     SetPlayer(0);
             }
@@ -870,8 +870,8 @@ void CMissionObject::OnFormationLeaderChanged(pub::Controller::FormationLeaderCh
         CMissionPlayer* record = recordIt->second;
         if (record == nullptr)
             continue;
-        std::list<CMissionObjective*>::iterator objIt = record->m_Objectives.m_Objectives.begin();
-        for (; objIt != record->m_Objectives.m_Objectives.end(); ++objIt)
+        std::list<CMissionObjective*>::const_iterator objIt = record->GetObjectives().GetObjectives().begin();
+        for (; objIt != record->GetObjectives().GetObjectives().end(); ++objIt)
         {
             CMissionObjective* objective = *objIt;
             if (objective->GetHidden() != 0)

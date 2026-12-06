@@ -28,7 +28,8 @@ struct DensityRestriction
 // Ctor FUN_06ef8f90, value parser FUN_06ef9000, validation FUN_06ef9dd0.
 struct ZonePopulation
 {
-    int m_Density = 0;                                    // +0x00 zone "density" (FUN_06fa7980)
+private:
+    int m_Density = 0;                                   // +0x00 zone "density" (FUN_06fa7980)
     float m_RepopTime = 10.0f;                            // +0x04 zone "repop_time"
     bool m_Valid = false;                                // +0x08 FUN_06ef9dd0 result
     bool m_HasPopulationKeys = false;                    // +0x09 set by every key FUN_06ef9000 takes
@@ -46,6 +47,7 @@ struct ZonePopulation
     float m_ReliefTime = 15.0f;                           // +0x3c "relief_time"
     CSystemInfo* m_System = nullptr;                      // +0x40 written by FUN_06ef9000
 
+public:
     // FUN_06ef9000: one [Zone] value; false when the key is not a population key.
     bool ParseValue(INIReader* reader, CSystemInfo* inSystem, SystemZone* zone);
     // FUN_06ef9dd0: bValid = every encounter passes FUN_06ef52d0(0).
@@ -72,6 +74,22 @@ struct ZonePopulation
     {
         return (unsigned int)m_Density;
     }
+
+    void SetDensity(int value) { m_Density = value; }
+    float GetRepopTime() const { return m_RepopTime; }
+    void SetRepopTime(float value) { m_RepopTime = value; }
+    bool HasPopulationKeys() const { return m_HasPopulationKeys; }
+    float GetTradelaneAttack() const { return m_TradelaneAttack; }
+    std::vector<ZoneEncounter> const& GetEncounters() const { return m_Encounters; }
+    bool IsPopulationAdditive() const { return m_PopulationAdditive; }
+    int GetMaxBattleSize() const { return m_MaxBattleSize; }
+    float GetReliefTime() const { return m_ReliefTime; }
+
+private:
+    // Shared head of Populate / PopulateUpTo: every encounter refreshes at *Time; the ones that
+    // fail are erased (m_Valid drops when the list becomes empty), the others spawn their
+    // starred formations. Returns the ships created.
+    int RefreshAndSpawnStarred(SpawnRequest const* request, float const* time);
 };
 
 // TU30 static-init globals (LAB_06ef8f40 / 8f50 / 8f70 / 8f80).

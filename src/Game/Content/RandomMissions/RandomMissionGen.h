@@ -65,12 +65,18 @@ unsigned int __cdecl RoundRmMoney(unsigned int amount);
 // ---------------------------------------------------------------------------------------
 struct CRmAllGroupsEnumerator : public pub::Reputation::CEnumerator
 {
+private:
     bool m_Enumerated;                           // +0x04 set by the caller after EnumerateGroups
     std::vector<unsigned int> m_Groups;           // +0x08 (alloc byte) / +0x0c..+0x14
 
+public:
     CRmAllGroupsEnumerator();                   // FUN_06f98bf0
     ~CRmAllGroupsEnumerator();                  // FUN_06f98c90
     char Execute(unsigned int groupID) override; // LAB_06f98c20
+
+    bool IsEnumerated() const { return m_Enumerated; }
+    void SetEnumerated(bool value) { m_Enumerated = value; }
+    std::vector<unsigned int> const& GetGroups() const { return m_Groups; }
 };
 
 extern CRmAllGroupsEnumerator* g_RmAllGroups;    // DAT_06fd3d8c
@@ -83,9 +89,11 @@ extern CRmAllGroupsEnumerator* g_RmAllGroups;    // DAT_06fd3d8c
 // ---------------------------------------------------------------------------------------
 struct CRmDifficultyWindow
 {
+private:
     float m_Min;                                  // +0x04
     float m_Max;                                  // +0x08
 
+public:
     CRmDifficultyWindow();                      // inline at FUN_06f9efb0 (0, 0)
     CRmDifficultyWindow(float inMin, float inMax); // FUN_06f9d500
     virtual ~CRmDifficultyWindow();
@@ -93,6 +101,9 @@ struct CRmDifficultyWindow
     virtual bool Overlaps(CRmDifficultyWindow const* other) const;     // LAB_06f98cc0
     virtual void Parse(INIReader* reader);                            // LAB_06f98d10
     virtual void Set(float inMin, float inMax);                        // LAB_06f9cfd0
+
+    float GetMin() const { return m_Min; }
+    float GetMax() const { return m_Max; }
 
     bool Equals(CRmDifficultyWindow const* other) const;              // FUN_06f98dc0
     void Add(CRmDifficultyWindow const* other);                        // FUN_06f9dcb0
@@ -103,11 +114,18 @@ struct CRmDifficultyWindow
 // CRmDifficultyWindow by value (0x14-byte nodes, element dtor through its vtable).
 struct CRmDifficultyWindowList
 {
+private:
     std::list<CRmDifficultyWindow> m_Windows;     // +0x04 (alloc byte) / +0x08 head, +0x0c size
 
+public:
     virtual ~CRmDifficultyWindowList();
     void AddUnique(CRmDifficultyWindow const* window);                 // FUN_06f98d40
     void PushBack(CRmDifficultyWindow const* window);                  // FUN_06f9f860
+
+    std::list<CRmDifficultyWindow> const& GetWindows() const { return m_Windows; }
+    std::list<CRmDifficultyWindow>& GetMutableWindows() { return m_Windows; }
+    void SetWindows(std::list<CRmDifficultyWindow> const& value) { m_Windows = value; }
+    bool IsEmpty() const { return m_Windows.empty(); }
 };
 
 // RmOfferTextEntry::Form, the "singular" / "plural" keywords of an offer_text entry.
@@ -135,9 +153,11 @@ struct RmOfferTextEntry
 class IRmTextParamSource;                       // RandomMissionOffer.h (the TU61 offers)
 struct CRmOfferText
 {
+private:
     bool m_Append;                               // +0x04 "append" 1, "replace" 0
     std::vector<RmOfferTextEntry> m_Entries;     // +0x08 (alloc byte) / +0x0c..+0x14
 
+public:
     CRmOfferText();
     virtual void Parse(INIReader* reader);     // FUN_06f99010
     virtual bool IsEmpty() const;               // LAB_06f99390
@@ -146,6 +166,8 @@ struct CRmOfferText
     // CFactionProps::m_SingularNickname (the only caller is FUN_06f9e1f0).
     virtual void Build(bool offerGroupSingular, bool hostileGroupSingular, FmtStr* out,
                        IRmTextParamSource* source);
+
+    bool IsAppend() const { return m_Append; }
 };
 
 // TU63 -- "objective_text" values (retail 0x18 bytes, vtable 06fbd510: [0] Parse
@@ -193,6 +215,7 @@ struct RmCommSequence
 // copy ctor FUN_06fa0050 (member-wise).
 struct CRmVignetteParams
 {
+private:
     float m_Weight;                               // +0x04 0 in the ctor; 0 -> 1.0 after a node
     std::vector<CRmOfferText> m_OfferTexts;       // +0x08 (alloc byte) / +0x0c..+0x14
     CRmObjectiveText m_ObjectiveText;             // +0x18
@@ -205,9 +228,23 @@ struct CRmVignetteParams
     unsigned int m_AllowableZoneTypes;            // +0xcc open 1, field 2, exclusion 4;
                                                 //       default 7
 
+public:
     CRmVignetteParams();                        // FUN_06f9efb0
     virtual ~CRmVignetteParams();               // FUN_06f9f100
     virtual char ParseKey(INIReader* reader);  // FUN_06f998c0
+
+    float GetWeight() const { return m_Weight; }
+    void SetWeight(float value) { m_Weight = value; }
+    std::vector<CRmOfferText> const& GetOfferTexts() const { return m_OfferTexts; }
+    std::vector<CRmOfferText>& GetMutableOfferTexts() { return m_OfferTexts; }
+    CRmObjectiveText const& GetObjectiveText() const { return m_ObjectiveText; }
+    CRmParamText const& GetFailureText() const { return m_FailureText; }
+    CRmParamText const& GetRewardText() const { return m_RewardText; }
+    CRmDifficultyWindow const& GetDifficulty() const { return m_Difficulty; }
+    std::vector<unsigned int> const& GetOfferGroups() const { return m_OfferGroups; }
+    std::vector<unsigned int> const& GetHostileGroups() const { return m_HostileGroups; }
+    std::vector<RmCommSequence> const& GetCommSequences() const { return m_CommSequences; }
+    unsigned int GetAllowableZoneTypes() const { return m_AllowableZoneTypes; }
 };
 
 // TU63 -- one [DecisionNode] / [DocumentationNode] / [DataNode] of VignetteParams.ini

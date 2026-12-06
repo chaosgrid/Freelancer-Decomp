@@ -373,16 +373,20 @@ public:
     // manager's m_AutoAvoidance, GotoBehavior `m_DisableAvoidance == 0`.
     void SetAvoidanceAllowed(int value, int mask);
 
+    void SetDeltaTime(float value) { m_DeltaTime = value; }
+
     // ---- Behavior's own data block, +0x04..+0x29 ------------------------------------------
     // FUN_062d2020 writes +0x04 = its argument, +0x08/+0x14/+0x24/+0x18/+0x1c = 0,
     // +0x29 = 0, +0x28 &= 0xfc, the vptr (.rdata:063a02c4), +0x0c = 2, +0x10 = 1; the binder
     // FUN_062d2090 writes +0x08, +0x14, +0x20, +0x24.
 
+private:
     // +0x04: the behavior type id. The twenty-one factory bodies (.text:062d16d0..062d1f90)
     // pass the CBehaviorTypeDesc's Id (+0x04) to each constructor, which forwards it here.
     // Nothing in Common.dll reads it back.
     int m_TypeID;                     // +0x04
     unsigned m_OwnerID;               // +0x08, the binder's Owner->get_id()
+protected:
     // +0x0c: OnEvaluateReadiness's result, stored and returned by every slot-5 override.
     BehaviorReadiness m_Readiness;    // +0x0c
     int m_UpdateResult;               // +0x10, OnUpdate's result; slot 9 (GetStatus) returns it
@@ -399,6 +403,7 @@ public:
     unsigned char m_Disabled;        // +0x29, only ever zeroed (ctor, OnDisengage) in retail; every slot 5 answers
                                     // BEHAVIOR_READINESS_DISABLED while set
 
+public:
     void ReleaseDirectiveTarget();
 };
 

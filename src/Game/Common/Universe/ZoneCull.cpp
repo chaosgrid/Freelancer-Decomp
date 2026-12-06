@@ -398,8 +398,7 @@ namespace
         ZoneEllipsoid ellipsoid;
         Vector const size = zone.GetSize();
         Transform const& xform = zone.GetTransform();
-        ellipsoid.m_Orientation = xform.rotation;
-        ellipsoid.m_Pos = xform.translation;
+        ellipsoid.SetFrame(xform.rotation, xform.translation);
         ellipsoid.SetRadii(size);
         return ellipsoid;
     }

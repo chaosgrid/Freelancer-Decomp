@@ -110,6 +110,7 @@ public:
     // 0..3 over the personality's EvadeDodge Field_04..m_Field10.
     int PickDodgeStyle();
 
+private:
     // ---- EvadeBehavior's own fields ----
     int m_EvadeMode;                  // +0x2c. OnUpdate's mode 1..4; ctor and OnEngage zero it.
     CDodgeIdea m_Dodge;             // +0x30

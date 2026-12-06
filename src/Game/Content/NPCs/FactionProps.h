@@ -181,7 +181,17 @@ struct FactionNames
     void ReleaseLargeShipName(int name, bool immediate);
     void ReleaseFormationDesig(int desig, int number, bool immediate);
 
-    unsigned int m_Group;                             // +0x00 affiliation (not set by the ctor)
+    // The timer side of the three queues: the oldest queued name is released now and
+    // dropped from its queue.
+    void ReleaseFirstPendingPilotName();
+    void ReleaseFirstPendingLargeShipName();
+    void ReleaseFirstPendingFormationDesig();
+
+    FactionNameList const& GetMaleFirstNames() const { return m_MaleFirstNames; }
+    void SetNameID(int index, unsigned int value) { m_NameIDs[index] = value; }
+
+private:
+    unsigned int m_Group;                            // +0x00 affiliation (not set by the ctor)
     FactionNameList m_FemaleFirstNames;              // +0x04 firstname_female
     FactionNameList m_MaleFirstNames;                // +0x18 firstname_male
     FactionNameList m_LastNames;                     // +0x2c lastname

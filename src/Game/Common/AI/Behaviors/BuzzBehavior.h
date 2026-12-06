@@ -223,6 +223,7 @@ public:
     // Fields, ascending offset. Retail size 0x354.
     // ------------------------------------------------------------------
 
+private:
     CMoveIdea m_Move;  // +0x2c.  Ctor FUN_062d4e60 (DockBehavior & co.'s SubObjectA).
     CFaceIdea m_Face;  // +0xa4.  Ctor FUN_062d6750 (their SubObjectB).
     CAfterburnerIdea m_Afterburner;  // +0x164. Ctor FUN_062da500; sizeof 0x14 == BaseIdea.

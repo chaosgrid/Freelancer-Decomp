@@ -609,14 +609,14 @@ void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, Mission
     objective->SetNickname(nicknameID);
     objective->SetObjectiveType((unsigned int)state);
     objective->SetHidden(hiddenValue);
-    list->m_Objectives.push_back(objective);
+    list->PushBack(objective);
 }
 
 // FUN_06f1a8e0.
 void __cdecl SaveNNObjectives(FILE* file, MissionObjectiveList* list)
 {
-    std::list<CMissionObjective*>::iterator it = list->m_Objectives.begin();
-    for (; it != list->m_Objectives.end(); ++it)
+    std::list<CMissionObjective*>::const_iterator it = list->GetObjectives().begin();
+    for (; it != list->GetObjectives().end(); ++it)
     {
         CMissionObjective* objective = *it;
         fprintf(file, "[NNObjective]\n");

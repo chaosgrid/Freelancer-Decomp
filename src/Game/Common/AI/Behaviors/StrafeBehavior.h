@@ -85,6 +85,7 @@ public:
     // MoveIdea and FaceIdea, and every path ends with m_StrafeMode = Mode.
     void SelectStrafePoint(StrafeMode mode, IObjInspect const* target);
 
+private:
     // ---- StrafeBehavior's own fields ----
     float m_TriggerRange;        // +0x2c. OnEngage: angular distance * (1 + the 0.1-step
                                  // loop counter); OnUpdate mode 0 re-picks the strafe point

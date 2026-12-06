@@ -43,13 +43,16 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 
-	CButton m_BannedCheck;           // +0x60,  control 1044 "Banned"
+private:
+	CButton m_BannedCheck;          // +0x60,  control 1044 "Banned"
 	CFLListBox m_CharacterList;      // +0xa0,  control 1040 (CListBox subobject at +0xa4)
 	CButton m_DeleteCharacterButton; // +0x140, control 1041
 	CButton Field_0x180;           // +0x180, never DDX-bound or read in retail
 	CRichEditCtrl m_AccountNameEdit; // +0x1c0, control 1037
 
-public:
 	// Set by the creator before DoModal; the retail ctor leaves it uninitialised.
 	CAccount* m_Account; // +0x200
+
+public:
+	void SetAccount(CAccount* value) { m_Account = value; }
 };

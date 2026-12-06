@@ -65,14 +65,21 @@ public:
     // ------------------------------------------------------------------
 
 public:
+    void SetWaitForFace(unsigned char value) { m_WaitForFace = value; }
+
+protected:
+    struct LayoutCheck;
+
     // ------------------------------------------------------------------
     // Fields, ascending offset; retail size exactly 0x3fc.
     // ------------------------------------------------------------------
 
     CMoveIdea m_Move;               // +0x2c, ends +0xa4 (watcher at +0x40)
+private:
     CFaceIdea m_Face;               // +0xa4, ends +0x164 (watcher at +0xb8)
     CSplineMoveIdea m_SplineMove;        // +0x164, ends +0x2d8 (watchers at +0x18c / +0x204)
 
+protected:
     // +0x2d8..+0x2e0: the steering triple SetDirection (FUN_062fe970) writes -- -Dir.y and
     // -Dir.x scaled by 1/turn-sensitivity and clamped to [-1,1], then -Dir.z
     // (FSTP dword at .text:062fe9cb/062fe9de/062feaca).
@@ -89,21 +96,28 @@ public:
     unsigned char m_Flag2eb;             // +0x2eb. Ctor 0, set_throttle() and FreeFlightBehavior's ctor set 1; no reader
     unsigned char m_BrakeReverse;        // +0x2ec. BrakeReverse() state (FreeFlight OnEngage: owner throttle < 0);
                                         // player goto then reverses
+private:
     float m_Field2f0;               // +0x2f0. Set to 1.5f by ctor (0x3fc00000); no reader
+protected:
     int m_GotoKind;                  // +0x2f4. Set to 3 by ctor. OnApplyDirective mirrors m_GotoOp's
                                    // m_GotoKind (0/1/2) into it.
+private:
     // +0x2f8: lead point. OnApplyDirective's spline case copies Spline.m_P2 here (.text:062fe750-062fe763);
     // Update mirrors other points into it. Not written by the ctor (value-initialised here).
     Vector m_ActiveTargetPos;
+protected:
     // +0x304..+0x30c: the goto destination point. OnApplyDirective's case 1 copies m_GotoOp.Destination
     // here (.text:062fe76b-062fe783); FreeFlightBehavior::OnEngage sets all three to 1e6f.
     // The ctor zeroes them.
     Vector m_Destination;
+private:
     BaseWatcher m_DestinationWatcher;      // +0x310 (8 bytes, ends +0x318). Zeroed by ctor;
                                   // unwatched via set(nullptr) by the real destructor.
     ICRSplineSegment m_Spline;    // +0x318 (ends +0x358). Real, already-ported type
                                   // (ICRSplineSegment.h).
+protected:
     float m_ArrivalRange;             // +0x358. Set to 200.0f by ctor (retail: 0x43480000).
+private:
     float m_MaxSpeed;               // +0x35c. Set to -1.0f by ctor (retail: 0xbf800000); OnApplyDirective: m_GotoOp.m_MaxSpeed.
     float m_MaxThrottle;                // +0x360. Set to 1.0f by ctor (retail: 0x3f800000).
     // +0x364: Update()'s "far enough to cruise" byte -- written only at .text:062fe237 as
@@ -111,8 +125,10 @@ public:
     // retail's ctor (value-initialised here).
     unsigned char m_FarEnoughToCruise; // +0x364. Update: (clearance > 1750.0f) taken once per goto; the cruise wish when
                                       // not forced
+protected:
     unsigned char m_CruiseRangePending; // +0x365. Ctor/OnEngage 1: Update takes the 1750.0f cruise-range test once, then
                                        // clears it
+private:
     unsigned char m_FlyThrough;          // +0x366. Zeroed by ctor. OnApplyDirective: m_GotoOp.m_FlyThrough.
     unsigned char m_Flag367;          // +0x367. SetContext 1, OnApplyDirective m_GotoOp.m_Field59; only forwarded to
                                     // MoveIdea::m_Field58 (no reader)
@@ -131,6 +147,7 @@ public:
     ProximityWatcher m_ProxWatcher;
     pub::AI::CDirectiveGotoOp m_GotoOp; // +0x38c (ends +0x3fc).
 
+public:
     // ------------------------------------------------------------------
     // Methods
     // ------------------------------------------------------------------
@@ -163,34 +180,37 @@ public:
     IObjRW const* GetTarget() override;                               // 24 LAB_062c6db0
 };
 
-static_assert(offsetof(CGotoBehavior, m_Move) == 0x2c, "CGotoBehavior::Move offset");
-static_assert(offsetof(CGotoBehavior, m_Face) == 0xa4, "CGotoBehavior::Face offset");
-static_assert(offsetof(CGotoBehavior, m_SplineMove) == 0x164, "CGotoBehavior::SplineMove offset");
-static_assert(offsetof(CGotoBehavior, m_SteerAxis) == 0x2d8, "CGotoBehavior::SteerAxis offset");
-static_assert(offsetof(CGotoBehavior, m_UserThrottle) == 0x2e4, "CGotoBehavior::UserThrottle offset");
-static_assert(offsetof(CGotoBehavior, m_UserCruise) == 0x2e8, "CGotoBehavior::bUserCruise offset");
-static_assert(offsetof(CGotoBehavior, m_UserEngineOn) == 0x2e9, "CGotoBehavior::bUserEngineOn offset");
-static_assert(offsetof(CGotoBehavior, m_SteerAxisSet) == 0x2ea, "CGotoBehavior::bSteerAxisSet offset");
-static_assert(offsetof(CGotoBehavior, m_Flag2eb) == 0x2eb, "CGotoBehavior::Flag2eb offset");
-static_assert(offsetof(CGotoBehavior, m_BrakeReverse) == 0x2ec, "CGotoBehavior::bBrakeReverse offset");
-static_assert(offsetof(CGotoBehavior, m_Field2f0) == 0x2f0, "CGotoBehavior::Field2f0 offset");
-static_assert(offsetof(CGotoBehavior, m_GotoKind) == 0x2f4, "CGotoBehavior::GotoKind offset");
-static_assert(offsetof(CGotoBehavior, m_ActiveTargetPos) == 0x2f8, "CGotoBehavior::ActiveTargetPos offset");
-static_assert(offsetof(CGotoBehavior, m_Destination) == 0x304, "CGotoBehavior::Destination offset");
-static_assert(offsetof(CGotoBehavior, m_Flag367) == 0x367, "CGotoBehavior::Flag367 offset");
-static_assert(offsetof(CGotoBehavior, m_DestinationWatcher) == 0x310, "CGotoBehavior::Watcher310 offset");
-static_assert(offsetof(CGotoBehavior, m_Spline) == 0x318, "CGotoBehavior::Spline offset");
-static_assert(offsetof(CGotoBehavior, m_ArrivalRange) == 0x358, "CGotoBehavior::ArrivalRange offset");
-static_assert(offsetof(CGotoBehavior, m_MaxSpeed) == 0x35c, "CGotoBehavior::MaxSpeed offset");
-static_assert(offsetof(CGotoBehavior, m_MaxThrottle) == 0x360, "CGotoBehavior::MaxThrottle offset");
-static_assert(offsetof(CGotoBehavior, m_FarEnoughToCruise) == 0x364, "CGotoBehavior::bFarEnoughToCruise offset");
-static_assert(offsetof(CGotoBehavior, m_CruiseRangePending) == 0x365, "CGotoBehavior::bCruiseRangePending offset");
-static_assert(offsetof(CGotoBehavior, m_FlyThrough) == 0x366, "CGotoBehavior::bFlyThrough offset");
-static_assert(offsetof(CGotoBehavior, m_Cruising) == 0x368, "CGotoBehavior::bCruising offset");
-static_assert(offsetof(CGotoBehavior, m_Flag369) == 0x369, "CGotoBehavior::Flag369 offset");
-static_assert(offsetof(CGotoBehavior, m_GotoCruise) == 0x36a, "CGotoBehavior::bGotoCruise offset");
-static_assert(offsetof(CGotoBehavior, m_GotoNoCruise) == 0x36b, "CGotoBehavior::bGotoNoCruise offset");
-static_assert(offsetof(CGotoBehavior, m_WaitForFace) == 0x36c, "CGotoBehavior::bWaitForFace offset");
-static_assert(offsetof(CGotoBehavior, m_ProxWatcher) == 0x370, "CGotoBehavior::ProxWatcher370 offset");
-static_assert(offsetof(CGotoBehavior, m_GotoOp) == 0x38c, "CGotoBehavior::GotoOp offset");
+struct CGotoBehavior::LayoutCheck
+{
+    static_assert(offsetof(CGotoBehavior, m_Move) == 0x2c, "CGotoBehavior::Move offset");
+    static_assert(offsetof(CGotoBehavior, m_Face) == 0xa4, "CGotoBehavior::Face offset");
+    static_assert(offsetof(CGotoBehavior, m_SplineMove) == 0x164, "CGotoBehavior::SplineMove offset");
+    static_assert(offsetof(CGotoBehavior, m_SteerAxis) == 0x2d8, "CGotoBehavior::SteerAxis offset");
+    static_assert(offsetof(CGotoBehavior, m_UserThrottle) == 0x2e4, "CGotoBehavior::UserThrottle offset");
+    static_assert(offsetof(CGotoBehavior, m_UserCruise) == 0x2e8, "CGotoBehavior::bUserCruise offset");
+    static_assert(offsetof(CGotoBehavior, m_UserEngineOn) == 0x2e9, "CGotoBehavior::bUserEngineOn offset");
+    static_assert(offsetof(CGotoBehavior, m_SteerAxisSet) == 0x2ea, "CGotoBehavior::bSteerAxisSet offset");
+    static_assert(offsetof(CGotoBehavior, m_Flag2eb) == 0x2eb, "CGotoBehavior::Flag2eb offset");
+    static_assert(offsetof(CGotoBehavior, m_BrakeReverse) == 0x2ec, "CGotoBehavior::bBrakeReverse offset");
+    static_assert(offsetof(CGotoBehavior, m_Field2f0) == 0x2f0, "CGotoBehavior::Field2f0 offset");
+    static_assert(offsetof(CGotoBehavior, m_GotoKind) == 0x2f4, "CGotoBehavior::GotoKind offset");
+    static_assert(offsetof(CGotoBehavior, m_ActiveTargetPos) == 0x2f8, "CGotoBehavior::ActiveTargetPos offset");
+    static_assert(offsetof(CGotoBehavior, m_Destination) == 0x304, "CGotoBehavior::Destination offset");
+    static_assert(offsetof(CGotoBehavior, m_Flag367) == 0x367, "CGotoBehavior::Flag367 offset");
+    static_assert(offsetof(CGotoBehavior, m_DestinationWatcher) == 0x310, "CGotoBehavior::Watcher310 offset");
+    static_assert(offsetof(CGotoBehavior, m_Spline) == 0x318, "CGotoBehavior::Spline offset");
+    static_assert(offsetof(CGotoBehavior, m_ArrivalRange) == 0x358, "CGotoBehavior::ArrivalRange offset");
+    static_assert(offsetof(CGotoBehavior, m_MaxSpeed) == 0x35c, "CGotoBehavior::MaxSpeed offset");
+    static_assert(offsetof(CGotoBehavior, m_MaxThrottle) == 0x360, "CGotoBehavior::MaxThrottle offset");
+    static_assert(offsetof(CGotoBehavior, m_FarEnoughToCruise) == 0x364, "CGotoBehavior::bFarEnoughToCruise offset");
+    static_assert(offsetof(CGotoBehavior, m_CruiseRangePending) == 0x365, "CGotoBehavior::bCruiseRangePending offset");
+    static_assert(offsetof(CGotoBehavior, m_FlyThrough) == 0x366, "CGotoBehavior::bFlyThrough offset");
+    static_assert(offsetof(CGotoBehavior, m_Cruising) == 0x368, "CGotoBehavior::bCruising offset");
+    static_assert(offsetof(CGotoBehavior, m_Flag369) == 0x369, "CGotoBehavior::Flag369 offset");
+    static_assert(offsetof(CGotoBehavior, m_GotoCruise) == 0x36a, "CGotoBehavior::bGotoCruise offset");
+    static_assert(offsetof(CGotoBehavior, m_GotoNoCruise) == 0x36b, "CGotoBehavior::bGotoNoCruise offset");
+    static_assert(offsetof(CGotoBehavior, m_WaitForFace) == 0x36c, "CGotoBehavior::bWaitForFace offset");
+    static_assert(offsetof(CGotoBehavior, m_ProxWatcher) == 0x370, "CGotoBehavior::ProxWatcher370 offset");
+    static_assert(offsetof(CGotoBehavior, m_GotoOp) == 0x38c, "CGotoBehavior::GotoOp offset");
+};
 static_assert(sizeof(CGotoBehavior) == 0x3fc, "CGotoBehavior size == retail operator_new(0x3fc)");

@@ -98,7 +98,7 @@ void CEditAccountDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 	}
 	CDC measureDC;
 	measureDC.Attach(CreateCompatibleDC(nullptr));
-	CFont* oldFont = measureDC.SelectObject(&m_CharacterList.m_RegularFont);
+	CFont* oldFont = measureDC.SelectObject(&m_CharacterList.GetRegularFont());
 	TEXTMETRICA metrics;
 	GetTextMetricsA(measureDC.m_hDC, &metrics);
 	measureDC.SelectObject(oldFont);

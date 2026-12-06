@@ -46,12 +46,12 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* inSystem, System
         // The system's parameters for that id, bound to this zone and tagged with the level.
         EncounterParameters parameters;                                    // FUN_06ef3950
         inSystem->GetEncounterParameters(encounterID, &parameters);         // FUN_06f78ef0
-        parameters.m_ZoneID = zone->m_ZoneID;
+        parameters.SetZoneID(zone->m_ZoneID);
         parameters.ApplyDifficulty(level);                                  // FUN_06ef39a0
 
         // Parameters without faction weights take the "faction = name, weight" lines that
         // follow; the first other line is put back (set_state).
-        if (parameters.m_Factions.m_Items.empty())
+        if (parameters.GetFactions().m_Items.empty())
         {
             WeightedVector<unsigned int> factions;
             for (;;)
@@ -71,7 +71,7 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* inSystem, System
                 factions.m_Items.insert(factions.m_Items.end(), 1,
                                       std::pair<unsigned int, float>(faction, weight));  // FUN_06f96770
             }
-            parameters.m_Factions = factions;
+            parameters.SetFactions(factions);
         }
 
         // The copy (FUN_06ef9e50) with its chance goes at the end.
@@ -147,39 +147,15 @@ namespace
 
     typedef std::vector<std::pair<unsigned int, float>> EncounterPool;
 
-    // Shared head of FUN_06ef95d0 / FUN_06ef9a60: every encounter refreshes at *Time; the
-    // ones that fail are erased (bValid drops when the list becomes empty), the others spawn
-    // their starred formations. Returns the ships created.
-    int RefreshAndSpawnStarred(ZonePopulation* population, SpawnRequest const* request,
-                               float const* time)
-    {
-        int created = 0;
-        std::vector<ZoneEncounter>::iterator it = population->m_Encounters.begin();
-        while (it != population->m_Encounters.end())
-        {
-            if (it->Refresh(*time))                                         // FUN_06ef52d0
-            {
-                bool const starred = true;
-                created += it->Spawn(request, &starred, &population->m_DensityRestrictions);
-                ++it;
-                continue;
-            }
-            it = population->m_Encounters.erase(it);                          // FUN_06efa4f0 / FUN_06efa020
-            if (population->m_Encounters.empty())
-                population->m_Valid = false;
-        }
-        return created;
-    }
-
     // {encounter index, chance} for every encounter (capacity = count).
     void BuildEncounterPool(ZonePopulation const* population, EncounterPool* pool)
     {
-        pool->reserve(population->m_Encounters.size());
-        for (std::vector<ZoneEncounter>::size_type index = 0; index < population->m_Encounters.size(); ++index)
+        pool->reserve(population->GetEncounters().size());
+        for (std::vector<ZoneEncounter>::size_type index = 0; index < population->GetEncounters().size(); ++index)
         {
             pool->insert(pool->end(), 1,
                          std::pair<unsigned int, float>((unsigned int)index,
-                                                        population->m_Encounters[index].chance));   // FUN_06f96770
+                                                        population->GetEncounters()[index].chance));   // FUN_06f96770
         }
     }
 
@@ -210,11 +186,34 @@ namespace
     }
 } // namespace
 
+// Shared head of FUN_06ef95d0 / FUN_06ef9a60: every encounter refreshes at *Time; the
+// ones that fail are erased (m_Valid drops when the list becomes empty), the others spawn
+// their starred formations. Returns the ships created.
+int ZonePopulation::RefreshAndSpawnStarred(SpawnRequest const* request, float const* time)
+{
+    int created = 0;
+    std::vector<ZoneEncounter>::iterator it = m_Encounters.begin();
+    while (it != m_Encounters.end())
+    {
+        if (it->Refresh(*time))                                         // FUN_06ef52d0
+        {
+            bool const starred = true;
+            created += it->Spawn(request, &starred, &m_DensityRestrictions);
+            ++it;
+            continue;
+        }
+        it = m_Encounters.erase(it);                          // FUN_06efa4f0 / FUN_06efa020
+        if (m_Encounters.empty())
+            m_Valid = false;
+    }
+    return created;
+}
+
 // FUN_06ef95d0.
 int ZonePopulation::Populate(SpawnRequest const* request, float const* time,
                               float const* densityScale, unsigned int const* maxDensity)
 {
-    int const starredCount = RefreshAndSpawnStarred(this, request, time);
+    int const starredCount = RefreshAndSpawnStarred(request, time);
 
     int drawnCount = 0;
     if (!RollSpawnChance(&request->placement, densityScale, maxDensity))  // FUN_06ef9940
@@ -276,7 +275,7 @@ bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
 int ZonePopulation::PopulateUpTo(SpawnRequest const* request, float const* time,
                                   unsigned int const* maxCount)
 {
-    int const starredCount = RefreshAndSpawnStarred(this, request, time);
+    int const starredCount = RefreshAndSpawnStarred(request, time);
 
     int drawnCount = 0;
     EncounterPool pool;

@@ -162,6 +162,7 @@ public:
     // Fields, ascending offset; +0x04..+0x29 is Behavior's. Retail size 0x124.
     // ------------------------------------------------------------------
 
+private:
     BaseWatcher m_EscortWatcher;       // +0x2c (ends +0x34). Zeroed by ctor; cleared by dtor. The
                                  // escorted object.
     float m_GuideRange;               // +0x34. Ctor 0. OnApplyDirective copies DirectiveGuideOp::m_GuideRange;

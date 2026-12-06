@@ -57,6 +57,12 @@ public:
 	// InitInstance through .text:00401fc0); CFLServerDoc::SetTitle (0040da80) always uses it.
 	LPCTSTR GetServerTitle() const;
 
+	CGunWrapper* GetGunWrapper() const { return m_GunWrapper; }
+	void SetGunWrapper(CGunWrapper* value) { m_GunWrapper = value; }
+	ServerControl const& GetServerControl() const { return m_ServerControl; }
+	ServerControl& GetServerControl() { return m_ServerControl; }
+	CDocument* GetMainDocument() const { return m_MainDocument; }
+
 	// Toggles the frame between the console view and the summary form; returns the view that
 	// was active before.
 	CView* SwitchView();
@@ -89,7 +95,7 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 
-public:
+private:
 	// +0xc4 is CWinApp's last field in MFC42; +0xc8 is the first CFLServerApp field.
 	CGunWrapper* m_GunWrapper = nullptr;      // +0xc8: DALib gun (matchmaking) reporter
 	ServerControl m_ServerControl;           // +0xcc (ctor 00401440, dtor 00401730)

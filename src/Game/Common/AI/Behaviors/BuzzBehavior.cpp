@@ -63,10 +63,10 @@ CBuzzBehavior::~CBuzzBehavior()
     // Retail clears the Ideas' watchers in this order: +0x280 (m_BreakAway picker), +0x1a0
     // (Dodge picker), +0xb8 (Face), +0x40 (Move). Afterburner (AfterburnerIdea) has
     // no watcher.
-    m_BreakAway.m_Picker.m_Watcher.Set(nullptr);
-    m_Dodge.m_Picker.m_Watcher.Set(nullptr);
-    m_Face.m_Watcher.Set(nullptr);
-    m_Move.m_Watcher.Set(nullptr);
+    m_BreakAway.ClearWatcher();
+    m_Dodge.ClearWatcher();
+    m_Face.ClearWatcher();
+    m_Move.ClearWatcher();
 
     // FUN_062d2080 (~Behavior) runs as the base destructor.
 }
@@ -182,27 +182,23 @@ void CBuzzBehavior::RecomputeApproach()
     // (some carry borrowed names such as DeviceTRC::bind_to_dc, CAsteroidCube::set_state,
     // CAsteroidField::set_fill_dist); each is a plain store at the offset noted. Sources are
     // copied as raw dwords, never through the x87 stack.
-    m_Dodge.m_Throttle = head.buzzHeadTowardEngineThrottle;               // [0x1630] FUN_062d9490, +0x94
-    m_Dodge.m_ConeAngle = head.buzzDodgeConeAngle;                        // [0x1654] .text:062a66b0, +0x3c
-    m_Dodge.m_ConeAngleVariancePercent = head.buzzDodgeConeAngleVariancePercent;  // [0x1658] .text:062a33e0, +0x40
-    m_Dodge.m_WaggleAxisConeAngle = head.buzzDodgeWaggleAxisConeAngle;    // [0x165c] FUN_062d88b0,  +0x44
-    m_Dodge.m_RollAngle = head.buzzDodgeRollAngle;                        // [0x1660] .text:062a33c0, +0x48
-    m_Dodge.m_TurnThrottle = head.buzzDodgeTurnThrottle;                  // [0x1650] FUN_062d8910, +0x90
+    m_Dodge.SetThrottle(head.buzzHeadTowardEngineThrottle);               // [0x1630] FUN_062d9490, +0x94
+    m_Dodge.SetConeAngle(head.buzzDodgeConeAngle);                        // [0x1654] .text:062a66b0, +0x3c
+    m_Dodge.SetConeAngleVariancePercent(head.buzzDodgeConeAngleVariancePercent);  // [0x1658] .text:062a33e0, +0x40
+    m_Dodge.SetWaggleAxisConeAngle(head.buzzDodgeWaggleAxisConeAngle);    // [0x165c] FUN_062d88b0,  +0x44
+    m_Dodge.SetRollAngle(head.buzzDodgeRollAngle);                        // [0x1660] .text:062a33c0, +0x48
+    m_Dodge.SetTurnThrottle(head.buzzDodgeTurnThrottle);                  // [0x1650] FUN_062d8910, +0x90
     // FUN_062d76b0 on <Idea>+0x14 writes DirectionPicker::m_WeightLeft/Right/Up/Down.
-    m_Dodge.m_Picker.m_WeightLeft = head.buzzDodgeDirectionWeightLeft;     // [0x1640]
-    m_Dodge.m_Picker.m_WeightRight = head.buzzDodgeDirectionWeightRight;   // [0x1644]
-    m_Dodge.m_Picker.m_WeightUp = head.buzzDodgeDirectionWeightUp;         // [0x1648]
-    m_Dodge.m_Picker.m_WeightDown = head.buzzDodgeDirectionWeightDown;     // [0x164c]
+    m_Dodge.SetPickerWeights(head.buzzDodgeDirectionWeightLeft, head.buzzDodgeDirectionWeightRight,   // [0x1640] [0x1644]
+                             head.buzzDodgeDirectionWeightUp, head.buzzDodgeDirectionWeightDown);    // [0x1648] [0x164c]
     // FUN_062d8950 writes +0xd4, which is m_VectorCc.z, not a field of its own.
-    m_Dodge.m_VectorCc.z = head.buzzHeadTowardRollThrottle;              // [0x1638] FUN_062d8950, +0xd4
+    m_Dodge.SetVectorCcZ(head.buzzHeadTowardRollThrottle);              // [0x1638] FUN_062d8950, +0xd4
     // The only byte-sized copy in the chain.
-    m_Dodge.m_RollFlipDirection = head.buzzHeadTowardRollFlipDirection; // [0x163c] FUN_062d8960, +0xd8
-    m_Dodge.m_SlideThrottle = head.buzzSlideThrottle;                    // [0x166c] FUN_062d8930, +0xc8
+    m_Dodge.SetRollFlipDirection(head.buzzHeadTowardRollFlipDirection); // [0x163c] FUN_062d8960, +0xd8
+    m_Dodge.SetSlideThrottle(head.buzzSlideThrottle);                    // [0x166c] FUN_062d8930, +0xc8
     // The second FUN_062d76b0, on m_BreakAway's picker.
-    m_BreakAway.m_Picker.m_WeightLeft = pass.buzzBreakDirectionWeightLeft;     // [0x1690]
-    m_BreakAway.m_Picker.m_WeightRight = pass.buzzBreakDirectionWeightRight;   // [0x1694]
-    m_BreakAway.m_Picker.m_WeightUp = pass.buzzBreakDirectionWeightUp;         // [0x1698]
-    m_BreakAway.m_Picker.m_WeightDown = pass.buzzBreakDirectionWeightDown;     // [0x169c]
+    m_BreakAway.SetPickerWeights(pass.buzzBreakDirectionWeightLeft, pass.buzzBreakDirectionWeightRight,   // [0x1690] [0x1694]
+                                 pass.buzzBreakDirectionWeightUp, pass.buzzBreakDirectionWeightDown);    // [0x1698] [0x169c]
 
     m_PassByRollThrottle = pass.buzzPassByRollThrottle;                             // [0x16a8]
 }
@@ -315,9 +311,9 @@ void CBuzzBehavior::AcquireLockEffects()
 // ----------------------------------------------------------------------------
 void CBuzzBehavior::ApplySteeringFate(int fate, float interval, float intervalVariance)
 {
-    m_Dodge.m_DodgeStyle = fate;                                           // .text:062d8920, +0xb4
-    m_Dodge.m_IntervalTime = interval;                                     // .text:063275d0, +0x34
-    m_Dodge.m_IntervalTimeVariancePercent = intervalVariance;              // .text:063275f0, +0x38
+    m_Dodge.SetDodgeStyle(fate);                                           // .text:062d8920, +0xb4
+    m_Dodge.SetIntervalTime(interval);                                     // .text:063275d0, +0x34
+    m_Dodge.SetIntervalTimeVariancePercent(intervalVariance);              // .text:063275f0, +0x38
 
     m_Dodge.Update(m_DeltaTime);   // DodgeIdea::Update, LAB_062d7950
 }
@@ -627,9 +623,9 @@ int CBuzzBehavior::Update()
                         navRecord->RefreshPos();
                         if (ReadCandidateMetric(m_SysMgr, candidatePos) < 1.5707964f)  // DAT_0639f5d4
                         {
-                            m_Dodge.m_DodgeStyle = DODGE_STYLE_WAGGLE;                                 // .text:062d8920
-                            m_Dodge.m_IntervalTime = pers.m_BuzzHeadParams.buzzDodgeIntervalTime;                // [0x1664] .text:063275d0
-                            m_Dodge.m_IntervalTimeVariancePercent = pers.m_BuzzHeadParams.buzzDodgeIntervalTimeVariancePercent; // [0x1668] .text:063275f0
+                            m_Dodge.SetDodgeStyle(DODGE_STYLE_WAGGLE);                                 // .text:062d8920
+                            m_Dodge.SetIntervalTime(pers.m_BuzzHeadParams.buzzDodgeIntervalTime);                // [0x1664] .text:063275d0
+                            m_Dodge.SetIntervalTimeVariancePercent(pers.m_BuzzHeadParams.buzzDodgeIntervalTimeVariancePercent); // [0x1668] .text:063275f0
 
                             // Retail repeats both flag-gated refreshes; they are no-ops by now.
                             navRecord->RefreshPos();
@@ -688,8 +684,8 @@ int CBuzzBehavior::Update()
                 {
                 case BUZZ_PASS_BREAK_AWAY:
                     // All four on m_BreakAway (BreakAwayIdea).
-                    m_BreakAway.m_TurnThrottle = pers.m_BuzzPassParams.buzzBreakTurnThrottle;   // FUN_062d9490, +0x94
-                    m_BreakAway.m_BreakStyle = BREAK_STYLE_SIDEWAYS;   // .text:063275d0 fold, +0x34
+                    m_BreakAway.SetTurnThrottle(pers.m_BuzzPassParams.buzzBreakTurnThrottle);   // FUN_062d9490, +0x94
+                    m_BreakAway.SetBreakStyle(BREAK_STYLE_SIDEWAYS);   // .text:063275d0 fold, +0x34
                     m_BreakAway.SetWatchObject(static_cast<IObjRW const*>(record.m_Iface));   // FUN_062d9450
                     m_BreakAway.Update(m_DeltaTime);   // LAB_062d8a50
                     break;

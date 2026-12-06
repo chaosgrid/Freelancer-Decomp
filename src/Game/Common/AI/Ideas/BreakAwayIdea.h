@@ -57,6 +57,21 @@ public:
     // Slot 4, LAB_062d93e0.
     void Commit() override;
 
+    void SetBreakStyle(int value) { m_BreakStyle = value; }
+    void SetThrottle(float value) { m_Throttle = value; }
+    void SetAttemptReverseTime(float value) { m_AttemptReverseTime = value; }
+    void SetReverseDistance(float value) { m_ReverseDistance = value; }
+    void SetIntervalTime(float value) { m_IntervalTime = value; }
+    void SetAfterburnerDelay(float value) { m_AfterburnerDelay = value; }
+    void SetTurnThrottle(float value) { m_TurnThrottle = value; }
+    void SetRollThrottle(float value) { m_RollThrottle = value; }
+
+    // The picker's watcher, weights and watched object.
+    void ClearWatcher() { m_Picker.m_Watcher.Set(nullptr); }
+    void SetPickerWeights(float left, float right, float up, float down) { m_Picker.SetWeights(left, right, up, down); }
+    void SetPickerWatchObject(IObjRW const* object) { m_Picker.SetWatchObject(object); }
+
+private:
     // ---- Fields ----
     DirectionPicker m_Picker;         // +0x14, ends +0x34. m_AlongWatchedHeading gets 1 here.
     // Names below follow the personality keys the owners copy in (EvadeBehavior::Slot3

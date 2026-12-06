@@ -43,50 +43,59 @@ namespace
                 ++m_At;
         }
 
+        // A name of at most maxLength characters starting with a letter.
+        bool ReadName(size_t maxLength, std::string* name);
+        // A double-quoted value; the cursor is on the opening quote.
+        bool ReadValue(std::string* value, const char** error);
+
+        size_t GetAt() const { return m_At; }
+        void Advance() { ++m_At; }
+
+    private:
         const char* m_Text;
         size_t m_Length;
         size_t m_At;
     };
 
-    bool ReadName(Cursor* cursor, size_t maxLength, std::string* name)
+    bool Cursor::ReadName(size_t maxLength, std::string* name)
     {
-        if (!IsLetter(cursor->Peek()))
+        if (!IsLetter(Peek()))
             return false;
-        const size_t start = cursor->m_At;
-        while (!cursor->AtEnd() && IsNameCharacter(cursor->Peek()))
-            ++cursor->m_At;
-        if (cursor->m_At - start > maxLength)
+        const size_t start = m_At;
+        while (!AtEnd() && IsNameCharacter(Peek()))
+            ++m_At;
+        if (m_At - start > maxLength)
             return false;
-        name->assign(cursor->m_Text + start, cursor->m_At - start);
+        name->assign(m_Text + start, m_At - start);
         return true;
     }
 
     // A double-quoted value; the cursor is on the opening quote.
-    bool ReadValue(Cursor* cursor, std::string* value, const char** error)
+    bool Cursor::ReadValue(std::string* value, const char** error)
     {
         static const struct
         {
             const char* text;
             char character;
         } ENTITIES[] = {{"&quot;", '"'}, {"&amp;", '&'}, {"&lt;", '<'}, {"&gt;", '>'}};
-        if (cursor->Peek() != '"')
+        if (Peek() != '"')
         {
             *error = "value without quotes";
             return false;
         }
-        ++cursor->m_At;
+        ++m_At;
         value->clear();
         for (;;)
         {
-            if (cursor->AtEnd())
+            if (AtEnd())
             {
                 *error = "value without its end";
                 return false;
             }
-            const char character = cursor->m_Text[cursor->m_At];
+            const char character = m_Text[m_At];
             if (character == '"')
             {
-                ++cursor->m_At;
+                ++m_At;
                 return true;
             }
             if (character == '<')
@@ -97,18 +106,18 @@ namespace
             if (character != '&')
             {
                 *value += character;
-                ++cursor->m_At;
+                ++m_At;
                 continue;
             }
             bool known = false;
             for (const auto& entity : ENTITIES)
             {
                 const size_t size = strlen(entity.text);
-                if (cursor->m_Length - cursor->m_At < size || memcmp(cursor->m_Text + cursor->m_At, entity.text, size) != 0)
+                if (m_Length - m_At < size || memcmp(m_Text + m_At, entity.text, size) != 0)
                     continue;
 
                 *value += entity.character;
-                cursor->m_At += size;
+                m_At += size;
                 known = true;
                 break;
             }
@@ -183,13 +192,13 @@ bool ParseXML(const char* text, size_t length, XMLMessage* document, const char*
             *error = "text inside an element";
             return false;
         }
-        ++cursor.m_At;
+        cursor.Advance();
         if (cursor.Peek() == '/')
         {
             // An end tag: the start tag's name, exactly.
-            ++cursor.m_At;
+            cursor.Advance();
             std::string name;
-            if (depth == 0 || !ReadName(&cursor, XML_MAX_ELEMENT_NAME, &name) || name != document->elements[open[depth - 1]].name)
+            if (depth == 0 || !cursor.ReadName(XML_MAX_ELEMENT_NAME, &name) || name != document->elements[open[depth - 1]].name)
             {
                 *error = "end tag does not match";
                 return false;
@@ -200,7 +209,7 @@ bool ParseXML(const char* text, size_t length, XMLMessage* document, const char*
                 *error = "end tag without '>'";
                 return false;
             }
-            ++cursor.m_At;
+            cursor.Advance();
             --depth;
             rootDone = depth == 0;
             continue;
@@ -217,7 +226,7 @@ bool ParseXML(const char* text, size_t length, XMLMessage* document, const char*
         }
         XMLElement element;
         element.parent = depth > 0 ? open[depth - 1] : -1;
-        if (!ReadName(&cursor, XML_MAX_ELEMENT_NAME, &element.name))
+        if (!cursor.ReadName(XML_MAX_ELEMENT_NAME, &element.name))
         {
             *error = "bad element name";
             return false;
@@ -225,29 +234,29 @@ bool ParseXML(const char* text, size_t length, XMLMessage* document, const char*
         bool empty = false;
         for (;;)
         {
-            const size_t before = cursor.m_At;
+            const size_t before = cursor.GetAt();
             cursor.SkipSpace();
             const char character = cursor.Peek();
             if (character == '/')
             {
-                ++cursor.m_At;
+                cursor.Advance();
                 if (cursor.Peek() != '>')
                 {
                     *error = "'/' without '>'";
                     return false;
                 }
-                ++cursor.m_At;
+                cursor.Advance();
                 empty = true;
                 break;
             }
             if (character == '>')
             {
-                ++cursor.m_At;
+                cursor.Advance();
                 break;
             }
             // An attribute needs whitespace in front of it.
             XMLAttribute attribute;
-            if (cursor.m_At == before || !ReadName(&cursor, XML_MAX_ATTRIBUTE_NAME, &attribute.name))
+            if (cursor.GetAt() == before || !cursor.ReadName(XML_MAX_ATTRIBUTE_NAME, &attribute.name))
             {
                 *error = "bad attribute name";
                 return false;
@@ -258,9 +267,9 @@ bool ParseXML(const char* text, size_t length, XMLMessage* document, const char*
                 *error = "attribute without '='";
                 return false;
             }
-            ++cursor.m_At;
+            cursor.Advance();
             cursor.SkipSpace();
-            if (!ReadValue(&cursor, &attribute.value, error))
+            if (!cursor.ReadValue(&attribute.value, error))
                 return false;
             if (element.attributes.size() == XML_MAX_ATTRIBUTES)
             {

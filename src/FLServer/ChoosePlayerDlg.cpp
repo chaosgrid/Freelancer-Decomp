@@ -87,7 +87,7 @@ void CChoosePlayerDlg::OnOK()
 			if (chat == nullptr)
 			{
 				chat = new CChatAccountDlg(nullptr);
-				chat->m_AccountName.assign(account->GetName(), 0, CaseInsensitiveWString::npos);
+				chat->AssignAccountName(account->GetName());
 				chat->Create(CChatAccountDlg::IDD, nullptr);
 				chat->ShowWindow(SW_SHOW);
 			}
@@ -112,7 +112,7 @@ void CChoosePlayerDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 	}
 	CDC measureDC;
 	measureDC.Attach(CreateCompatibleDC(nullptr));
-	CFont* oldFont = measureDC.SelectObject(&m_PlayerList.m_RegularFont);
+	CFont* oldFont = measureDC.SelectObject(&m_PlayerList.GetRegularFont());
 	TEXTMETRICA metrics;
 	measureDC.GetTextMetrics(&metrics);
 	measureDC.SelectObject(oldFont);

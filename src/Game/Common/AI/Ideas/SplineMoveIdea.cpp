@@ -119,11 +119,11 @@ void CSplineMoveIdea::SetWideMode(unsigned char value)
 // FUN_062da380, RET 4.
 void CSplineMoveIdea::SetSpline(ICRSplineSegment* newSpline)
 {
-    m_Move.m_ArrivalRange = m_ExtrapolateBase;
+    m_Move.SetRange3c(m_ExtrapolateBase);
 
     m_Spline = newSpline;
-    m_Move.m_StopStyle = MOVE_STOP_FLY_THROUGH;
-    m_Move.m_KillEngineOffBearing = 0;
+    m_Move.SetField44(MOVE_STOP_FLY_THROUGH);
+    m_Move.SetField59(0);
 
     // FUN_062e5af0: get_speed at full engine throttle.
     m_MaxSpeed = Behavior_GetSpeed(m_Object, 1.0f, THRUST_EQUIP_ENGINE);
@@ -155,7 +155,7 @@ int CSplineMoveIdea::Update(float dt)
     envelope.angularSpeed = 0.0f;
     envelope.angularThrottle = 0.0f;
     if (m_Handle->m_FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
-        m_Move.m_Throttle = envelope.throttle;
+        m_Move.SetScale40(envelope.throttle);
 
     AITarget* const elem = &m_Handle->m_SelfTarget;
 
@@ -227,13 +227,8 @@ int CSplineMoveIdea::Update(float dt)
     }
     else
     {
-        // MoveIdea::SetMode(2) inlined.
-        if (m_Move.m_Mode != MOVE_MODE_CRUISE && m_Move.m_Mode == MOVE_MODE_TRADELANE)
-        {
-            Vector zeroDir{ 0.0f, 0.0f, 0.0f };
-            m_Move.m_Handle->m_Thrust.SetNudgeDirection(zeroDir);
-        }
-        m_Move.m_Mode = MOVE_MODE_CRUISE;
+        // MoveIdea::SetMode(2) written out.
+        m_Move.EnterCruiseMode();
     }
 
     // Two min-clamps on the unrounded value: the first keeps it on less or
@@ -244,15 +239,13 @@ int CSplineMoveIdea::Update(float dt)
         bankBlend = m_BankBlendCap;
 
     // Move's bearing default back to pi (0x40490fdb).
-    m_Move.m_Throttle = (float)bankBlend;
-    m_Move.m_MaxThrustBearing = BitCast<float>(0x40490fdbu);
-    m_Move.m_TargetKind = MOVE_TARGET_POINT;
+    m_Move.SetScale40((float)bankBlend);
+    m_Move.SetAngle38(BitCast<float>(0x40490fdbu));
 
     // Retail dereferences the Context->Pathfind chain unconditionally.
-    m_Move.m_Position = m_Spline->GetP2();
-    m_Move.m_Context->GetPathfind()->SetCachedTargetPosition(m_Move.m_Position);
+    m_Move.MoveToPoint(m_Spline->GetP2());
 
-    m_Move.m_Context->GetPathfind()->SetNudgeObstacleTypeMask(OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_MISSION_SATELLITE | OBJ_SATELLITE | OBJ_LOOT | OBJ_ASTEROID);
+    m_Move.GetContext()->GetPathfind()->SetNudgeObstacleTypeMask(OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_MISSION_SATELLITE | OBJ_SATELLITE | OBJ_LOOT | OBJ_ASTEROID);
 
     int const moveResult = m_Move.Update(dt);
 
@@ -261,13 +254,11 @@ int CSplineMoveIdea::Update(float dt)
     if (!((double)t2 < 1.0))
     {
         Vector const chord{ m_Spline->GetP3().x - m_Spline->GetP2().x, m_Spline->GetP3().y - m_Spline->GetP2().y, m_Spline->GetP3().z - m_Spline->GetP2().z };
-        m_Face.m_Direction = chord;
-        m_Face.m_TargetKind = FACE_TARGET_DIRECTION;
+        m_Face.AimAlongDirection(chord);
     }
     else
     {
-        m_Face.m_Position = farPoint;
-        m_Face.m_TargetKind = FACE_TARGET_POINT;
+        m_Face.AimAtPoint(farPoint);
     }
     (void)m_Face.Update(dt);
 
@@ -293,7 +284,7 @@ int CSplineMoveIdea::Update(float dt)
         return IDEA_RESULT_RUNNING;
 
     // Commit() is a virtual call through this object's slot 4.
-    m_Move.m_StopStyle = m_StopStyle;
+    m_Move.SetField44(m_StopStyle);
     Commit();
     return IDEA_RESULT_DONE;
 }

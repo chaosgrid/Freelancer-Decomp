@@ -57,7 +57,7 @@ private:
     // transition goes to IBehaviorManager::NotifyFollowEvent (FUN_062d29c0).
     void UpdateInterceptEngageState();
 
-public:
+private:
     // ---- FollowBehavior's own fields (+0x2a0..+0x2bc) ----
     float m_FollowDistance;        // +0x2a0. Ctor 150.0f; OnApplyDirective copies the op's m_FollowDistance.
     unsigned char m_LeaderInRange;   // +0x2a4. Ctor 1; UpdateFollowerSteering toggles it on range transitions.

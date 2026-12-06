@@ -75,11 +75,9 @@ void CGuideBehavior::OnEngage()
     (void)m_GotoDelegate->OnApplyDirective(&m_GotoOp);
     m_GotoDelegate->OnEngage();
     (void)m_FollowDelegate->OnApplyDirective(&m_FollowOp);
-    // Retail writes the follow behavior's fields directly.
+    // The follow behavior keeps its throttle on commit and flies through.
     CBaseFollowerBehavior* const follow = static_cast<CBaseFollowerBehavior*>(m_FollowDelegate);
-    follow->m_KeepThrottleOnCommit = 1;
-    follow->m_MatchThrottle.SetKeepThrottleOnCommit(true);
-    follow->m_Move.SetField44(MOVE_STOP_FLY_THROUGH);
+    follow->KeepThrottleAndFlyThrough();
     m_FollowDelegate->OnEngage();
     m_GuideDestination = m_GotoOp.m_Destination;
     m_ArrivalRadius = m_GotoOp.m_ArrivalRange;
@@ -368,7 +366,7 @@ int CGuideBehavior::Update()
         {
             // Still following. Retail discards the slot-7 result here (the mirror branch below
             // tests it against 2).
-            m_FollowDelegate->m_DeltaTime = m_DeltaTime;
+            m_FollowDelegate->SetDeltaTime(m_DeltaTime);
             m_FollowDelegate->OnUpdate();
         }
         else
@@ -436,7 +434,7 @@ int CGuideBehavior::Update()
         else
         {
             // Still leading: tick m_GotoDelegate. A result of 2 skips the radial termination test.
-            m_GotoDelegate->m_DeltaTime = m_DeltaTime;
+            m_GotoDelegate->SetDeltaTime(m_DeltaTime);
             if (m_GotoDelegate->OnUpdate() == BEHAVIOR_UPDATE_FINISHED)
                 skipRadialTermination = true;
         }

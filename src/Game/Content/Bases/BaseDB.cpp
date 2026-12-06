@@ -507,10 +507,17 @@ namespace
     // +8 &ids name, +0xc &position, +0x10 &nickname id}.
     struct CBaseDockObjectFinder : public pub::System::CSysObjEnumerator
     {
+    private:
         unsigned int m_BaseID = 0;
         int* m_OutIDsName = nullptr;
         Vector* m_OutPosition = nullptr;
         unsigned int* m_OutNickname = nullptr;
+
+    public:
+        void SetBaseID(unsigned int value) { m_BaseID = value; }
+        void SetOutIDsName(int* value) { m_OutIDsName = value; }
+        void SetOutPosition(Vector* value) { m_OutPosition = value; }
+        void SetOutNickname(unsigned int* value) { m_OutNickname = value; }
 
         // LAB_06eac560: dock_with (+0x58) != base -> go on; else
         // nickname id (pub::GetNicknameId of the record's name), ids name (+0x30),
@@ -533,10 +540,10 @@ unsigned int CContentBase::FindDockObject(Vector* outPosition) const
     unsigned int nickname = 0;
     int idsName = 0;
     CBaseDockObjectFinder finder;
-    finder.m_BaseID = m_BaseID;
-    finder.m_OutIDsName = &idsName;
-    finder.m_OutPosition = outPosition;
-    finder.m_OutNickname = &nickname;
+    finder.SetBaseID(m_BaseID);
+    finder.SetOutIDsName(&idsName);
+    finder.SetOutPosition(outPosition);
+    finder.SetOutNickname(&nickname);
 
     // A failed lookup gives a null m_SystemInfo whose +0x48 is read anyway (retail does not
     // test it).

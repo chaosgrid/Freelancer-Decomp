@@ -39,6 +39,10 @@ public:
 	DECLARE_MESSAGE_MAP()
 
 public:
+	CFont const& GetRegularFont() const { return m_RegularFont; }
+	CFont& GetRegularFont() { return m_RegularFont; }
+
+private:
 	// Retail offsets are from the start of the object (CListBox subobject at +4).
 	// The dialogs measure their rows with m_RegularFont.
 	CFont m_RegularFont;    // +0x44  weight 400
@@ -46,7 +50,6 @@ public:
 	CFont m_BoldFont;       // +0x54  weight 700
 	CFont m_BoldItalicFont; // +0x5c  weight 700, italic
 
-protected:
 	std::map<DWORD_PTR, COLORREF> m_ItemColors; // +0x64
 	std::map<DWORD_PTR, bool> m_ItalicItems;    // +0x78
 	std::map<DWORD_PTR, bool> m_BoldItems;      // +0x8c

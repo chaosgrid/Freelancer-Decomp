@@ -557,3 +557,22 @@ void CMoveIdea::SetField59(unsigned char value)
 {
     m_KillEngineOffBearing = value;
 }
+
+// The point tag and the point, then the cached target position re-read from m_Position.
+void CMoveIdea::MoveToPoint(Vector const& pos)
+{
+    m_TargetKind = MOVE_TARGET_POINT;
+    m_Position = pos;
+    m_Context->GetPathfind()->SetCachedTargetPosition(m_Position);
+}
+
+// SetMode(MOVE_MODE_CRUISE) written out: only trade-lane mode gets the zero nudge.
+void CMoveIdea::EnterCruiseMode()
+{
+    if (m_Mode != MOVE_MODE_CRUISE && m_Mode == MOVE_MODE_TRADELANE)
+    {
+        Vector zeroDir{ 0.0f, 0.0f, 0.0f };
+        m_Handle->m_Thrust.SetNudgeDirection(zeroDir);
+    }
+    m_Mode = MOVE_MODE_CRUISE;
+}

@@ -73,7 +73,7 @@ void CSelectStarSystemDlg::OnOK()
 		if (chat == nullptr)
 		{
 			chat = new CChatSystemDlg(nullptr);
-			chat->m_SystemID = systemID;
+			chat->SetSystemID(systemID);
 			chat->Create(CChatSystemDlg::IDD, nullptr);
 			chat->ShowWindow(SW_SHOW);
 		}
@@ -96,7 +96,7 @@ void CSelectStarSystemDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureI
 	}
 	CDC measureDC;
 	measureDC.Attach(CreateCompatibleDC(nullptr));
-	CFont* oldFont = measureDC.SelectObject(&m_SystemList.m_RegularFont);
+	CFont* oldFont = measureDC.SelectObject(&m_SystemList.GetRegularFont());
 	TEXTMETRICA metrics;
 	measureDC.GetTextMetrics(&metrics);
 	measureDC.SelectObject(oldFont);

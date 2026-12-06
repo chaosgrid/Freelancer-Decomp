@@ -50,6 +50,7 @@ public:
     // rotated into the leader's frame.
     Vector GetRotatedOffset() override;
 
+private:
     // ---- FormationBehavior's own fields (+0x2a0..+0x2b8) ----
     // +0x2a0 / +0x2a4: the standoff UpdateFollowerSteering adds to the own physical radius -- +0x2a4 when
     // cruising outside a trade lane, +0x2a0 otherwise. Ctor 200.0f / 500.0f (062cc007/062cc011).

@@ -75,6 +75,7 @@ public:
     // FUN_062ce870 (RET 4, non-virtual): pick the nearest collectable loot into Slot.
     bool AcquireLootTarget(FLootTarget* slot);
 
+private:
     // ---- LootBehavior's own fields ----
     CMoveIdea m_Move;                  // +0x2c
     CFaceIdea m_Face;                  // +0xa4

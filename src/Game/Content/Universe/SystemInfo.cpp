@@ -245,10 +245,10 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
     // Collect the zones.
     std::vector<ZonePathLabel> pathLabels;
     CSystemZoneEnumerator enumerator;
-    enumerator.m_System = this;
-    enumerator.m_LoadEncounters = loadEncounters;
-    enumerator.m_Zones = &m_Zones;
-    enumerator.m_PathLabels = &pathLabels;
+    enumerator.SetSystem(this);
+    enumerator.SetLoadEncounters(loadEncounters);
+    enumerator.SetZones(&m_Zones);
+    enumerator.SetPathLabels(&pathLabels);
     pub::System::EnumerateZones(m_SystemID, enumerator);
 
     if (loadEncounters)
@@ -279,7 +279,7 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
     {
         for (std::vector<SystemZone>::iterator it = m_Zones.begin(); it != m_Zones.end(); ++it)
         {
-            if (it->m_Population.m_HasPopulationKeys)
+            if (it->m_Population.HasPopulationKeys())
                 it->m_Population.Validate();
         }
     }

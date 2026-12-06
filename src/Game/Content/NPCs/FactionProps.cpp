@@ -154,13 +154,20 @@ namespace
     // LAB_06f50c40 (vtable 06fbb928).
     struct CFactionGroupCounter : public pub::Reputation::CEnumerator
     {
+    private:
         int m_Count = 0;              // +0x04
 
+    public:
         char Execute(unsigned int groupID) override
         {
             (void)groupID;
             ++m_Count;
             return 1;
+        }
+
+        int GetCount() const
+        {
+            return m_Count;
         }
     };
 
@@ -663,24 +670,39 @@ void __cdecl HandleFactionNameTimer(pub::Controller::TimerExpired const* timer)
     if (timer->param1 == FACTION_NAME_MSG_PILOT)
     {
         FactionNames* names = GetFactionNames(&group);
-        FactionNamePair const front = names->m_PendingPilotNames.front();
-        names->ReleasePilotName(front.first, front.second, true);
-        names->m_PendingPilotNames.pop_front();
+        names->ReleaseFirstPendingPilotName();
     }
     else if (timer->param1 == FACTION_NAME_MSG_LARGE_SHIP)
     {
         FactionNames* names = GetFactionNames(&group);
-        int const front = names->m_PendingLargeShipNames.front();
-        ReleaseNameUse(&names->m_LargeShipNameUses, front, nullptr);
-        names->m_PendingLargeShipNames.pop_front();
+        names->ReleaseFirstPendingLargeShipName();
     }
     else if (timer->param1 == FACTION_NAME_MSG_FORMATION)
     {
         FactionNames* names = GetFactionNames(&group);
-        FactionNamePair const front = names->m_PendingFormationDesigs.front();
-        ReleasePairUse(&names->m_FormationDesigUses, front.first, front.second, nullptr);
-        names->m_PendingFormationDesigs.pop_front();
+        names->ReleaseFirstPendingFormationDesig();
     }
+}
+
+void FactionNames::ReleaseFirstPendingPilotName()
+{
+    FactionNamePair const front = m_PendingPilotNames.front();
+    ReleasePilotName(front.first, front.second, true);
+    m_PendingPilotNames.pop_front();
+}
+
+void FactionNames::ReleaseFirstPendingLargeShipName()
+{
+    int const front = m_PendingLargeShipNames.front();
+    ReleaseNameUse(&m_LargeShipNameUses, front, nullptr);
+    m_PendingLargeShipNames.pop_front();
+}
+
+void FactionNames::ReleaseFirstPendingFormationDesig()
+{
+    FactionNamePair const front = m_PendingFormationDesigs.front();
+    ReleasePairUse(&m_FormationDesigUses, front.first, front.second, nullptr);
+    m_PendingFormationDesigs.pop_front();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -822,10 +844,10 @@ void __cdecl LoadFactionProps(INIReader* reader)
         {
             unsigned int const legalityID =
                 (props.m_Legality == FACTION_LEGALITY_LAWFUL) ? 0x4074u : 0x4075u;
-            names.m_NameIDs[7] = legalityID;
-            names.m_NameIDs[3] = legalityID;
-            names.m_NameIDs[2] = 0x4076;
-            names.m_NameIDs[4] = legalityID;
+            names.SetNameID(7, legalityID);
+            names.SetNameID(3, legalityID);
+            names.SetNameID(2, 0x4076);
+            names.SetNameID(4, legalityID);
         }
 
         // An existing key keeps its entry.
@@ -897,7 +919,7 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
         empathy.eventRates[1] = 0.0f;
         empathy.eventRates[2] = 0.0f;
         empathy.eventRates[3] = 0.0f;
-        empathy.empathyRates.reserve((unsigned int)counter.m_Count);
+        empathy.empathyRates.reserve((unsigned int)counter.GetCount());
         unsigned int group = 0xFFFFFFFF;
 
         while (reader.ReadValue())

@@ -253,6 +253,12 @@ private:
     void RefreshApproachState();
 
 public:
+    BaseWatcher const& GetTargetWatcher() const { return m_TargetWatcher; }
+    int GetDockPortIndex() const { return m_DockPortIndex; }
+
+private:
+    struct LayoutCheck;
+
     // ------------------------------------------------------------------
     // Fields, ascending offset; retail size exactly 0x470.
     // +0x04..+0x29 is Behavior's; +0x2c is the RequestCB vptr.
@@ -348,10 +354,12 @@ public:
     // BuildFinalApproachSpline (.text:062c57a4) adds it to m_DestPoint for the spline's m_P2.
     Vector m_DestPointOffset;
 
+public:
     // FUN_062c50c0 (RET 4): m_DestPointOffset = Offset. Sole caller BaseFollowerBehavior
     // (.text:062cbc3e) on its m_DockDelegate with its GetRotatedOffset result.
     void SetDestPointOffset(Vector const& offset);
 
+private:
     // +0x450 (ends +0x46c): the proximity watcher FUN_062c2af0/FUN_062c2d90 operate on
     // (ECX = this+0x450). A BaseWatcher (ctor zeroes it, dtor clears it) followed by two
     // distances, a speed ratio and two flag dwords; OnApplyDirective rewrites the tail.
@@ -370,4 +378,7 @@ public:
     float m_MaxApproachSpeed;
 };
 
-static_assert(sizeof(CDockBehavior::DockProximityWatcher) == 0x1c, "DockProximityWatcher size (0x450..0x46c)");
+struct CDockBehavior::LayoutCheck
+{
+    static_assert(sizeof(CDockBehavior::DockProximityWatcher) == 0x1c, "DockProximityWatcher size (0x450..0x46c)");
+};

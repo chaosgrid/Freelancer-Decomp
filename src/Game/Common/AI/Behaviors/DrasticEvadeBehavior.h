@@ -78,7 +78,7 @@ public:
     // Op.m_Nudge; Flags28 |= 0x2; m_Duration = Op.Duration; returns true.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
-public:
+private:
     float m_Elapsed;        // +0x2c. OnUpdate accumulates the delta; OnEngage zeroes it. Not
                                // written by the ctor (retail leaves it to OnEngage).
     float m_Duration; // +0x30. Ctor 4.0f; OnApplyDirective copies the op's Duration.

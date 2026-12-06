@@ -114,6 +114,7 @@ public:
     // Fields; +0x04..+0x29 is Behavior's. Retail size 0x180.
     // ------------------------------------------------------------------
 
+private:
     float m_AverageGunRange;       // +0x2c. Ctor 1500.0f; OnEngage refreshes it from
                                   // m_GunGroups.ComputeGunRangeStats's average when that succeeds.
                                   // No reader found.

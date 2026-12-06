@@ -106,6 +106,9 @@ public:
     // (FUN_062c6170) and StrafeBehavior (FUN_062ca310). Retail name unknown.
     void PublishTargetID(unsigned int id);
 
+    IBehaviorManager* GetContext() const { return m_Context; }
+
+protected:
     IObjRW* m_Object;            // +0x04. SetContext()'s 1st arg (ctor-zeroed).
     SystemManager* m_Handle;      // +0x08. SetContext()'s 2nd arg (ctor-zeroed): the owner's
                                 // SystemManager, the behaviors' +0x24 m_SysMgr. Retail reaches

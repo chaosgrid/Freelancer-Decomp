@@ -92,6 +92,7 @@ public:
     // Fields: Behavior's +0x04..+0x29, an IdleIdea, two floats. Retail size 0x48.
     // ------------------------------------------------------------------
 
+private:
     CIdleIdea m_Idle;        // +0x2c, 0x14 bytes (ctor FUN_062d9b10 at .text:062d0a42)
     float m_DelayDuration;             // +0x40. Zeroed by SetContext(); set to op->m_DelaySeconds by
                                // ApplyDirective(); compared (FCOMP) against m_DelayElapsed in Update().

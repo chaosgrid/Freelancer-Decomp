@@ -71,6 +71,16 @@ struct MissionNNPath
     // FUN_06f1c990.
     void Reset();
 
+    bool IsActive() const { return m_Active != 0; }
+
+private:
+    // CActNNPath::Execute starts the path: it fills the destination, the ids, the mission and
+    // the state.
+    friend class CActNNPath;
+
+    // A new timer id, stored, and its timer set on the mission's controller.
+    void StartTimer();
+
     MissionOwnedObjectiveList m_Objectives;                // +0x00 (+0x10 Owner stays 0; the reset does not touch it)
     Vector m_Position = {0.0f, 0.0f, 0.0f};                 // +0x14 Act_NNPath f2..f4 or the target's position
     unsigned int m_TargetObjectID = 0;                      // +0x20 resolved from Label

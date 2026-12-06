@@ -82,5 +82,6 @@ public:
     // Fields; +0x04..+0x29 is Behavior's.
     // ------------------------------------------------------------------
 
+private:
     CIdleIdea m_Idle;        // +0x2c, ends +0x40.
 };

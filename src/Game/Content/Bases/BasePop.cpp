@@ -39,7 +39,10 @@ namespace
         explicit CBasePop(unsigned int inControllerID);
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
-        unsigned int m_ControllerID;                                  // +0x04
+        bool HasPlayer(unsigned int playerID) const { return m_PlayerNpcs.find(playerID) != m_PlayerNpcs.end(); }
+
+    private:
+        unsigned int m_ControllerID;                                 // +0x04
         // +0x08 map<player id, the bar characters BasePop created for that player's room
         // visit> (node value +0x10 = vector of BarCharacterList nodes, first +0x14 / last
         // +0x18). The dtor FUN_06eb2a30 only destroys this map.
@@ -285,7 +288,7 @@ bool __cdecl BasePopHasPlayer(unsigned int playerID)
     CBasePop* instance = g_BasePopInstance;
     if (instance == nullptr)
         return false;
-    return instance->m_PlayerNpcs.find(playerID) != instance->m_PlayerNpcs.end();
+    return instance->HasPlayer(playerID);
 }
 
 IDLL* CreateBasePop(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)

@@ -30,6 +30,11 @@ public:
 	// Deletes the oldest m_ServerControl.m_ConsoleTrimLines lines.
 	bool TrimLines();
 
+	unsigned int GetLineCount() const { return m_LineCount; }
+	void CountLine() { ++m_LineCount; }
+	void SubtractLineCount(unsigned int lines) { m_LineCount -= lines; }
+
+private:
 	unsigned int m_LineCount;   // +0x184: lines appended by ServerLogf since the last trim
 
 protected:

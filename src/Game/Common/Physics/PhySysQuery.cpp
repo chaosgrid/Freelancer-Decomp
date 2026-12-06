@@ -693,7 +693,7 @@ void __cdecl PhySys::GetCollisions(unsigned systemID, CollisionEvent const*& beg
                                     CollisionEvent const*& end)
 {
     // FUN_06289a20. A miss is not tested (retail quirk, see PhySys_FindSystem).
-    std::vector<CollisionEvent> const& collisions = PhySys_FindSystem(systemID).m_Collisions;
+    std::vector<CollisionEvent> const& collisions = PhySys_FindSystem(systemID).GetCollisions();
     begin = collisions.data();
     end = collisions.data() + collisions.size();
 }
@@ -711,7 +711,7 @@ bool __cdecl PhySys::AnyActive()
 unsigned __cdecl PhySys::MovingObjectCount(unsigned systemID)
 {
     // FUN_06289ad0. A miss is not tested (retail quirk, see PhySys_FindSystem).
-    return (unsigned)PhySys_FindSystem(systemID).m_MovingObjects.size();
+    return (unsigned)PhySys_FindSystem(systemID).GetMovingObjects().size();
 }
 
 IVP_Time __cdecl PhySys::GetCurrentTime(unsigned systemID)
@@ -719,7 +719,7 @@ IVP_Time __cdecl PhySys::GetCurrentTime(unsigned systemID)
     // FUN_06289a70: the environment's split-precision time stamp, copied verbatim as two raw
     // dwords. Neither the lookup (retail quirk, see PhySys_FindSystem) nor the environment
     // pointer is tested.
-    IVP_Environment* const environment = PhySys_FindSystem(systemID).m_Environment;
+    IVP_Environment* const environment = PhySys_FindSystem(systemID).GetEnvironment();
     IVP_Time result;
     result.time_base = environment->current_time.time_base;
     result.time_offset = environment->current_time.time_offset;

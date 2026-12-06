@@ -53,6 +53,27 @@ public:
     // (.text:062c85c9) and BuzzBehavior's DodgeIdea.
     void SetPreferredForward(Vector const& value);
 
+    void SetIntervalTime(float value) { m_IntervalTime = value; }
+    void SetIntervalTimeVariancePercent(float value) { m_IntervalTimeVariancePercent = value; }
+    void SetConeAngle(float value) { m_ConeAngle = value; }
+    void SetConeAngleVariancePercent(float value) { m_ConeAngleVariancePercent = value; }
+    void SetWaggleAxisConeAngle(float value) { m_WaggleAxisConeAngle = value; }
+    void SetRollAngle(float value) { m_RollAngle = value; }
+    void SetDodgeDistance(float value) { m_DodgeDistance = value; }
+    void SetTurnThrottle(float value) { m_TurnThrottle = value; }
+    void SetThrottle(float value) { m_Throttle = value; }
+    void SetDodgeStyle(int value) { m_DodgeStyle = value; }
+    void SetSlideThrottle(float value) { m_SlideThrottle = value; }
+    void SetVectorCcX(float value) { m_VectorCc.x = value; }
+    void SetVectorCcZ(float value) { m_VectorCc.z = value; }
+    void SetRollFlipDirection(unsigned char value) { m_RollFlipDirection = value; }
+
+    // The picker's watcher, weights and watched object.
+    void ClearWatcher() { m_Picker.m_Watcher.Set(nullptr); }
+    void SetPickerWeights(float left, float right, float up, float down) { m_Picker.SetWeights(left, right, up, down); }
+    void SetPickerWatchObject(IObjRW const* object) { m_Picker.SetWatchObject(object); }
+
+private:
     // ---- Confirmed own-data fields, ascending offset order. Every constant is
     // ---- the raw IEEE-754 dword the ctor stores, decoded from .text bytes. ----
     DirectionPicker m_Picker;         // +0x14, ends +0x34. The second base; see

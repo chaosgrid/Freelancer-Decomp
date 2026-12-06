@@ -81,6 +81,7 @@ public:
     // class, TrailBehavior::SetContext at .text:062ca5cf with pi).
     void SetMaxBearing(float angle) { m_MaxBearing = angle; }
 
+private:
     // ---- own fields (+0x14..+0x5b) ----
     BaseWatcher m_Watcher;          // +0x14  the ship being matched
     Vector m_Position;              // +0x1c  Update: the watched centre; FUN_062d65f0: the point

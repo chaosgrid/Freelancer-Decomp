@@ -386,7 +386,7 @@ void CGcsLine::Play()
     entry.listener = m_Listener;
     entry.lastTextID = m_TextIDs.back();
     entry.elapsed = 0.0f;
-    g_GcsConversations.m_DelayedMessages.insert(g_GcsConversations.m_DelayedMessages.end(), 1, entry);
+    g_GcsConversations.AppendDelayedMessage(entry);
 }
 
 bool CGcsLine::IsDone(pub::Controller::CommCompleteMessage const* done)
@@ -528,7 +528,7 @@ void CGcsPlayerListLine::Play()
     entry.speaker = m_Speaker;
     entry.lastTextID = m_TextIDs.back();
     entry.elapsed = 0.0f;
-    g_GcsConversations.m_DelayedMessages.insert(g_GcsConversations.m_DelayedMessages.end(), 1, entry);
+    g_GcsConversations.AppendDelayedMessage(entry);
 }
 
 bool CGcsPlayerListLine::IsDone(pub::Controller::CommCompleteMessage const* done)

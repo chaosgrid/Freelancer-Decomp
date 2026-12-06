@@ -2768,6 +2768,12 @@ namespace
             return false;
         }
 
+        void SetLabel(FixedString<0x30> const& value) { m_Label = value; }
+        Vector const& GetPosition() const { return m_Position; }
+        bool IsFound() const { return m_Found != 0; }
+        void SetFound(unsigned char value) { m_Found = value; }
+
+    private:
         FixedString<0x30> m_Label;              // +0x04
         Vector m_Position;                  // +0x38
         unsigned char m_Found = 0;         // +0x44
@@ -2806,13 +2812,13 @@ void CActNNPath::Parse(INIReader& reader)
         return;
     pub::GetSystemID(m_SystemID, reader.GetValueString(3));
     CNNPathObjectFinder finder;
-    finder.m_Label = m_Label;
-    finder.m_Found = 0;
+    finder.SetLabel(m_Label);
+    finder.SetFound(0);
     if (pub::System::EnumerateObjects(m_SystemID, finder) != 0)
         return;
-    if (finder.m_Found != 0)
+    if (finder.IsFound())
     {
-        m_Position = finder.m_Position;
+        m_Position = finder.GetPosition();
         return;
     }
     m_Position = {0.0f, 0.0f, 0.0f};

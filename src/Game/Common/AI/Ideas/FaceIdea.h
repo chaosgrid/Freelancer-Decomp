@@ -9,6 +9,7 @@
 #include "Idea.h"  // BaseIdea
 
 #include <cstddef>
+#include <cstring>  // std::memcpy (CopyBasisFrom)
 
 // FaceIdea::m_TargetKind (+0xa0), the aim-mode tag the target setters stamp and Update switches on.
 enum FaceTargetKind
@@ -102,6 +103,32 @@ public:
     // .text:062fe34f; same fold caveat.
     void SetScale94(float value);
 
+    float GetRemainingAngle() const { return m_RemainingAngle; }
+
+    // Stores the direction (the point) first, then the target tag.
+    void AimAlongDirection(Vector const& dir)
+    {
+        m_Direction = dir;
+        m_TargetKind = FACE_TARGET_DIRECTION;
+    }
+    void AimAtPoint(Vector const& point)
+    {
+        m_Position = point;
+        m_TargetKind = FACE_TARGET_POINT;
+    }
+
+    // The basis tag, then the nine dwords of the basis copied from `block`.
+    void CopyBasisFrom(void const* block)
+    {
+        m_TargetKind = FACE_TARGET_BASIS;
+        std::memcpy(&m_Basis, block, sizeof(m_Basis));
+    }
+
+    void ClearWatcher() { m_Watcher.Set(nullptr); }
+
+private:
+    struct LayoutCheck;
+
     // ---- Fields. ----
     BaseWatcher m_Watcher;             // +0x14, ends +0x1c.
     Vector m_Position;                 // +0x1c, ends +0x28. SetPosition(), tag 2.
@@ -163,20 +190,23 @@ public:
                                                                             // default 0.976563f
                                                                             // (0x3f7ae148).
 };
-static_assert(offsetof(CFaceIdea, m_Watcher) == 0x14, "CFaceIdea::Watcher offset");
-static_assert(offsetof(CFaceIdea, m_Position) == 0x1c, "CFaceIdea::Position1c offset");
-static_assert(offsetof(CFaceIdea, m_Direction) == 0x28, "CFaceIdea::Direction28 offset");
-static_assert(offsetof(CFaceIdea, m_Basis) == 0x34, "CFaceIdea::ZeroBlock34 offset");
-static_assert(offsetof(CFaceIdea, m_Axis) == 0x58, "CFaceIdea::Vector58 offset");
-static_assert(offsetof(CFaceIdea, m_UseUpHint) == 0x64, "CFaceIdea::bUseUpHint offset");
-static_assert(offsetof(CFaceIdea, m_FacingTolerance) == 0x8c, "CFaceIdea::FacingTolerance offset");
-static_assert(offsetof(CFaceIdea, m_Field90) == 0x90, "CFaceIdea::Field90 offset");
-static_assert(offsetof(CFaceIdea, m_TurnThrottle) == 0x94, "CFaceIdea::TurnThrottle offset");
-static_assert(offsetof(CFaceIdea, m_AngularDistanceTravelled) == 0x98, "CFaceIdea::AngleWeight98 offset");
-static_assert(offsetof(CFaceIdea, m_AngleWeight9c) == 0x9c, "CFaceIdea::AngleWeight9c offset");
-static_assert(offsetof(CFaceIdea, m_TargetKind) == 0xa0, "CFaceIdea::TargetKind offset");
-static_assert(offsetof(CFaceIdea, m_RemainingAngle) == 0xa8, "CFaceIdea::RemainingAngle offset");
-static_assert(offsetof(CFaceIdea, m_UpValid) == 0xac, "CFaceIdea::bUpValid offset (retail 0xad)");
-static_assert(offsetof(CFaceIdea, m_UpVector) == 0xb0, "CFaceIdea::UpB0 offset");
-static_assert(offsetof(CFaceIdea, m_ThresholdBc) == 0xbc, "CFaceIdea::ThresholdBc offset");
+struct CFaceIdea::LayoutCheck
+{
+    static_assert(offsetof(CFaceIdea, m_Watcher) == 0x14, "CFaceIdea::Watcher offset");
+    static_assert(offsetof(CFaceIdea, m_Position) == 0x1c, "CFaceIdea::Position1c offset");
+    static_assert(offsetof(CFaceIdea, m_Direction) == 0x28, "CFaceIdea::Direction28 offset");
+    static_assert(offsetof(CFaceIdea, m_Basis) == 0x34, "CFaceIdea::ZeroBlock34 offset");
+    static_assert(offsetof(CFaceIdea, m_Axis) == 0x58, "CFaceIdea::Vector58 offset");
+    static_assert(offsetof(CFaceIdea, m_UseUpHint) == 0x64, "CFaceIdea::bUseUpHint offset");
+    static_assert(offsetof(CFaceIdea, m_FacingTolerance) == 0x8c, "CFaceIdea::FacingTolerance offset");
+    static_assert(offsetof(CFaceIdea, m_Field90) == 0x90, "CFaceIdea::Field90 offset");
+    static_assert(offsetof(CFaceIdea, m_TurnThrottle) == 0x94, "CFaceIdea::TurnThrottle offset");
+    static_assert(offsetof(CFaceIdea, m_AngularDistanceTravelled) == 0x98, "CFaceIdea::AngleWeight98 offset");
+    static_assert(offsetof(CFaceIdea, m_AngleWeight9c) == 0x9c, "CFaceIdea::AngleWeight9c offset");
+    static_assert(offsetof(CFaceIdea, m_TargetKind) == 0xa0, "CFaceIdea::TargetKind offset");
+    static_assert(offsetof(CFaceIdea, m_RemainingAngle) == 0xa8, "CFaceIdea::RemainingAngle offset");
+    static_assert(offsetof(CFaceIdea, m_UpValid) == 0xac, "CFaceIdea::bUpValid offset (retail 0xad)");
+    static_assert(offsetof(CFaceIdea, m_UpVector) == 0xb0, "CFaceIdea::UpB0 offset");
+    static_assert(offsetof(CFaceIdea, m_ThresholdBc) == 0xbc, "CFaceIdea::ThresholdBc offset");
+};
 static_assert(sizeof(CFaceIdea) == 0xc0, "CFaceIdea size 0xc0");

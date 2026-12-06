@@ -65,7 +65,7 @@ void CAccountsDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 	}
 	CDC measureDC;
 	measureDC.Attach(CreateCompatibleDC(nullptr));
-	CFont* oldFont = measureDC.SelectObject(&m_AccountList.m_RegularFont);
+	CFont* oldFont = measureDC.SelectObject(&m_AccountList.GetRegularFont());
 	TEXTMETRICA metrics;
 	measureDC.GetTextMetrics(&metrics);
 	measureDC.SelectObject(oldFont);
@@ -199,7 +199,7 @@ void CAccountsDlg::OnEditAccount()
 	}
 
 	CEditAccountDlg dlg(nullptr);
-	dlg.m_Account = reinterpret_cast<CAccount*>(accountData);
+	dlg.SetAccount(reinterpret_cast<CAccount*>(accountData));
 	dlg.DoModal();
 	RefreshAccountList();
 	OnSelChangeList();

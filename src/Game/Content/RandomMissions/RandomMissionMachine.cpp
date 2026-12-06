@@ -1027,7 +1027,7 @@ void CRmRuntimeMachine::Shutdown()
 // FUN_06f89dc0.
 unsigned int CRmRuntimeMachine::GetSystemID()
 {
-    if (m_Objectives.m_Objectives.empty())
+    if (m_Objectives.IsEmpty())
         return m_Offer->m_System->m_SystemID;
     unsigned int systemID = 0;
     std::vector<CRmObjective*>::iterator it = m_ActiveObjectives.begin();
@@ -1251,7 +1251,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
     CMissionPlayer* player = m_Mission->GetOrCreatePlayer(inPlayerID);
     if (player == nullptr)
         return;
-    std::list<CMissionObjective*>& list = player->m_Objectives.m_Objectives;
+    std::list<CMissionObjective*>& list = player->GetObjectives().GetMutableObjectives();
 
     // The machine's run starts after the first objective of a player without a ship and
     // after the type 5 path objectives; it ends at a type 8 or 5 objective.
@@ -1260,7 +1260,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
     // Deviation (CONTENT-OBJECTIVE-END-ITERATOR, docs/deviations.md): retail 06f8b376 has
     // no end check and steps through the VC6 ring node (on an empty list, onto itself);
     // std::list forbids ++end(), so the port stays at end().
-    if (player->m_PlayerState->m_ShipObject == nullptr && first != list.end())
+    if (player->GetPlayerState()->m_ShipObject == nullptr && first != list.end())
         ++first;
     while (first != list.end() && (*first)->GetType() == NNOBJ_TYPE5)
         ++first;
@@ -1273,28 +1273,28 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
     // them one by one (IsSame, slot 6).
     bool same = true;
     {
-        std::list<CMissionObjective*>::iterator mine = m_Objectives.m_Objectives.begin();
+        std::list<CMissionObjective*>::const_iterator mine = m_Objectives.GetObjectives().begin();
         std::list<CMissionObjective*>::iterator theirs = first;
         for (; theirs != last; ++theirs, ++mine)
         {
-            if (mine == m_Objectives.m_Objectives.end() || !(*theirs)->IsSame(*mine))
+            if (mine == m_Objectives.GetObjectives().end() || !(*theirs)->IsSame(*mine))
             {
                 same = false;
                 break;
             }
         }
-        if (same && mine != m_Objectives.m_Objectives.end())
+        if (same && mine != m_Objectives.GetObjectives().end())
             same = false;
     }
     if (!same)
     {
-        player->m_Objectives.EraseRange(first, last);
-        player->m_Objectives.InsertClones(last, &m_Objectives, m_Mission);
+        player->GetObjectives().EraseRange(first, last);
+        player->GetObjectives().InsertClones(last, &m_Objectives, m_Mission);
         replaced = true;
     }
 
     // Only a player in this machine's system gets anything sent.
-    CContentPlayerState* state = player->m_PlayerState;
+    CContentPlayerState* state = player->GetPlayerState();
     if (state->GetSystemRecord()->m_SystemID != GetSystemID())
         return;
 
@@ -1303,12 +1303,12 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
     {
         // Once per launch, a reached first path objective is dropped (1e6 is DAT_06fb8570;
         // unordered skips).
-        if (player->m_TradelanePathChecked == 0)
+        if (!player->IsTradelanePathChecked())
         {
-            player->m_TradelanePathChecked = 1;
+            player->MarkTradelanePathChecked();
             if (!list.empty())
             {
-                CMissionObjective* front = player->m_Objectives.GetFront();
+                CMissionObjective* front = player->GetObjectives().GetFront();
                 if (front->GetType() == NNOBJ_TYPE5)
                 {
                     Vector now;
@@ -1323,7 +1323,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
                                               (double)delta.x * delta.x;
                     if (distanceSq < 1000000.0)
                     {
-                        player->m_Objectives.PopFront();
+                        player->GetObjectives().PopFront();
                         pathChanged = true;
                     }
                 }
@@ -1333,7 +1333,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
     else
     {
         // A single path objective makes the objective after it carry flags 0x50.
-        player->m_TradelanePathChecked = 0;
+        player->ClearTradelanePathChecked();
         UpdatePathObjectives(player, &pathChanged);
         if (pathChanged)
         {
@@ -1359,7 +1359,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int inPlayerID)
 // FUN_06f8b620.
 bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* changed)
 {
-    MissionObjectiveList* list = &player->m_Objectives;
+    MissionObjectiveList* list = &player->GetObjectives();
     Vector target;
     if (!m_ActiveObjectives.empty() && m_ActiveObjectives[0]->GetPosition(&target))
     {
@@ -1367,7 +1367,7 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
         std::list<NNPathLeg> legs;
         unsigned int systemID = GetSystemID();
         CSystemInfo* system = FindSystemInfo(&systemID);
-        CContentPlayerState* state = player->m_PlayerState;
+        CContentPlayerState* state = player->GetPlayerState();
         Vector playerPosition;
         state->GetPosition(&playerPosition);
         // A player at the origin (every coordinate squared <= 1.0) gets no path; unordered
@@ -1393,9 +1393,9 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
                 ids = ((std::rand() * 3) >> 15) + 0x330a;
 
             bool whereFlag = false;
-            if (state->m_ShipObject == nullptr && !list->m_Objectives.empty())
+            if (state->m_ShipObject == nullptr && !list->IsEmpty())
                 whereFlag = true;
-            std::list<CMissionObjective*>::iterator where = list->m_Objectives.begin();
+            std::list<CMissionObjective*>::iterator where = list->GetMutableObjectives().begin();
 
             // RM_OBJ_RETURN_LOOT: the first object found at the target. Retail reads the
             // buffer's first word even when nothing was found (stack garbage); the port's
@@ -1420,12 +1420,12 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
     }
 
     // No target: the path objectives at the front are dropped.
-    if (list->m_Objectives.empty())
+    if (list->IsEmpty())
         return *changed;
 
     if (list->GetFrontType() == NNOBJ_TYPE5)
         *changed = true;
-    while (!list->m_Objectives.empty() && list->GetFrontType() == NNOBJ_TYPE5)
+    while (!list->IsEmpty() && list->GetFrontType() == NNOBJ_TYPE5)
         list->PopFront();
     return *changed;
 }
@@ -1925,7 +1925,7 @@ void CRmRuntimeMachine::AddObjective(int key, CRmObjective* objective)
     CMissionObjective* built = objective->CreateMissionObjective(m_Mission, this);
     built->BuildDescription();
     m_ActiveObjectives.push_back(objective);
-    m_Objectives.m_Objectives.push_back(built);
+    m_Objectives.PushBack(built);
     m_ObjectivesChanged = true;
     RefreshObjectives();
 }
@@ -1936,8 +1936,8 @@ std::list<CMissionObjective*>::iterator CRmRuntimeMachine::ObjectiveListPosition
     std::vector<CRmObjective*>::iterator where)
 {
     int offset = 0;
-    for (std::list<CMissionObjective*>::iterator it = m_Objectives.m_Objectives.begin();
-         it != m_Objectives.m_Objectives.end(); ++it)
+    for (std::list<CMissionObjective*>::const_iterator it = m_Objectives.GetObjectives().begin();
+         it != m_Objectives.GetObjectives().end(); ++it)
     {
         if ((*it)->GetType() == NNOBJ_TYPE5)
         {
@@ -1946,7 +1946,7 @@ std::list<CMissionObjective*>::iterator CRmRuntimeMachine::ObjectiveListPosition
         }
     }
     int steps = (int)(where - m_ActiveObjectives.begin()) + offset;
-    std::list<CMissionObjective*>::iterator node = m_Objectives.m_Objectives.begin();
+    std::list<CMissionObjective*>::iterator node = m_Objectives.GetMutableObjectives().begin();
     while (steps > 0)
     {
         --steps;
@@ -1965,7 +1965,7 @@ void CRmRuntimeMachine::InsertObjective(int key, CRmObjective* objective,
     CMissionObjective* built = objective->CreateMissionObjective(m_Mission, this);
     built->BuildDescription();
     m_ActiveObjectives.insert(where, objective);
-    m_Objectives.m_Objectives.insert(node, built);
+    m_Objectives.GetMutableObjectives().insert(node, built);
     m_ObjectivesChanged = true;
     RefreshObjectives();
 }

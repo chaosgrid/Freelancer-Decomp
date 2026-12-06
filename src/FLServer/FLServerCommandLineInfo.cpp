@@ -43,7 +43,7 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
 		return;
 	}
 
-	ServerControl& control = g_App->m_ServerControl;
+	ServerControl& control = g_App->GetServerControl();
 	switch (param[0])
 	{
 	case 'B':
@@ -135,11 +135,11 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
 	case 'x':
 		if (param[1] == '+' || param[1] == 0)
 		{
-			control.m_UnmaskFpuExceptions = true;
+			control.SetUnmaskFpuExceptions(true);
 		}
 		else if (param[1] == '-')
 		{
-			control.m_UnmaskFpuExceptions = false;
+			control.SetUnmaskFpuExceptions(false);
 		}
 		return;
 

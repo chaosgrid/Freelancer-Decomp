@@ -755,7 +755,7 @@ void CMissionScript::LoadMissionINI(char const* iniPath)
 // LAB_06eba010 (m_NNPath.bActive is +0x290).
 void CMissionScript::UpdateObjectiveTimer(Message messageID, void const* messageParms)
 {
-    if (m_NNPath.m_Active != 0)
+    if (m_NNPath.IsActive())
         return;
     CMissionObject::UpdateObjectiveTimer(messageID, messageParms);
 }
@@ -1208,7 +1208,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     // The tail.
     if (m_PendingDestroy == 0)
     {
-        if (m_NeedsObjectiveRenumber == 0 && m_NNPath.m_Active != 0
+        if (m_NeedsObjectiveRenumber == 0 && m_NNPath.IsActive()
             && (m_PlayerState->GetLiveMission() == m_ControllerID
                 || (m_PlayerState->GetLiveMission() & ID_VALUE_MASK) == 0))
             m_NNPath.HandleMessage(messageID, messageParms);
@@ -1246,7 +1246,7 @@ void CMissionScript::OnBaseEnter(pub::Controller::BaseMessage const* baseEnter)
         RenumberAllObjectives();
         m_NeedsObjectiveRenumber = 0;
     }
-    else if (m_NNPath.m_Active != 0)
+    else if (m_NNPath.IsActive())
     {
         m_NNPath.Rebuild();
         m_NNPath.SendObjectives(false, false);
@@ -1419,7 +1419,7 @@ void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spac
     }
     Message eventID = Message::SPACE_ENTER;
     DispatchTriggerEvent(&eventID, spaceEnter);
-    if (m_NNPath.m_Active == 0)
+    if (!m_NNPath.IsActive())
     {
         RenumberAllObjectives();
     }
@@ -1580,7 +1580,7 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
     CMissionPlayer* player = FindPlayer(m_PlayerID);
     if (player == nullptr)
         return;
-    CMissionObjective* first = player->m_Objectives.GetFront();
+    CMissionObjective* first = player->GetObjectives().GetFront();
     unsigned int const savedType = first->GetObjective().type;
     first->SetObjectiveType(savedType | 0x30);
     player->SetForceResendObjectives(true);
@@ -1605,7 +1605,7 @@ void CMissionScript::SaveMissionState(FILE* file)
                                                        : "random_pop = false\n");
     fprintf(file, "msn_offer = %d\n", m_MissionOffer.m_MadLibID);
     fprintf(file, "msn_title = %d\n", m_MissionTitle.m_MadLibID);
-    if (m_NNPath.m_Active != 0)
+    if (m_NNPath.IsActive())
         m_NNPath.Save(file);
     if (m_TriggerSavePending != 0)
     {
@@ -1801,7 +1801,7 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                 ClearObjectives();
                 objectivesCleared = true;
             }
-            LoadNNObjective(reader, this, &GetFirstPlayer()->m_Objectives);
+            LoadNNObjective(reader, this, &GetFirstPlayer()->GetObjectives());
             continue;
         }
         if (reader->IsHeader("BStoryMissionDone"))

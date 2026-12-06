@@ -88,6 +88,8 @@ struct CPhysicalSystem : public IVP_Listener_Object,
 
     // FUN_0628c900: first-use environment creation + refcount.
     void AddRef();
+    // One reference dropped; the last one destroys the environment.
+    void Release();
     // FUN_0628ca80: one PhySys::Update tick.
     void Update(float dt);
     // FUN_0628ccf0: the beam ray cast of PhySys::GenerateCollisions.
@@ -116,6 +118,13 @@ struct CPhysicalSystem : public IVP_Listener_Object,
     virtual int32_t check_objects_for_collision_detection(IVP_Real_Object* a, IVP_Real_Object* b) override; // FUN_0628c770
     virtual void environment_will_be_deleted(IVP_Environment* env) override; // LAB_0628c7a0
 
+    unsigned GetSystemID() const { return m_SystemID; }
+    IVP_Environment* GetEnvironment() const { return m_Environment; }
+    std::vector<PhySys::CollisionEvent> const& GetCollisions() const { return m_Collisions; }
+    std::set<CObject*> const& GetMovingObjects() const { return m_MovingObjects; }
+    int GetRefCount() const { return m_RefCount; }
+
+private:
     unsigned m_SystemID;                                // +0x14
     IVP_Environment* m_Environment;                     // +0x18
     std::vector<PhySys::CollisionEvent> m_Collisions;   // +0x1c

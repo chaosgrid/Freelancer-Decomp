@@ -21,21 +21,17 @@
 // MissionNNPath (mission +0x21c)
 // ---------------------------------------------------------------------------------------
 
-// Helpers local to this file.
-namespace
+// The timer block FUN_06f1be20 inlines five times (ids from DAT_06fce76c).
+void MissionNNPath::StartTimer()
 {
-    // The timer block FUN_06f1be20 inlines five times (ids from DAT_06fce76c).
-    void StartNNPathTimer(MissionNNPath* path)
-    {
-        unsigned int const id = g_ContentNextUniqueID;
-        g_ContentNextUniqueID = id + 1;
-        path->m_TimerID = id;
-        pub::Controller::TimerExpired timer;
-        timer.param1 = id;
-        timer.param2 = 0;
-        pub::SetTimer(path->m_Mission->m_ControllerID, timer, 1.0f);
-    }
-} // namespace
+    unsigned int const id = g_ContentNextUniqueID;
+    g_ContentNextUniqueID = id + 1;
+    m_TimerID = id;
+    pub::Controller::TimerExpired timer;
+    timer.param1 = id;
+    timer.param2 = 0;
+    pub::SetTimer(m_Mission->m_ControllerID, timer, 1.0f);
+}
 
 // FUN_06f1be20 (GetLabelObjectID inlined twice). The cases that fall through rebuild, resend
 // and restart the timer.
@@ -79,7 +75,7 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
         if (lane->shipID != owner->m_PlayerState->GetShipID() ||
             (lane->shipID & ID_VALUE_MASK) == 0)
             return m_State;
-        StartNNPathTimer(this);
+        StartTimer();
         m_State = NN_PATH_TIMER_RUNNING;
         return m_State;
     }
@@ -87,7 +83,7 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
     case Message::HEARTBEAT:
         if (m_State != NN_PATH_STARTED)
             return m_State;
-        StartNNPathTimer(this);
+        StartTimer();
         m_State = NN_PATH_HEARTBEAT_SEEN;
         return m_State;
 
@@ -97,7 +93,7 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
             return m_State;
         if (m_State == NN_PATH_SUSPENDED)
         {
-            StartNNPathTimer(this);
+            StartTimer();
             m_State = NN_PATH_TIMER_RUNNING;
         }
         if (owner->m_PlayerState->GetSystemID() == m_SystemID)
@@ -159,7 +155,7 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
 
     Rebuild();
     SendObjectives(false, launched);
-    StartNNPathTimer(this);
+    StartTimer();
     return m_State;
 }
 
@@ -259,7 +255,7 @@ void MissionNNPath::Rebuild()
 // Type 1 with an empty text).
 void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
 {
-    int const count = (int)m_Objectives.m_Objectives.size() - (skipFirst ? 1 : 0);
+    int const count = (int)m_Objectives.GetObjectives().size() - (skipFirst ? 1 : 0);
     if (count <= 0)
         return;
 
@@ -268,10 +264,10 @@ void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
         sent[(size_t)slot].type = 1;
 
     int index = 0;
-    std::list<CMissionObjective*>::iterator it = m_Objectives.m_Objectives.begin();
-    for (; it != m_Objectives.m_Objectives.end(); ++it)
+    std::list<CMissionObjective*>::const_iterator it = m_Objectives.GetObjectives().begin();
+    for (; it != m_Objectives.GetObjectives().end(); ++it)
     {
-        if (skipFirst && it == m_Objectives.m_Objectives.begin())
+        if (skipFirst && it == m_Objectives.GetObjectives().begin())
             continue;
         CMissionObjective* objective = *it;
         if (!objective->BuildDescription())

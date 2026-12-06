@@ -640,11 +640,15 @@ namespace
     // endElement / characters (slots 8/9/10) and the destructor (slot 14, FUN_0632bf60).
     class CRDLXParser : public CContentHandler  // retail: RDLXParser
     {
-    public:
-        // +0x04..+0x10 behind the vptr. Public because read_file / read_buffer pass &Ctx.Reader
-        // straight to CoCreateInstance, as retail does.
+    private:
+        // CXMLReader's ReadFile / ReadBuffer pass &m_Ctx.reader straight to CoCreateInstance
+        // and drive the reader through it.
+        friend class ::CXMLReader;
+
+        // +0x04..+0x10 behind the vptr.
         RdlxParseContext m_Ctx;
 
+    public:
         explicit CRDLXParser(RenderDisplayList& rdl)
         {
             m_Ctx.reader = nullptr;

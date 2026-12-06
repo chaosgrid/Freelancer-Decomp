@@ -176,6 +176,7 @@ namespace
     // The planner local of FUN_06f5ea40 (built inline; torn down by FUN_06f5ff50).
     struct NNPathPlanner
     {
+    private:
         // +0x00: candidate routes, each a chain of lane legs (node 0x14, FUN_06f2cb90).
         std::list<std::list<NNPathLeg>> m_Routes;
         // +0x0c: the system's lanes as kind 0 legs, dropped once a route ends on them.
@@ -183,6 +184,17 @@ namespace
         float m_DirectCost = 0.0f;         // +0x18 |From - To| / 300 (not read afterwards)
         Vector m_Start;                    // +0x1c From
         Vector m_End;                      // +0x28 To
+
+    public:
+        Vector const& GetStart() const { return m_Start; }
+        void SetStart(Vector const& value) { m_Start = value; }
+        Vector const& GetEnd() const { return m_End; }
+        void SetEnd(Vector const& value) { m_End = value; }
+        void SetDirectCost(float value) { m_DirectCost = value; }
+        std::list<std::list<NNPathLeg>> const& GetRoutes() const { return m_Routes; }
+        void AddRoute(std::list<NNPathLeg> const& route) { m_Routes.push_back(route); }
+        void AddLane(NNPathLeg const& leg) { m_Lanes.push_back(leg); }
+        std::list<NNPathLeg>& GetMutableLanes() { return m_Lanes; }
 
         bool FindExitRing(CSystemInfo* system, TradeLaneRing const* startRing,
                           Vector const* target, TradeLaneRing* out);
@@ -652,10 +664,10 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     FindNearestLaneEnd(&endRing, system, to);
 
     NNPathPlanner planner;
-    planner.m_Start = *from;
-    planner.m_End = *to;
-    planner.m_DirectCost = (float)(
-        FastLength(LengthSquaredZyx(SubtractVectors(*from, *to))) / 300.0f);
+    planner.SetStart(*from);
+    planner.SetEnd(*to);
+    planner.SetDirectCost((float)(
+        FastLength(LengthSquaredZyx(SubtractVectors(*from, *to))) / 300.0f));
 
     // Every lane as a kind 0 leg between its end rings.
     std::vector<TradeLane>* lanes = system->GetTradeLanes();
@@ -665,17 +677,17 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
         leg.kind = NN_PATH_LEG_TRADE_LANE;
         leg.objectA = lane->rings.empty() ? 0 : lane->rings.front().m_ObjectID;
         leg.objectB = lane->rings.empty() ? 0 : lane->rings.back().m_ObjectID;
-        planner.m_Lanes.push_back(leg);                                      // FUN_06f68e70
+        planner.AddLane(leg);                                      // FUN_06f68e70
     }
 
-    if (planner.m_Routes.empty())
+    if (planner.GetRoutes().empty())
     {
         // The ring nearest to the start and the end of its lane to leave by.
         TradeLaneRing startRing;
-        FindNearestRing(&startRing, system, &planner.m_Start);              // FUN_06f62120
+        FindNearestRing(&startRing, system, &planner.GetStart());              // FUN_06f62120
         TradeLaneRing exitRing;
         exitRing.InitEmpty();                                              // FUN_06f67050
-        if (!planner.FindExitRing(system, &startRing, &planner.m_End, &exitRing))
+        if (!planner.FindExitRing(system, &startRing, &planner.GetEnd(), &exitRing))
         {
             // No lane: straight to the destination; no path unless Range^2 < distance^2.
             legs->clear();
@@ -694,8 +706,8 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
         // end); the port starts it at 0.
         Vector entryPoint;
         entryPoint = {0.0f, 0.0f, 0.0f};
-        for (std::list<NNPathLeg>::iterator lane = planner.m_Lanes.begin();
-             lane != planner.m_Lanes.end(); ++lane)
+        for (std::list<NNPathLeg>::iterator lane = planner.GetMutableLanes().begin();
+             lane != planner.GetMutableLanes().end(); ++lane)
         {
             if (exitRing.m_ObjectID == lane->objectA)
             {
@@ -706,8 +718,8 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
                 reversed.objectA = lane->objectB;
                 reversed.objectB = lane->objectA;
                 route.push_back(reversed);
-                planner.m_Routes.push_back(route);                           // FUN_06f68f20
-                planner.m_Lanes.erase(lane);
+                planner.AddRoute(route);                           // FUN_06f68f20
+                planner.GetMutableLanes().erase(lane);
                 break;
             }
             if (exitRing.m_ObjectID != lane->objectB)
@@ -716,22 +728,22 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
             entryPoint = lane->pointA;
             std::list<NNPathLeg> route;
             route.push_back(*lane);
-            planner.m_Routes.push_back(route);
-            planner.m_Lanes.erase(lane);
+            planner.AddRoute(route);
+            planner.GetMutableLanes().erase(lane);
             break;
         }
 
         // Every lane with an end within 11000 of EntryPoint starts a route too, oriented away
         // from it.
-        std::list<NNPathLeg>::iterator lane = planner.m_Lanes.begin();
-        while (lane != planner.m_Lanes.end())
+        std::list<NNPathLeg>::iterator lane = planner.GetMutableLanes().begin();
+        while (lane != planner.GetMutableLanes().end())
         {
             if (LengthSquaredZyx(SubtractVectors(entryPoint, lane->pointA)) < 1.21e8)
             {
                 std::list<NNPathLeg> route;
                 route.push_back(*lane);
-                planner.m_Routes.push_back(route);
-                lane = planner.m_Lanes.erase(lane);
+                planner.AddRoute(route);
+                lane = planner.GetMutableLanes().erase(lane);
                 continue;
             }
             if (LengthSquaredZyx(SubtractVectors(entryPoint, lane->pointB)) < 1.21e8)
@@ -742,8 +754,8 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
                 reversed.objectA = lane->objectB;
                 reversed.objectB = lane->objectA;
                 route.push_back(reversed);
-                planner.m_Routes.push_back(route);
-                lane = planner.m_Lanes.erase(lane);
+                planner.AddRoute(route);
+                lane = planner.GetMutableLanes().erase(lane);
                 continue;
             }
             ++lane;
@@ -756,12 +768,12 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     TradeLaneRing current;
     current.InitEmpty();
     planner.PickBestRoute(system, &current);
-    for (std::list<NNPathLeg>::iterator lane = planner.m_Lanes.begin();
-         lane != planner.m_Lanes.end(); ++lane)
+    for (std::list<NNPathLeg>::iterator lane = planner.GetMutableLanes().begin();
+         lane != planner.GetMutableLanes().end(); ++lane)
     {
         if (lane->objectB == current.m_ObjectID)
         {
-            planner.m_Lanes.erase(lane);
+            planner.GetMutableLanes().erase(lane);
             break;
         }
     }
@@ -770,7 +782,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
     // ring is within 11000 of that end (<= counts).
     Vector toEnd = SubtractVectors(current.m_Position, endRing.m_Position);
     bool close = LengthSquaredZyx(toEnd) <= 1.21e8;
-    while (current.m_ObjectID != endRing.m_ObjectID && !planner.m_Routes.empty() && !close)
+    while (current.m_ObjectID != endRing.m_ObjectID && !planner.GetRoutes().empty() && !close)
     {
         planner.ExtendRoutes(&current);
         planner.PickBestRoute(system, &current);

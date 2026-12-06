@@ -91,6 +91,7 @@ public:
     // Fields, ascending offset; +0x04..+0x29 is Behavior's.
     // ------------------------------------------------------------------
 
+private:
     unsigned char m_FleeActive;     // +0x2c. "A flee is running": Perform latches it on the first
                                // tick and clears it when the delegate finishes; OnEvaluateReadiness sets it
                                // when the watched target's own manager is fleeing.

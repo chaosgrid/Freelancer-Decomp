@@ -32,8 +32,8 @@ CLargeShipBehavior::CLargeShipBehavior(int inTypeID)
 // Move's (+0x44); ~Behavior (FUN_062d2080) chains after.
 CLargeShipBehavior::~CLargeShipBehavior()
 {
-    m_Face.m_Watcher.Set(nullptr);
-    m_Move.m_Watcher.Set(nullptr);
+    m_Face.ClearWatcher();
+    m_Move.ClearWatcher();
 }
 
 // Slot 1, LAB_062cff40. Retail does not test the BindContext result before binding the ideas

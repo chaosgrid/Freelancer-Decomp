@@ -714,7 +714,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
         {
             SystemZone* zone = FindSystemInfo(&m_SystemID)->FindZone(m_ZoneID);
             if ((unsigned int)playerShip->GetHostileContactCount() >=
-                (unsigned int)zone->m_Population.m_MaxBattleSize)  // unsigned compare
+                (unsigned int)zone->m_Population.GetMaxBattleSize())  // unsigned compare
                 continue;
         }
         else
@@ -727,7 +727,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
             {
                 SystemZone* zone = FindSystemInfo(&m_SystemID)->FindZone(m_ZoneID);
                 // Only a stored (float) time below relief_time refuses; unordered passes.
-                if (elapsedStored < zone->m_Population.m_ReliefTime)
+                if (elapsedStored < zone->m_Population.GetReliefTime())
                     continue;
             }
             else if (playerShip->GetCalmSince() != -1.0)

@@ -702,7 +702,7 @@ void CMissionObject::LoadMission(INIReader* reader)
         else if (reader->IsHeader("NNObjective"))
         {
             // The first player record is not null-tested.
-            LoadNNObjective(reader, this, &GetFirstPlayer()->m_Objectives);
+            LoadNNObjective(reader, this, &GetFirstPlayer()->GetObjectives());
         }
     }
 }

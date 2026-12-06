@@ -310,7 +310,14 @@ public:
     // FUN_06f1cd20: the first element, null when empty.
     CMissionObjective* GetFront();
 
-    std::list<CMissionObjective*> m_Objectives;             // +0x04 (alloc byte, head +0x08, size +0x0c)
+    std::list<CMissionObjective*> const& GetObjectives() const { return m_Objectives; }
+    std::list<CMissionObjective*>& GetMutableObjectives() { return m_Objectives; }
+    bool IsEmpty() const { return m_Objectives.empty(); }
+    void PushBack(CMissionObjective* objective) { m_Objectives.push_back(objective); }
+    void PushFront(CMissionObjective* objective) { m_Objectives.push_front(objective); }
+
+private:
+    std::list<CMissionObjective*> m_Objectives;            // +0x04 (alloc byte, head +0x08, size +0x0c)
 };
 
 class CMissionPlayer;

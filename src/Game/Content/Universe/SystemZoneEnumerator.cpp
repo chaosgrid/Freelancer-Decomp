@@ -86,7 +86,7 @@ float SystemZone::GetTradelaneAttack() const
 {
     if (m_Unpopulated)
         return 0.0f;
-    return m_Population.m_TradelaneAttack;
+    return m_Population.GetTradelaneAttack();
 }
 
 // FUN_06fa7e40. m_VignetteType (+0x14) is not copied, as retail.
@@ -187,14 +187,14 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
         }
         else if (reader->IsValue("density"))
         {
-            m_Population.m_Density = reader->GetValueInt(0);
+            m_Population.SetDensity(reader->GetValueInt(0));
         }
         else if (reader->IsValue("repop_time"))
         {
             // A value <= 0 becomes 1.0 (NaN stays).
-            m_Population.m_RepopTime = reader->GetValueFloat(0);
-            if (m_Population.m_RepopTime <= 0.0f)
-                m_Population.m_RepopTime = 1.0f;
+            m_Population.SetRepopTime(reader->GetValueFloat(0));
+            if (m_Population.GetRepopTime() <= 0.0f)
+                m_Population.SetRepopTime(1.0f);
         }
         else if (reader->IsValue("mission_type"))
         {
@@ -229,7 +229,7 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
     }
 
     if (loadEncounters)
-        m_Unpopulated = !m_Population.m_HasPopulationKeys && pathLabel->zoneID == 0;
+        m_Unpopulated = !m_Population.HasPopulationKeys() && pathLabel->zoneID == 0;
 
     if (m_Unpopulated && pathLabel->zoneID == 0 && !m_Lawful && !m_Unlawful)
         return false;

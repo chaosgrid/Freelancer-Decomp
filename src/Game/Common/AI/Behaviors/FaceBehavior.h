@@ -138,6 +138,7 @@ public:
     // Fields, ascending offset; +0x04..+0x29 is Behavior's. Retail size 0x1dc.
     // ------------------------------------------------------------------
 
+private:
     FaceKind m_TargetKind;         // +0x2c. Zeroed by ctor; written by OnApplyDirective() from
                                    // the op's m_Mode.
     BaseWatcher m_TargetWatcher;        // +0x30 (ends +0x38). Zeroed by ctor; the dtor clears it.

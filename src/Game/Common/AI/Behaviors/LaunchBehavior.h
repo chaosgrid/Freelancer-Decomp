@@ -179,6 +179,7 @@ public:
     // Fields; +0x04..+0x29 is Behavior's. Retail size 0x234.
     // ------------------------------------------------------------------
 
+private:
     CMoveIdea m_Move;    // +0x2c, ends +0xa4.
     CFaceIdea m_Face;    // +0xa4, ends +0x164.
 

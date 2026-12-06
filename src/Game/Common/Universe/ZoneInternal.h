@@ -54,10 +54,22 @@ struct CullPlane
 // Retail size 0x60.
 struct ZoneEllipsoid
 {
+private:
     Matrix m_Orientation; // +0x00
     Vector m_Pos;         // +0x24
     float m_Radius[3];    // +0x30
     Matrix m_Scaled;      // +0x3c
+
+public:
+    Matrix const& GetOrientation() const { return m_Orientation; }
+    Vector const& GetPos() const { return m_Pos; }
+
+    // The orientation, then the position.
+    void SetFrame(Matrix const& orientation, Vector const& pos)
+    {
+        m_Orientation = orientation;
+        m_Pos = pos;
+    }
 
     // FUN_06339f20. Each column of the matrix copy is scaled by that axis's squared radius
     // (r*r kept on the x87 stack).

@@ -88,11 +88,18 @@ struct ZonePathLabel
 // slot 0 = FUN_06fa77c0.
 struct CSystemZoneEnumerator : public pub::System::CZoneEnumerator
 {
+private:
     CSystemInfo* m_System;                        // +0x04
     bool m_LoadEncounters;                       // +0x08
     std::vector<SystemZone>* m_Zones;            // +0x0c
     std::vector<ZonePathLabel>* m_PathLabels;    // +0x10
 
+public:
     // FUN_06fa77c0.
     void OnZone(unsigned int const* zoneID, INIReader* reader) override;
+
+    void SetSystem(CSystemInfo* value) { m_System = value; }
+    void SetLoadEncounters(bool value) { m_LoadEncounters = value; }
+    void SetZones(std::vector<SystemZone>* value) { m_Zones = value; }
+    void SetPathLabels(std::vector<ZonePathLabel>* value) { m_PathLabels = value; }
 };

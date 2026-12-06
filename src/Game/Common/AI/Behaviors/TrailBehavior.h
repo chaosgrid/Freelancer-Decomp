@@ -81,6 +81,7 @@ public:
     // Slot 14, LAB_062cb2a0: `ADD ECX,0x2c; JMP FUN_062d6700` -- MatchThrottle2Idea::SetMatchCruise.
     void SetCruise(bool on) override;
 
+private:
     // ---- TrailBehavior's own fields ----
     CMatchThrottle2Idea m_MatchThrottle; // +0x2c
     CFaceIdea m_Face;                  // +0x88

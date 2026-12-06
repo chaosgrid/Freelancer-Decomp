@@ -340,9 +340,9 @@ bool IBehaviorManager::GetDockingPort(IObjRW const*& outPort, int& outIndex)
         return false;
 
     // m_TargetWatcher (+0x324) minus 8 (the Watchable base inside IObjRW); m_DockPortIndex is +0x43c.
-    CWatchable const* const watched = dock->m_TargetWatcher.Target();
+    CWatchable const* const watched = dock->GetTargetWatcher().Target();
     outPort = watched != nullptr ? static_cast<IObjRW const*>(watched) : nullptr;
-    outIndex = dock->m_DockPortIndex;
+    outIndex = dock->GetDockPortIndex();
     return true;
 }
 
@@ -1474,7 +1474,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     {
         if (m_BehaviorTimerB >= 0.2f || m_BehaviorDirty != 0 || reevaluate)
         {
-            tickBehavior->m_DeltaTime = m_BehaviorTimerB;
+            tickBehavior->SetDeltaTime(m_BehaviorTimerB);
             tickBehavior->OnUpdate();
             m_BehaviorTimerB = 0.0f;
             m_BehaviorDirty = 0;
