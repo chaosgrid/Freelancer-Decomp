@@ -185,7 +185,7 @@ namespace CmnText
     void RdlxAppendNode(RenderDisplayList& rdl, CRDLNode const& node)
     {
         CRDLNode* firstClone = node.Clone();
-        InsertRdlCloneBefore(rdl, rdl.m_NodeList, firstClone);
+        InsertRdlCloneBefore(rdl, rdl.GetNodeList(), firstClone);
         delete firstClone;
     }
 }
@@ -578,12 +578,12 @@ namespace
     {
         // Ctx.Rdl and the tail pointers are used without a test.
         RenderDisplayList* rdl = ctx.rdl;
-        if (rdl->m_Count == 0 || !ctx.textNodeOpen)
+        if (rdl->GetCount() == 0 || !ctx.textNodeOpen)
         {
             return;
         }
 
-        CRDLNode* lastNode = rdl->m_NodeList->prev->node;
+        CRDLNode* lastNode = rdl->GetNodeList()->prev->node;
 
         CTextNode* asText = lastNode->operator CTextNode*();
         if (asText == nullptr)

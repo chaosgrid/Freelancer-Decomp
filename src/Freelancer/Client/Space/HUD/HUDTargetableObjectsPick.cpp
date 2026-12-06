@@ -221,7 +221,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     if (m_HotIndex >= 0)
     {
         IObjRW* const hot =
-            WatchedObject(m_ScanEntries->m_Entries[m_HotIndex]);
+            WatchedObject(m_ScanEntries->GetEntries()[m_HotIndex]);
         if (hot != nullptr)
         {
             m_PickID = hot->GetID();
@@ -484,10 +484,10 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
         (float)(((double)cursorY - (double)halfHeight) / height);
 
     // The scan list and the contact vector walked by one index.
-    for (int index = 0; index < m_ScanEntries->m_Count; ++index)
+    for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
     {
         IObjRW* const object =
-            WatchedObject(m_ScanEntries->m_Entries[index]);
+            WatchedObject(m_ScanEntries->GetEntries()[index]);
         if (object == nullptr)
             continue;
         HUDContactRecord const& record = m_Contacts.data()[index];

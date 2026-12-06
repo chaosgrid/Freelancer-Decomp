@@ -75,7 +75,7 @@ namespace
 
     // The node at a CircularListPosition result: Position forward steps from the first node.
     // Position Size is the head sentinel, end() here.
-    std::list<EquipDesc>::iterator ListNodeAt(std::list<EquipDesc>& list, size_t position)
+    std::list<EquipDesc>::iterator ListNodeAt(EquipDescList& list, size_t position)
     {
         std::list<EquipDesc>::iterator it = list.begin();
         for (size_t step = 0; step < position; ++step)
@@ -466,11 +466,11 @@ int CTradeEquipList::SetMoney(int count)
             // Every entry with the credits entry's id goes. Retail keeps comparing against the
             // freed node; its id is read once here.
             unsigned short const creditsID = credits->m_ID;
-            std::list<EquipDesc>::iterator it = m_Items.m_Items.begin();
-            while (it != m_Items.m_Items.end())
+            std::list<EquipDesc>::iterator it = m_Items.begin();
+            while (it != m_Items.end())
             {
                 if (it->m_ID == creditsID)
-                    it = m_Items.m_Items.erase(it);
+                    it = m_Items.Erase(it);
                 else
                     ++it;
             }
@@ -482,7 +482,7 @@ int CTradeEquipList::SetMoney(int count)
     }
     else if (count != 0)
     {
-        m_Items.m_Items.push_back(m_CreditsTemplate); // FUN_004b7390
+        m_Items.Add(m_CreditsTemplate); // FUN_004b7390
         credits = m_Items.TraverseEquipmentType(0, nullptr);
         if (credits != nullptr)
             credits->SetCount(count);
@@ -497,27 +497,27 @@ void CTradeEquipList::Rebuild()
 {
     // FUN_004bf720.
     EquipDescList& playerList = GetPlayerEquipDescListRetail(); // FUN_004c4060
-    m_Items.m_Items.clear(); // list::erase(begin, end)
+    m_Items.Clear(); // list::erase(begin, end)
 
     if (GetPlayerCreditsRetail() != 0) // FUN_004c4ce0
     {
         m_CreditsTemplate.SetCount((int)GetPlayerCreditsRetail());
-        m_Items.m_Items.push_back(m_CreditsTemplate); // list::insert(end, template)
+        m_Items.Add(m_CreditsTemplate); // list::insert(end, template)
     }
 
     // Cargo only -- nothing mounted, nothing from a mission.
-    for (std::list<EquipDesc>::const_iterator it = playerList.m_Items.begin();
-         it != playerList.m_Items.end(); ++it)
+    for (std::list<EquipDesc>::const_iterator it = playerList.begin();
+         it != playerList.end(); ++it)
     {
         EquipDesc const& desc = *it;
         if (desc.m_Equipped || desc.m_Mission)
             continue;
-        m_Items.m_Items.push_back(desc);
+        m_Items.Add(desc);
     }
 
     Refresh(-1);
 
-    int range = (int)m_Items.m_Items.size() - m_VisibleRows;
+    int range = (int)m_Items.Count() - m_VisibleRows;
     if (range < 0)
         range = 0;
     m_ScrollBar->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)range);
@@ -526,16 +526,16 @@ void CTradeEquipList::Rebuild()
 void CTradeEquipList::Refresh(int index)
 {
     // FUN_004bf850.
-    size_t const size = m_Items.m_Items.size();
+    size_t const size = m_Items.Count();
 
     if (index < 0)
     {
         std::list<EquipDesc>::iterator node =
-            ListNodeAt(m_Items.m_Items, CircularListPosition(size, m_TopIndex));
+            ListNodeAt(m_Items, CircularListPosition(size, m_TopIndex));
         size_t row = 0;
         if (row == m_Lines.size())
             return;
-        while (node != m_Items.m_Items.end())
+        while (node != m_Items.end())
         {
             CTradeEquipListLine* const line = m_Lines[row];
             line->SetItem(&*node);
@@ -583,7 +583,7 @@ void CTradeEquipList::Refresh(int index)
     if (row >= m_VisibleRows || row < 0)
         return;
     std::list<EquipDesc>::iterator const node =
-        ListNodeAt(m_Items.m_Items, CircularListPosition(size, index));
+        ListNodeAt(m_Items, CircularListPosition(size, index));
     // FUN_004c38b0 is the vector's "invalid vector<T> subscript" throw -- at() here.
     m_Lines.at((size_t)row)->SetItem(&*node);
     if (m_SelectMode != 0)

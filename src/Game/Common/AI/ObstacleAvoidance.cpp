@@ -948,14 +948,14 @@ int PathfindManager::ClassifyObstaclePhase()
     ObstacleAvoidance::Slot bestSlot{};   // read only after a candidate set it
     for (int pass = 0; pass < 2; ++pass)
     {
-        unsigned const count = (pass == 0) ? (unsigned)candidateList->m_Count : nearby.count;
+        unsigned const count = (pass == 0) ? (unsigned)candidateList->GetCount() : nearby.count;
         for (unsigned index = 0; index < count; ++index)
         {
             IObjRW* candidate;
             unsigned typeMask;
             if (pass == 0)
             {
-                candidate = WatchedObject(candidateList->m_Entries[index]);
+                candidate = WatchedObject(candidateList->GetEntries()[index]);
                 typeMask = OBSTACLE_SOLAR_TYPE_MASK;
             }
             else

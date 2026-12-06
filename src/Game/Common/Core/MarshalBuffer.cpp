@@ -458,8 +458,8 @@ FmtStr MarshalBuffer::GetFmtStr()
 
 void MarshalBuffer::PutEquipDescList(const EquipDescList& list)
 {
-    PutInt((int)list.m_Items.size());
-    for (std::list<EquipDesc>::const_iterator it = list.m_Items.begin(); it != list.m_Items.end(); ++it)
+    PutInt((int)list.Count());
+    for (std::list<EquipDesc>::const_iterator it = list.begin(); it != list.end(); ++it)
     {
         EquipDesc const& item = *it;
         PutU32(item.m_ArchID);
@@ -493,7 +493,7 @@ EquipDescList MarshalBuffer::GetEquipDescList()
         item.m_Equipped = GetU8() == 1;
         item.m_Mission = GetU8() == 1;
 
-        result.m_Items.push_back(item);
+        result.Add(item);
     }
     return result;
 }

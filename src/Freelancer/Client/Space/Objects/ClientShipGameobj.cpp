@@ -553,11 +553,11 @@ IObjRW* CClientShipGameobj::PickNextTarget(int connectionID)
     if (scanner == nullptr)
         return nearest;
 
-    for (int i = 0; i < scanner->GetScans().m_Count; ++i)
+    for (int i = 0; i < scanner->GetScans().GetCount(); ++i)
     {
         // The watched Watchable, back to its IObjRW (minus 8).
         IObjRW* const other =
-            static_cast<IObjRW*>(const_cast<CWatchable*>(scanner->GetScans().m_Entries[i].Target()));
+            static_cast<IObjRW*>(const_cast<CWatchable*>(scanner->GetScans().GetEntries()[i].Target()));
         if (other == nullptr)
             continue;
         bool listed = false;

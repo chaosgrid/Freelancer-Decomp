@@ -170,7 +170,7 @@ void PlayerData::Teardown() {
     m_SavedCharacters.clear();
     m_ShipArchetype = 0;
     m_RelativeHealth = 0.0f;
-    m_Equipment.m_Items.clear();
+    m_Equipment.Clear();
     m_CollisionGroups.clear();
     std::memset(&m_ComCostume, 0xcd, sizeof(m_ComCostume));
     m_VoiceLength = 0;
@@ -495,13 +495,13 @@ void PlayerData::ReloadShipData() {
 
     std::list<EquipDesc> kept;
     std::list<EquipDesc>::const_iterator base;
-    for (base = record.baseEquipment.m_Items.begin(); base != record.baseEquipment.m_Items.end();
+    for (base = record.baseEquipment.begin(); base != record.baseEquipment.end();
          ++base) {
         if (base->m_Equipped)
             kept.push_back(*base);
     }
     std::list<EquipDesc>::const_iterator cur;
-    for (cur = m_Equipment.m_Items.begin(); cur != m_Equipment.m_Items.end(); ++cur) {
+    for (cur = m_Equipment.begin(); cur != m_Equipment.end(); ++cur) {
         if (cur->m_Equipped)
             continue;
         Archetype::AClassType const aClassType =
@@ -515,10 +515,10 @@ void PlayerData::ReloadShipData() {
         }
     }
 
-    m_Equipment.m_Items.clear();
-    m_Equipment.m_Items.assign(kept.begin(), kept.end());
-    record.baseEquipment.m_Items = m_Equipment.m_Items;
-    record.equipment.m_Items = m_Equipment.m_Items;
+    m_Equipment.Clear();
+    m_Equipment.Assign(kept.begin(), kept.end());
+    record.baseEquipment = m_Equipment;
+    record.equipment = m_Equipment;
 }
 
 // PlayerData::DeselectCharacter -- retail FUN_06d4a4a0 (thiscall). Leaving the world without
@@ -840,8 +840,8 @@ int PlayerData::TotalEquipmentValue() const {
 
     int total = m_Cash;
 
-    for (std::list<EquipDesc>::const_iterator itemIt = m_Equipment.m_Items.begin();
-         itemIt != m_Equipment.m_Items.end(); ++itemIt) {
+    for (std::list<EquipDesc>::const_iterator itemIt = m_Equipment.begin();
+         itemIt != m_Equipment.end(); ++itemIt) {
         EquipDesc const& item = *itemIt;
         unsigned int const goodID = Arch2Good(item.m_ArchID);
         if (goodID == 0)
@@ -913,8 +913,8 @@ bool PlayerData::EquipmentExceedsShipSpecs() const {
 
     CacheString const& cargoBayHP = EquipDesc::CARGO_BAY_HP_NAME;
 
-    for (std::list<EquipDesc>::const_iterator itemIt = m_Equipment.m_Items.begin();
-         itemIt != m_Equipment.m_Items.end(); ++itemIt) {
+    for (std::list<EquipDesc>::const_iterator itemIt = m_Equipment.begin();
+         itemIt != m_Equipment.end(); ++itemIt) {
         EquipDesc const& item = *itemIt;
 
         // Retail compares the interned Hardpoint POINTER.
@@ -1008,16 +1008,16 @@ bool PlayerData::EquipmentNotSoldOnBase() const {
     EquipDescList work(m_Equipment);
 
     if (shipUnchanged) {
-        for (std::list<EquipDesc>::const_iterator it = m_Equipment.m_Items.begin();
-             it != m_Equipment.m_Items.end(); ++it) {
+        for (std::list<EquipDesc>::const_iterator it = m_Equipment.begin();
+             it != m_Equipment.end(); ++it) {
             unsigned short const id = it->m_ID;
             if (m_EquipSnapshot.FindEquipmentItem(id) != nullptr)
                 work.RemoveEquipmentItem(id, -1);
         }
     }
 
-    for (std::list<EquipDesc>::const_iterator workIt = work.m_Items.begin();
-         workIt != work.m_Items.end(); ++workIt) {
+    for (std::list<EquipDesc>::const_iterator workIt = work.begin();
+         workIt != work.end(); ++workIt) {
         unsigned int const archID = workIt->m_ArchID;
 
         if (Archetype::GetEquipment(archID) == nullptr)
@@ -1033,8 +1033,8 @@ bool PlayerData::EquipmentNotSoldOnBase() const {
             }
         }
 
-        int const accounted = CountArchInList(m_EquipSnapshot.m_Items, archID);
-        int const onBoard = CountArchInList(m_Equipment.m_Items, archID);
+        int const accounted = CountArchInList(m_EquipSnapshot.GetItems(), archID);
+        int const onBoard = CountArchInList(m_Equipment.GetItems(), archID);
         if (onBoard <= accounted)
             continue;
 
@@ -1174,8 +1174,8 @@ void PlayerData::LoadEquipment(EquipDescList const& newList) {
     m_Equipment = newList;
 
     // Every element that arrived carrying SUBOBJ_ID_NONE gets a fresh id.
-    for (std::list<EquipDesc>::iterator it = m_Equipment.m_Items.begin();
-         it != m_Equipment.m_Items.end(); ++it) {
+    for (std::list<EquipDesc>::iterator it = m_Equipment.begin();
+         it != m_Equipment.end(); ++it) {
         if (it->m_ID == SUBOBJ_ID_NONE) {
             it->SetID(NextEquipID());
         }

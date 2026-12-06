@@ -131,8 +131,8 @@ void CEqObj::LoadEquipAndCargo(EquipDescVector const& items, bool clear)
     if (clear)
         ClearEquipAndCargo();
 
-    EquipDesc* it = items.m_Begin;
-    EquipDesc* end = items.m_End;
+    EquipDesc* it = items.begin();
+    EquipDesc* end = items.end();
     for (; it != end; ++it)
         AddItem(*it);
 }
@@ -230,7 +230,7 @@ bool CEqObj::SyncCargo(EquipDescList const& list)
 
     // Second pass: a new CECargo for every non-equipped entry without an equip, as
     // add_cargo_item builds one.
-    for (std::list<EquipDesc>::const_iterator it = list.m_Items.begin(); it != list.m_Items.end(); ++it)
+    for (std::list<EquipDesc>::const_iterator it = list.begin(); it != list.end(); ++it)
     {
         EquipDesc const& desc = *it;
         if (desc.m_Equipped)
@@ -372,9 +372,9 @@ void CEqObj::GetEquipDescList(EquipDescVector& outList) const
 
     // Inlined VC6 reserve(size() + m_ExternalCount (+0xf0) + m_InternalCount (+0xfc)), to exactly
     // that many elements.
-    unsigned const oldSize = (outList.m_Begin != nullptr) ? (unsigned)(outList.m_End - outList.m_Begin) : 0;
+    unsigned const oldSize = (outList.begin() != nullptr) ? (unsigned)(outList.end() - outList.begin()) : 0;
     unsigned const wanted = m_EquipManager.GetInternalCount() + m_EquipManager.GetExternalCount() + oldSize;
-    unsigned const capacity = (outList.m_Begin != nullptr) ? (unsigned)(outList.m_Cap - outList.m_Begin) : 0;
+    unsigned const capacity = (outList.begin() != nullptr) ? (unsigned)(outList.GetCap() - outList.begin()) : 0;
     if (capacity < wanted)
     {
         int allocCount = (int)wanted;
@@ -382,12 +382,12 @@ void CEqObj::GetEquipDescList(EquipDescVector& outList) const
             allocCount = 0;
         EquipDesc* const newBuf = (EquipDesc*)::operator new(allocCount * sizeof(EquipDesc));
         EquipDesc* dst = newBuf;
-        for (EquipDesc const* src = outList.m_Begin; src != outList.m_End; ++src, ++dst)
+        for (EquipDesc const* src = outList.begin(); src != outList.end(); ++src, ++dst)
             new (dst) EquipDesc(*src);
-        ::operator delete(outList.m_Begin);
-        outList.m_Cap = newBuf + wanted;
-        outList.m_End = newBuf + ((outList.m_Begin != nullptr) ? (outList.m_End - outList.m_Begin) : 0);
-        outList.m_Begin = newBuf;
+        ::operator delete(outList.begin());
+        outList.SetCap(newBuf + wanted);
+        outList.SetEnd(newBuf + ((outList.begin() != nullptr) ? (outList.end() - outList.begin()) : 0));
+        outList.SetBegin(newBuf);
     }
 
     // 062a9fce-062aa17d: default traverser over every equip; vt+0x28 GetEquipDesc(Desc) true
@@ -399,28 +399,28 @@ void CEqObj::GetEquipDescList(EquipDescVector& outList) const
     {
         if (!eq->GetEquipDesc(desc))
             continue;
-        if ((unsigned)(outList.m_Cap - outList.m_End) < 1)
+        if ((unsigned)(outList.GetCap() - outList.end()) < 1)
         {
             // VC6 growth: size() + max(size(), 1).
-            unsigned const size = (outList.m_Begin != nullptr) ? (unsigned)(outList.m_End - outList.m_Begin) : 0;
+            unsigned const size = (outList.begin() != nullptr) ? (unsigned)(outList.end() - outList.begin()) : 0;
             unsigned const grown = size + (size > 1 ? size : 1);
             int allocCount = (int)grown;
             if (allocCount < 0)
                 allocCount = 0;
             EquipDesc* const newBuf = (EquipDesc*)::operator new(allocCount * sizeof(EquipDesc));
             EquipDesc* dst = newBuf;
-            for (EquipDesc const* src = outList.m_Begin; src != outList.m_End; ++src, ++dst)
+            for (EquipDesc const* src = outList.begin(); src != outList.end(); ++src, ++dst)
                 new (dst) EquipDesc(*src);
             new (dst) EquipDesc(desc);
-            ::operator delete(outList.m_Begin);
-            outList.m_Cap = newBuf + grown;
-            outList.m_End = newBuf + (size + 1);
-            outList.m_Begin = newBuf;
+            ::operator delete(outList.begin());
+            outList.SetCap(newBuf + grown);
+            outList.SetEnd(newBuf + (size + 1));
+            outList.SetBegin(newBuf);
         }
         else
         {
-            new (outList.m_End) EquipDesc(desc);
-            ++outList.m_End;
+            new (outList.end()) EquipDesc(desc);
+            outList.AdvanceEnd();
         }
     }
 }

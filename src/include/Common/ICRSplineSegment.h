@@ -24,7 +24,19 @@ struct COMMON_API ICRSplineSegment
     // VC6 had none, and retail exports exactly the copy assignment.
     ICRSplineSegment& operator=(ICRSplineSegment const&) = default;
 
-    Vector m_P0;              // +0x00  neighbor control point before the segment
+    Vector const& GetP0() const { return m_P0; }
+    Vector const& GetP1() const { return m_P1; }
+    Vector const& GetP2() const { return m_P2; }
+    Vector const& GetP3() const { return m_P3; }
+    // The control points are filled one component at a time (computed coordinates, raw float
+    // bits from a directive).
+    Vector& GetMutableP0() { return m_P0; }
+    Vector& GetMutableP1() { return m_P1; }
+    Vector& GetMutableP2() { return m_P2; }
+    Vector& GetMutableP3() { return m_P3; }
+
+private:
+    Vector m_P0;             // +0x00  neighbor control point before the segment
     Vector m_P1;              // +0x0C  segment start -- calculate_spline_vector(0) == m_P1
     Vector m_P2;              // +0x18  segment end   -- calculate_spline_vector(1) == m_P2
     Vector m_P3;              // +0x24  neighbor control point after the segment
@@ -34,6 +46,8 @@ struct COMMON_API ICRSplineSegment
     // +0x38 .. +0x3F: implied by the operator= fold (which copies them), never touched by
     // the six methods.
     unsigned char Reserved38[0x08];
+
+public:
 
     // 0x063327e0. Retail only sets m_SampleCount; m_P0..m_P3/m_ArcLength/Reserved38 stay
     // uninitialized, so callers must fill in m_P0..m_P3 before evaluating the curve.

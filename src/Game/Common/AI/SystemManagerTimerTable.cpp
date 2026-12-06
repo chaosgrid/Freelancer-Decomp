@@ -716,11 +716,11 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     AITarget candidate;
     std::memset(&candidate, 0, sizeof(candidate));
 
-    for (unsigned index = 0; index < (unsigned)list->m_Count; ++index)
+    for (unsigned index = 0; index < (unsigned)list->GetCount(); ++index)
     {
         // Retail also re-tests the adjusted pointer (dead: only a literal 0x8 entry hits it).
         IObjRW* const candidateObj =
-            WatchedObject(list->m_Entries[index]);
+            WatchedObject(list->GetEntries()[index]);
         if (candidateObj == nullptr)
             continue;
 

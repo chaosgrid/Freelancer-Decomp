@@ -127,7 +127,7 @@ namespace
     {
         GetPlayerCollisionGroupListRetail().clear(); // DAT_0067296c
         // DAT_00672960; neither revision counter is touched.
-        GetPlayerEquipDescListRetail().m_Items.clear();
+        GetPlayerEquipDescListRetail().Clear();
         g_BestPaths.clear();                         // DAT_0067294c (FUN_004c5a80)
         ClearPlayerVisitMapRetail();                 // DAT_00673320
         StoryStarReset();

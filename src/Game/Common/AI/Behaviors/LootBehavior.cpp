@@ -209,9 +209,9 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
     if (list == nullptr)
         return false;
 
-    for (int index = 0; (unsigned)index < (unsigned)list->m_Count; ++index)   // unsigned compare
+    for (int index = 0; (unsigned)index < (unsigned)list->GetCount(); ++index)   // unsigned compare
     {
-        IObjRW* const other = WatchedObject(list->m_Entries[index]);
+        IObjRW* const other = WatchedObject(list->GetEntries()[index]);
         if (other == m_SysMgr->OwnerObject())
             continue;
         unsigned otherType = 0;                                     // not pre-set in retail
@@ -256,9 +256,9 @@ bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
     if (list == nullptr)
         return false;
 
-    for (int index = 0; (unsigned)index < (unsigned)list->m_Count; ++index)
+    for (int index = 0; (unsigned)index < (unsigned)list->GetCount(); ++index)
     {
-        IObjRW* const candidate = WatchedObject(list->m_Entries[index]);
+        IObjRW* const candidate = WatchedObject(list->GetEntries()[index]);
         unsigned candidateType = 0;                                 // not pre-set in retail
         candidate->GetType(candidateType);
         if ((candidateType & OBJ_LOOT) == 0)

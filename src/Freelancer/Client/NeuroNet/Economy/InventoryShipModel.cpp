@@ -55,7 +55,7 @@ InventoryShipModel::~InventoryShipModel()
 void InventoryShipModel::Clear()
 {
     // FUN_004c6250.
-    m_Loadout.m_Items.clear();
+    m_Loadout.Clear();
     m_DPConnect = 0;
     if (m_ShipView != nullptr)
     {
@@ -87,7 +87,7 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char new
 
     SortFrom(source);
 
-    for (std::list<EquipDesc>::iterator it = m_Loadout.m_Items.begin(); it != m_Loadout.m_Items.end(); ++it)
+    for (std::list<EquipDesc>::iterator it = m_Loadout.begin(); it != m_Loadout.end(); ++it)
     {
         EquipDesc& item = *it;
         if (GoodList::FindByArchetype(item.m_ArchID) != nullptr)
@@ -125,20 +125,20 @@ bool InventoryShipModel::RemoveItem(EquipDesc const* desc, int count)
     if (take == 0)
         take = (unsigned)desc->m_Count;
 
-    std::list<EquipDesc>::iterator found = m_Loadout.m_Items.begin();
-    for (; found != m_Loadout.m_Items.end(); ++found)
+    std::list<EquipDesc>::iterator found = m_Loadout.begin();
+    for (; found != m_Loadout.end(); ++found)
     {
         if (&*found == desc)
             break;
     }
-    if (found == m_Loadout.m_Items.end())
+    if (found == m_Loadout.end())
         return false;
 
     // Unsigned compare.
     EquipDesc& item = *found;
     unsigned const have = (unsigned)item.m_Count;
     if (take >= have)
-        m_Loadout.m_Items.erase(found);
+        m_Loadout.Erase(found);
     else
         item.SetCount((int)(have - take));
 
@@ -390,11 +390,11 @@ namespace
 void InventoryShipModel::SortFrom(EquipDescList const* source)
 {
     // FUN_004c6b80 (RET 4).
-    m_Loadout.m_Items.clear();
+    m_Loadout.Clear();
 
-    int const count = (int)source->m_Items.size();
+    int const count = (int)source->Count();
     std::vector<InventorySortRecord> records((size_t)(count < 0 ? 0 : count));
-    std::list<EquipDesc>::const_iterator sourceIt = source->m_Items.begin();
+    std::list<EquipDesc>::const_iterator sourceIt = source->begin();
     for (int index = 0; index < count; ++index, ++sourceIt)
     {
         EquipDesc const& item = *sourceIt;
@@ -487,7 +487,7 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
     } while (!sorted);
 
     for (int index = 0; index < count; ++index)
-        m_Loadout.m_Items.push_back(*records[(size_t)index].desc);
+        m_Loadout.Add(*records[(size_t)index].desc);
 }
 
 void InventoryShipModel::RefreshView()
@@ -512,7 +512,7 @@ int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* ow
 
     int total = 0;
     unsigned const ownerTag = (unsigned)reinterpret_cast<uintptr_t>(owner);
-    for (std::list<EquipDesc>::const_iterator it = list->m_Items.begin(); it != list->m_Items.end();
+    for (std::list<EquipDesc>::const_iterator it = list->begin(); it != list->end();
          ++it)
     {
         EquipDesc const& item = *it;

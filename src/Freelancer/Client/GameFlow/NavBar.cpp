@@ -202,7 +202,7 @@ namespace
         bool engine = false;
         bool power = false;
         bool scanner = false;
-        std::list<EquipDesc> const items = GetPlayerEquipDescListRetail().m_Items;
+        std::list<EquipDesc> const items = GetPlayerEquipDescListRetail().GetItems();
         std::list<EquipDesc>::const_iterator it;
         for (it = items.begin(); it != items.end(); ++it)
         {

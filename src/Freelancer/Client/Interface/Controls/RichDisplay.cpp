@@ -1019,14 +1019,14 @@ void CRichTextWin::CreateWithText(CWin3D* newParent, wchar_t const* text, float 
     CTextNode empty;
     RdlAppendClone(m_Content, empty);
     // The tail cell's node (the sentinel's prev) gets the text.
-    CRDLNode* const back = m_Content.m_NodeList->prev->node;
+    CRDLNode* const back = m_Content.GetNodeList()->prev->node;
     static_cast<CTextNode*>(back)->SetText(text, -1);
 }
 
 void CRichTextWin::ClearContent()
 {
     // FUN_0057b370: only a non-empty list raises the dirty flags.
-    if (m_Content.m_Count == 0)
+    if (m_Content.GetCount() == 0)
         return;
     RdlClear(m_Content);
     m_LayoutDirty = 1;
@@ -1036,9 +1036,9 @@ void CRichTextWin::ClearContent()
 void CRichTextWin::AppendContent(RenderDisplayList const& source)
 {
     // FUN_0057b3e0 (RET 4).
-    if (source.m_Count == 0)
+    if (source.GetCount() == 0)
         return;
-    RdlListNode* const sentinel = source.m_NodeList;
+    RdlListNode* const sentinel = source.GetNodeList();
     for (RdlListNode* cell = sentinel->next; cell != sentinel; cell = cell->next)
     {
         RdlAppendNode(m_Content, cell->node->Clone());
@@ -1704,7 +1704,7 @@ void CRichTextEditWin::SetReplacementChar(wchar_t ch)
 void CRichTextEditWin::RebuildDisplay()
 {
     // FUN_0057d330.
-    if (m_Content.m_Count != 0)
+    if (m_Content.GetCount() != 0)
     {
         RdlClear(m_Content);
         MarkDirty(true, true);

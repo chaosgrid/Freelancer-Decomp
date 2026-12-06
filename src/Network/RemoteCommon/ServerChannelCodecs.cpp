@@ -504,25 +504,25 @@ namespace
     // without room, a block of size + max(size, 1) elements, the old elements and the
     // new one copy-constructed into it, the old block freed; otherwise one copy at end.
     void RPCServerEquipDescVectorInsertEnd(EquipDescVector* vector, const EquipDesc& value) {
-        if ((unsigned int)(vector->m_Cap - vector->m_End) < 1) {
-            const unsigned int size = (vector->m_Begin == nullptr)
-                ? 0 : (unsigned int)(vector->m_End - vector->m_Begin);
+        if ((unsigned int)(vector->GetCap() - vector->end()) < 1) {
+            const unsigned int size = (vector->begin() == nullptr)
+                ? 0 : (unsigned int)(vector->end() - vector->begin());
             const unsigned int capacity = size + ((1 < size) ? size : 1);
             EquipDesc* block = static_cast<EquipDesc*>(
                 ::operator new(sizeof(EquipDesc) * capacity, std::nothrow));
             EquipDesc* out = block;
-            for (EquipDesc* in = vector->m_Begin; in != vector->m_End; ++in, ++out) {
+            for (EquipDesc* in = vector->begin(); in != vector->end(); ++in, ++out) {
                 new (out) EquipDesc(*in);
             }
             new (out) EquipDesc(value);
-            ::operator delete(vector->m_Begin);
-            vector->m_Cap = block + capacity;
-            vector->m_End = block + size + 1;
-            vector->m_Begin = block;
+            ::operator delete(vector->begin());
+            vector->SetCap(block + capacity);
+            vector->SetEnd(block + size + 1);
+            vector->SetBegin(block);
             return;
         }
-        new (vector->m_End) EquipDesc(value);
-        ++vector->m_End;
+        new (vector->end()) EquipDesc(value);
+        vector->AdvanceEnd();
     }
 } // namespace
 
@@ -570,7 +570,7 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
             const RPCEquipWireRecord* record = *it;
             const EquipDesc blank;
             RPCServerEquipDescVectorInsertEnd(&info->m_Equipment, blank);
-            EquipDesc* slot = info->m_Equipment.m_End - 1;
+            EquipDesc* slot = info->m_Equipment.end() - 1;
             slot->SetArchID(record->archID);
             slot->SetCount(record->count);
             slot->SetID(record->id);

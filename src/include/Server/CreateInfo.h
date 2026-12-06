@@ -212,24 +212,24 @@ struct CEqObjCreateInfo
         for (int index = 0; index < 8; ++index)
             m_CostumeAccessory[index] = other.m_CostumeAccessory[index];
 
-        m_Equipment.m_AllocPad = other.m_Equipment.m_AllocPad;
-        int count = (other.m_Equipment.m_Begin != nullptr)
-            ? (int)(other.m_Equipment.m_End - other.m_Equipment.m_Begin)
+        m_Equipment.SetAllocPad(other.m_Equipment.GetAllocPad());
+        int count = (other.m_Equipment.begin() != nullptr)
+            ? (int)(other.m_Equipment.end() - other.m_Equipment.begin())
             : 0;
         if (count < 0)
             count = 0;
         EquipDesc* const block =
             static_cast<EquipDesc*>(::operator new((size_t)count * sizeof(EquipDesc)));
         EquipDesc* dest = block;
-        for (EquipDesc const* source = other.m_Equipment.m_Begin; source != other.m_Equipment.m_End; ++source)
+        for (EquipDesc const* source = other.m_Equipment.begin(); source != other.m_Equipment.end(); ++source)
         {
             if (dest != nullptr)
                 new (dest) EquipDesc(*source);
             ++dest;
         }
-        m_Equipment.m_Begin = block;
-        m_Equipment.m_End = dest;
-        m_Equipment.m_Cap = dest;
+        m_Equipment.SetBegin(block);
+        m_Equipment.SetEnd(dest);
+        m_Equipment.SetCap(dest);
     }
     CEqObjCreateInfo& operator=(CEqObjCreateInfo const&) = delete;
 
@@ -251,7 +251,7 @@ struct CEqObjCreateInfo
         m_LoadoutID = 0;
         m_MarkedBy = 0;
         m_VibeGroupID = -1;
-        m_Equipment.m_End = m_Equipment.m_Begin;
+        m_Equipment.SetEnd(m_Equipment.begin());
         m_CollisionGroups.clear();
         // Retail's list erase decrements the list's own _Size (+0x94). The
         // port's DamageList keeps that count a second time in Count, so both

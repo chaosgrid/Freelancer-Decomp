@@ -392,7 +392,7 @@ int CGotoBehavior::Update()
     if (m_GotoKind == GOTO_KIND_SPLINE)
     {
         // The lead point is the spline's end point (+0x330).
-        m_ActiveTargetPos = m_Spline.m_P2;
+        m_ActiveTargetPos = m_Spline.GetP2();
         m_SplineMove.SetBankBlendCap(throttle);
 
         if (WatchedObject(m_ProxWatcher.m_Watcher) != nullptr)
@@ -629,22 +629,22 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         break;
     case GOTO_KIND_SPLINE:
         // The op holds the control points as float bits, copied unchanged.
-        BitCopy(m_Spline.m_P0.x, op.m_SplineP0X);
-        BitCopy(m_Spline.m_P0.y, op.m_SplineP0Y);
-        BitCopy(m_Spline.m_P0.z, op.m_SplineP0Z);
-        BitCopy(m_Spline.m_P1.x, op.m_SplineP1X);
-        BitCopy(m_Spline.m_P1.y, op.m_SplineP1Y);
-        BitCopy(m_Spline.m_P1.z, op.m_SplineP1Z);
-        BitCopy(m_Spline.m_P2.x, op.m_SplineP2X);
-        BitCopy(m_Spline.m_P2.y, op.m_SplineP2Y);
-        BitCopy(m_Spline.m_P2.z, op.m_SplineP2Z);
-        BitCopy(m_Spline.m_P3.x, op.m_SplineP3X);
-        BitCopy(m_Spline.m_P3.y, op.m_SplineP3Y);
-        BitCopy(m_Spline.m_P3.z, op.m_SplineP3Z);
+        BitCopy(m_Spline.GetMutableP0().x, op.m_SplineP0X);
+        BitCopy(m_Spline.GetMutableP0().y, op.m_SplineP0Y);
+        BitCopy(m_Spline.GetMutableP0().z, op.m_SplineP0Z);
+        BitCopy(m_Spline.GetMutableP1().x, op.m_SplineP1X);
+        BitCopy(m_Spline.GetMutableP1().y, op.m_SplineP1Y);
+        BitCopy(m_Spline.GetMutableP1().z, op.m_SplineP1Z);
+        BitCopy(m_Spline.GetMutableP2().x, op.m_SplineP2X);
+        BitCopy(m_Spline.GetMutableP2().y, op.m_SplineP2Y);
+        BitCopy(m_Spline.GetMutableP2().z, op.m_SplineP2Z);
+        BitCopy(m_Spline.GetMutableP3().x, op.m_SplineP3X);
+        BitCopy(m_Spline.GetMutableP3().y, op.m_SplineP3Y);
+        BitCopy(m_Spline.GetMutableP3().z, op.m_SplineP3Z);
         m_Spline.CalculateArclength();
         m_SplineMove.SetSpline(&m_Spline);                              // FUN_062da380
         m_SplineMove.SetWideMode(op.m_GotoCruise);                        // FUN_062da410 (raw byte)
-        m_ActiveTargetPos = m_Spline.m_P2;
+        m_ActiveTargetPos = m_Spline.GetP2();
         break;
     default:
         m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);

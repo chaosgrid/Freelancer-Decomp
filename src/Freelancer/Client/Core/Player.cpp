@@ -455,9 +455,9 @@ void SyncPlayerEquipDescListRetail(EquipDescList const& source)
     // FUN_004c4070 — the singleton list is emptied first, unconditionally (an inlined erase
     // loop; there is no EquipDescList::clear export), and only then assigned from Source when
     // Source is not the singleton itself.
-    g_PlayerEquipDescList.m_Items.clear();
+    g_PlayerEquipDescList.Clear();
     if (&source != &g_PlayerEquipDescList)
-        g_PlayerEquipDescList.m_Items = source.m_Items;
+        g_PlayerEquipDescList = source;
     ++g_EquipListGeneration;
 }
 

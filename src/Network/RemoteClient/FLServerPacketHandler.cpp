@@ -407,8 +407,8 @@ namespace
                     {
                         const RPCEquipWireRecord* record = *it;
                         const EquipDesc blankEquip;
-                        list.m_Items.push_back(blankEquip);
-                        EquipDesc& desc = list.m_Items.back();
+                        list.Add(blankEquip);
+                        EquipDesc& desc = list.Back();
                         desc.SetArchID(record->archID);
                         desc.SetCount(record->count);
                         desc.SetStatus(record->health);
@@ -443,8 +443,8 @@ namespace
                     {
                         const RPCEquipWireRecord* record = *it;
                         const EquipDesc blankEquip;
-                        list.m_Items.push_back(blankEquip);
-                        EquipDesc& desc = list.m_Items.back();
+                        list.Add(blankEquip);
+                        EquipDesc& desc = list.Back();
                         desc.SetArchID(record->archID);
                         desc.SetCount(record->count);
                         desc.SetStatus(record->health);

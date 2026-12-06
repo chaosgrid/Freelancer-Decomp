@@ -245,7 +245,7 @@ bool CSrvShip::Update(float dt)
 // FUN_06d01550.
 void CSrvShip::TickJettison(float dt)
 {
-    if (m_Jettison.m_Items.size() == 0)
+    if (m_Jettison.Count() == 0)
     {
         if (m_JettisonTimer == 0.0f)
             return;
@@ -277,7 +277,7 @@ void CSrvShip::TickJettison(float dt)
     if (static_cast<CShip*>(m_Object)->GetBayState() != BAY_OPEN)
         return;
 
-    EquipDesc& desc = m_Jettison.m_Items.front();
+    EquipDesc& desc = m_Jettison.Front();
 
     FLootRecord record;
     record.id = 0;
@@ -334,7 +334,7 @@ void CSrvShip::TickJettison(float dt)
     if (desc.m_Count == 0)
     {
         ++m_PendingBayCloses;
-        m_Jettison.m_Items.erase(m_Jettison.m_Items.begin());
+        m_Jettison.Erase(m_Jettison.begin());
     }
 
     m_JettisonTimer = CShip::JETTISON_CLEARANCE_TIME;
@@ -487,8 +487,8 @@ bool CSrvShip::LightFuse(unsigned int sourceID, IDString const& fuseID,
 void CSrvShip::CollectDroppableEquip(std::vector<EquipDesc>& out)
 {
     CSrvEqObj::CollectDroppableEquip(out);
-    for (std::list<EquipDesc>::const_iterator it = m_Jettison.m_Items.begin();
-         it != m_Jettison.m_Items.end(); ++it)
+    for (std::list<EquipDesc>::const_iterator it = m_Jettison.begin();
+         it != m_Jettison.end(); ++it)
         out.push_back(*it);
 }
 
@@ -643,7 +643,7 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
     desc.SetCount((int)amount);
 
     // Node copy is FUN_06ced210.
-    m_Jettison.m_Items.push_back(desc);
+    m_Jettison.Add(desc);
 
     static_cast<CShip*>(m_Object)->OpenBay();
     if (!SinglePlayer())

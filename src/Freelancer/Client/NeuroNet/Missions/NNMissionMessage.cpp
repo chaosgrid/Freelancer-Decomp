@@ -89,7 +89,7 @@ void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
     int count = 0;
 
     // Retail searches a copy of the player's equipment list, kept to the end of the function.
-    std::list<EquipDesc> const cargo(GetPlayerEquipDescListRetail().m_Items); // FUN_004c4060
+    std::list<EquipDesc> const cargo(GetPlayerEquipDescListRetail().GetItems()); // FUN_004c4060
     for (std::list<EquipDesc>::const_iterator it = cargo.begin(); it != cargo.end(); ++it)
     {
         if (Arch2Good(it->m_ArchID) == goodID)

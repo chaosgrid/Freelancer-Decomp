@@ -266,7 +266,7 @@ typedef bool (__cdecl* ChatCommandFn)(ChatCommandContext* ctx, std::vector<std::
 // PlayerData::ReportCheat (PlayerDB.cpp).
 void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node) {
     CRDLNode* copy = node.Clone();
-    RdlListNode* sentinel = rdl.m_NodeList;
+    RdlListNode* sentinel = rdl.GetNodeList();
     RdlListNode* tail = sentinel->prev;
     RdlListNode* entry = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
     entry->next = sentinel;
@@ -274,7 +274,7 @@ void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node) {
     entry->node = copy;
     sentinel->prev = entry;
     tail->next = entry;
-    rdl.m_Count++;
+    rdl.IncrementCount();
 }
 
 // Helpers local to this file.

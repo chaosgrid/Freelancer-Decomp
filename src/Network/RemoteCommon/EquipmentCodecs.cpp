@@ -82,8 +82,8 @@ void RPCServerEquipHandle::AppendCopy(const RPCServerEquipHandle& source) {
 // runs to the terminator.
 void RPCServerEquipHandleFromVector(const EquipDescVector* source,
     RPCServerEquipHandle* handle, bool all) {
-    const EquipDesc* end = source->m_End;
-    for (const EquipDesc* desc = source->m_Begin; desc != end; ++desc) {
+    const EquipDesc* end = source->end();
+    for (const EquipDesc* desc = source->begin(); desc != end; ++desc) {
         if (!all && desc->m_Equipped != 0) continue;
         RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
             ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
@@ -129,26 +129,26 @@ void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
     const std::list<RPCEquipWireRecord*>* list = handle->m_Records;
     if (list == nullptr) return;
     const unsigned int wanted = (unsigned int)list->size();
-    const unsigned int capacity = (dest->m_Begin == nullptr)
-        ? 0 : (unsigned int)(dest->m_Cap - dest->m_Begin);
+    const unsigned int capacity = (dest->begin() == nullptr)
+        ? 0 : (unsigned int)(dest->GetCap() - dest->begin());
     if (capacity < wanted) {
         EquipDesc* block = static_cast<EquipDesc*>(::operator new(sizeof(EquipDesc) * wanted));
         EquipDesc* out = block;
-        for (EquipDesc* in = dest->m_Begin; in != dest->m_End; ++in, ++out) {
+        for (EquipDesc* in = dest->begin(); in != dest->end(); ++in, ++out) {
             new (out) EquipDesc(*in);
         }
-        const unsigned int oldSize = (unsigned int)(dest->m_End - dest->m_Begin);
-        ::operator delete(dest->m_Begin);
-        dest->m_Cap = block + wanted;
-        dest->m_End = block + oldSize;
-        dest->m_Begin = block;
+        const unsigned int oldSize = (unsigned int)(dest->end() - dest->begin());
+        ::operator delete(dest->begin());
+        dest->SetCap(block + wanted);
+        dest->SetEnd(block + oldSize);
+        dest->SetBegin(block);
     }
     for (std::list<RPCEquipWireRecord*>::const_iterator it = list->begin();
         it != list->end(); ++it) {
         const RPCEquipWireRecord* record = *it;
         if (record == nullptr) continue;
-        EquipDesc* slot = new (dest->m_End) EquipDesc();
-        ++dest->m_End;
+        EquipDesc* slot = new (dest->end()) EquipDesc();
+        dest->AdvanceEnd();
         slot->SetArchID(record->archID);
         slot->SetCount(record->count);
         slot->SetStatus(record->health);

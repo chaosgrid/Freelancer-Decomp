@@ -628,9 +628,9 @@ void CHUDTargetableObjects::RebuildContacts()
     // tail writes by scan index, sit one slot early and the last readers read past the end. The
     // port appends an empty record for such an entry (no type bits, off screen); every reader
     // skips the entry before it reads the record.
-    for (int index = 0; index < m_ScanEntries->m_Count; ++index)
+    for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
     {
-        CWatchable const* const watched = m_ScanEntries->m_Entries[index].Target();
+        CWatchable const* const watched = m_ScanEntries->GetEntries()[index].Target();
         IObjRW* const object =
             (watched != nullptr) ? ObjRwFromWatchable(watched) : nullptr;
         if (object == nullptr)
@@ -799,9 +799,9 @@ void CHUDTargetableObjects::RebuildContacts()
     // Remember it, and mark its record hot when it is also scanned.
     m_RayObject = pick;
     unsigned const pickObjectID = pick->GetID();
-    for (int index = 0; index < m_ScanEntries->m_Count; ++index)
+    for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
     {
-        CWatchable const* const watched = m_ScanEntries->m_Entries[index].Target();
+        CWatchable const* const watched = m_ScanEntries->GetEntries()[index].Target();
         if (watched == nullptr)
             continue;
         IObjRW* const object = ObjRwFromWatchable(watched);
@@ -1026,7 +1026,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
     {
         // The bracketed contact (a solar's known parent stands in).
         IObjRW* contact =
-            WatchedObject(m_ScanEntries->m_Entries[m_HotIndex]);
+            WatchedObject(m_ScanEntries->GetEntries()[m_HotIndex]);
         if (contact != nullptr)
         {
             CObject const* const contactObject = contact->Cobject();
@@ -1157,7 +1157,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
         // The bracketed contact (a simple); a solar's known parent stands in, and must itself be
         // a solar; not cloaked; unvisited solars under their id.
         IObjRW* const contact =
-            WatchedObject(m_ScanEntries->m_Entries[m_HotIndex]);
+            WatchedObject(m_ScanEntries->GetEntries()[m_HotIndex]);
         CObject const* target = (contact != nullptr) ? contact->Cobject() : nullptr;
         bool show = target != nullptr && IsObjectClass(target, CObject::CLASS_SIMPLE);
         if (show && IsObjectClass(target, CObject::CLASS_SOLAR))
@@ -1418,11 +1418,11 @@ void CHUDTargetableObjects::DrawContactMarkers()
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);   // FUN_004220c0
 
     // Every scanner entry with a record (the count re-read each pass).
-    for (int index = 0; index < m_ScanEntries->m_Count; ++index)
+    for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
     {
         // A watched object, a record with type bits, not the ship's target and not the best-path
         // waypoint's object.
-        CWatchable const* const watched = m_ScanEntries->m_Entries[index].Target();
+        CWatchable const* const watched = m_ScanEntries->GetEntries()[index].Target();
         if (watched == nullptr)
             continue;
         IObjRW* const contact = ObjRwFromWatchable(watched);
@@ -1695,9 +1695,9 @@ void CHUDTargetableObjects::DrawTargetReticle()
     }
 
     // Every scanner entry (the count re-read each pass).
-    for (int index = 0; index < m_ScanEntries->m_Count; ++index)
+    for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
     {
-        CWatchable const* const watched = m_ScanEntries->m_Entries[index].Target();
+        CWatchable const* const watched = m_ScanEntries->GetEntries()[index].Target();
         IObjRW* const contact =
             (watched != nullptr) ? ObjRwFromWatchable(watched) : nullptr;
         HUDContactRecord const& record = m_Contacts.data()[index];

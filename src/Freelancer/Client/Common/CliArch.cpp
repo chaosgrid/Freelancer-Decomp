@@ -3217,7 +3217,7 @@ namespace Archetype
     void LoadMountedEquipmentCompanions(EquipDescVector const* items, int loadMode)
     {
         // FUN_004252d0 (cdecl).
-        for (EquipDesc const* desc = items->m_Begin; desc != items->m_End; ++desc)
+        for (EquipDesc const* desc = items->begin(); desc != items->end(); ++desc)
         {
             CEquipmentArchetype* const arch = GetEquipment(desc->m_ArchID);
             if (arch == nullptr)

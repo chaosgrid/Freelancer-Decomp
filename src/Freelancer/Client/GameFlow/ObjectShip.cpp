@@ -323,7 +323,7 @@ void CObjectShip::Load(ObjectShipDesc const& desc)
     m_Shadow = desc.shadow;
     SetFloorHeight(desc.floorHeight);
     m_Equipment = new EquipDescList();
-    m_Equipment->m_Items = desc.equipment->m_Items;
+    *m_Equipment = *desc.equipment;
     m_ScriptState = SHIP_SCRIPT_NONE;
     RebuildModel();
     m_RenderMode = ROOM_RENDER_MESH;
@@ -497,14 +497,14 @@ void CObjectShip::StartEngineEffects()
 {
     // FUN_00447d70. Only the first engine in the player's list is used.
     EquipDescList& list = GetPlayerEquipDescListRetail();
-    std::list<EquipDesc>::iterator it = list.m_Items.begin();
-    for (; it != list.m_Items.end(); ++it)
+    std::list<EquipDesc>::iterator it = list.begin();
+    for (; it != list.end(); ++it)
     {
         Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(it->GetArchID());
         if (equip != nullptr && equip->GetClassType() == Archetype::A_CLASS_ENGINE)
             break;
     }
-    if (it == list.m_Items.end())
+    if (it == list.end())
         return;
 
     unsigned const archID = it->GetArchID();
@@ -544,8 +544,8 @@ void CObjectShip::StartEngineSound()
     // FUN_00447f90. Unlike StartEngineEffects, every engine of the player's list is walked; a
     // later engine overwrites the sources of an earlier one without releasing them (retail).
     EquipDescList& list = GetPlayerEquipDescListRetail();
-    std::list<EquipDesc>::iterator it = list.m_Items.begin();
-    for (; it != list.m_Items.end(); ++it)
+    std::list<EquipDesc>::iterator it = list.begin();
+    for (; it != list.end(); ++it)
     {
         Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(it->GetArchID());
         if (equip == nullptr)
@@ -623,7 +623,7 @@ void CObjectShip::SetEquipment(EquipDescList const* list)
     if (m_Equipment != nullptr)
         delete m_Equipment;
     m_Equipment = new EquipDescList();
-    m_Equipment->m_Items = list->m_Items;
+    *m_Equipment = *list;
 }
 
 void CObjectShip::SetShipArchetype(unsigned archID)

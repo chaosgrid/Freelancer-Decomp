@@ -163,7 +163,22 @@ struct COMMON_API EquipDescVector
     // retail: traverse_equipment_type
     EquipDesc* TraverseEquipmentType(unsigned type, EquipDesc const* prev);
 
-    unsigned m_AllocPad;   // +0x00
+    unsigned GetAllocPad() const { return m_AllocPad; }
+    void SetAllocPad(unsigned value) { m_AllocPad = value; }
+    EquipDesc* begin() const { return m_Begin; }
+    EquipDesc* end() const { return m_End; }
+    EquipDesc* GetCap() const { return m_Cap; }
+    void SetBegin(EquipDesc* value) { m_Begin = value; }
+    void SetEnd(EquipDesc* value) { m_End = value; }
+    void SetCap(EquipDesc* value) { m_Cap = value; }
+    // Steps the end past an element just constructed in place at end().
+    void AdvanceEnd() { ++m_End; }
+
+private:
+    void EnsureCapacity(unsigned extraCount);
+    void PushBack(EquipDesc const& item);
+
+    unsigned m_AllocPad; // +0x00
     EquipDesc* m_Begin;    // +0x04
     EquipDesc* m_End;      // +0x08
     EquipDesc* m_Cap;      // +0x0C
@@ -195,7 +210,7 @@ public:
     ~EquipDescList();
 
     // Retail exports no clear(): callers empty the list with inlined std::list code
-    // (freelancer.exe FUN_004c4070, .text:004c4071-004c40ac), which is Items.clear() here.
+    // (freelancer.exe FUN_004c4070, .text:004c4071-004c40ac), which is Clear() here.
 
     // 0xaa4d0 ?add_equipment_item@EquipDescList@@QAEHABUEquipDesc@@_N@Z. When
     // bCombinable and an existing element matches Desc's
@@ -253,8 +268,23 @@ public:
     // vector's order.
     explicit EquipDescList(EquipDescVector const& other);
 
+    // Walk the items with iterators; element pointers stay valid until that element is erased.
+    std::list<EquipDesc>::iterator begin() { return m_Items.begin(); }
+    std::list<EquipDesc>::const_iterator begin() const { return m_Items.begin(); }
+    std::list<EquipDesc>::iterator end() { return m_Items.end(); }
+    std::list<EquipDesc>::const_iterator end() const { return m_Items.end(); }
+    std::list<EquipDesc> const& GetItems() const { return m_Items; }
+    std::size_t Count() const { return m_Items.size(); }
+    EquipDesc& Front() { return m_Items.front(); }
+    EquipDesc& Back() { return m_Items.back(); }
+    void Add(EquipDesc const& desc) { m_Items.push_back(desc); }
+    std::list<EquipDesc>::iterator Erase(std::list<EquipDesc>::const_iterator where) { return m_Items.erase(where); }
+    void Clear() { m_Items.clear(); }
+    template <class Iterator>
+    void Assign(Iterator first, Iterator last) { m_Items.assign(first, last); }
+
+private:
     // Retail's only member is a VC6 std::list<EquipDesc> (0x0c bytes: allocator byte,
     // head, size -- freelancer.exe DAT_00672960/64/68). There is no id counter.
-    // Walk it with iterators; element pointers stay valid until that element is erased.
     std::list<EquipDesc> m_Items;
 };

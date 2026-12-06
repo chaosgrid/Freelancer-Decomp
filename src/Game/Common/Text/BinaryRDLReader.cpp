@@ -232,9 +232,9 @@ CBinaryRDLWriter::CBinaryRDLWriter(const CBinaryRDLWriter&) {}
 bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, unsigned int maxSize,
                                    unsigned int& outSize)
 {
-    RdlListNode* cur = rdl.m_NodeList->next;
+    RdlListNode* cur = rdl.GetNodeList()->next;
     unsigned int written = 0;
-    if (cur == rdl.m_NodeList)
+    if (cur == rdl.GetNodeList())
     {
         outSize = written;
         return true;
@@ -348,7 +348,7 @@ bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, uns
         }
 
         cur = cur->next;
-    } while (cur != rdl.m_NodeList);
+    } while (cur != rdl.GetNodeList());
 
     outSize = written;
     return true;

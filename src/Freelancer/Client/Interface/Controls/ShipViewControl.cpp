@@ -797,8 +797,8 @@ void CShipViewControl::LoadEquipment(EquipDescList const* list)
     if (list == nullptr)
         return;
 
-    m_Equipment.m_Items.clear();
-    m_Equipment.m_Items = list->m_Items;
+    m_Equipment.Clear();
+    m_Equipment = *list;
 
     // operator new(0x2c).
     m_Visuals = new EquipVisualSet();
@@ -806,13 +806,13 @@ void CShipViewControl::LoadEquipment(EquipDescList const* list)
 
     // Drop internal items and items on a hardpoint the summary lacks.
     CHardpointSummary* const summary = m_Visuals->m_Summary;
-    std::list<EquipDesc>::iterator it = m_Equipment.m_Items.begin();
-    while (it != m_Equipment.m_Items.end())
+    std::list<EquipDesc>::iterator it = m_Equipment.begin();
+    while (it != m_Equipment.end())
     {
         EquipDesc const& desc = *it;
         if (desc.IsInternal() || summary->FindName(desc.m_Hardpoint) == -1)
         {
-            it = m_Equipment.m_Items.erase(it);
+            it = m_Equipment.Erase(it);
             continue;
         }
         ++it;

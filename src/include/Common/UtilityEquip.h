@@ -205,6 +205,10 @@ struct COMMON_API ScanList
     // retail: add_in_range
     int AddInRange(Vector const& pos, float range, IObjDB* db, unsigned typeMask, CFilter* filt);
 
+    BaseWatcher const* GetEntries() const { return m_Entries; }
+    int GetCount() const { return m_Count; }
+
+private:
     BaseWatcher m_Entries[256];   // +0x000 .. +0x7FF
     int m_Count;                  // +0x800
     int m_Capacity;               // +0x804  always 256 in practice (retail never resizes)

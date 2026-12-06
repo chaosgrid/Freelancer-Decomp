@@ -358,10 +358,10 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     IObjRW* const player = GetPlayerObjRW();   // FUN_0054baf0
     if (player != nullptr)
     {
-        for (int index = 0; index < m_ScanEntries->m_Count; ++index)
+        for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
         {
             IObjRW* const missile =
-                WatchedObject(m_ScanEntries->m_Entries[index]);
+                WatchedObject(m_ScanEntries->GetEntries()[index]);
             if (missile == nullptr)
                 continue;
             if ((m_Contacts.data()[index].typeFlags & OBJ_GUIDED) == 0)

@@ -1934,7 +1934,7 @@ void CNNDealer::ShowShipPackage(unsigned goodID)
     // Retail hands the GoodInfo's list itself to FUN_004c62b0; the port's GoodInfo keeps the
     // addons in a vector (GoodList.h), so they are copied into an EquipDescList first.
     EquipDescList addons;
-    addons.m_Items.assign(package->m_AddonLow.begin(), package->m_AddonLow.end());
+    addons.Assign(package->m_AddonLow.begin(), package->m_AddonLow.end());
     m_Ship.LoadShip(&addons, 0);
 
     // +0x9f8 = ftol(the hull's price in the market of the base the player

@@ -375,21 +375,21 @@ SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned in
     }
     EquipDesc* srcBegin = const_cast<EquipDesc*>(loadoutMap->items.data());
     unsigned int srcCount = (unsigned int)loadoutMap->items.size();
-    EquipDesc* dstBegin = outLoadout.m_Begin;
+    EquipDesc* dstBegin = outLoadout.begin();
     unsigned int dstSize = 0;
     unsigned int dstCap = 0;
     if (dstBegin != nullptr) {
-        dstSize = (unsigned int)(outLoadout.m_End - dstBegin);
-        dstCap = (unsigned int)(outLoadout.m_Cap - dstBegin);
+        dstSize = (unsigned int)(outLoadout.end() - dstBegin);
+        dstCap = (unsigned int)(outLoadout.GetCap() - dstBegin);
     }
     if (srcCount <= dstSize) {
         for (unsigned int i = 0; i < srcCount; i++) {
             dstBegin[i] = srcBegin[i];
         }
         if (srcCount > 0) {
-            outLoadout.m_End = dstBegin + srcCount;
+            outLoadout.SetEnd(dstBegin + srcCount);
         } else {
-            outLoadout.m_End = dstBegin;
+            outLoadout.SetEnd(dstBegin);
         }
         return 0;
     }
@@ -400,7 +400,7 @@ SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned in
         for (unsigned int i = dstSize; i < srcCount; i++) {
             new (&dstBegin[i]) EquipDesc(srcBegin[i]);
         }
-        outLoadout.m_End = dstBegin + srcCount;
+        outLoadout.SetEnd(dstBegin + srcCount);
         return 0;
     }
     // Reallocate: operator delete (FUN_06d5ffb0) on the old Begin without a null test, then
@@ -408,12 +408,12 @@ SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned in
     // (Common 0x06269110).
     ::operator delete(dstBegin);
     EquipDesc* newBuf = static_cast<EquipDesc*>(::operator new(srcCount * sizeof(EquipDesc)));
-    outLoadout.m_Begin = newBuf;
+    outLoadout.SetBegin(newBuf);
     for (unsigned int i = 0; i < srcCount; i++) {
         new (&newBuf[i]) EquipDesc(srcBegin[i]);
     }
-    outLoadout.m_End = newBuf + srcCount;
-    outLoadout.m_Cap = newBuf + srcCount;
+    outLoadout.SetEnd(newBuf + srcCount);
+    outLoadout.SetCap(newBuf + srcCount);
     return 0;
 }
 

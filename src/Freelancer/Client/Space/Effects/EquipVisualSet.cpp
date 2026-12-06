@@ -167,7 +167,7 @@ void EquipVisualSet::Detach(int hpIndex)
 void EquipVisualSet::AttachAll(EquipDescList const* list)
 {
     // FUN_004581b0: the list in its own order (node +0x08 is the EquipDesc).
-    for (std::list<EquipDesc>::const_iterator it = list->m_Items.begin(); it != list->m_Items.end(); ++it)
+    for (std::list<EquipDesc>::const_iterator it = list->begin(); it != list->end(); ++it)
     {
         EquipDesc const& desc = *it;
         Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(desc.m_ArchID);
@@ -183,7 +183,7 @@ void EquipVisualSet::AttachAll(EquipDescList const* list)
 void EquipVisualSet::AddFlashLights(EquipDescList const* list)
 {
     // FUN_00458220.
-    for (std::list<EquipDesc>::const_iterator it = list->m_Items.begin(); it != list->m_Items.end(); ++it)
+    for (std::list<EquipDesc>::const_iterator it = list->begin(); it != list->end(); ++it)
     {
         EquipDesc const& desc = *it;
         Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(desc.m_ArchID);

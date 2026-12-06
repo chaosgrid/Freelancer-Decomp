@@ -1189,8 +1189,8 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
             partnerShip = static_cast<CShip*>(cobj);
     }
 
-    std::list<EquipDesc> const& ownItems = offer->GetList().m_Items;
-    std::list<EquipDesc> const& partnerItems = partnerOffer->GetList().m_Items;
+    std::list<EquipDesc> const& ownItems = offer->GetList().GetItems();
+    std::list<EquipDesc> const& partnerItems = partnerOffer->GetList().GetItems();
     std::list<EquipDesc>::const_iterator it;
 
     EquipDescList ownCargo(own.GetEquipment());

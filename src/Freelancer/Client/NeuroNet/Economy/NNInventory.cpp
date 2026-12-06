@@ -152,7 +152,7 @@ int CNNInventory::GetItemFilterMode(EquipDesc const* desc)
 bool NNListHasLauncherFor(EquipDescList const* list, unsigned ammoArchID)
 {
     // FUN_00482d80 (cdecl).
-    for (std::list<EquipDesc>::const_iterator it = list->m_Items.begin(); it != list->m_Items.end(); ++it)
+    for (std::list<EquipDesc>::const_iterator it = list->begin(); it != list->end(); ++it)
     {
         Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(it->m_ArchID);
         if (arch == nullptr)
@@ -529,7 +529,7 @@ void CNNInventory::TransferEquipmentFromDealer()
     m_Dealer->m_Ship.LoadShip(&GetPlayerEquipDescListRetail(), 0);
 
     EquipDescList& source = m_Dealer->m_Ship.m_Loadout;
-    int const count = (int)source.m_Items.size();
+    int const count = (int)source.Count();
     std::vector<TransferRecord> records((size_t)(count < 0 ? 0 : count));
     ClientMarket* market = nullptr;
     unsigned const baseID = GetClientLocationCurrentBase();
@@ -538,7 +538,7 @@ void CNNInventory::TransferEquipmentFromDealer()
 
     // Engines, scanners, tractors and power plants are skipped (GetEquipment is not
     // null-tested). A price of exactly 0.0 becomes 1e8; any other, unordered included, is kept.
-    std::list<EquipDesc>::const_iterator sourceIt = source.m_Items.begin();
+    std::list<EquipDesc>::const_iterator sourceIt = source.begin();
     for (int index = 0; index < count; ++index, ++sourceIt)
     {
         TransferRecord& record = records[(size_t)index];
@@ -1761,7 +1761,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
         else if (tradeMode == TRADE_MODE_SHIP || tradeMode == TRADE_MODE_EQUIPMENT)
             SetMode(NN_FILTER_WEAPONS, true);
 
-        m_SavedLoadout.m_Items.clear();
+        m_SavedLoadout.Clear();
         EquipDescList& playerList = GetPlayerEquipDescListRetail(); // FUN_004c4060
         if (&m_SavedLoadout != &playerList)
             m_SavedLoadout = playerList;
@@ -2115,8 +2115,8 @@ void CNNInventory::ToggleEquip(EquipDesc* item, int state)
         if (arch != nullptr)
         {
             Archetype::AClassType const aClassType = arch->GetClassType();
-            for (std::list<EquipDesc>::iterator it = m_Ship.m_Loadout.m_Items.begin();
-                 it != m_Ship.m_Loadout.m_Items.end(); ++it)
+            for (std::list<EquipDesc>::iterator it = m_Ship.m_Loadout.begin();
+                 it != m_Ship.m_Loadout.end(); ++it)
             {
                 EquipDesc* const other = &*it;
                 if (other == item)
@@ -3411,7 +3411,7 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
         }
     }
 
-    for (std::list<EquipDesc>::const_iterator it = list->m_Items.begin(); it != list->m_Items.end(); ++it)
+    for (std::list<EquipDesc>::const_iterator it = list->begin(); it != list->end(); ++it)
     {
         EquipDesc const* const item = &*it;
         CGoodInfo const* const good = GoodList::FindByArchetype(item->m_ArchID);
@@ -3500,7 +3500,7 @@ void CNNInventory::RefreshItemList(EquipDescList const* list, int arg2, unsigned
 
     // Empty rows for ammo the list lacks for its launchers, once per ammo type.
     std::vector<unsigned> listedAmmo;
-    for (std::list<EquipDesc>::const_iterator it = list->m_Items.begin(); it != list->m_Items.end(); ++it)
+    for (std::list<EquipDesc>::const_iterator it = list->begin(); it != list->end(); ++it)
     {
         EquipDesc const* const item = &*it;
 
@@ -3682,8 +3682,8 @@ bool CNNInventory::HasEquippedOfClass(unsigned archID) const
     if (arch == nullptr)
         return false;
     Archetype::AClassType const aClassType = arch->GetClassType();
-    for (std::list<EquipDesc>::const_iterator it = m_Ship.m_Loadout.m_Items.begin();
-         it != m_Ship.m_Loadout.m_Items.end(); ++it)
+    for (std::list<EquipDesc>::const_iterator it = m_Ship.m_Loadout.begin();
+         it != m_Ship.m_Loadout.end(); ++it)
     {
         EquipDesc const& item = *it;
         Archetype::CEquipmentArchetype* const itemArch = Archetype::GetEquipment(item.m_ArchID);
@@ -3742,8 +3742,8 @@ EquipDesc* CNNInventory::GetSelectedItem()
 
     // Then the loadout's items of the mode; a mounted item counts only outside modes 0 and 2,
     // whose mounted rows came from the hardpoint list above.
-    for (std::list<EquipDesc>::iterator it = m_Ship.m_Loadout.m_Items.begin();
-         it != m_Ship.m_Loadout.m_Items.end(); ++it)
+    for (std::list<EquipDesc>::iterator it = m_Ship.m_Loadout.begin();
+         it != m_Ship.m_Loadout.end(); ++it)
     {
         EquipDesc* const item = &*it;
         int const filter = NNItemFilterMode(item->m_ArchID); // FUN_0047e460

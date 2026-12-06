@@ -241,36 +241,31 @@ EquipDescVector& EquipDescVector::operator=(EquipDescVector const& other)
     return *this;
 }
 
-// Helpers local to this file.
-namespace
+// Growth helper for append / ctor-from-list / add_equipment_item. Retail roughly doubles
+// the capacity; the helper grows to exactly the size needed.
+void EquipDescVector::EnsureCapacity(unsigned extraCount)
 {
-    // Growth helper for append / ctor-from-list / add_equipment_item. Retail roughly doubles
-    // the capacity; the helper grows to exactly the size needed. No capacity() accessor
-    // exists, so the capacity is not observable.
-    void EnsureEquipCapacity(EquipDescVector& vec, unsigned extraCount)
-    {
-        const unsigned oldCount = (unsigned)(vec.m_End - vec.m_Begin);
-        const unsigned oldCap = (unsigned)(vec.m_Cap - vec.m_Begin);
-        const unsigned newCount = oldCount + extraCount;
-        if (oldCap >= newCount)
-            return;
+    const unsigned oldCount = (unsigned)(m_End - m_Begin);
+    const unsigned oldCap = (unsigned)(m_Cap - m_Begin);
+    const unsigned newCount = oldCount + extraCount;
+    if (oldCap >= newCount)
+        return;
 
-        EquipDesc* newBuf = (EquipDesc*)::operator new(newCount * sizeof(EquipDesc));
-        for (unsigned index = 0; index < oldCount; ++index)
-            new (&newBuf[index]) EquipDesc(vec.m_Begin[index]);
-        ::operator delete(vec.m_Begin);
-        vec.m_Begin = newBuf;
-        vec.m_End = newBuf + oldCount;
-        vec.m_Cap = newBuf + newCount;
-    }
+    EquipDesc* newBuf = (EquipDesc*)::operator new(newCount * sizeof(EquipDesc));
+    for (unsigned index = 0; index < oldCount; ++index)
+        new (&newBuf[index]) EquipDesc(m_Begin[index]);
+    ::operator delete(m_Begin);
+    m_Begin = newBuf;
+    m_End = newBuf + oldCount;
+    m_Cap = newBuf + newCount;
+}
 
-    void EquipVectorPushBack(EquipDescVector& vec, EquipDesc const& item)
-    {
-        EnsureEquipCapacity(vec, 1);
-        new (vec.m_End) EquipDesc(item);
-        ++vec.m_End;
-    }
-} // namespace
+void EquipDescVector::PushBack(EquipDesc const& item)
+{
+    EnsureCapacity(1);
+    new (m_End) EquipDesc(item);
+    ++m_End;
+}
 
 // FUN_06309e40
 EquipDescVector::EquipDescVector(EquipDescList const& other)
@@ -279,13 +274,13 @@ EquipDescVector::EquipDescVector(EquipDescList const& other)
     , m_End(nullptr)
     , m_Cap(nullptr)
 {
-    const unsigned count = (unsigned)other.m_Items.size();
+    const unsigned count = (unsigned)other.Count();
     if (count == 0)
         return;
 
     m_Begin = (EquipDesc*)::operator new(count * sizeof(EquipDesc));
     unsigned index = 0;
-    for (std::list<EquipDesc>::const_iterator it = other.m_Items.begin(); it != other.m_Items.end();
+    for (std::list<EquipDesc>::const_iterator it = other.begin(); it != other.end();
          ++it, ++index)
         new (&m_Begin[index]) EquipDesc(*it);
     m_End = m_Begin + count;
@@ -299,7 +294,7 @@ void EquipDescVector::Append(EquipDescVector const& other)
     if (addCount == 0)
         return;
 
-    EnsureEquipCapacity(*this, addCount);
+    EnsureCapacity(addCount);
     for (unsigned index = 0; index < addCount; ++index)
         new (m_End + index) EquipDesc(other.m_Begin[index]);
     m_End += addCount;
@@ -353,7 +348,7 @@ int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
         }
     }
 
-    EquipVectorPushBack(*this, desc);
+    PushBack(desc);
     return 0;
 }
 
@@ -456,11 +451,11 @@ void EquipDescList::Append(EquipDescList const& other)
 EquipDescList::EquipDescList(EquipDescVector const& other)
     : m_Items()
 {
-    const unsigned count = (other.m_Begin != nullptr)
-        ? (unsigned)(other.m_End - other.m_Begin)
+    const unsigned count = (other.begin() != nullptr)
+        ? (unsigned)(other.end() - other.begin())
         : 0;
     for (unsigned index = 0; index < count; ++index)
-        m_Items.push_back(other.m_Begin[index]);
+        m_Items.push_back(other.begin()[index]);
 }
 
 // FUN_0630a660. CountToRemove -1 removes the whole stack; a partial removal resets Health to

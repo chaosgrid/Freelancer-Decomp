@@ -447,7 +447,7 @@ void ChatMessageStore::RebuildRecent()
     }
 
     // Rebuilt only when something is kept or the snapshot was non-empty.
-    if (kept < 1 && m_Recent.display.m_Count == 0)
+    if (kept < 1 && m_Recent.display.GetCount() == 0)
         return;
     RdlClear(m_Recent.display);
     ++m_Recent.generation;

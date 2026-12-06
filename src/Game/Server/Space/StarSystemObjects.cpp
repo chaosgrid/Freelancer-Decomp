@@ -475,9 +475,9 @@ namespace
             new (dest) EquipDesc(map->items[(size_t)index]);
             ++dest;
         }
-        equipment.m_Begin = block;
-        equipment.m_End = dest;
-        equipment.m_Cap = dest;
+        equipment.SetBegin(block);
+        equipment.SetEnd(dest);
+        equipment.SetCap(dest);
     }
 } // namespace
 

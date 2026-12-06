@@ -251,8 +251,8 @@ bool LoadCostumeKey(INIReader& reader, CostumeTarget const& holder, char const* 
 // id comes from the record's EquipIdMaker (record+0x360).
 void LoadEquipKey(INIReader& reader, PlayerData::SavedCharacter& record,
                   EquipDescList& list, bool cargo) {
-    list.m_Items.insert(list.m_Items.end(), EquipDesc());
-    EquipDesc& item = list.m_Items.back();
+    list.Add(EquipDesc());
+    EquipDesc& item = list.Back();
     if (cargo)
         Loadout::ReadCargoLine(reader, item);
     else
@@ -1052,7 +1052,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
                     m_SavedCharacters[m_SelectedCharacter];
                 baseRecord.baseHullStatus = m_RelativeHealth;
                 baseRecord.baseCollisionGroups = m_CollisionGroups;
-                baseRecord.baseEquipment.m_Items = m_Equipment.m_Items;
+                baseRecord.baseEquipment = m_Equipment;
             }
         } else {
             // No base: `pos` and `rotate`, skipped (with the newline) when
@@ -1173,8 +1173,8 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     fprintf(out, "\n");
 
     // The equipment list: `cargo` and `equip`.
-    for (std::list<EquipDesc>::const_iterator ci = m_Equipment.m_Items.begin();
-         ci != m_Equipment.m_Items.end(); ++ci) {
+    for (std::list<EquipDesc>::const_iterator ci = m_Equipment.begin();
+         ci != m_Equipment.end(); ++ci) {
         EquipDesc const& item = *ci;
 
         if (!::SinglePlayer() && item.m_Mission)
@@ -1238,8 +1238,8 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
             // Mission items are skipped in every mode here.
             for (std::list<EquipDesc>::const_iterator it =
-                     baseRecord.baseEquipment.m_Items.begin();
-                 it != baseRecord.baseEquipment.m_Items.end(); ++it) {
+                     baseRecord.baseEquipment.begin();
+                 it != baseRecord.baseEquipment.end(); ++it) {
                 EquipDesc const& item = *it;
                 if (item.m_Mission)
                     continue;
@@ -1373,7 +1373,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         PlayerData::SavedCharacter& record =
             m_SavedCharacters[m_SelectedCharacter];
         record.hullStatus = m_RelativeHealth;
-        record.equipment.m_Items = m_Equipment.m_Items;
+        record.equipment = m_Equipment;
         record.equipIDMaker = m_EquipIDMaker;
         record.collisionGroups = m_CollisionGroups;
         record.money = m_Cash;
@@ -1472,7 +1472,7 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
 
     m_ShipArchetype = record.shipArchetype;                         // +0x264
     m_RelativeHealth = record.hullStatus;                           // +0x268
-    m_Equipment.m_Items = record.equipment.m_Items;
+    m_Equipment = record.equipment;
     m_CollisionGroups = record.collisionGroups;                     // +0x26c
 
     m_Cash = record.money;                                           // +0x31c

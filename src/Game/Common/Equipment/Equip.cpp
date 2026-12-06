@@ -1014,7 +1014,7 @@ unsigned short EquipManager::InstToSubObjID(long instance) const
 bool EquipManager::VerifyListSync(EquipDescList const& other) const
 {
     // RVA 0x3b750, phase 1: every desc in Other must have a live matching equip.
-    for (EquipDesc const& desc : other.m_Items)
+    for (EquipDesc const& desc : other.GetItems())
     {
         CEquip const* equip = FindByID(desc.m_ID);
         if (equip == nullptr)

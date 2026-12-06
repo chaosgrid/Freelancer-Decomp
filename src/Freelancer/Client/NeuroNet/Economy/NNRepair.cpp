@@ -481,7 +481,7 @@ void CNNRepair::PopulateList()
     // A copy of the player's equipment, priced at the market of the base the player is in.
     EquipDescList const equipment(GetPlayerEquipDescListRetail());
     ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
-    for (std::list<EquipDesc>::const_iterator it = equipment.m_Items.begin(); it != equipment.m_Items.end();
+    for (std::list<EquipDesc>::const_iterator it = equipment.begin(); it != equipment.end();
          ++it)
     {
         EquipDesc const& desc = *it;
@@ -649,8 +649,8 @@ void CNNRepair::DoRepair()
             }
             break;
         case REPAIR_ITEM_EQUIPMENT:
-            for (std::list<EquipDesc>::iterator it = equipment.m_Items.begin();
-                 it != equipment.m_Items.end(); ++it)
+            for (std::list<EquipDesc>::iterator it = equipment.begin();
+                 it != equipment.end(); ++it)
             {
                 if (it->m_ID == item.id)
                 {
@@ -728,7 +728,7 @@ bool CNNRepair::PlayerNeedsRepair()
 
     // In a copy of the equipment, a damaged item of any hp class but 1.
     EquipDescList const equipment(GetPlayerEquipDescListRetail());
-    for (std::list<EquipDesc>::const_iterator it = equipment.m_Items.begin(); it != equipment.m_Items.end();
+    for (std::list<EquipDesc>::const_iterator it = equipment.begin(); it != equipment.end();
          ++it)
     {
         if (it->m_Health == 1.0f)

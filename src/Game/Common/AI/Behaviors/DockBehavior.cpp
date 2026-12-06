@@ -1379,24 +1379,24 @@ void CDockBehavior::BuildFinalApproachSpline()
     }
 
     sys->m_SelfTarget.RefreshPos();   // FUN_062c47c0
-    m_Spline.m_P1.x = sys->m_SelfTarget.m_CachedPos.x + formationOffset.x;
-    m_Spline.m_P1.y = sys->m_SelfTarget.m_CachedPos.y + formationOffset.y;
-    m_Spline.m_P1.z = sys->m_SelfTarget.m_CachedPos.z + formationOffset.z;
+    m_Spline.GetMutableP1().x = sys->m_SelfTarget.m_CachedPos.x + formationOffset.x;
+    m_Spline.GetMutableP1().y = sys->m_SelfTarget.m_CachedPos.y + formationOffset.y;
+    m_Spline.GetMutableP1().z = sys->m_SelfTarget.m_CachedPos.z + formationOffset.z;
 
     Vector dockPoint;
     dockPoint.x = m_DestPoint.x + m_DestPointOffset.x;
     dockPoint.y = m_DestPoint.y + m_DestPointOffset.y;
     dockPoint.z = m_DestPoint.z + m_DestPointOffset.z;
-    m_Spline.m_P2.x = dockPoint.x + formationOffset.x;
-    m_Spline.m_P2.y = dockPoint.y + formationOffset.y;
-    m_Spline.m_P2.z = dockPoint.z + formationOffset.z;
+    m_Spline.GetMutableP2().x = dockPoint.x + formationOffset.x;
+    m_Spline.GetMutableP2().y = dockPoint.y + formationOffset.y;
+    m_Spline.GetMutableP2().z = dockPoint.z + formationOffset.z;
 
     // Retail rebuilds the same difference twice; (z*z + y*y) + x*x, FSQRT, times 0.5f
     // (DAT_063ebdac) and 2.5f (DAT_063ebdb0).
     Vector span;
-    span.x = m_Spline.m_P2.x - m_Spline.m_P1.x;
-    span.y = m_Spline.m_P2.y - m_Spline.m_P1.y;
-    span.z = m_Spline.m_P2.z - m_Spline.m_P1.z;
+    span.x = m_Spline.GetP2().x - m_Spline.GetP1().x;
+    span.y = m_Spline.GetP2().y - m_Spline.GetP1().y;
+    span.z = m_Spline.GetP2().z - m_Spline.GetP1().z;
     double const spanLength = std::sqrt((double)span.z * span.z
                                         + (double)span.y * span.y
                                         + (double)span.x * span.x);
@@ -1415,24 +1415,24 @@ void CDockBehavior::BuildFinalApproachSpline()
     ahead.y = forward.y * leadIn;
     ahead.z = forward.z * leadIn;
     Vector start;
-    start.x = ahead.x + m_Spline.m_P1.x;
-    start.y = ahead.y + m_Spline.m_P1.y;
-    start.z = ahead.z + m_Spline.m_P1.z;
-    m_Spline.m_P0.x = start.x + formationOffset.x;
-    m_Spline.m_P0.y = start.y + formationOffset.y;
-    m_Spline.m_P0.z = start.z + formationOffset.z;
+    start.x = ahead.x + m_Spline.GetP1().x;
+    start.y = ahead.y + m_Spline.GetP1().y;
+    start.z = ahead.z + m_Spline.GetP1().z;
+    m_Spline.GetMutableP0().x = start.x + formationOffset.x;
+    m_Spline.GetMutableP0().y = start.y + formationOffset.y;
+    m_Spline.GetMutableP0().z = start.z + formationOffset.z;
 
     Vector behind;
     behind.x = leadOut * m_ApproachDirection.x;
     behind.y = leadOut * m_ApproachDirection.y;
     behind.z = leadOut * m_ApproachDirection.z;
     Vector end;
-    end.x = behind.x + m_Spline.m_P2.x;
-    end.y = behind.y + m_Spline.m_P2.y;
-    end.z = behind.z + m_Spline.m_P2.z;
-    m_Spline.m_P3.x = end.x + formationOffset.x;
-    m_Spline.m_P3.y = end.y + formationOffset.y;
-    m_Spline.m_P3.z = end.z + formationOffset.z;
+    end.x = behind.x + m_Spline.GetP2().x;
+    end.y = behind.y + m_Spline.GetP2().y;
+    end.z = behind.z + m_Spline.GetP2().z;
+    m_Spline.GetMutableP3().x = end.x + formationOffset.x;
+    m_Spline.GetMutableP3().y = end.y + formationOffset.y;
+    m_Spline.GetMutableP3().z = end.z + formationOffset.z;
 
     m_Spline.CalculateArclength();
     m_SplineMove.SetSpline(&m_Spline);                                   // FUN_062da380

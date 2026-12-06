@@ -31,7 +31,7 @@ void RdlAppendNode(RenderDisplayList& rdl, CRDLNode* node)
     // FUN_0046bb00 / FUN_0046c800 (insert before the sentinel; a null tail gives the VC6
     // _Buynode self-link). No test of the list or the node. Cells are malloc'd like every cell
     // Common's RenderDisplayList makes and frees.
-    void** const sentinel = reinterpret_cast<void**>(rdl.m_NodeList);
+    void** const sentinel = reinterpret_cast<void**>(rdl.GetNodeList());
     void** const tail = static_cast<void**>(sentinel[1]);
     void** const cell = static_cast<void**>(malloc(CELL_BYTES));
     cell[0] = sentinel;
@@ -39,7 +39,7 @@ void RdlAppendNode(RenderDisplayList& rdl, CRDLNode* node)
     sentinel[1] = cell;
     static_cast<void**>(cell[1])[0] = cell;
     cell[2] = node;
-    rdl.m_Count += 1;
+    rdl.IncrementCount();
 }
 
 void RdlAppendClone(RenderDisplayList& rdl, CRDLNode const& node)
@@ -51,9 +51,9 @@ void RdlAppendClone(RenderDisplayList& rdl, CRDLNode const& node)
 
 void RdlAppendCopy(RenderDisplayList& dst, RenderDisplayList const& source)
 {
-    if (source.m_Count == 0)
+    if (source.GetCount() == 0)
         return;
-    RdlListNode* const sentinel = source.m_NodeList;
+    RdlListNode* const sentinel = source.GetNodeList();
     for (RdlListNode* cell = sentinel->next; cell != sentinel; cell = cell->next)
     {
         RdlAppendNode(dst, cell->node->Clone());
@@ -63,7 +63,7 @@ void RdlAppendCopy(RenderDisplayList& dst, RenderDisplayList const& source)
 void RdlClear(RenderDisplayList& rdl)
 {
     // FUN_0046bb50 (fastcall on the list). The sentinel stays; nothing else is tested.
-    void** const sentinel = reinterpret_cast<void**>(rdl.m_NodeList);
+    void** const sentinel = reinterpret_cast<void**>(rdl.GetNodeList());
     void** cur = static_cast<void**>(sentinel[0]);
     while (cur != sentinel)
     {
@@ -78,7 +78,7 @@ void RdlClear(RenderDisplayList& rdl)
             cell[2] = nullptr;
         }
         free(cell);
-        rdl.m_Count -= 1;
+        rdl.DecrementCount();
     }
 }
 
@@ -87,7 +87,7 @@ bool RdlRemoveLastParagraph(RenderDisplayList& rdl)
     // FUN_0057eb40: scans from the tail (vt+0x38 = operator ParagraphNode*), stops after the
     // head. Retail returns whatever is left in EAX; every call site ignores it. The port
     // reports found / not found.
-    void** const sentinel = reinterpret_cast<void**>(rdl.m_NodeList);
+    void** const sentinel = reinterpret_cast<void**>(rdl.GetNodeList());
     void** cur = static_cast<void**>(sentinel[1]);
 
     while (cur != sentinel)
@@ -102,7 +102,7 @@ bool RdlRemoveLastParagraph(RenderDisplayList& rdl)
 
             delete node;
             free(cur);
-            rdl.m_Count -= 1;
+            rdl.DecrementCount();
             return true;
         }
 

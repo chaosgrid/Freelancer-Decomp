@@ -949,7 +949,7 @@ const RenderDisplayList& CRDLRefNode::GetList()
 void CRDLRefNode::Update(float dt)
 {
     // .text:06329b70. No null tests.
-    RdlListNode* const sentinel = m_List.m_NodeList;
+    RdlListNode* const sentinel = m_List.GetNodeList();
     for (RdlListNode* cur = sentinel->next; cur != sentinel; cur = cur->next)
     {
         cur->node->Update(dt);
@@ -973,7 +973,7 @@ void CRDLRefNode::GetVisualSize(const CTextRenderContext&, VisualSize&) const
 void CRDLRefNode::GetElementSize(int& outSize) const
 {
     // .text:06329ba0: the referenced list's get_element_count inlined.
-    RdlListNode* const sentinel = m_List.m_NodeList;
+    RdlListNode* const sentinel = m_List.GetNodeList();
     int accum = 0;
     for (RdlListNode* cur = sentinel->next; cur != sentinel; cur = cur->next)
     {

@@ -11,7 +11,7 @@
 // malloc'd because Common's ~RenderDisplayList frees them with free().
 void AppendChatRdlNode(RenderDisplayList& rdl, const ChatRdlNodeHolder& value)
 {
-	RdlListNode* const sentinel = rdl.m_NodeList;
+	RdlListNode* const sentinel = rdl.GetNodeList();
 	RdlListNode* const tail = sentinel->prev;
 	RdlListNode* const cell = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
 	cell->next = sentinel;
@@ -19,7 +19,7 @@ void AppendChatRdlNode(RenderDisplayList& rdl, const ChatRdlNodeHolder& value)
 	sentinel->prev = cell;
 	cell->prev->next = cell;
 	cell->node = value.node->Clone();
-	++rdl.m_Count;
+	rdl.IncrementCount();
 }
 
 void AppendChatStyledText(RenderDisplayList& rdl, unsigned short styleID, const wchar_t* text)

@@ -782,7 +782,7 @@ void CNNShipTrader::SelectRow(int row)
             // FUN_005850f0(package + 0x94): the port's GoodInfo keeps the addons in a vector
             // (GoodList.h), so they go through an EquipDescList; LoadEquipment copies it.
             EquipDescList addons;
-            addons.m_Items.assign(package->m_AddonLow.begin(), package->m_AddonLow.end());
+            addons.Assign(package->m_AddonLow.begin(), package->m_AddonLow.end());
             m_ShipView->LoadEquipment(&addons);
             m_ViewName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->m_IDsName, 0);
             m_ViewClass->SetProperty(

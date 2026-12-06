@@ -272,8 +272,8 @@ void CRPCEquipListPacket::ExtractEquipHandle(RPCEquipWireHandle* dest) const {
 void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
                               const EquipDescVector* source,
                               bool all) {
-    const EquipDesc* item = source->m_Begin;
-    const EquipDesc* end = source->m_End;
+    const EquipDesc* item = source->begin();
+    const EquipDesc* end = source->end();
 
     for (; item != end; ++item) {
         if (!all && item->m_Equipped) {
@@ -311,13 +311,13 @@ void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
 void RPCEquipDescVectorRelease(EquipDescVector* vector) {
     // Retail 06d84dca: _Destroy(first, last) then operator delete(first). EquipDesc owns no
     // heap (its hardpoint is an interned StringAlloc string).
-    for (EquipDesc* it = vector->m_Begin; it != vector->m_End; ++it) {
+    for (EquipDesc* it = vector->begin(); it != vector->end(); ++it) {
         it->~EquipDesc();
     }
-    ::operator delete(vector->m_Begin);
-    vector->m_Begin = nullptr;
-    vector->m_End = nullptr;
-    vector->m_Cap = nullptr;
+    ::operator delete(vector->begin());
+    vector->SetBegin(nullptr);
+    vector->SetEnd(nullptr);
+    vector->SetCap(nullptr);
 }
 
 __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
@@ -335,9 +335,9 @@ __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
         RPCEquipDescVectorRelease(dest);
         EquipDesc* block = static_cast<EquipDesc*>(
             ::operator new(sizeof(EquipDesc) * wanted, std::nothrow));
-        dest->m_Begin = block;
-        dest->m_End = block;
-        dest->m_Cap = block + wanted;
+        dest->SetBegin(block);
+        dest->SetEnd(block);
+        dest->SetCap(block + wanted);
     }
 
     const RPCEquipWireNode* dummy = header->head;
@@ -348,8 +348,8 @@ __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
         }
         // Retail inserts a default EquipDesc at end and runs the setters on it in this order;
         // the reserved block never reallocates, so constructing in place is the same object.
-        EquipDesc* slot = new (dest->m_End) EquipDesc();
-        ++dest->m_End;
+        EquipDesc* slot = new (dest->end()) EquipDesc();
+        dest->AdvanceEnd();
         slot->SetArchID(record->archID);
         slot->SetCount(record->count);
         slot->SetStatus(record->health);
@@ -401,7 +401,7 @@ __declspec(dllexport) void RPCEquipListFromHandle(EquipDescList& dest, const RPC
         } else {
             desc.MakeInternal();
         }
-        dest.m_Items.push_back(desc);
+        dest.Add(desc);
     }
 }
 
@@ -416,8 +416,8 @@ __declspec(dllexport) void RPCEquipListFromHandle(EquipDescList& dest, const RPC
 // only ch2 0x03 CHARACTERINFO does. Reproduced as found.
 // ===========================================================================
 void RPCEquipHandleFromList(RPCEquipWireHandle* handle, const EquipDescList& source) {
-    for (std::list<EquipDesc>::const_iterator it = source.m_Items.begin();
-         it != source.m_Items.end(); ++it) {
+    for (std::list<EquipDesc>::const_iterator it = source.begin();
+         it != source.end(); ++it) {
         // The null test skips only the zeroing; the stores below then go through the null
         // pointer exactly as retail's do.
         RPCEquipWireRecord* record =
@@ -665,7 +665,7 @@ namespace
     // and is_internal() gate as RPCEquipHandleFromList.
     void RPCEquipHandleFromEquipDescVector(RPCEquipWireHandle* handle,
                                            const EquipDescVector& source) {
-        for (const EquipDesc* item = source.m_Begin; item != source.m_End; ++item) {
+        for (const EquipDesc* item = source.begin(); item != source.end(); ++item) {
             // The null test skips only the zeroing; the stores go through the result either way.
             RPCEquipWireRecord* record =
                 static_cast<RPCEquipWireRecord*>(::operator new(sizeof(RPCEquipWireRecord),
@@ -692,22 +692,22 @@ namespace
     // (06d84fc8); VC6 grows that by doubling. The block comes from ::operator new because
     // ~EquipDescVector (Common 0x06269110) releases it with ::operator delete.
     void RPCEquipDescVectorPushBack(EquipDescVector& vector, const EquipDesc& item) {
-        if (vector.m_End == vector.m_Cap) {
-            const unsigned int count = (unsigned int)(vector.m_End - vector.m_Begin);
+        if (vector.end() == vector.GetCap()) {
+            const unsigned int count = (unsigned int)(vector.end() - vector.begin());
             const unsigned int newCap = (count == 0) ? 1u : count * 2;
             // VC6 allocator<EquipDesc>::allocate: a bare operator new, no test.
             EquipDesc* block = static_cast<EquipDesc*>(
                 ::operator new(sizeof(EquipDesc) * newCap, std::nothrow));
             for (unsigned int index = 0; index < count; ++index) {
-                new (&block[index]) EquipDesc(vector.m_Begin[index]);
+                new (&block[index]) EquipDesc(vector.begin()[index]);
             }
-            ::operator delete(vector.m_Begin);
-            vector.m_Begin = block;
-            vector.m_End = block + count;
-            vector.m_Cap = block + newCap;
+            ::operator delete(vector.begin());
+            vector.SetBegin(block);
+            vector.SetEnd(block + count);
+            vector.SetCap(block + newCap);
         }
-        new (vector.m_End) EquipDesc(item);
-        ++vector.m_End;
+        new (vector.end()) EquipDesc(item);
+        vector.AdvanceEnd();
     }
 
     // 06d84f86, inlined in FUN_06d84ed0. Per node a default EquipDesc is APPENDED to the record's
@@ -724,7 +724,7 @@ namespace
             const RPCEquipWireRecord* record = node->value;
             EquipDesc blank;
             RPCEquipDescVectorPushBack(dest, blank);
-            EquipDesc& slot = *(dest.m_End - 1);
+            EquipDesc& slot = *(dest.end() - 1);
             slot.SetArchID(record->archID);
             slot.SetCount(record->count);
             slot.SetID(record->id);
@@ -1013,8 +1013,8 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
 
     // 06d89d28: one 0x18 wire record per EquipDesc. Unlike FUN_06d8c830 this loop has NO
     // is_internal gate -- it always copies the hardpoint.
-    for (std::list<EquipDesc>::const_iterator it = source->equipment.m_Items.begin();
-         it != source->equipment.m_Items.end(); ++it) {
+    for (std::list<EquipDesc>::const_iterator it = source->equipment.begin();
+         it != source->equipment.end(); ++it) {
         // The null test skips only the zero stores.
         RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
             ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
@@ -1077,7 +1077,7 @@ void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
 
     // 06d84839: one EquipDesc per wire record. Only the list HEADER is tested; the dummy and
     // each node's record are used as they are.
-    dest->equipment.m_Items.clear();
+    dest->equipment.Clear();
     const RPCEquipWireListHeader* header = wire->equipment.GetList();
     if (header != nullptr) {
         for (const RPCEquipWireNode* node = header->head->next; node != header->head;
@@ -1096,7 +1096,7 @@ void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
             CacheString hardpoint;
             hardpoint.m_Value = StringAlloc(record->hardpoint, false);
             item.SetHardpoint(hardpoint);
-            dest->equipment.m_Items.push_back(item);
+            dest->equipment.Add(item);
         }
     }
 

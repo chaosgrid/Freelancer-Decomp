@@ -46,7 +46,7 @@ CNNScanner::CNNScanner()
     : CNNInventory()
 {
     // Inlined into FUN_004b7270 (0x004b72af).
-    m_ScannedCargo.m_Items.clear();
+    m_ScannedCargo.Clear();
 }
 
 CNNScanner::~CNNScanner()
@@ -111,8 +111,8 @@ void CNNScanner::Update()
     // One FUN_0047c740 row per scanned item; the first that answers true is the selection.
     int counter = 0;
     EquipDesc const* selected = nullptr;
-    for (std::list<EquipDesc>::const_iterator it = m_ScannedCargo.m_Items.begin();
-         it != m_ScannedCargo.m_Items.end(); ++it)
+    for (std::list<EquipDesc>::const_iterator it = m_ScannedCargo.begin();
+         it != m_ScannedCargo.end(); ++it)
     {
         EquipDesc const& desc = *it;
         bool const isSelected = FillItemRow(&counter, desc.m_ArchID, GetItemFilterMode(&desc),
@@ -191,10 +191,10 @@ intptr_t CNNScanner::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // The clear runs first, so A == &m_ScannedCargo leaves the list empty, as in retail.
         m_Ship.m_ShipArchID = (unsigned)b;
-        m_ScannedCargo.m_Items.clear();
+        m_ScannedCargo.Clear();
         EquipDescList const* const source = reinterpret_cast<EquipDescList const*>(a);
         if (source != &m_ScannedCargo)
-            m_ScannedCargo.m_Items = source->m_Items;
+            m_ScannedCargo = *source;
         Update();
     }
     else if (msg == INV_SCANNER_PROP_SHOW)

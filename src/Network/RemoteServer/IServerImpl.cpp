@@ -225,8 +225,8 @@ void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sess
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_REQEQUIPMENT, &packet) != 0)
         return;
     RPCServerEquipHandle records;
-    const std::list<EquipDesc>::const_iterator end = equipment.m_Items.end();
-    for (std::list<EquipDesc>::const_iterator it = equipment.m_Items.begin(); it != end; ++it) {
+    const std::list<EquipDesc>::const_iterator end = equipment.end();
+    for (std::list<EquipDesc>::const_iterator it = equipment.begin(); it != end; ++it) {
         const EquipDesc& desc = *it;
         // The null test only skips the zero stores; a failed allocation is written through,
         // as in retail (06bd736a).
@@ -265,8 +265,8 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID) {
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_REQCARGO, &packet) != 0)
         return;
     RPCServerEquipHandle records;
-    const std::list<EquipDesc>::const_iterator end = cargo.m_Items.end();
-    for (std::list<EquipDesc>::const_iterator it = cargo.m_Items.begin(); it != end; ++it) {
+    const std::list<EquipDesc>::const_iterator end = cargo.end();
+    for (std::list<EquipDesc>::const_iterator it = cargo.begin(); it != end; ++it) {
         const EquipDesc& desc = *it;
         // The null test only skips the zero stores; a failed allocation is written through,
         // as in retail (06bd74ba).

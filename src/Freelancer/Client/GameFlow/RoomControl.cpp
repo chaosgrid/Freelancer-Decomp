@@ -1477,7 +1477,7 @@ void RoomShipPad::CreateForSaleShip(unsigned goodID)
     // keeps the addons in a vector (GoodList.h), so they are copied into an EquipDescList
     // first, as NN_Dealer does.
     EquipDescList addons;
-    addons.m_Items.assign(package->m_AddonLow.begin(), package->m_AddonLow.end());
+    addons.Assign(package->m_AddonLow.begin(), package->m_AddonLow.end());
     desc.loadout = &addons;
     m_ForSale = new CDealerShipObject(m_Room, desc); // operator new(0x64), FUN_004437d0
 }

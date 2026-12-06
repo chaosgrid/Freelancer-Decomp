@@ -299,6 +299,11 @@ private:
         char const* String(unsigned int offset) const;
         char const* JoinParams();                           // inlined join loop
 
+        // INIReader's reading, header and save / restore functions step the block, value and
+        // parameter cursors directly.
+        friend class INIReader;
+
+    private:
         BINI_Header const* m_FileHeader;  // +0x24
         char const* m_StringBase;         // +0x28
         BINI_Block const* m_Block;        // +0x2c

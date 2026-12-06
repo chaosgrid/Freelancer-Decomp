@@ -407,7 +407,7 @@ AITargetVector* SystemManagerTimerTable::BuildAITargetList()
 
     // Reserve exactly List->Count elements when the capacity (not the size) falls short.
     // Hand-rolled, not a vector::reserve call.
-    int const wanted = list->m_Count;
+    int const wanted = list->GetCount();
     int capacity = 0;
     if (vec->m_Begin != nullptr)
     {
@@ -433,9 +433,9 @@ AITargetVector* SystemManagerTimerTable::BuildAITargetList()
 
     // One pass over the scanner's result table; List->Count is re-read every iteration, as
     // retail does.
-    for (int index = 0; index < list->m_Count; ++index)
+    for (int index = 0; index < list->GetCount(); ++index)
     {
-        IObjInspect* const candidate = RecoverObjInspect(list->m_Entries[index].Target());
+        IObjInspect* const candidate = RecoverObjInspect(list->GetEntries()[index].Target());
         if (candidate == nullptr)
         {
             continue;

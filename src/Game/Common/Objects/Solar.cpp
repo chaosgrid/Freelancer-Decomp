@@ -574,39 +574,39 @@ namespace
         EquipDesc const* const srcBegin = src.data();
         EquipDesc const* const srcEnd = srcBegin + src.size();
         unsigned const srcCount = (unsigned)src.size();
-        unsigned const dstSize = (dst.m_Begin != nullptr) ? (unsigned)(dst.m_End - dst.m_Begin) : 0;
+        unsigned const dstSize = (dst.begin() != nullptr) ? (unsigned)(dst.end() - dst.begin()) : 0;
 
         if (srcCount <= dstSize)
         {
-            EquipDesc* out = dst.m_Begin;
+            EquipDesc* out = dst.begin();
             for (EquipDesc const* in = srcBegin; in != srcEnd; ++in, ++out)
                 *out = *in;
-            dst.m_End = dst.m_Begin + srcCount;
+            dst.SetEnd(dst.begin() + srcCount);
             return;
         }
 
-        unsigned const dstCapacity = (dst.m_Begin != nullptr) ? (unsigned)(dst.m_Cap - dst.m_Begin) : 0;
+        unsigned const dstCapacity = (dst.begin() != nullptr) ? (unsigned)(dst.GetCap() - dst.begin()) : 0;
         if (srcCount <= dstCapacity)
         {
             EquipDesc const* const srcMid = srcBegin + dstSize;
-            EquipDesc* out = dst.m_Begin;
+            EquipDesc* out = dst.begin();
             for (EquipDesc const* in = srcBegin; in != srcMid; ++in, ++out)
                 *out = *in;
-            out = dst.m_End;
+            out = dst.end();
             for (EquipDesc const* in = srcMid; in != srcEnd; ++in, ++out)
                 new (out) EquipDesc(*in);
-            dst.m_End = dst.m_Begin + srcCount;
+            dst.SetEnd(dst.begin() + srcCount);
             return;
         }
 
-        ::operator delete(dst.m_Begin);
+        ::operator delete(dst.begin());
         EquipDesc* const newBuf = (EquipDesc*)::operator new(srcCount * sizeof(EquipDesc));
-        dst.m_Begin = newBuf;
+        dst.SetBegin(newBuf);
         EquipDesc* out = newBuf;
         for (EquipDesc const* in = srcBegin; in != srcEnd; ++in, ++out)
             new (out) EquipDesc(*in);
-        dst.m_End = out;
-        dst.m_Cap = out;
+        dst.SetEnd(out);
+        dst.SetCap(out);
     }
 } // namespace
 

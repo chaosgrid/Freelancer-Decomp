@@ -74,7 +74,7 @@ namespace CmnText
         where->prev = newEntry;
         newEntry->prev->next = newEntry;
         newEntry->node = value->Clone();
-        ++rdl.m_Count;
+        rdl.IncrementCount();
     }
 }
 
@@ -127,7 +127,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
     int remaining = maxWidth;               // width left on the line
     std::deque<FLayoutFrame> frames;
     {
-        RdlListNode* const sentinel = rdl.m_NodeList;
+        RdlListNode* const sentinel = rdl.GetNodeList();
         FLayoutFrame root = { sentinel->next, sentinel };
         frames.push_back(root);
     }
@@ -162,7 +162,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
                 CRDLRefNode* const ref = node->operator CRDLRefNode*();
                 if (ref != nullptr)
                 {
-                    RdlListNode* const sentinel = ref->GetList().m_NodeList;
+                    RdlListNode* const sentinel = ref->GetList().GetNodeList();
                     FLayoutFrame frame = { sentinel->next, sentinel };
                     frames.push_back(frame);
                     node = nullptr;
@@ -172,7 +172,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
                 if (style != nullptr)
                 {
                     RenderDisplayList& styleList = StyleCollection::GetStyle(style->GetStyleID());
-                    RdlListNode* const sentinel = styleList.m_NodeList;
+                    RdlListNode* const sentinel = styleList.GetNodeList();
                     FLayoutFrame frame = { sentinel->next, sentinel };
                     frames.push_back(frame);
                     node = nullptr;
@@ -309,7 +309,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
             hCursor = fullWidth - lineWidth + originH;
         }
 
-        RdlListNode* const outSentinel = outRdl.m_NodeList;
+        RdlListNode* const outSentinel = outRdl.GetNodeList();
         for (std::list<FLayoutLineEntry>::const_iterator it = line.begin(); it != line.end(); ++it)
         {
             if (it->tag == 0)
@@ -377,8 +377,8 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
 // The port also stops at B's own sentinel (same result as reaching the end).
 int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, bool caseSensitive)
 {
-    RdlListNode* const aSentinel = a.m_NodeList;
-    RdlListNode* const bSentinel = b.m_NodeList;
+    RdlListNode* const aSentinel = a.GetNodeList();
+    RdlListNode* const bSentinel = b.GetNodeList();
     RdlListNode* aCur = aSentinel->next;
     RdlListNode* bCur = bSentinel->next;
 
@@ -515,7 +515,7 @@ namespace
     // dtor FUN_0632d6e0). The sentinel stays.
     void EraseAllStyleNodes(RenderDisplayList& rdl)
     {
-        RdlListNode* const sentinel = rdl.m_NodeList;
+        RdlListNode* const sentinel = rdl.GetNodeList();
         RdlListNode* cur = sentinel->next;
         while (cur != sentinel)
         {
@@ -529,7 +529,7 @@ namespace
                 delete node;
             }
             free(cur);
-            rdl.m_Count--;
+            rdl.DecrementCount();
             cur = next;
         }
     }
@@ -542,7 +542,7 @@ void StyleCollection::Style::ResetToAttributes(TextRenderAttributes const& attrs
     EraseAllStyleNodes(*this);
     CTRANode temp(attrs, 0xFFFFFFFF, 0);
     CRDLNode* const firstClone = temp.Clone();
-    InsertRdlCloneBefore(*this, m_NodeList, firstClone);
+    InsertRdlCloneBefore(*this, GetNodeList(), firstClone);
     delete firstClone;
 }
 
@@ -553,10 +553,10 @@ void __cdecl StyleCollection::SetStyle(unsigned short id, const RenderDisplayLis
     // in retail. The port reads it after the erase, so that case leaves the entry empty.
     Style& entry = s_Styles[id];
     EraseAllStyleNodes(entry);
-    RdlListNode* const srcSentinel = rdl.m_NodeList;
+    RdlListNode* const srcSentinel = rdl.GetNodeList();
     for (RdlListNode* srcCur = srcSentinel->next; srcCur != srcSentinel; srcCur = srcCur->next)
     {
-        InsertRdlCloneBefore(entry, entry.m_NodeList, srcCur->node);
+        InsertRdlCloneBefore(entry, entry.GetNodeList(), srcCur->node);
     }
 }
 

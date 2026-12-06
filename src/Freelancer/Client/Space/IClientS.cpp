@@ -128,7 +128,7 @@ namespace
                 }
             }
         }
-        for (EquipDesc const* it = info->m_Equipment.m_Begin; it != info->m_Equipment.m_End; ++it)
+        for (EquipDesc const* it = info->m_Equipment.begin(); it != info->m_Equipment.end(); ++it)
         {
             out.AddEquipmentItem(*it, false);
         }

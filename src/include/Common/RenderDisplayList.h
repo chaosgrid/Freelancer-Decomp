@@ -501,7 +501,14 @@ public:
     // 0x062a8920, an empty body in retail.
     void Optimize();  // retail: optimize
 
-    // Data members accessible for cross-class iteration (RDLRefNode::Update etc.). Retail is a
+    RdlListNode* GetNodeList() const { return m_NodeList; }
+    int GetCount() const { return m_Count; }
+    // Count one node linked into, or unlinked from, the node list.
+    void IncrementCount() { ++m_Count; }
+    void DecrementCount() { --m_Count; }
+
+private:
+    // Retail is a
     // VC6 std::list<RDLNode*>: allocator byte, head sentinel, size. List cells are 0x0C-byte
     // RdlListNode blocks; every module allocates them with malloc and frees them with free.
     unsigned char m_Allocator;    // +0x00  the list's allocator byte, never read

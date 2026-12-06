@@ -162,8 +162,8 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& playerID, CCargoEnumer
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
 
-    for (std::list<EquipDesc>::const_iterator it = p->GetEquipment().m_Items.begin();
-         it != p->GetEquipment().m_Items.end(); ++it) {
+    for (std::list<EquipDesc>::const_iterator it = p->GetEquipment().begin();
+         it != p->GetEquipment().end(); ++it) {
         EquipDesc const& item = *it;
         if (item.m_Equipped)
             continue;
@@ -253,7 +253,7 @@ SERVER_API int __cdecl SetShipAndLoadout(const unsigned int& playerID, unsigned 
     p->SetShipArch(shipArch);
 
     EquipDescList fresh;
-    for (EquipDesc const* it = equipDescVector.m_Begin; it != equipDescVector.m_End; ++it) {
+    for (EquipDesc const* it = equipDescVector.begin(); it != equipDescVector.end(); ++it) {
         EquipDesc copy(*it);
         copy.SetID(SUBOBJ_ID_NONE);
         fresh.AddEquipmentItem(copy, false);
@@ -302,8 +302,8 @@ SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outVal
 
     outValue = 0.8f * shipGood->m_Price;
 
-    for (std::list<EquipDesc>::const_iterator it = p->GetEquipment().m_Items.begin();
-         it != p->GetEquipment().m_Items.end(); ++it) {
+    for (std::list<EquipDesc>::const_iterator it = p->GetEquipment().begin();
+         it != p->GetEquipment().end(); ++it) {
         EquipDesc const& item = *it;
         if ((item.m_ArchID & 0x3fffffff) == 0) continue;
         const CGoodInfo* itemGood = GoodList::FindByArchetype(item.m_ArchID);

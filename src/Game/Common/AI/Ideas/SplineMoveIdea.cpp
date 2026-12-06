@@ -249,7 +249,7 @@ int CSplineMoveIdea::Update(float dt)
     m_Move.m_TargetKind = MOVE_TARGET_POINT;
 
     // Retail dereferences the Context->Pathfind chain unconditionally.
-    m_Move.m_Position = m_Spline->m_P2;
+    m_Move.m_Position = m_Spline->GetP2();
     m_Move.m_Context->GetPathfind()->SetCachedTargetPosition(m_Move.m_Position);
 
     m_Move.m_Context->GetPathfind()->SetNudgeObstacleTypeMask(OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_MISSION_SATELLITE | OBJ_SATELLITE | OBJ_LOOT | OBJ_ASTEROID);
@@ -260,7 +260,7 @@ int CSplineMoveIdea::Update(float dt)
     // chord m_P3 - m_P2 (tag 3), less faces FarPoint (tag 2).
     if (!((double)t2 < 1.0))
     {
-        Vector const chord{ m_Spline->m_P3.x - m_Spline->m_P2.x, m_Spline->m_P3.y - m_Spline->m_P2.y, m_Spline->m_P3.z - m_Spline->m_P2.z };
+        Vector const chord{ m_Spline->GetP3().x - m_Spline->GetP2().x, m_Spline->GetP3().y - m_Spline->GetP2().y, m_Spline->GetP3().z - m_Spline->GetP2().z };
         m_Face.m_Direction = chord;
         m_Face.m_TargetKind = FACE_TARGET_DIRECTION;
     }
@@ -277,16 +277,16 @@ int CSplineMoveIdea::Update(float dt)
 
     // ProbePos = m_P2 + normalize(m_P3 - m_P2) * s, s = -m_ExtrapolateBase - 1.0f unrounded;
     // the x and y products round before their adds, z's does not.
-    Vector const chord{ m_Spline->m_P3.x - m_Spline->m_P2.x, m_Spline->m_P3.y - m_Spline->m_P2.y, m_Spline->m_P3.z - m_Spline->m_P2.z };
+    Vector const chord{ m_Spline->GetP3().x - m_Spline->GetP2().x, m_Spline->GetP3().y - m_Spline->GetP2().y, m_Spline->GetP3().z - m_Spline->GetP2().z };
     Vector chordDir;
     VecNormalize3(&chord, &chordDir);
     double const extrapolateFactor = -(double)m_ExtrapolateBase - 1.0f;
     float const scaledX = (float)(chordDir.x * extrapolateFactor);
     float const scaledY = (float)(chordDir.y * extrapolateFactor);
     Vector const probePos{
-        scaledX + m_Spline->m_P2.x,
-        scaledY + m_Spline->m_P2.y,
-        (float)(extrapolateFactor * chordDir.z + m_Spline->m_P2.z)
+        scaledX + m_Spline->GetP2().x,
+        scaledY + m_Spline->GetP2().y,
+        (float)(extrapolateFactor * chordDir.z + m_Spline->GetP2().z)
     };
     // FUN_062e53e0.
     if (!IsPointOutsideHeadingCone(probePos, m_Object, 0.0f))

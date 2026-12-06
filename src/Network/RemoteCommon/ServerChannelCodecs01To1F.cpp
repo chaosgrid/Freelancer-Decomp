@@ -432,8 +432,8 @@ void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* s
     comCostume = RPCServerCostumeBlock::FromCostume(source->comCostume);
     baseCostume = RPCServerCostumeBlock::FromCostume(source->baseCostume);
     // One 0x18 record per EquipDesc, no filter.
-    for (std::list<EquipDesc>::const_iterator it = source->equipment.m_Items.begin();
-         it != source->equipment.m_Items.end(); ++it) {
+    for (std::list<EquipDesc>::const_iterator it = source->equipment.begin();
+         it != source->equipment.end(); ++it) {
         // The new-expression test only skips the zero stores; a null record is written
         // through, reproduced on purpose.
         RPCEquipWireRecord* e = static_cast<RPCEquipWireRecord*>(
@@ -523,8 +523,8 @@ void RPCServerCharacterRecord::FillInfo(CharacterSet::CharacterInfo* dest) const
                  equipment.m_Records->begin();
              it != equipment.m_Records->end(); ++it) {
             const RPCEquipWireRecord* e = *it;
-            dest->equipment.m_Items.push_back(EquipDesc());
-            EquipDesc& item = dest->equipment.m_Items.back();
+            dest->equipment.Add(EquipDesc());
+            EquipDesc& item = dest->equipment.Back();
             item.SetArchID(e->archID);
             item.SetCount(e->count);
             item.SetID(e->id);

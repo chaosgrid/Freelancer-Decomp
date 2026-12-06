@@ -138,7 +138,7 @@ namespace
     // FUN_004c2d50 inline (e.g. 0x004c22a4).
     void RefreshTradeListRange(CTradeEquipList* list)
     {
-        int range = (int)list->m_Items.m_Items.size() - list->m_VisibleRows;
+        int range = (int)list->m_Items.Count() - list->m_VisibleRows;
         if (range < 0)
             range = 0;
         list->m_ScrollBar->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)range);
