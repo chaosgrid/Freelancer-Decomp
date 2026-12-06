@@ -166,7 +166,10 @@ public:
     // FUN_0057a680
     void RebuildLayoutIfDirty();
 
+private:
     DebugWindow* m_DebugWin;              // +0x32c
+
+protected:
     float m_NormWidth;                    // +0x330
     float m_NormHeight;                   // +0x334
     float m_WorldRect[4];                 // +0x338
@@ -175,32 +178,51 @@ public:
     int m_PixelHeight;                    // +0x35c
     int m_ScrollX;                        // +0x360
     int m_ScrollY;                        // +0x364
+
+private:
     RenderDisplayList m_List368;          // +0x368
+
+protected:
     RenderDisplayList m_LayoutList;       // +0x374
     int m_LayoutHeight;                   // +0x380
     CDeviceTRC m_Trc;                      // +0x384
+
+private:
     RichTextSurface m_Surface;           // +0x3d4
     int m_Pitch;                          // +0x3e8
     IBigImage2* m_Image;                  // +0x3ec
     CUIScroll* m_ScrollBarV;               // +0x3f0
+
+protected:
     CUIScroll* m_ScrollBarH;               // +0x3f4
+
+private:
     float m_ScrollBarWidth;               // +0x3f8
+
+protected:
     float m_ScrollBarGap;                 // +0x3fc
     unsigned char m_LayoutDirty;         // +0x400
     unsigned char m_SurfaceDirty;        // +0x401
     unsigned char m_DrawFrame;           // +0x402
+
+private:
     unsigned char m_FrameColor[4];        // +0x403
     unsigned char m_AutoScrollbar;       // +0x407
+
+protected:
     int m_AlignMode;                      // +0x408
     ToolTipHoverInfo m_HoverInfo;        // +0x40c
     unsigned char m_ToolTipEnabled;      // +0x470
+
+private:
     unsigned char m_NeverHit;            // +0x471
     unsigned char m_SkipUpload;          // +0x472
     float m_Alpha;                        // +0x474
     unsigned char m_KeepScrolledToEnd;   // +0x478
-    Vector m_AttachOffset;              // +0x47c
 
 protected:
+    Vector m_AttachOffset;              // +0x47c
+
     // The ToolTip half of Update / UpdateInactive.
     void FeedToolTipIfHovered();
 
@@ -237,7 +259,10 @@ public:
     // FUN_0057b520 (RET 4)
     void SetLayoutFlag(bool flag);
 
+protected:
     RenderDisplayList m_Content;          // +0x488
+
+private:
     unsigned char m_LayoutFlag;           // +0x494
 
 private:
@@ -354,6 +379,13 @@ public:
     // FUN_0057d6a0 (RET 4) -- clamp to 0..count, then take the attributes of the cell before it.
     void SetCaret(int position);
 
+    RenderDisplayList const& GetPrefix() const { return m_Prefix; }
+    RenderDisplayList& GetPrefix() { return m_Prefix; }
+    RenderDisplayList const& GetTextDisplay() const { return m_TextDisplay; }
+    RenderDisplayList const& GetFixedStyle() const { return m_FixedStyle; }
+    RenderDisplayList& GetFixedStyle() { return m_FixedStyle; }
+
+private:
     int m_Caret;                          // +0x49c
     // +0x4a0 / +0x4a4 -- always written together with the caret (SetText, ClearText); every edit
     // path (FUN_0057c9b0, LAB_0057ceb0) requires them equal. Writers: the ctor, FUN_0057be30,
@@ -370,11 +402,19 @@ public:
     unsigned char m_Editable;            // +0x4c0
     std::vector<RichEditCell> m_Cells;   // +0x4c4
     TextRenderAttributes m_CurrentAttr;   // +0x4d4
+
+protected:
     RenderDisplayList m_Prefix;           // +0x4dc
     RenderDisplayList m_TextDisplay;      // +0x4e8
+
+private:
     int m_FormatMask;                     // +0x4f4 -- bit 0 bold, 1 italic, 2 underline, 0xf8 size
     unsigned char m_FixedStyleFlag;          // +0x4f8
+
+protected:
     RenderDisplayList m_FixedStyle;       // +0x4fc
+
+private:
     unsigned char m_PasswordMode;        // +0x508
     int m_CaseMode;                       // +0x50c
     int m_MaxLength;                      // +0x510 -- 0 = no limit

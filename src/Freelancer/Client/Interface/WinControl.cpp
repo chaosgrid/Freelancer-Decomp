@@ -43,7 +43,7 @@ namespace
     bool HasInstance(CWinControl const* control)
     {
         // Several slots inline this test instead of calling FUN_00420d60.
-        return control->m_MeshHolder.GetEngineInstance() !=
+        return control->GetMeshHolder().GetEngineInstance() !=
                INVALID_INSTANCE_INDEX;
     }
 } // namespace

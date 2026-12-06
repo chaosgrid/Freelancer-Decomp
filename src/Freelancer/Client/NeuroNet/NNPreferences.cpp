@@ -296,9 +296,9 @@ void CNNPreferences::Update()
             Vector angles;
             angles = {(float)angle, 0.0f, 0.0f};
             Matrix rotation = RotateMatrix(angles);
-            DALib::g_Engine->SetInstanceOrientation(m_BigBox->m_MeshHolder.GetEngineInstance(),
+            DALib::g_Engine->SetInstanceOrientation(m_BigBox->GetMeshHolder().GetEngineInstance(),
                                                   &rotation);
-            DALib::g_Engine->UpdateInstance(m_BigBox->m_MeshHolder.GetEngineInstance(), 0, nullptr);
+            DALib::g_Engine->UpdateInstance(m_BigBox->GetMeshHolder().GetEngineInstance(), 0, nullptr);
         }
     }
     else
@@ -451,9 +451,9 @@ void CNNPreferences::MarkKeyMapDirtyAndReload()
 {
     // Port-only helper, inlined in retail at 0x004ac6e7 / 0x004ac801 / 0x004acc1d / 0x004ad7ac.
     m_Dirty = 1;
-    m_CancelText->m_TextColour = g_NNPaletteCyan;
-    m_CancelButton->m_UseColour = 0;
-    m_CancelButton->m_ButtonState = (unsigned char)(m_CancelButton->m_ButtonState | WIRE_BUTTON_ENABLED);
+    m_CancelText->SetTextColour(g_NNPaletteCyan);
+    m_CancelButton->SetUseColour(0);
+    m_CancelButton->SetButtonState(WIRE_BUTTON_ENABLED);
     LoadKeyList(g_KeyListPath);
     FillKeyRows((int)m_KeyScroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0));
 }
@@ -531,9 +531,9 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 TakeSnapshot();
             }
             m_Dirty = 0;
-            m_CancelText->m_TextColour = g_NNPaletteGrey;
-            m_CancelButton->m_UseColour = 1;
-            m_CancelButton->m_ButtonState = (unsigned char)(m_CancelButton->m_ButtonState & ~WIRE_BUTTON_ENABLED);
+            m_CancelText->SetTextColour(g_NNPaletteGrey);
+            m_CancelButton->SetUseColour(1);
+            m_CancelButton->ClearButtonState(WIRE_BUTTON_ENABLED);
             ShowConfirmDialog(false);
             LeaveCurrentPage();
             if (m_Dirty == 0)
@@ -697,9 +697,9 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
             if (LoadUserKeyMapINI(userPath) < 1)
                 LoadUserKeyMapINI(defaultPath);
             m_Dirty = 0;
-            m_CancelText->m_TextColour = g_NNPaletteGrey;
-            m_CancelButton->m_UseColour = 1;
-            m_CancelButton->m_ButtonState = (unsigned char)(m_CancelButton->m_ButtonState & ~WIRE_BUTTON_ENABLED);
+            m_CancelText->SetTextColour(g_NNPaletteGrey);
+            m_CancelButton->SetUseColour(1);
+            m_CancelButton->ClearButtonState(WIRE_BUTTON_ENABLED);
             LoadKeyList(g_KeyListPath);
             FillKeyRows((int)m_KeyScroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0));
         }
@@ -724,9 +724,9 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             Revert(true);
             m_Dirty = 0;
-            m_CancelText->m_TextColour = g_NNPaletteGrey;
-            m_CancelButton->m_UseColour = 1;
-            m_CancelButton->m_ButtonState = (unsigned char)(m_CancelButton->m_ButtonState & ~WIRE_BUTTON_ENABLED);
+            m_CancelText->SetTextColour(g_NNPaletteGrey);
+            m_CancelButton->SetUseColour(1);
+            m_CancelButton->ClearButtonState(WIRE_BUTTON_ENABLED);
         }
         else if (source == m_DefaultsButton)
         {
@@ -1045,16 +1045,16 @@ void CNNPreferences::SelectGroup(int group)
         count = (int)GetCurGroupRows().size();
         if (index < count)
         {
-            m_KeyBtnRows[index]->m_ButtonState = (unsigned char)(m_KeyBtnRows[index]->m_ButtonState | WIRE_BUTTON_ENABLED);
-            m_KeyAltBtnRows[index]->m_ButtonState = (unsigned char)(m_KeyAltBtnRows[index]->m_ButtonState | WIRE_BUTTON_ENABLED);
+            m_KeyBtnRows[index]->SetButtonState(WIRE_BUTTON_ENABLED);
+            m_KeyAltBtnRows[index]->SetButtonState(WIRE_BUTTON_ENABLED);
             m_CommandRows[index]->ShowAndActivate();
             m_KeyRows[index]->ShowAndActivate();
             m_KeyAltRows[index]->ShowAndActivate();
         }
         else
         {
-            m_KeyBtnRows[index]->m_ButtonState = (unsigned char)(m_KeyBtnRows[index]->m_ButtonState & ~WIRE_BUTTON_ENABLED);
-            m_KeyAltBtnRows[index]->m_ButtonState = (unsigned char)(m_KeyAltBtnRows[index]->m_ButtonState & ~WIRE_BUTTON_ENABLED);
+            m_KeyBtnRows[index]->ClearButtonState(WIRE_BUTTON_ENABLED);
+            m_KeyAltBtnRows[index]->ClearButtonState(WIRE_BUTTON_ENABLED);
             m_CommandRows[index]->HideAndDeactivate();
             m_KeyRows[index]->HideAndDeactivate();
             m_KeyAltRows[index]->HideAndDeactivate();
@@ -1069,9 +1069,9 @@ void CNNPreferences::SelectGroup(int group)
     for (int index = 0; index < 3; ++index)
     {
         if (index != group)
-            m_GroupTexts[index]->m_TextColour = g_NNPaletteCyan;
+            m_GroupTexts[index]->SetTextColour(g_NNPaletteCyan);
     }
-    m_GroupTexts[group]->m_TextColour = g_NNPaletteAmber;
+    m_GroupTexts[group]->SetTextColour(g_NNPaletteAmber);
 }
 
 void CNNPreferences::EnterKeyMapPage()
@@ -1085,7 +1085,7 @@ void CNNPreferences::EnterKeyMapPage()
         m_Flipping = 1;
         wchar_t unused[0x40];
         GetIDsStringWWithRawFallback(IDS_CONTROLS, unused, 0x40);
-        m_PageTexts[0]->m_TextColour = g_NNPaletteAmber;
+        m_PageTexts[0]->SetTextColour(g_NNPaletteAmber);
         return;
     }
     SelectGroup(0);
@@ -1122,9 +1122,9 @@ namespace
     // The "enter an option page" tail shared by FUN_004ae650 / 4ae770 / 4ae890.
     void ResetCancelGrey(CNNTextControl* cancelText, CWireButtonControl* cancelButton)
     {
-        cancelText->m_TextColour = g_NNPaletteGrey;
-        cancelButton->m_UseColour = 1;
-        cancelButton->m_ButtonState = (unsigned char)(cancelButton->m_ButtonState & ~WIRE_BUTTON_ENABLED);
+        cancelText->SetTextColour(g_NNPaletteGrey);
+        cancelButton->SetUseColour(1);
+        cancelButton->ClearButtonState(WIRE_BUTTON_ENABLED);
     }
 } // namespace
 
@@ -1137,7 +1137,7 @@ void CNNPreferences::EnterInterfacePage()
     {
         m_CurPage = PREF_PAGE_INTERFACE;
         m_Flipping = 1;
-        m_PageTexts[1]->m_TextColour = g_NNPaletteAmber;
+        m_PageTexts[1]->SetTextColour(g_NNPaletteAmber);
         return;
     }
     RefreshRows(-1);
@@ -1163,7 +1163,7 @@ void CNNPreferences::EnterVideoPage()
     {
         m_CurPage = PREF_PAGE_VIDEO;
         m_Flipping = 1;
-        m_PageTexts[2]->m_TextColour = g_NNPaletteAmber;
+        m_PageTexts[2]->SetTextColour(g_NNPaletteAmber);
         return;
     }
     RefreshRows(-1);
@@ -1189,7 +1189,7 @@ void CNNPreferences::EnterAudioPage()
     {
         m_CurPage = PREF_PAGE_AUDIO;
         m_Flipping = 1;
-        m_PageTexts[3]->m_TextColour = g_NNPaletteAmber;
+        m_PageTexts[3]->SetTextColour(g_NNPaletteAmber);
         return;
     }
     RefreshRows(-1);
@@ -1214,7 +1214,7 @@ void CNNPreferences::EnterCreditsPage()
     {
         m_CurPage = PREF_PAGE_CREDITS;
         m_Flipping = 1;
-        m_PageTexts[4]->m_TextColour = g_NNPaletteAmber;
+        m_PageTexts[4]->SetTextColour(g_NNPaletteAmber);
         return;
     }
     SetTextIDs(m_DefaultsText, IDS_REPLAY);
@@ -1258,7 +1258,7 @@ void CNNPreferences::LeaveKeyMapPage()
     m_DefaultsButton->HideAndDeactivate();
     m_DefaultsText->HideAndDeactivate();
     m_Title->HideAndDeactivate();
-    m_PageTexts[0]->m_TextColour = g_NNPaletteCyan;
+    m_PageTexts[0]->SetTextColour(g_NNPaletteCyan);
 }
 
 // Helpers local to this file.
@@ -1291,7 +1291,7 @@ void CNNPreferences::LeaveInterfacePage()
     for (int index = 0; index < 14; ++index)
     {
         HideOptionRow(this, index);
-        m_OptToggle[index]->m_ButtonBits2 = (unsigned char)(m_OptToggle[index]->m_ButtonBits2 | BUTTON_ENABLED);
+        m_OptToggle[index]->SetButtonBits2((unsigned char)(m_OptToggle[index]->GetButtonBits2() | BUTTON_ENABLED));
     }
     m_VideoModeCycle->HideAndDeactivate();
     m_VideoBox->HideAndDeactivate();
@@ -1302,7 +1302,7 @@ void CNNPreferences::LeaveInterfacePage()
     m_CancelText->HideAndDeactivate();
     m_DefaultsButton->HideAndDeactivate();
     m_DefaultsText->HideAndDeactivate();
-    m_PageTexts[1]->m_TextColour = g_NNPaletteCyan;
+    m_PageTexts[1]->SetTextColour(g_NNPaletteCyan);
 }
 
 void CNNPreferences::LeaveVideoPage()
@@ -1321,7 +1321,7 @@ void CNNPreferences::LeaveVideoPage()
     m_DefaultsButton->HideAndDeactivate();
     m_DefaultsText->HideAndDeactivate();
     m_StaticBar->HideAndDeactivate();
-    m_PageTexts[2]->m_TextColour = g_NNPaletteCyan;
+    m_PageTexts[2]->SetTextColour(g_NNPaletteCyan);
 }
 
 void CNNPreferences::LeaveAudioPage()
@@ -1339,7 +1339,7 @@ void CNNPreferences::LeaveAudioPage()
     m_CancelText->HideAndDeactivate();
     m_DefaultsButton->HideAndDeactivate();
     m_DefaultsText->HideAndDeactivate();
-    m_PageTexts[3]->m_TextColour = g_NNPaletteCyan;
+    m_PageTexts[3]->SetTextColour(g_NNPaletteCyan);
 }
 
 void CNNPreferences::LeaveCreditsPage()
@@ -1347,7 +1347,7 @@ void CNNPreferences::LeaveCreditsPage()
     // Port-only helper, inlined in retail at 0x004ac2f9 / 0x004ad3bf / 0x004ad4a6 / 0x004adcf1 /
     // 0x004aefb9.
     m_CreditsText->HideAndDeactivate();
-    m_PageTexts[4]->m_TextColour = g_NNPaletteCyan;
+    m_PageTexts[4]->SetTextColour(g_NNPaletteCyan);
     SetTextIDs(m_DefaultsText, IDS_DEFAULT);
     m_DefaultsButton->HideAndDeactivate();
     m_DefaultsText->HideAndDeactivate();
@@ -1394,7 +1394,7 @@ void CNNPreferences::GotoRequestedPage()
             for (int index = 0; index < 5; ++index)
             {
                 CNNButtonControl* const button = m_PageButtons[slide[index]];
-                button->m_ButtonBits2 = (unsigned char)(button->m_ButtonBits2 & ~BUTTON_ENABLED);
+                button->SetButtonBits2((unsigned char)(button->GetButtonBits2() & ~BUTTON_ENABLED));
             }
             LeaveCurrentPage();
             SavePerfOptions(g_PerfOptionsFile);
@@ -1631,17 +1631,17 @@ void CNNPreferences::FillKeyRows(int first)
         KeyRow const& row = rows[first + index];
         CNNTextControl* const keyText = m_KeyRows[index];
         CNNTextControl* const altText = m_KeyAltRows[index];
-        m_CommandRows[index]->m_TextColour = g_NNPaletteCyan;
-        m_KeyBtnRows[index]->m_EdgeMask = WIRE_EDGE_RIGHT | WIRE_EDGE_LEFT;
+        m_CommandRows[index]->SetTextColour(g_NNPaletteCyan);
+        m_KeyBtnRows[index]->SetEdgeMask(WIRE_EDGE_RIGHT | WIRE_EDGE_LEFT);
         if (row.editable != 0)
         {
-            keyText->m_TextColour = g_NNPaletteCyan;
-            altText->m_TextColour = g_NNPaletteCyan;
+            keyText->SetTextColour(g_NNPaletteCyan);
+            altText->SetTextColour(g_NNPaletteCyan);
         }
         else
         {
-            keyText->m_TextColour = g_NNPaletteGrey;
-            altText->m_TextColour = g_NNPaletteGrey;
+            keyText->SetTextColour(g_NNPaletteGrey);
+            altText->SetTextColour(g_NNPaletteGrey);
         }
         if (row.bindingKind == KEY_BINDING_PRIMARY_ONLY)
         {
@@ -1916,9 +1916,9 @@ void CNNPreferences::CancelChanges()
         Revert(true);
     }
     m_Dirty = 0;
-    m_CancelText->m_TextColour = g_NNPaletteGrey;
-    m_CancelButton->m_UseColour = 1;
-    m_CancelButton->m_ButtonState = (unsigned char)(m_CancelButton->m_ButtonState & ~WIRE_BUTTON_ENABLED);
+    m_CancelText->SetTextColour(g_NNPaletteGrey);
+    m_CancelButton->SetUseColour(1);
+    m_CancelButton->ClearButtonState(WIRE_BUTTON_ENABLED);
     ShowConfirmDialog(false);
     LeaveCurrentPage(); // table 0x004b28c8
     if (m_Dirty == 0)
@@ -2352,10 +2352,9 @@ void CNNPreferences::UpdateDirty(int id, float value)
     }
 
     m_Dirty = (unsigned char)found;
-    m_CancelText->m_TextColour = found ? g_NNPaletteCyan : g_NNPaletteGrey;
-    m_CancelButton->m_UseColour = (unsigned char)(!found);
-    m_CancelButton->m_ButtonState =
-        (unsigned char)((m_CancelButton->m_ButtonState & ~WIRE_BUTTON_ENABLED) | (found ? WIRE_BUTTON_ENABLED : 0));
+    m_CancelText->SetTextColour(found ? g_NNPaletteCyan : g_NNPaletteGrey);
+    m_CancelButton->SetUseColour((unsigned char)(!found));
+    m_CancelButton->AssignButtonState(WIRE_BUTTON_ENABLED, found);
 }
 
 // Helpers local to this file.
@@ -2517,34 +2516,34 @@ namespace
     void SetOptionRowGreyed(CNNPreferences* self, int index, bool greyed)
     {
         unsigned long const colour = greyed ? g_NNPaletteGrey : g_NNPaletteCyan;
-        self->m_OptText[index]->m_TextColour = colour;
-        self->m_SmallButtonText[index]->m_TextColour = colour;
+        self->m_OptText[index]->SetTextColour(colour);
+        self->m_SmallButtonText[index]->SetTextColour(colour);
         CWireButtonControl* const smallObject = self->m_SmallButton[index];
         if (greyed)
         {
-            smallObject->m_UseColour = 1;
-            smallObject->m_ButtonState = (unsigned char)(smallObject->m_ButtonState & ~WIRE_BUTTON_ENABLED);
+            smallObject->SetUseColour(1);
+            smallObject->ClearButtonState(WIRE_BUTTON_ENABLED);
         }
         else
         {
-            smallObject->m_UseColour = 0;
-            smallObject->m_ButtonState = (unsigned char)(smallObject->m_ButtonState | WIRE_BUTTON_ENABLED);
+            smallObject->SetUseColour(0);
+            smallObject->SetButtonState(WIRE_BUTTON_ENABLED);
         }
-        self->m_OptToggleText[index]->m_TextColour = colour;
+        self->m_OptToggleText[index]->SetTextColour(colour);
         CNNButtonControl* const toggle = self->m_OptToggle[index];
         if (greyed)
         {
-            toggle->m_UseColour = 1;
-            toggle->m_ButtonBits2 = (unsigned char)(toggle->m_ButtonBits2 & ~BUTTON_ENABLED);
+            toggle->SetUseColour(1);
+            toggle->SetButtonBits2((unsigned char)(toggle->GetButtonBits2() & ~BUTTON_ENABLED));
         }
         else
         {
-            toggle->m_UseColour = 0;
-            toggle->m_ButtonBits2 = (unsigned char)(toggle->m_ButtonBits2 | BUTTON_ENABLED);
+            toggle->SetUseColour(0);
+            toggle->SetButtonBits2((unsigned char)(toggle->GetButtonBits2() | BUTTON_ENABLED));
         }
-        self->m_ScrollTextLeft[index]->m_TextColour = colour;
-        self->m_ScrollTextRight[index]->m_TextColour = colour;
-        self->m_SmallText[index]->m_TextColour = colour;
+        self->m_ScrollTextLeft[index]->SetTextColour(colour);
+        self->m_ScrollTextRight[index]->SetTextColour(colour);
+        self->m_SmallText[index]->SetTextColour(colour);
         self->m_OptScroll[index]->SetCustomColorField(greyed); // +0x32d
         self->m_OptScroll[index]->SetActiveField(!greyed);     // +0x32c
     }
@@ -2568,7 +2567,7 @@ void CNNPreferences::RefreshRows(int id)
     {
         bool disabled = false;
         if (m_SeedMode == 0)
-            m_OptToggle[index]->m_ButtonBits2 = (unsigned char)(m_OptToggle[index]->m_ButtonBits2 | BUTTON_ENABLED);
+            m_OptToggle[index]->SetButtonBits2((unsigned char)(m_OptToggle[index]->GetButtonBits2() | BUTTON_ENABLED));
         // Only the id and the three bytes are reset; pages 1..3 copy the row.
         row.m_ID = -1;
         row.m_Slider = 0;
@@ -2736,15 +2735,15 @@ void CNNPreferences::RefreshRows(int id)
             m_SmallButtonText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
             if (m_SelWidth == m_CurWidth && m_SelHeight == m_CurHeight && m_SelColor32 == m_CurColor32)
             {
-                m_SmallButtonText[index]->m_TextColour = g_NNPaletteGrey;
-                m_SmallButton[index]->m_UseColour = 1;
-                m_SmallButton[index]->m_ButtonState = (unsigned char)(m_SmallButton[index]->m_ButtonState & ~WIRE_BUTTON_ENABLED);
+                m_SmallButtonText[index]->SetTextColour(g_NNPaletteGrey);
+                m_SmallButton[index]->SetUseColour(1);
+                m_SmallButton[index]->ClearButtonState(WIRE_BUTTON_ENABLED);
             }
             else
             {
-                m_SmallButtonText[index]->m_TextColour = g_NNPaletteCyan;
-                m_SmallButton[index]->m_UseColour = 0;
-                m_SmallButton[index]->m_ButtonState = (unsigned char)(m_SmallButton[index]->m_ButtonState | WIRE_BUTTON_ENABLED);
+                m_SmallButtonText[index]->SetTextColour(g_NNPaletteCyan);
+                m_SmallButton[index]->SetUseColour(0);
+                m_SmallButton[index]->SetButtonState(WIRE_BUTTON_ENABLED);
             }
             break;
         }
@@ -2903,7 +2902,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     m_Title = CreateTextControl("Screen Title", "PageHeader", &titlePosition, nullptr,
                               0.481f, 0.06f, 1.75f,
                               IDS_OPTIONS, FONT_ALIGN_CENTER, 0, 1);
-    m_Title->m_TextColour = g_NNPaletteCyan;
+    m_Title->SetTextColour(g_NNPaletteCyan);
 
     // The page column's origin and step.
     float columnX = -0.3f;
@@ -3003,7 +3002,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         m_PageTexts[5] = CreateTextControl("mainMenuText", "ButtonText", &position, nullptr, textWidth,
                                          textHeight, textScale, mainMenuIDs, FONT_ALIGN_CENTER, 0, 1);
         m_PageTexts[5]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
-        m_PageTexts[5]->m_TextColour = g_NNPaletteCyan;
+        m_PageTexts[5]->SetTextColour(g_NNPaletteCyan);
     }
 
     // The option rows' origin, optlist.ini, and the scroll origin (RowY + 0.007f).
@@ -3035,7 +3034,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         m_OptText[index] = CreateTextControl(name, "SubHeader", &textRow, nullptr, 0.215f,
                                            0.03f, 1.0f, 0, FONT_ALIGN_START, 0, 0);
         m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
-        m_OptText[index]->m_HoverPulse = 0;
+        m_OptText[index]->SetHoverPulse(0);
 
         // {0.415, TY, 0}, half extents {0.015, 0.015, 0}; +0x370 = DAT_00679b94.
         sprintf(name, "opt_toggle %d", index);
@@ -3046,7 +3045,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
             "Interface\\NeuroNet\\Inventory\\repairblackbox.3db", "ui_shipview_select", nullptr,
             &togglePosition, nullptr, &toggleExtents, 0, 0, 0, 0, IDS_TIP_ENABLED, IDS_TIP_DISABLED);
         m_OptToggle[index]->SetProperty(BUTTON_PROP_GLOW, 1, 0);
-        memcpy(m_OptToggle[index]->m_Colour, &g_NNPaletteGrey, sizeof(g_NNPaletteGrey));
+        m_OptToggle[index]->SetColour(&g_NNPaletteGrey);
 
         // {0.28, TY - 0.003f, 0}, 0.22 x 0.03, scale 0.9.
         sprintf(name, "opt_toggleText %d", index);
@@ -3093,8 +3092,8 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         Vector const smallButtonExtents = {0.09f, 0.011f, 0.0f};
         m_SmallButton[index] = CreateWireButtonControl(
             name, "ui_select_item", &smallButtonRow, &smallButtonExtents, 0, 0, 0, 0, 0);
-        memcpy(m_SmallButton[index]->m_Colour, &g_NNPaletteGrey, sizeof(g_NNPaletteGrey));
-        m_SmallButton[index]->m_FlushFlags = (unsigned char)(m_SmallButton[index]->m_FlushFlags | WIRE2_FLUSH_BATCHERS);
+        m_SmallButton[index]->SetColour(&g_NNPaletteGrey);
+        m_SmallButton[index]->SetFlushFlags(WIRE2_FLUSH_BATCHERS);
 
         // {0.32, TY - 0.003f, 0}, 0.18 x 0.03, scale 0.9.
         sprintf(name, "opt_smallBtnText %d", index);
@@ -3120,8 +3119,8 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         Vector const defaultsPosition = {-0.015f, -0.295f, 0.0f};
         m_DefaultsButton = CreateWireButtonControl(
             "opt_set_defaults_btn", "ui_select_item", &defaultsPosition, &wireExtents, 0, 0, 0, 0, 0);
-        memcpy(m_CancelButton->m_Colour, &g_NNPaletteGrey, sizeof(g_NNPaletteGrey));
-        memcpy(m_DefaultsButton->m_Colour, &g_NNPaletteGrey, sizeof(g_NNPaletteGrey));
+        m_CancelButton->SetColour(&g_NNPaletteGrey);
+        m_DefaultsButton->SetColour(&g_NNPaletteGrey);
 
         Vector const cancelTextPosition = {0.301f, -0.297f, 0.0f};
         m_CancelText = CreateTextControl("opt_cancel_txt", "ItemName", &cancelTextPosition, nullptr,
@@ -3155,9 +3154,9 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     }
 
     m_Dirty = 0;
-    m_CancelText->m_TextColour = g_NNPaletteGrey;
-    m_CancelButton->m_UseColour = 1;
-    m_CancelButton->m_ButtonState = (unsigned char)(m_CancelButton->m_ButtonState & ~WIRE_BUTTON_ENABLED);
+    m_CancelText->SetTextColour(g_NNPaletteGrey);
+    m_CancelButton->SetUseColour(1);
+    m_CancelButton->ClearButtonState(WIRE_BUTTON_ENABLED);
 
     LeaveAudioPage();
     LeaveVideoPage();
@@ -3181,8 +3180,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         Vector const tabExtents = {0.07f, 0.015f, 0.0f};
         m_GroupButtons[group] = CreateWireButtonControl(
             name, "ui_select_item", &tabPosition, &tabExtents, 0, 0, 0, 0, 0xf);
-        m_GroupButtons[group]->m_WireState =
-            (unsigned char)(m_GroupButtons[group]->m_WireState & ~WIRE_PULSE_WHILE_HOVERED);
+        m_GroupButtons[group]->ClearWireState(WIRE_PULSE_WHILE_HOVERED);
     }
 
     // The tab captions, 0.125 x 0.0295, scale 0.9.
@@ -3215,14 +3213,14 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         Vector const buttonPosition = {0.34f, buttonY, -1.0f};
         m_KeyBtnRows[row] = CreateWireButtonControl(
             name, "ui_select_item", &buttonPosition, &rowExtents, 0, 0, 0, 0, 0xa);
-        m_KeyBtnRows[row]->m_WireState = (unsigned char)(m_KeyBtnRows[row]->m_WireState & ~WIRE_PULSE_WHILE_HOVERED);
+        m_KeyBtnRows[row]->ClearWireState(WIRE_PULSE_WHILE_HOVERED);
 
         // {0.64, BY, -1}.
         sprintf(name, "IBtn_alt_Row%d", row);
         Vector const altPosition = {0.64f, buttonY, -1.0f};
         m_KeyAltBtnRows[row] = CreateWireButtonControl(
             name, "ui_select_item", &altPosition, &rowExtents, 0, 0, 0, 0, 0);
-        m_KeyAltBtnRows[row]->m_EdgeMask = 0;
+        m_KeyAltBtnRows[row]->SetEdgeMask(0);
 
         double const captionOffset = (static_cast<double>(row) + 0.5) *
                                      static_cast<double>(0.0295f);
@@ -3236,7 +3234,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         m_CommandRows[row] = CreateTextControl(name, "ItemName", &commandPosition, nullptr, 0.196f,
                                              0.03f, 1.1f, 0, FONT_ALIGN_START, 0, 0);
         m_CommandRows[row]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
-        m_CommandRows[row]->m_HoverPulse = 0;
+        m_CommandRows[row]->SetHoverPulse(0);
 
         // {0.17 / 0.316, float(double(0.133f) - offset), 0}, 0.145 x 0.017, scale 1.1.
         float const keyY = static_cast<float>(static_cast<double>(0.133f) -
@@ -3274,7 +3272,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         m_StaticRows[row] = CreateWireStaticControl(name, &staticPosition, &staticExtents, 0, 0, 0, 1);
     }
 
-    m_StaticRows[13]->m_FlushFlags = (unsigned char)(m_StaticRows[13]->m_FlushFlags | WIRE2_FLUSH_BATCHERS);
+    m_StaticRows[13]->SetFlushFlags(WIRE2_FLUSH_BATCHERS);
     FillKeyRows(0);
     LeaveKeyMapPage();
 
@@ -3301,7 +3299,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     if (m_InGame == 0)
     {
         m_CreditsText->HideAndDeactivate();
-        m_PageTexts[4]->m_TextColour = g_NNPaletteCyan;
+        m_PageTexts[4]->SetTextColour(g_NNPaletteCyan);
         SetTextIDs(m_DefaultsText, IDS_DEFAULT);
         m_DefaultsButton->HideAndDeactivate();
         m_DefaultsText->HideAndDeactivate();
@@ -3341,8 +3339,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
             "SetKeyOverwriteBtn", "ui_select_item", &leftPosition, &dialogExtents, 0, 0, 0, 0, 0);
         m_DialogCancelButton = CreateWireButtonControl(
             "SetKeyCancelBtn", "ui_select_item", &rightPosition, &dialogExtents, 0, 0, 0, 0, 0);
-        m_DialogCancelButton->m_FlushFlags =
-            (unsigned char)(m_DialogCancelButton->m_FlushFlags | WIRE2_FLUSH_BATCHERS);
+        m_DialogCancelButton->SetFlushFlags(WIRE2_FLUSH_BATCHERS);
         m_DialogButtonText[0] = CreateTextControl("keymap_keyBtnText1", "ButtonText", &leftPosition, nullptr,
                                                 0.27f, 0.03f,
                                                 1.5f, IDS_CONTINUE, FONT_ALIGN_CENTER, 0, 0);

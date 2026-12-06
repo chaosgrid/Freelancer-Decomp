@@ -117,14 +117,8 @@ namespace
     // Port-only helper for the colours Create stores twice (0x004c0a15, 0x004c0ba7).
     void SetCargoBarColours(CNNStaticControl* bar)
     {
-        bar->m_MeshColour[0] = 0xff;
-        bar->m_MeshColour[1] = 0;
-        bar->m_MeshColour[2] = 0;
-        bar->m_MeshColour[3] = 0xc0;
-        bar->m_WireColour[0] = 0xff;
-        bar->m_WireColour[1] = 0;
-        bar->m_WireColour[2] = 0;
-        bar->m_WireColour[3] = 0xc0;
+        bar->SetMeshColour(0xff, 0, 0, 0xc0);
+        bar->SetWireColour(0xff, 0, 0, 0xc0);
     }
 
     // Byte +0 of a list entry is the trade selection mark (retail writes it as a byte; the port's
@@ -184,22 +178,22 @@ namespace
         pipe->SetRenderState(D3DRS_ZFUNC, 8);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
         Transform transform;
-        transform = *DALib::g_Engine->GetInstanceTransform(bar->m_MeshHolder.GetEngineInstance()); // IEngine +0xa0
+        transform = *DALib::g_Engine->GetInstanceTransform(bar->GetMeshHolder().GetEngineInstance()); // IEngine +0xa0
         Win3DBindModelview(nullptr, &transform); // FUN_00422690(0, &Transform)
         Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
         Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
         Win3DSetBlendFunc(2, 4);                // FUN_004220c0
         Win3DColor4Ub(0, 0, 0, 0x0a);           // FUN_00421b70
         Win3DBegin(WIN3D_QUADS);                // FUN_00421670(8)
-        float const halfX = bar->m_HalfExtents.x;
-        float const halfY = bar->m_HalfExtents.y;
+        float const halfX = bar->GetHalfExtents().x;
+        float const halfY = bar->GetHalfExtents().y;
         Win3DVertex3f(halfX, halfY, 0.0f);      // FUN_00421cc0
         Win3DVertex3f(halfX, -halfY, 0.0f);
         Win3DVertex3f(x, -halfY, 0.0f);
         Win3DVertex3f(x, halfY, 0.0f);
         Win3DEnd();                             // FUN_00421690
         pipe->SetRenderState(D3DRS_ZFUNC, 4);
-        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->m_MeshHolder.GetEngineInstance(), 1.0f, 0, nullptr,
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->GetMeshHolder().GetEngineInstance(), 1.0f, 0, nullptr,
                                nullptr); // IRenderer2 +0x1c, &DAT_0067dbf8
         Win3DDisable(WIN3D_BLEND);               // FUN_00421ed0(0xbe2)
     }
@@ -207,9 +201,9 @@ namespace
     // Kept at full precision and rounded to a float at the vertex.
     float CargoFillX(CWinControl const* bar, double ratio)
     {
-        double x = (double)bar->m_HalfExtents.x * ratio;
+        double x = (double)bar->GetHalfExtents().x * ratio;
         x = x + x;
-        x = x - (double)bar->m_HalfExtents.x;
+        x = x - (double)bar->GetHalfExtents().x;
         return (float)x;
     }
 
@@ -425,22 +419,22 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
                                            "hp_target_accepted", 0.415f, 0.029f, 1.5f, 0,
                                            FONT_ALIGN_CENTER, 0, 0);
     m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x75a, 0);
-    m_PlayerAcceptedText->m_TextColour = TradeColour(0xff, 0, 0, 0xc0);
+    m_PlayerAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
     m_TargetAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x75a, 0);
-    m_TargetAcceptedText->m_TextColour = TradeColour(0xff, 0, 0, 0xc0);
+    m_TargetAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
 
     // The player's full cargo bar, its half extents from the mesh.
     FormatTradeWidgetName("PlayerCargoBarFull");
     m_PlayerCargoFull = CreateStaticControl(g_TradeWidgetName, g_CargoFullMesh, &zero,
                                           "hp_player_cargo_capacity", &zero, 1, 1, 0, 1, 0, 0, 1,
                                           0, 0, 0, &zero);
-    WinControlHalfExtentsFromMesh(&m_PlayerCargoFull->m_HalfExtents, &m_PlayerCargoFull->m_MeshHolder);
+    m_PlayerCargoFull->HalfExtentsFromMesh();
     SetCargoBarColours(m_PlayerCargoFull);
 
     // Its caption, as wide as the bar.
     FormatTradeWidgetName("PlayerCargoText");
     m_PlayerCargoText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero, "hp_player_cargo_text",
-                                        m_PlayerCargoFull->m_HalfExtents.x + m_PlayerCargoFull->m_HalfExtents.x,
+                                        m_PlayerCargoFull->GetHalfExtents().x + m_PlayerCargoFull->GetHalfExtents().x,
                                         0.051f, 1.25f, 0x755, FONT_ALIGN_CENTER, 0, 0); // "CARGO"
 
     // The empty bar under the same name and hardpoint; the full one is hidden.
@@ -455,14 +449,14 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_TargetCargoFull = CreateStaticControl(g_TradeWidgetName, g_CargoFullMesh, &zero,
                                           "hp_target_cargo_capacity", &zero, 1, 1, 0, 1, 0, 0, 1,
                                           0, 0, 0, &zero);
-    WinControlHalfExtentsFromMesh(&m_TargetCargoFull->m_HalfExtents, &m_TargetCargoFull->m_MeshHolder);
+    m_TargetCargoFull->HalfExtentsFromMesh();
     SetCargoBarColours(m_TargetCargoFull);
     m_TargetCargoFull->Hide();
 
     // Its caption (retail's hardpoint name is spelt "traget").
     FormatTradeWidgetName("TargetCargoText");
     m_TargetCargoText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero, "hp_traget_cargo_text",
-                                        m_TargetCargoFull->m_HalfExtents.x + m_TargetCargoFull->m_HalfExtents.x,
+                                        m_TargetCargoFull->GetHalfExtents().x + m_TargetCargoFull->GetHalfExtents().x,
                                         0.051f, 1.25f, 0x755, FONT_ALIGN_CENTER, 0, 0); // "CARGO"
 
     FormatTradeWidgetName("TargetCargoBarFull");
@@ -490,14 +484,14 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_QuantityFrame = CreateStaticControl(g_TradeWidgetName, g_QuantityBoxMesh, &zero,
                                         "hp_quantity_number_frame", &zero, 1, 1, 1, 0, 0, 0, 1, 0,
                                         0, 0, &zero);
-    WinControlHalfExtentsFromMesh(&m_QuantityFrame->m_HalfExtents, &m_QuantityFrame->m_MeshHolder);
+    m_QuantityFrame->HalfExtentsFromMesh();
 
     // The number, 0.01 up (DAT_005c99c8), as wide as the box and as high as its half height.
     Vector const numberAt = {zero.x, zero.y + 0.01f, zero.z};
     FormatTradeWidgetName("QuantText");
     m_QuantityText = CreateTextControl(
         g_TradeWidgetName, "ItemName", &numberAt, "hp_quantity_number_frame",
-        m_QuantityFrame->m_HalfExtents.x + m_QuantityFrame->m_HalfExtents.x, m_QuantityFrame->m_HalfExtents.y,
+        m_QuantityFrame->GetHalfExtents().x + m_QuantityFrame->GetHalfExtents().x, m_QuantityFrame->GetHalfExtents().y,
         1.5f, 0, FONT_ALIGN_CENTER, 0, 0);
     SetQuantity(0);
 
@@ -505,11 +499,11 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_QuantityAccept = CreateButtonControl(g_TradeWidgetName, g_ExecuteMesh, g_ExecuteMesh, nullptr,
                                          nullptr, &zero, "hp_center_add_accept", &zero, 0, 0, 0, 1,
                                          0, 0, 0);
-    WinControlHalfExtentsFromMesh(&m_QuantityAccept->m_HalfExtents, &m_QuantityAccept->m_MeshHolder);
+    m_QuantityAccept->HalfExtentsFromMesh();
     FormatTradeWidgetName("QuantReject");
     m_QuantityReject = CreateButtonControl(g_TradeWidgetName, g_CloseMesh, g_CloseMesh, nullptr, nullptr,
                                          &zero, "hp_center_add_cancel", &zero, 0, 0, 0, 1, 0, 0, 0);
-    WinControlHalfExtentsFromMesh(&m_QuantityReject->m_HalfExtents, &m_QuantityReject->m_MeshHolder);
+    m_QuantityReject->HalfExtentsFromMesh();
 
     // The quantity bar [0, 100], page 1.
     FormatTradeWidgetName("QuantScrollBar");
@@ -519,22 +513,19 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         "hp_center_quantity_left", &zero, false, g_QuantityHandleMesh, &zero, &zero,
         "hp_center_quantity_thumb_left", "hp_center_quantity_thumb_right", &zero, false, 0, 100, 1,
         false, false);
-    WinControlHalfExtentsFromMesh(&m_QuantityBar->m_Back.mouseSize, &m_QuantityBar->m_Back.holder);
-    WinControlHalfExtentsFromMesh(&m_QuantityBar->m_Next.mouseSize, &m_QuantityBar->m_Next.holder);
-    WinControlHalfExtentsFromMesh(&m_QuantityBar->m_Prev.mouseSize, &m_QuantityBar->m_Prev.holder);
-    WinControlHalfExtentsFromMesh(&m_QuantityBar->m_ThumbMouse, &m_QuantityBar->m_ThumbHolder);
+    m_QuantityBar->PartHalfExtentsFromMeshes();
 
     // The "accept trade" box (+0x331 bit 0 set) and its caption filling it.
     FormatTradeWidgetName("AcceptTradeFrame");
     m_AcceptTradeFrame = CreateButtonControl(g_TradeWidgetName, g_AcceptTradeMesh, g_AcceptTradeMesh,
                                            nullptr, nullptr, &zero, "hp_center_trade_accept", &zero,
                                            1, 0, 0, 1, 0, 0, 0);
-    WinControlHalfExtentsFromMesh(&m_AcceptTradeFrame->m_HalfExtents, &m_AcceptTradeFrame->m_MeshHolder);
+    m_AcceptTradeFrame->HalfExtentsFromMesh();
     FormatTradeWidgetName("AcceptTradeText");
     m_AcceptTradeText = CreateTextControl(
         g_TradeWidgetName, "ButtonText", &zero, "hp_center_trade_accept",
-        m_AcceptTradeFrame->m_HalfExtents.x + m_AcceptTradeFrame->m_HalfExtents.x,
-        m_AcceptTradeFrame->m_HalfExtents.y + m_AcceptTradeFrame->m_HalfExtents.y, 2.0f, 0x756, FONT_ALIGN_CENTER, 0, 0); // "ACCEPT TRADE"
+        m_AcceptTradeFrame->GetHalfExtents().x + m_AcceptTradeFrame->GetHalfExtents().x,
+        m_AcceptTradeFrame->GetHalfExtents().y + m_AcceptTradeFrame->GetHalfExtents().y, 2.0f, 0x756, FONT_ALIGN_CENTER, 0, 0); // "ACCEPT TRADE"
 
     // The player's info card, hidden: frame, close button, a turning ship view (+0x518 bit 7
     // cleared), the item's name and a RichTextWin for the info text.
@@ -549,7 +540,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_PlayerCardClose = CreateButtonControl(g_TradeWidgetName, g_CloseMesh, g_CloseMesh, nullptr,
                                           nullptr, &zero, "hp_player_infocard_close", &zero, 0, 0, 0,
                                           1, 0, 0, 0);
-    WinControlHalfExtentsFromMesh(&m_PlayerCardClose->m_HalfExtents, &m_PlayerCardClose->m_MeshHolder);
+    m_PlayerCardClose->HalfExtentsFromMesh();
     m_PlayerCardClose->Hide();
 
     unsigned const noColour = 0;
@@ -561,7 +552,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         g_TradeWidgetName, &modelRotSpeed, &zero, &modelYpr, &modelViewSize, "hp_player_infocard_model",
         false, false, &noColour, &noColour);
     m_PlayerCardModel->Hide();
-    m_PlayerCardModel->m_ViewFlags &= 0x7f;
+    m_PlayerCardModel->ClearViewFlags(0x80);
 
     Vector const playerTitleAt = {0.095f, 0.0125f, 0.0f};
     FormatTradeWidgetName("PICTitle");
@@ -592,7 +583,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_TargetCardClose = CreateButtonControl(g_TradeWidgetName, g_CloseMesh, g_CloseMesh, nullptr,
                                           nullptr, &targetCloseAt, "hp_target_infocard_close", &zero,
                                           0, 0, 0, 1, 0, 0, 0);
-    WinControlHalfExtentsFromMesh(&m_TargetCardClose->m_HalfExtents, &m_TargetCardClose->m_MeshHolder);
+    m_TargetCardClose->HalfExtentsFromMesh();
     m_TargetCardClose->Hide();
 
     Vector const targetModelAt = {0.01f, 0.0f, 0.0f};
@@ -601,7 +592,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         g_TradeWidgetName, &modelRotSpeed, &targetModelAt, &modelYpr, &modelViewSize,
         "hp_target_infocard_model", false, false, &noColour, &noColour);
     m_TargetCardModel->Hide();
-    m_TargetCardModel->m_ViewFlags &= 0x7f;
+    m_TargetCardModel->ClearViewFlags(0x80);
 
     Vector const targetTitleAt = {0.105f, 0.0125f, 0.0f};
     FormatTradeWidgetName("TICTitle");
@@ -622,7 +613,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     FormatTradeWidgetName("TradeClose");
     m_TradeClose = CreateButtonControl(g_TradeWidgetName, g_CloseMesh, g_CloseMesh, nullptr, nullptr,
                                      &zero, "hp_tradecancel", &zero, 0, 0, 0, 1, 0, 0, 0);
-    WinControlHalfExtentsFromMesh(&m_TradeClose->m_HalfExtents, &m_TradeClose->m_MeshHolder);
+    m_TradeClose->HalfExtentsFromMesh();
 
     // The three lists; the player's is filled at once.
     m_TargetList = new CTradeEquipList(this, "hp_target_inventory_list", "hp_target_scroll_bar",
@@ -689,7 +680,7 @@ void CNNTrade::Draw()
         {
             ratio = 0.0; // DAT_005c8ba8
         }
-        m_PlayerCargoFull->m_UseColours = 1;
+        m_PlayerCargoFull->SetUseColours(1);
         // The quad and the mesh are both the (hidden) full bar's.
         DrawCargoFill(m_PlayerCargoFull, CargoFillX(m_PlayerCargoFull, ratio));
     }
@@ -709,7 +700,7 @@ void CNNTrade::Draw()
     {
         ratio = 0.0;
     }
-    m_TargetCargoFull->m_UseColours = 1;
+    m_TargetCargoFull->SetUseColours(1);
     DrawCargoFill(m_TargetCargoFull, CargoFillX(m_TargetCargoFull, ratio));
 }
 
@@ -743,7 +734,7 @@ bool CNNTrade::KeyEvent(unsigned key, unsigned char* modifiers)
             if (m_QuantityTyped == 0)
                 m_Quantity = 0;
             int const typed = code + m_Quantity * 10 - '0';
-            if (typed >= m_QuantityBar->m_MinRange && typed <= m_QuantityBar->m_MaxRange)
+            if (typed >= m_QuantityBar->GetMinRange() && typed <= m_QuantityBar->GetMaxRange())
                 m_Quantity = typed;
         }
     }
@@ -766,10 +757,10 @@ void CNNTrade::SetQuantity(int newQuantity)
     // FUN_004c1a10 (RET 4).
     if (m_QuantityBar != nullptr)
     {
-        if (newQuantity > m_QuantityBar->m_MaxRange)
-            newQuantity = m_QuantityBar->m_MaxRange;
-        else if (newQuantity < m_QuantityBar->m_MinRange)
-            newQuantity = m_QuantityBar->m_MinRange;
+        if (newQuantity > m_QuantityBar->GetMaxRange())
+            newQuantity = m_QuantityBar->GetMaxRange();
+        else if (newQuantity < m_QuantityBar->GetMinRange())
+            newQuantity = m_QuantityBar->GetMinRange();
     }
 
     // "%d" into the first 32 characters of the buffer, then copied backwards into the second
@@ -944,8 +935,8 @@ void CNNTrade::SetMode(int newMode)
         most = m_SelectedItem->m_Count;
 
     // A single unit of the player's has no bar.
-    m_QuantityBar->m_MinRange = held;
-    m_QuantityBar->m_MaxRange = (m_SelectedItem->m_Count < most) ? m_SelectedItem->m_Count : most;
+    m_QuantityBar->SetMinRange(held);
+    m_QuantityBar->SetMaxRange((m_SelectedItem->m_Count < most) ? m_SelectedItem->m_Count : most);
     if (fromPlayer && m_SelectedItem->m_Count == 1)
         m_QuantityBar->Hide();
 
@@ -953,7 +944,7 @@ void CNNTrade::SetMode(int newMode)
     // the typed digits.
     if (previous == TRADE_PANEL_QUANTITY_RECHECK)
     {
-        if (m_QuantityBar->m_Value > most)
+        if (m_QuantityBar->GetValue() > most)
             NNVoiceEnqueue(INSUFFICIENT_CARGO_SPACE_VOICE_ID, 0); // FUN_00489e80(DAT_00672458, 0)
     }
     else
@@ -1115,12 +1106,12 @@ void CNNTrade::SetTargetAccepted(unsigned char accepted)
     if (accepted == 1)
     {
         m_TargetAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x759, 0);
-        m_TargetAcceptedText->m_TextColour = TradeColour(0, 0xff, 0, 0xc0);
+        m_TargetAcceptedText->SetTextColour(TradeColour(0, 0xff, 0, 0xc0));
     }
     else
     {
         m_TargetAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x75a, 0);
-        m_TargetAcceptedText->m_TextColour = TradeColour(0xff, 0, 0, 0xc0);
+        m_TargetAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
     }
 }
 
@@ -1130,12 +1121,12 @@ void CNNTrade::SetPlayerAccepted(unsigned char accepted)
     if (accepted == 1)
     {
         m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x759, 0);
-        m_PlayerAcceptedText->m_TextColour = TradeColour(0, 0xff, 0, 0xc0);
+        m_PlayerAcceptedText->SetTextColour(TradeColour(0, 0xff, 0, 0xc0));
     }
     else
     {
         m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x75a, 0);
-        m_PlayerAcceptedText->m_TextColour = TradeColour(0xff, 0, 0, 0xc0);
+        m_PlayerAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
     }
 }
 
@@ -1245,7 +1236,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // bit 0 (pressed-look) set or cleared and the row is lifted: layer 2 when selected
         // (bit 6), else 1 while hovered. Only ButtonControls send these (0x0055b8cb,
         // 0x0055bbf9); the rows' buttons carry the row in +0x2f0.
-        CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(control->m_OwnerData);
+        CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(control->GetOwnerData());
         if (line == nullptr)
             return 0;
         if (control == line->GetInfoCard())
@@ -1290,7 +1281,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 SetQuantity((int)b);
             return 0;
         }
-        CTradeEquipList* const list = static_cast<CTradeEquipList*>(control->m_OwnerData);
+        CTradeEquipList* const list = static_cast<CTradeEquipList*>(control->GetOwnerData());
         if (list != nullptr && list->GetTopIndex() != (int)b)
         {
             list->SetTopIndex((int)b);
@@ -1359,7 +1350,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
             // Credits.
             if (m_SelectedLine->GetOwner() == m_CenterList)
             {
-                int const value = m_QuantityBar->m_Value;
+                int const value = m_QuantityBar->GetValue();
                 if (value < item->m_Count)
                 {
                     int const back = item->m_Count - value;
@@ -1370,20 +1361,20 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                         session, (unsigned long)m_CenterList->GetCreditsTemplate().m_Count);
                 }
             }
-            else if (m_QuantityBar->m_Value != 0)
+            else if (m_QuantityBar->GetValue() != 0)
             {
                 g_Server->SetTradeMoney(session, (unsigned long)(
                                                      m_CenterList->GetCreditsTemplate().m_Count +
-                                                     m_QuantityBar->m_Value));
-                m_CenterList->SetMoney(m_CenterList->GetCreditsTemplate().m_Count + m_QuantityBar->m_Value);
-                if (m_PlayerList->SetMoney(m_PlayerList->GetCreditsTemplate().m_Count - m_QuantityBar->m_Value) == 0)
+                                                     m_QuantityBar->GetValue()));
+                m_CenterList->SetMoney(m_CenterList->GetCreditsTemplate().m_Count + m_QuantityBar->GetValue());
+                if (m_PlayerList->SetMoney(m_PlayerList->GetCreditsTemplate().m_Count - m_QuantityBar->GetValue()) == 0)
                     unmark = nullptr;
             }
         }
         else if (m_SelectedLine->GetOwner() == m_CenterList)
         {
             // Back from the offer to the player.
-            int const value = m_QuantityBar->m_Value;
+            int const value = m_QuantityBar->GetValue();
             if (value < item->m_Count)
             {
                 EquipDesc moved = *item;
@@ -1430,15 +1421,15 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
         else
         {
             // From the player's cargo into the offer.
-            if (m_QuantityBar->m_Value != 0)
+            if (m_QuantityBar->GetValue() != 0)
             {
                 EquipDesc moved = *item;
-                moved.SetCount(m_QuantityBar->m_Value);
+                moved.SetCount(m_QuantityBar->GetValue());
                 g_Server->AddTradeEquip(session, moved); // IServer +0x14c
                 if (moved.m_ArchID == g_ShieldBatteryArchID)
-                    m_BatteriesOffered += m_QuantityBar->m_Value;
+                    m_BatteriesOffered += m_QuantityBar->GetValue();
                 else if (moved.m_ArchID == g_NanobotArchID)
-                    m_NanobotsOffered += m_QuantityBar->m_Value;
+                    m_NanobotsOffered += m_QuantityBar->GetValue();
 
                 EquipDesc copy(moved);
                 SetTradeMark(&copy, 0);
@@ -1496,13 +1487,13 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // The player accepts: green text, IServer +0x144.
         m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x759, 0);
-        m_PlayerAcceptedText->m_TextColour = TradeColour(0, 0xff, 0, 0xc0);
+        m_PlayerAcceptedText->SetTextColour(TradeColour(0, 0xff, 0, 0xc0));
         g_Server->AcceptTrade(GetPlayerConnectionID(), true);
         return 0;
     }
 
     // A row's button.
-    CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(control->m_OwnerData);
+    CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(control->GetOwnerData());
     if (line == nullptr || line->IsInUse() == 0)
         return 0;
     CTradeEquipList* const list = line->GetOwner();

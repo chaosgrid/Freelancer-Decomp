@@ -25,7 +25,7 @@
 #include "Interface/Controls/ShipViewControl.h"
 #include "Interface/Win3D.h"                  // Win3DFindByName, CWin3D::DeleteTree, Win3DGetMouseRay
 #include "Interface/WinFactory.h"
-#include "Interface/Controls/WireControls.h"          // WireControlsJoinColumn (FUN_005a4b50)
+#include "Interface/Controls/WireControls.h"          // CWireStaticControl::JoinColumn (FUN_005a4b50)
 #include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
@@ -582,8 +582,8 @@ void CNNShipTrader::Draw()
         }
     }
 
-    WireControlsJoinColumn(m_NameFrames, m_RowCount);     // FUN_005a4b50
-    WireControlsJoinColumn(m_NameIconFrames, m_RowCount);
+    CWireStaticControl::JoinColumn(m_NameFrames, m_RowCount);     // FUN_005a4b50
+    CWireStaticControl::JoinColumn(m_NameIconFrames, m_RowCount);
     CWinControl::Draw(); // FUN_005a0760
 
     // Under the mouse, a held button (DAT_00616850 & 3) drags the ship round; otherwise the next

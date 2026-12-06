@@ -47,17 +47,41 @@ public:
     // FUN_005a1f50 (thiscall, RET 8) -- append a row; its index, or -1 when full.
     int AddItem(wchar_t const* text, int data);
 
+    int GetHoverIndex() const { return m_HoverIndex; }
+    void SetHighlightIndex(int value) { m_HighlightIndex = value; }
+    void SetTextScale(float value) { m_TextScale = value; }
+    void SetFirstVisible(int value) { m_FirstVisible = value; }
+    void SetWidth(float value) { m_Width = value; }
+    void SetHeight(float value) { m_Height = value; }
+    void SetDrawFrame(unsigned char value) { m_DrawFrame = value; }
+    void SetDrawRowRules(unsigned char value) { m_DrawRowRules = value; }
+    void SetSelectable(unsigned char value) { m_Selectable = value; }
+    int GetItemCount() const { return m_ItemCount; }
+    void SetItemCount(int value) { m_ItemCount = value; }
+    void SetVisibleRows(int value) { m_VisibleRows = value; }
+    int GetSelectedIndex() const { return m_SelectedIndex; }
+    void SetSelectedIndex(int value) { m_SelectedIndex = value; }
+
+protected:
     int m_HoverIndex;                         // +0x07c -- -1 = none, rebuilt by Update from the cursor
     // +0x080 -- drawn with the pulse colour; ListBox never sets it (NN_LoadSave copies the
     // hovered row into it).
     int m_HighlightIndex;
+
+private:
     IFont* m_Font;                            // +0x084 -- "ListText"
     float m_TextScale;                        // +0x088 -- 0.002f
     int m_ItemData[0x100];                    // +0x08c -- never initialised by the ctor
     CFontStringChild* m_Items[0x100];          // +0x48c -- created on demand
+
+protected:
     int m_FirstVisible;                       // +0x88c
+
+private:
     float m_Timer890;                         // +0x890 -- Update adds the frame time; MouseOver
     float m_Timer894;                         // +0x894 -- sets both to 10.0f; no reader seen
+
+protected:
     float m_Width;                            // +0x898 -- world units
     float m_Height;                           // +0x89c
     unsigned char m_DrawFrame;               // +0x8a0

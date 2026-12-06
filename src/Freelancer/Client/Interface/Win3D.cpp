@@ -1011,7 +1011,7 @@ void Win3DUpdateAll(double deltaSeconds)
             if (object == nullptr)
                 continue;
             CWinControl* const control = object->AsWinControl();
-            if (control == nullptr || control->m_Captured == 0)
+            if (control == nullptr || !control->IsCaptured())
                 continue;
             UpdateWidescreen(object);
             DrainPendingRemove();
@@ -1140,7 +1140,7 @@ bool Win3DAnyCaptured()
         if (object == nullptr)
             continue;
         CWinControl* const control = object->AsWinControl();
-        if (control != nullptr && control->m_Captured != 0)
+        if (control != nullptr && control->IsCaptured())
             return true;
     }
     return false;

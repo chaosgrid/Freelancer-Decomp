@@ -117,18 +117,54 @@ public:
     void Init(Vector const* newOffset, Vector const* newHalfExtents, unsigned char alwaysWhite,
               unsigned char newNoZEnable, int newToolTipIDs, unsigned newEdgeMask);
 
+    // FUN_005a4b50 (cdecl Controls, Count) -- join a column of wire controls: recompute each one's
+    // edge mask (+0x384) from its own state bits (+0x35c), its neighbours' and whether the next one
+    // is visible (Flags bits 0 and 1), so a hovered or focused row and its lit neighbours share
+    // edges. Every element must be a wire control; retail tests none of them for null. Callers:
+    // NN_Inventory's Draw (0x0047980e / 0x0047981c) on the ItemButton and ItemView columns.
+    static void JoinColumn(CWinControl* const* controls, int count);
+
+    Vector const& GetWireCenter() const { return m_WireCenter; }
+    unsigned char GetWireState() const { return m_WireState; }
+    // Clears the given WireState bits.
+    void ClearWireState(unsigned char flags) { m_WireState = (unsigned char)(m_WireState & ~flags); }
+    // Sets the given WireState2 bits.
+    void SetFlushFlags(unsigned char flags) { m_FlushFlags = (unsigned char)(m_FlushFlags | flags); }
+    // Copies the four RGBA bytes at rgba into the colour.
+    void SetColour(void const* rgba) { memcpy(m_Colour, rgba, sizeof(m_Colour)); }
+    void SetUseColour(unsigned char value) { m_UseColour = value; }
+    void SetSoundSlot(int value) { m_SoundSlot = value; }
+    void SetEdgeMask(unsigned value) { m_EdgeMask = value; }
+
+protected:
+    // A non-empty name replaces the sound name and its UI sound slot is looked up.
+    void StoreSoundName(char const* newSoundName);
+
+private:
     Matrix m_WireOrientation;        // +0x32c
     Vector m_WireCenter;           // +0x350
+
+protected:
     unsigned char m_WireState;       // +0x35c
+
+private:
     unsigned char m_FlushFlags;      // +0x35d WireState2 bits
     unsigned char m_Blink;          // +0x35e
     unsigned char m_BlinkPhase;     // +0x35f
     float m_BlinkTimer;              // +0x360
     int m_ToolTipAux;                // +0x364 -- not written by any WireStaticControl code
+
+protected:
     std::string m_SoundName;         // retail +0x368 (VC6 std::string)
+
+private:
     unsigned char m_Colour[4];       // retail +0x378
     unsigned char m_UseColour;      // retail +0x37c
+
+protected:
     int m_SoundSlot;                 // retail +0x380
+
+private:
     unsigned m_EdgeMask;             // retail +0x384
 
 protected:
@@ -171,7 +207,19 @@ public:
               unsigned char alwaysWhite, unsigned char newNoZEnable, int newToolTipIDs,
               int newCommandID, unsigned newEdgeMask);
 
+    // Set / clear the given ButtonState bits; AssignButtonState sets flag when on, clears it
+    // otherwise.
+    void SetButtonState(unsigned char flags) { m_ButtonState = (unsigned char)(m_ButtonState | flags); }
+    void ClearButtonState(unsigned char flags) { m_ButtonState = (unsigned char)(m_ButtonState & ~flags); }
+    void AssignButtonState(unsigned char flag, bool on)
+    {
+        m_ButtonState = (unsigned char)((m_ButtonState & ~flag) | (on ? flag : 0));
+    }
+
+private:
     unsigned char m_ButtonState;     // retail +0x388
+
+protected:
     int m_CommandID;                 // retail +0x38c
 
 private:
@@ -193,17 +241,13 @@ public:
               unsigned char alwaysWhite, unsigned char newNoZEnable, int newToolTipIDs,
               unsigned captionIDs, int newCommandID, unsigned newEdgeMask);
 
-    CRichTextWin* m_TextWin;          // retail +0x390
+    CRichTextWin** GetTextWinRef() const { return m_TextWinRef; }
+
+private:
+    CRichTextWin* m_TextWin;         // retail +0x390
     CRichTextWin** m_TextWinRef;      // retail +0x394 -- &TextWin
 
 private:
     CRichTextWireButtonControl(CRichTextWireButtonControl const&) = delete;
     CRichTextWireButtonControl& operator=(CRichTextWireButtonControl const&) = delete;
 };
-
-// FUN_005a4b50 (cdecl Controls, Count) -- join a column of wire controls: recompute each one's
-// edge mask (+0x384) from its own state bits (+0x35c), its neighbours' and whether the next one
-// is visible (Flags bits 0 and 1), so a hovered or focused row and its lit neighbours share
-// edges. Every element must be a wire control; retail tests none of them for null. Callers:
-// NN_Inventory's Draw (0x0047980e / 0x0047981c) on the ItemButton and ItemView columns.
-void WireControlsJoinColumn(CWinControl* const* controls, int count);

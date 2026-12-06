@@ -273,7 +273,7 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
         }
     }
 
-    m_Buttons[2].m_Enabled = ProbeMultiplayerAvailable(); // +0x34a, Multiplayer
+    m_Buttons[2].SetEnabled(ProbeMultiplayerAvailable()); // +0x34a, Multiplayer
     m_PollIntervalMs = 1000;
     m_LastPollMs = timeGetTime();
     return true;
@@ -329,7 +329,7 @@ void CTypeSelect::Update()
     unsigned const now = timeGetTime();
     if (now - m_LastPollMs > m_PollIntervalMs)
     {
-        m_Buttons[2].m_Enabled = ProbeMultiplayerAvailable();
+        m_Buttons[2].SetEnabled(ProbeMultiplayerAvailable());
         m_LastPollMs = now;
     }
 

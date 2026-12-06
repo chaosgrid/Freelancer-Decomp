@@ -126,7 +126,7 @@ namespace
             bar->CreateButtonControl(name, meshPath, nullptr, "ui_select_item", nullptr, &position,
                                      nullptr, &halfExtents, 0, 0, 0, 0, 0, 0, 0);
         *outButton = button;
-        button->m_HomeOffset = position;
+        button->SetHomeOffset(position);
         button->HideAndDeactivate();
 
         CWinControl* const root =
@@ -533,8 +533,8 @@ void CNNMainButton::OnScaleFinished()
         }
         Vector const zero = {0.0f, 0.0f, 0.0f};
         m_ClosingButton->SetPosition(&zero);
-        CButtonMover::AddButton(m_ClosingButton, &m_ClosingStart, &m_ClosingButton->m_HomeOffset);
-        m_ClosingButton->m_ToolTipIDs = m_ClosingToolTipIDs;
+        CButtonMover::AddButton(m_ClosingButton, &m_ClosingStart, &m_ClosingButton->GetHomeOffset());
+        m_ClosingButton->SetToolTipIDs(m_ClosingToolTipIDs);
         RemoveCancelHandler(0);
         return;
     }
@@ -580,8 +580,8 @@ void CNNMainButton::OnScaleFinished()
     {
         CWin3D::Reparent(window, m_OpenButton);
     }
-    m_SavedToolTipIDs = m_OpenButton->m_ToolTipIDs;
-    m_OpenButton->m_ToolTipIDs = 0;
+    m_SavedToolTipIDs = m_OpenButton->GetToolTipIDs();
+    m_OpenButton->SetToolTipIDs(0);
     if (window == nullptr)
     {
         return;
@@ -661,7 +661,7 @@ void CNNMainButton::OpenPanel(CWinControl* button, int panelID)
     {
         target = m_OpenTarget[slot];
     }
-    CButtonMover::AddButton(button, &button->m_HomeOffset, &target);
+    CButtonMover::AddButton(button, &button->GetHomeOffset(), &target);
     m_OpenButton = button;
     m_OpenPanelID = panelID;
     PushCancelHandler(0);
@@ -759,7 +759,7 @@ void CNNMainButton::MakeScaledBackground(float scale)
 
     // The rotation becomes identity scaled by Scale, the translation is kept. No null or -1
     // test on the instance.
-    const InstanceIndex instance = m_ScaledBackground->m_MeshHolder.GetEngineInstance();
+    const InstanceIndex instance = m_ScaledBackground->GetMeshHolder().GetEngineInstance();
     Transform xform;
     MatrixSetIdentity(xform.rotation);
     const Transform* const current = DALib::g_Engine->GetInstanceTransform(instance);
@@ -816,14 +816,14 @@ void CNNMainButton::SetGroupButtonMesh(int mode)
     for (int index = 0; index < 2; ++index)
     {
         CWinControl* const control = controls[index];
-        if (control->m_MeshHolder.GetEngineInstance() != INVALID_INSTANCE_INDEX)
+        if (control->GetMeshHolder().GetEngineInstance() != INVALID_INSTANCE_INDEX)
         {
-            saved = *DALib::g_Engine->GetInstanceTransform(control->m_MeshHolder.GetEngineInstance());
+            saved = *DALib::g_Engine->GetInstanceTransform(control->GetMeshHolder().GetEngineInstance());
         }
-        strcpy(control->m_MeshPath, path);
-        control->m_MeshHolder.ReleaseWithAnim();
-        control->m_MeshHolder.LoadFromPath(path, 0, false);
-        const InstanceIndex instance = control->m_MeshHolder.GetEngineInstance();
+        control->SetMeshPath(path);
+        control->GetMeshHolder().ReleaseWithAnim();
+        control->GetMeshHolder().LoadFromPath(path, 0, false);
+        const InstanceIndex instance = control->GetMeshHolder().GetEngineInstance();
         if (instance != INVALID_INSTANCE_INDEX)
         {
             DALib::g_Engine->SetInstanceMatrix(instance, &saved);

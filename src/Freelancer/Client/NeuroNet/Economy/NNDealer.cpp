@@ -672,7 +672,7 @@ void CNNDealer::Update()
     else
     {
         m_TransferItemGoodDeal->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);
-        m_BuySellTradeButton->m_SoundSlot = ownSelection ? 0x25 : 0;
+        m_BuySellTradeButton->SetSoundSlot(ownSelection ? 0x25 : 0);
     }
 
     m_QuantityPrompt->SetProperty(WIN_PROP_HIDE, hideTransfer, 0);

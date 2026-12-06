@@ -74,7 +74,7 @@ namespace
     bool HasInstance(CWinControl const* control)
     {
         // The `CMP [ESI+0x84],-1` every slot below inlines.
-        return control->m_MeshHolder.GetEngineInstance() !=
+        return control->GetMeshHolder().GetEngineInstance() !=
                INVALID_INSTANCE_INDEX;
     }
 
@@ -179,7 +179,7 @@ namespace
     void ButtonDrawBody(CNNButtonControl* button, unsigned char const* rgba)
     {
         float size = DEFAULT_ICON_SIZE;
-        ButtonMontageTile* const tile = button->m_MontageTile;
+        ButtonMontageTile* const tile = button->GetMontageTile();
         if (tile != nullptr)
         {
             size = tile->scale;
@@ -187,7 +187,7 @@ namespace
             {
                 // GetInstanceExtent(+0x84, 1, &Size, &Centre) -- no instance test.
                 Vector centre;
-                DALib::g_Engine->GetInstanceExtent(button->m_MeshHolder.GetEngineInstance(), 1, &size,
+                DALib::g_Engine->GetInstanceExtent(button->GetMeshHolder().GetEngineInstance(), 1, &size,
                                                  &centre);
             }
         }
@@ -196,22 +196,22 @@ namespace
         Vector where;
         if (HasInstance(button))
         {
-            const Vector* const placed = button->m_MeshHolder.GetPosition(); // FUN_00420fb0
+            const Vector* const placed = button->GetMeshHolder().GetPosition(); // FUN_00420fb0
             where = *placed;
         }
         else
         {
-            where.x = button->m_Offset.x + button->GetPosition().x;
-            where.y = button->GetPosition().y + button->m_Offset.y;
-            where.z = button->GetPosition().z + button->m_Offset.z;
+            where.x = button->GetOffset().x + button->GetPosition().x;
+            where.y = button->GetPosition().y + button->GetOffset().y;
+            where.z = button->GetPosition().z + button->GetOffset().z;
         }
 
         if (NNMontageDrawTileAt(tile, &where.x, rgba, size, MONTAGE_MIRROR_NONE, 0.0f)) // FUN_00559900
             return;
         if (!HasInstance(button))
             return;
-        SetHolderTint(&button->m_MeshHolder, rgba);
-        button->m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0); // FUN_0059efa0
+        SetHolderTint(&button->GetMeshHolder(), rgba);
+        button->GetMeshHolder().SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0); // FUN_0059efa0
     }
 
     void SetRGBA(unsigned char* out, unsigned char r, unsigned char g, unsigned char b,
@@ -703,7 +703,7 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
     if (m_Parent != nullptr && Win3DAnyCaptured()) // FUN_0059e6a0
     {
         CWinControl* const parentControl = m_Parent->AsWinControl();
-        if (parentControl != nullptr && parentControl->m_Captured == 0)
+        if (parentControl != nullptr && !parentControl->IsCaptured())
             return false;
     }
 
@@ -940,7 +940,7 @@ namespace
     bool HasToggleInstance(CNNToggleButtonControl const* control)
     {
         // The `CMP [reg+0x37c],-1` the slots inline.
-        return control->m_ToggleMesh.GetEngineInstance() !=
+        return control->GetToggleMesh().GetEngineInstance() !=
                INVALID_INSTANCE_INDEX;
     }
 
@@ -972,13 +972,13 @@ namespace
         info.m_IDs = ids;
         info.m_IDsAlt = ids;
         Transform xform;
-        xform = *DALib::g_Engine->GetInstanceTransform(control->m_MeshHolder.GetEngineInstance());
+        xform = *DALib::g_Engine->GetInstanceTransform(control->GetMeshHolder().GetEngineInstance());
         info.m_WorldPos[0] = xform.translation.x;
         info.m_WorldPos[1] = xform.translation.y;
         info.m_WorldPos[2] = xform.translation.z;
-        info.m_HalfExtents[0] = control->m_HalfExtents.x;
-        info.m_HalfExtents[1] = control->m_HalfExtents.y;
-        info.m_HalfExtents[2] = control->m_HalfExtents.z;
+        info.m_HalfExtents[0] = control->GetHalfExtents().x;
+        info.m_HalfExtents[1] = control->GetHalfExtents().y;
+        info.m_HalfExtents[2] = control->GetHalfExtents().z;
         info.m_Live = 1;
         NNToolTipFeedHover(&info);
     }

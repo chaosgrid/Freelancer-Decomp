@@ -41,7 +41,7 @@
 #include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"        // Win3DBegin / Win3DVertex3f / Win3DEnd / ... (OpenGL.cpp)
 #include "Interface/WinFactory.h"
-#include "Interface/Controls/WireControls.h"          // WireControlsJoinColumn (FUN_005a4b50)
+#include "Interface/Controls/WireControls.h"          // CWireStaticControl::JoinColumn (FUN_005a4b50)
 #include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
@@ -1235,7 +1235,7 @@ void CNNInventory::CreateControls()
                                            "Interface\\NeuroNet\\Inventory\\cargofull.3db",
                                            &barPosition, nullptr, &fullHalfExtents, 0, 0, 0, 1, 0, 0, 1,
                                            0, 0, 0, &zeroVector); // +0x4d0
-        m_FullCargoBar->m_ToolTipIDs = 0x43b;                        // +0xcc, no null test
+        m_FullCargoBar->SetToolTipIDs(0x43b);                        // +0xcc, no null test
         m_EmptyCargoBar = CreateStaticControl("Empty_Cargobar",
                                             "Interface\\NeuroNet\\Inventory\\cargoempty.3db",
                                             &barPosition, nullptr, &zeroVector, 0, 0, 0, 1, 0, 0, 1, 0, 0,
@@ -1360,9 +1360,9 @@ namespace
     {
         Transform frame;
         frame.rotation = bar->GetOrientation();
-        frame.translation.x = bar->m_Offset.x + bar->GetPosition().x;
-        frame.translation.y = bar->m_Offset.y + bar->GetPosition().y;
-        frame.translation.z = bar->m_Offset.z + bar->GetPosition().z;
+        frame.translation.x = bar->GetOffset().x + bar->GetPosition().x;
+        frame.translation.y = bar->GetOffset().y + bar->GetPosition().y;
+        frame.translation.z = bar->GetOffset().z + bar->GetPosition().z;
         Win3DBindModelview(nullptr, &frame); // FUN_00422690(0, &Transform)
         Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
         Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
@@ -1426,8 +1426,8 @@ void CNNInventory::Draw()
         }
     }
 
-    WireControlsJoinColumn(m_ItemButton, NN_INVENTORY_ROWS); // FUN_005a4b50
-    WireControlsJoinColumn(m_ItemView, NN_INVENTORY_ROWS);
+    CWireStaticControl::JoinColumn(m_ItemButton, NN_INVENTORY_ROWS); // FUN_005a4b50
+    CWireStaticControl::JoinColumn(m_ItemView, NN_INVENTORY_ROWS);
     CWinControl::Draw(); // FUN_005a0760
 
     if (m_EmptyCargoBar == nullptr || m_FullCargoBar == nullptr || m_SelectedCargoBar == nullptr)
@@ -1485,8 +1485,8 @@ void CNNInventory::Draw()
     }
 
     CWinControl* bar = m_FullCargoBar;
-    float const halfX = bar->m_HalfExtents.x;
-    float const halfY = bar->m_HalfExtents.y;
+    float const halfX = bar->GetHalfExtents().x;
+    float const halfY = bar->GetHalfExtents().y;
     float const width = halfX + halfX;
     float right = (float)((double)halfX -
                                      (double)width * free);
@@ -1521,7 +1521,7 @@ void CNNInventory::Draw()
         pipe->SetRenderState(D3DRS_ZFUNC, 4);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
         bar = m_SelectedCargoBar;
-        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->m_MeshHolder.GetEngineInstance(), 1.0f, 0, nullptr,
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->GetMeshHolder().GetEngineInstance(), 1.0f, 0, nullptr,
                                nullptr); // IRenderer2 +0x1c, &DAT_0067dbf8
     }
 
@@ -1531,7 +1531,7 @@ void CNNInventory::Draw()
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     NNInventoryDrawBarQuad(bar, right, halfX, halfY);
     pipe->SetRenderState(D3DRS_ZFUNC, 4);
-    DALib::g_Renderer->RenderInstance(Win3DGetCamera(), m_EmptyCargoBar->m_MeshHolder.GetEngineInstance(), 1.0f, 0,
+    DALib::g_Renderer->RenderInstance(Win3DGetCamera(), m_EmptyCargoBar->GetMeshHolder().GetEngineInstance(), 1.0f, 0,
                            nullptr, nullptr);
 }
 
@@ -1574,13 +1574,13 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
             info.m_IDs = 0x43b;
             // IEngine slot 40 (+0xa0): 3x4 transform, floats 9..11 the position.
             const Transform* const transform =
-                DALib::g_Engine->GetInstanceTransform(m_FullCargoBar->m_MeshHolder.GetEngineInstance());
+                DALib::g_Engine->GetInstanceTransform(m_FullCargoBar->GetMeshHolder().GetEngineInstance());
             info.m_WorldPos[0] = transform->translation.x;
             info.m_WorldPos[1] = transform->translation.y;
             info.m_WorldPos[2] = transform->translation.z;
-            info.m_HalfExtents[0] = m_FullCargoBar->m_HalfExtents.x;
-            info.m_HalfExtents[1] = m_FullCargoBar->m_HalfExtents.y;
-            info.m_HalfExtents[2] = m_FullCargoBar->m_HalfExtents.z;
+            info.m_HalfExtents[0] = m_FullCargoBar->GetHalfExtents().x;
+            info.m_HalfExtents[1] = m_FullCargoBar->GetHalfExtents().y;
+            info.m_HalfExtents[2] = m_FullCargoBar->GetHalfExtents().z;
             info.m_Live = 1;
             NNToolTipFeedHover(&info); // FUN_004be370
             return 1; // ~ToolTipHoverInfo
@@ -1598,13 +1598,13 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
         CWinControl* const toggle = m_EquipToggle[row];
         if (toggle == nullptr || !toggle->HasFlag(WIN3D_VISIBLE))
             return 0;
-        if (control->m_ToolTipIDs == 0)
+        if (control->GetToolTipIDs() == 0)
             return 0;
 
         // Retail does not initialise State before the toggle's slot 42 0x2f writes it.
         int state = 0;
         toggle->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-        GetIDsStringWWithRawFallback((unsigned)control->m_ToolTipIDs, g_NNTextScratchB,
+        GetIDsStringWWithRawFallback((unsigned)control->GetToolTipIDs(), g_NNTextScratchB,
                                      g_NNTextScratchCapacity);
         GetIDsStringWWithRawFallback(state != 0 ? 0x52a : 0x52b, g_NNTextScratchA,
                                      g_NNTextScratchCapacity);
@@ -1617,12 +1617,12 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
         info.m_IDsAlt = (int)reinterpret_cast<intptr_t>(control);
         info.m_IDs = 0;
         CWireStaticControl const* const wire = static_cast<CWireStaticControl const*>(m_ItemButton[row]);
-        info.m_WorldPos[0] = wire->m_WireCenter.x;
-        info.m_WorldPos[1] = wire->m_WireCenter.y;
-        info.m_WorldPos[2] = wire->m_WireCenter.z;
-        info.m_HalfExtents[0] = m_ItemButton[row]->m_HalfExtents.x;
-        info.m_HalfExtents[1] = m_ItemButton[row]->m_HalfExtents.y;
-        info.m_HalfExtents[2] = m_ItemButton[row]->m_HalfExtents.z;
+        info.m_WorldPos[0] = wire->GetWireCenter().x;
+        info.m_WorldPos[1] = wire->GetWireCenter().y;
+        info.m_WorldPos[2] = wire->GetWireCenter().z;
+        info.m_HalfExtents[0] = m_ItemButton[row]->GetHalfExtents().x;
+        info.m_HalfExtents[1] = m_ItemButton[row]->GetHalfExtents().y;
+        info.m_HalfExtents[2] = m_ItemButton[row]->GetHalfExtents().z;
         info.m_Live = 1;
         NNToolTipFeedHover(&info); // FUN_004be370
         return 1; // ~ToolTipHoverInfo
@@ -1939,7 +1939,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
     EquipDesc* const item = GetSelectedItem();
     m_Dealer->ClearSelection();
     m_Dealer->m_Ship.GetShipView()->SelectEquipDesc(item, true); // FUN_00585d20
-    m_Dealer->m_Ship.GetShipView()->SelectInstance(m_Ship.GetShipView()->m_SelInstance, false,
+    m_Dealer->m_Ship.GetShipView()->SelectInstance(m_Ship.GetShipView()->GetSelInstance(), false,
                                           (int)item->m_ArchID); // FUN_00585bd0
     return 0;
 }
@@ -2609,7 +2609,7 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
             int nameIDs = 0;
             if (good != nullptr)
             {
-                mesh->m_UserData = (int)row;
+                mesh->SetUserData((int)row);
                 char const* const icon = good->m_ItemIcon.m_Value; // +0x78
                 if (icon != nullptr)
                 {
@@ -2739,7 +2739,7 @@ void CNNInventory::BindControls()
     {
         // +0x518; the view is a ShipViewControl.
         CShipViewControl* const view = static_cast<CShipViewControl*>(m_InfoCardView);
-        view->m_ViewFlags = (unsigned char)(view->m_ViewFlags & 0x7f);
+        view->ClearViewFlags(0x80);
     }
 
     m_FilterWeapons = FindChild("Filter_Weapons");

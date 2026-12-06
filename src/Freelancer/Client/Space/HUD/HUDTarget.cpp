@@ -504,13 +504,13 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
     m_ShipName = CreateTextControl("TargetShipName", "HudSmall", &shipNamePos, nullptr, 0.205f,
                                  0.03f, 1.0f, 0, FONT_ALIGN_CENTER, 0, 1);
     m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x14);
-    m_ShipName->m_HomeOffset = shipNamePos;
+    m_ShipName->SetHomeOffset(shipNamePos);
 
     Vector const subNamePos = {-0.488f, -0.218f, 0.0f};
     m_SubtargetName = CreateTextControl("SubtargetName", "HudSmall", &subNamePos, nullptr, 0.205f,
                                       0.03f, 1.0f, 0, FONT_ALIGN_CENTER, 0, 1);
     m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x14);
-    m_SubtargetName->m_HomeOffset = subNamePos;
+    m_SubtargetName->SetHomeOffset(subNamePos);
 
     Vector const smallHalf = {0.014f, 0.014f, 0.0f}; // 0x3c656042
 
@@ -828,12 +828,12 @@ void CHUDTarget::UpdateLabels()
     {
         CNNTextControl* const label = labels[index];
         label->SetFont(playerShip ? m_PlayerNameFont : m_SmallFont);
-        label->m_Offset = label->m_HomeOffset;
+        label->RestoreHomeOffset();
         if (playerShip)
         {
-            label->m_Offset.y = (float)((double)label->m_Offset.y - 0.004);
+            label->SetOffsetY((float)((double)label->GetOffset().y - 0.004));
         }
-        label->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&label->m_Offset), 0);
+        label->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&label->GetOffset()), 0);
     }
 
     // The name line (Mode 0) with the faction short name.

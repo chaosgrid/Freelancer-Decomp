@@ -865,11 +865,11 @@ void CNNNavMap::ShowObjectTools()
     m_ObjectToolsShown = 1;
     m_OptionBridge->Show();
     rayPos.x = (float)((double)rayPos.x +
-                                   (double)m_OptionBridge->m_AttachPosition.x);
+                                   (double)m_OptionBridge->GetStoredAttachPosition().x);
     rayPos.y = (float)((double)rayPos.y +
-                                   (double)m_OptionBridge->m_AttachPosition.y);
+                                   (double)m_OptionBridge->GetStoredAttachPosition().y);
     rayPos.z = (float)((double)rayPos.z +
-                                   (double)m_OptionBridge->m_AttachPosition.z);
+                                   (double)m_OptionBridge->GetStoredAttachPosition().z);
     m_OptionBridge->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&rayPos), 0);
 
     // The zoom button of the view, hidden when the jump applies.

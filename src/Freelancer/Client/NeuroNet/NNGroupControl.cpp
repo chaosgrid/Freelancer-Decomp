@@ -244,7 +244,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
         m_BtnAccept = CreateRichTextWireButtonControl(
             "BtnAccept", "ui_select_item", &position, &half, 0, 0, IDS_TIP_GROUP_OFFER_ACCEPT, 0, 0, 0);
         CRDLRefNode ref(m_Texts[NN_GROUP_TEXT_ACCEPT]);
-        (*m_BtnAccept->m_TextWinRef)->AppendNode(ref);
+        (*m_BtnAccept->GetTextWinRef())->AppendNode(ref);
     }
     // m_BtnDecline, DAT_0061158c.. = {0.089, 0.021} / {0.12, -0.03}.
     {
@@ -253,7 +253,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
         m_BtnDecline = CreateRichTextWireButtonControl(
             "BtnDecline", "ui_select_item", &position, &half, 0, 0, IDS_TIP_GROUP_OFFER_DECLINE, 0, 0, 0);
         CRDLRefNode ref(m_Texts[NN_GROUP_TEXT_DECLINE]);
-        (*m_BtnDecline->m_TextWinRef)->AppendNode(ref);
+        (*m_BtnDecline->GetTextWinRef())->AppendNode(ref);
     }
     // m_BtnLeave, DAT_0061159c.. = {0.089, 0.021} / {DAT_0066da5c, -0.1}.
     {
@@ -264,7 +264,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
                 "BtnLeave", "ui_select_item", &position, &half, 0, 0, IDS_TIP_LEAVE_YOUR_CURRENT_GROUP, 0, 0, 0);
         m_BtnLeave = leave;
         CRDLRefNode ref(m_Texts[NN_GROUP_TEXT_LEAVE_GROUP]);
-        (*leave->m_TextWinRef)->AppendNode(ref);
+        (*leave->GetTextWinRef())->AppendNode(ref);
     }
     {
         Vector const position = {0.23f, 0.23f, 0.0f};    // 0x3e6b851f
@@ -481,8 +481,8 @@ void CNNGroupControl::RefreshRequestDisplay()
             m_RequestDisplay->AppendNode(style);
         }
 
-        CRichTextWin* const acceptCaption = *m_BtnAccept->m_TextWinRef;
-        CRichTextWin* const declineCaption = *m_BtnDecline->m_TextWinRef;
+        CRichTextWin* const acceptCaption = *m_BtnAccept->GetTextWinRef();
+        CRichTextWin* const declineCaption = *m_BtnDecline->GetTextWinRef();
         if (m_ShownShipID == 0)
         {
             // A group invitation.

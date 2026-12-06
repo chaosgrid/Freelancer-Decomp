@@ -223,7 +223,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
     else
     {
         CHardpointSummary summary;
-        summary.AnalyzeInstance(m_ShipView->m_Instance);
+        summary.AnalyzeInstance(m_ShipView->GetInstance());
 
         if (hardpoint->m_Value == EquipDesc::CARGO_BAY_HP_NAME.m_Value)
         {

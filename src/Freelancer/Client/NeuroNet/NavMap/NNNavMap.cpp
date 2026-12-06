@@ -108,7 +108,7 @@ namespace
     // in retail).
     void ScaleToolButtonMesh(CWinControl* button)
     {
-        NavMapScaleMeshRotation(&button->m_MeshHolder, 1.7f);
+        NavMapScaleMeshRotation(&button->GetMeshHolder(), 1.7f);
     }
 
     // Inlined three times in Create: the objective line's Font::String goes multi-line,

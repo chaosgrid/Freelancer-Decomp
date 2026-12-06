@@ -188,8 +188,8 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
         m_InfoCard = parent->CreateButtonControl(
             g_TradeWidgetName, g_QuestionMesh, g_QuestionMesh, nullptr, nullptr, &at, nullptr, &zero,
             0, 0, 0, 1, 0, 0, 0);
-        m_InfoCard->m_OwnerData = this;
-        WinControlHalfExtentsFromMesh(&m_InfoCard->m_HalfExtents, &m_InfoCard->m_MeshHolder);
+        m_InfoCard->SetOwnerData(this);
+        m_InfoCard->HalfExtentsFromMesh();
         m_InfoCard->SetHitPriority(1000);
         m_InfoCard->Hide();
     }
@@ -203,8 +203,8 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     m_InfoFrame = parent->CreateButtonControl(
         g_TradeWidgetName, g_ItemInfoMesh, g_ItemInfoMesh, nullptr, nullptr, &base, nullptr, &zero, 1,
         0, 0, 1, 0, 0, 0);
-    m_InfoFrame->m_OwnerData = this;
-    WinControlHalfExtentsFromMesh(&m_InfoFrame->m_HalfExtents, &m_InfoFrame->m_MeshHolder);
+    m_InfoFrame->SetOwnerData(this);
+    m_InfoFrame->HalfExtentsFromMesh();
 
     // The item frame (0.175 is the string "333>" read as a float, 0x005d60a4), always drawn
     // tinted (+0x337).
@@ -216,9 +216,9 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     m_IconFrame = parent->CreateButtonControl(
         g_TradeWidgetName, g_ItemViewMesh, g_ItemViewMesh, nullptr, nullptr, &at, nullptr, &zero, 1,
         0, 0, 1, 0, 0, 0);
-    m_IconFrame->m_OwnerData = this;
+    m_IconFrame->SetOwnerData(this);
     m_IconFrame->SetGlow(1);
-    WinControlHalfExtentsFromMesh(&m_IconFrame->m_HalfExtents, &m_IconFrame->m_MeshHolder);
+    m_IconFrame->HalfExtentsFromMesh();
 
     // The icon at the same place, a StaticControl.
     Vector iconAt;
@@ -230,10 +230,10 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     FormatTradeWidgetName("IconMesh");
     m_IconMesh = parent->CreateStaticControl(g_TradeWidgetName, g_ItemViewMesh, &iconAt, nullptr, &at, 0,
                                            0, 0, 1, 0, 1, 1, 100, 0, 0, &zero);
-    m_IconMesh->m_UserData = PointerField(m_IconMesh);
-    m_IconMesh->m_OwnerData = this;
-    WinControlHalfExtentsFromMesh(&m_IconMesh->m_HalfExtents, &m_IconMesh->m_MeshHolder);
-    m_InfoFrame->m_UserData = PointerField(m_IconMesh);
+    m_IconMesh->SetUserData(PointerField(m_IconMesh));
+    m_IconMesh->SetOwnerData(this);
+    m_IconMesh->HalfExtentsFromMesh();
+    m_InfoFrame->SetUserData(PointerField(m_IconMesh));
 
     // DAT_005c99c8.
     iconAt.x = base.x - 0.01f;
@@ -256,17 +256,12 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     FormatTradeWidgetName("CargoBar");
     m_HealthBar = static_cast<CCargoBarControl*>(
         WinFactoryCreate(g_TradeWidgetName, "CargoBarControl", parent, nullptr));
-    m_HealthBar->m_HalfExtents = {0.0264f, 0.0032f, 0.0f};
-    m_HealthBar->m_Horizontal = 1;
-    m_HealthBar->m_Offset.x = base.x - 0.176f;
-    m_HealthBar->m_Offset.y = base.y - 0.0272f;
-    m_HealthBar->m_Offset.z = base.z;
-    m_HealthBar->m_Capacity = 100.0f;
-    m_HealthBar->m_Used = 100.0f;
-    m_HealthBar->m_Color[0] = 0x00;
-    m_HealthBar->m_Color[1] = 0xc8;
-    m_HealthBar->m_Color[2] = 0x00;
-    m_HealthBar->m_Color[3] = 0xff;
+    m_HealthBar->SetHalfExtents({0.0264f, 0.0032f, 0.0f});
+    m_HealthBar->SetHorizontal(1);
+    m_HealthBar->StoreOffset({base.x - 0.176f, base.y - 0.0272f, base.z});
+    m_HealthBar->SetCapacity(100.0f);
+    m_HealthBar->SetUsed(100.0f);
+    m_HealthBar->SetColor(0x00, 0xc8, 0x00, 0xff);
     m_HealthBar->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, 0);
 }
 
@@ -321,7 +316,7 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
         m_ItemName->SetProperty(TEXT_PROP_SET_IDS, 0x476, 0);
         if (m_InfoCard != nullptr)
             m_InfoCard->Hide();
-        m_HealthBar->m_Used = 0.0f;
+        m_HealthBar->SetUsed(0.0f);
     }
     else
     {
@@ -336,8 +331,8 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
             m_IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(mesh.m_Value), PointerArg(material.m_Value));
         m_ItemName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)idsName, 0);
         // Truncated to an int percentage (100.0 is the double DAT_005ca320).
-        m_HealthBar->m_Used = (float)(
-            (int)((double)newItem->m_Health * 100.0));
+        m_HealthBar->SetUsed((float)(
+            (int)((double)newItem->m_Health * 100.0)));
     }
 
     wchar_t countText[58];
@@ -407,7 +402,7 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
     // The row pitch is the first info frame's full height.
     float rowHeight;
     if (line->GetInfoFrame() != nullptr)
-        rowHeight = line->GetInfoFrame()->m_HalfExtents.y + line->GetInfoFrame()->m_HalfExtents.y;
+        rowHeight = line->GetInfoFrame()->GetHalfExtents().y + line->GetInfoFrame()->GetHalfExtents().y;
     else
         rowHeight = 0.0f;
 
@@ -439,7 +434,7 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
         &nextOffset, scrollDownHP, &nextMouse, false, g_UpArrowMesh, &prevOffset, scrollUpHP,
         &prevMouse, false, g_ScrollHandleMesh, &thumbOffset0, &thumbOffset1, thumbTopHP,
         thumbBottomHP, &thumbMouse, false, 0, 0, m_VisibleRows, false, false);
-    m_ScrollBar->m_OwnerData = this;
+    m_ScrollBar->SetOwnerData(this);
 
     Refresh(-1);
 }

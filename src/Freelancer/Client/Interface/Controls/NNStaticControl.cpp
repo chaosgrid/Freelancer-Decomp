@@ -62,7 +62,7 @@ namespace
 
     bool HasInstance(CWinControl const* control)
     {
-        return control->m_MeshHolder.GetEngineInstance() !=
+        return control->GetMeshHolder().GetEngineInstance() !=
                INVALID_INSTANCE_INDEX;
     }
 
@@ -72,11 +72,11 @@ namespace
     {
         Transform transform;
         TransformSetIdentity(transform); // FUN_004215b0 with the position cleared
-        transform.translation.x = self->m_Offset.x + self->GetPosition().x;
-        transform.translation.y = self->m_Offset.y + self->GetPosition().y;
-        transform.translation.z = self->m_Offset.z + self->GetPosition().z;
-        DALib::g_Engine->SetInstanceMatrix(self->m_MeshHolder.GetEngineInstance(), &transform);
-        DALib::g_Engine->UpdateInstance(self->m_MeshHolder.GetEngineInstance(), 0, nullptr);
+        transform.translation.x = self->GetOffset().x + self->GetPosition().x;
+        transform.translation.y = self->GetOffset().y + self->GetPosition().y;
+        transform.translation.z = self->GetOffset().z + self->GetPosition().z;
+        DALib::g_Engine->SetInstanceMatrix(self->GetMeshHolder().GetEngineInstance(), &transform);
+        DALib::g_Engine->UpdateInstance(self->GetMeshHolder().GetEngineInstance(), 0, nullptr);
     }
 
     // One plane rotation of the three rows of a 3x3, as SetOrientation and the angle
@@ -108,13 +108,13 @@ namespace
                            float newAngle)
     {
         Transform xform;
-        xform = *DALib::g_Engine->GetInstanceTransform(self->m_MeshHolder.GetEngineInstance());
+        xform = *DALib::g_Engine->GetInstanceTransform(self->GetMeshHolder().GetEngineInstance());
         double const back = -(double)oldAngle;
         RotateColumns(&xform.rotation, colA, colB, (float)cos(back), sin(back));
         double const forward = (double)newAngle;
         RotateColumns(&xform.rotation, colA, colB, cos(forward), sin(forward));
-        DALib::g_Engine->SetInstanceMatrix(self->m_MeshHolder.GetEngineInstance(), &xform);
-        DALib::g_Engine->UpdateInstance(self->m_MeshHolder.GetEngineInstance(), 0, nullptr);
+        DALib::g_Engine->SetInstanceMatrix(self->GetMeshHolder().GetEngineInstance(), &xform);
+        DALib::g_Engine->UpdateInstance(self->GetMeshHolder().GetEngineInstance(), 0, nullptr);
     }
 
     // The "boolean" INI keys: only a value equal to 0.0 (DAT_005c8ba8) gives 0.

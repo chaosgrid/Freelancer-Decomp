@@ -36,6 +36,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 class CRichTextWin;
 class CRichTextEditWin;
@@ -214,6 +215,11 @@ struct IDataViewOwner
     virtual void DataViewSlot0(unsigned a, unsigned b) = 0; // +0x00
     virtual void DataViewSlot1(unsigned a) = 0;             // +0x04
 };
+
+// FUN_005a1340 (thiscall on HalfExtents, RET 4; WinControlChildren.cpp) -- the mesh's box via
+// FUN_0059f0d0; on success HalfExtents = {box[0], box[2], 0}. Callers pass a control's +0xb4
+// and its +0x80 holder (NN_Inventory 0x004782b1 and nine other windows).
+bool WinControlHalfExtentsFromMesh(Vector* halfExtents, CClientMeshHolder* holder);
 
 // The bits of WinControl::m_PositionFlags.
 enum WinPositionFlag
@@ -426,6 +432,34 @@ public:
         bool thumbNoMeshRender, int minRange, int maxRange, int pageSize,
         bool sliderBehavior, bool noZEnableArg);
 
+    CClientMeshHolder const& GetMeshHolder() const { return m_MeshHolder; }
+    CClientMeshHolder& GetMeshHolder() { return m_MeshHolder; }
+    // The offset member itself; the virtual SetOffset also re-places the instance.
+    Vector const& GetOffset() const { return m_Offset; }
+    void StoreOffset(Vector const& value) { m_Offset = value; }
+    // The offset back at the rest offset the HUD panels park in m_HomeOffset.
+    void RestoreHomeOffset() { m_Offset = m_HomeOffset; }
+    void SetOffsetY(float value) { m_Offset.y = value; }
+    Vector const& GetHalfExtents() const { return m_HalfExtents; }
+    void SetHalfExtents(Vector const& value) { m_HalfExtents = value; }
+    // The half extents taken from the mesh's box (WinControlHalfExtentsFromMesh).
+    void HalfExtentsFromMesh() { WinControlHalfExtentsFromMesh(&m_HalfExtents, &m_MeshHolder); }
+    Vector const& GetHitOffset() const { return m_HitOffset; }
+    int GetToolTipIDs() const { return m_ToolTipIDs; }
+    void SetToolTipIDs(int value) { m_ToolTipIDs = value; }
+    // Copies path into the mesh path without loading it.
+    void SetMeshPath(char const* path) { strcpy(m_MeshPath, path); }
+    bool IsCaptured() const { return m_Captured != 0; }
+    Vector const& GetHomeOffset() const { return m_HomeOffset; }
+    void SetHomeOffset(Vector const& value) { m_HomeOffset = value; }
+    int GetUserData() const { return m_UserData; }
+    void SetUserData(int value) { m_UserData = value; }
+    void* GetOwnerData() const { return m_OwnerData; }
+    void SetOwnerData(void* value) { m_OwnerData = value; }
+    // The stored hardpoint position itself (the virtual GetAttachPosition is slot 41).
+    Vector const& GetStoredAttachPosition() const { return m_AttachPosition; }
+
+protected:
     CClientMeshHolder m_MeshHolder;   // +0x080
     Vector m_Offset;                  // +0x0a8
     Vector m_HalfExtents;             // +0x0b4
@@ -433,21 +467,33 @@ public:
     int m_ToolTipIDs;                 // +0x0cc
     char m_MeshPath[0x100];           // +0x0d0
     char m_HardpointName[0x100];      // +0x1d0
+
+private:
     unsigned char m_Captured;        // +0x2d0
+
+protected:
     unsigned char m_NoZEnable;       // +0x2d1
     unsigned char m_Field2d2;         // +0x2d2 -- property 9 (FUN_005a13c0) and 1 by several subclasses; never read in
                                     // the exe
+
+private:
     unsigned char m_IdentityHitOrientation; // +0x2d3
     // +0x2d4 -- not written by the ctor and never read by WinControl itself: the HUD panels park
     // a child's rest Offset here (HUD_Target 0x004e0ee0.., HUD_ContactList 0x004d38e7) and hand
     // it to ButtonMover as the slide start (0x0045ce55, 0x004e4188).
     Vector m_HomeOffset;
+
+protected:
     // +0x2e0 -- ctor {0, 0, 10000.0f}; the ButtonControl, StaticControl, TextControl and
     // WireStaticControl SetPosition overrides store their NewPosition here. No reader found.
     Vector m_RequestedPosition;
+
+private:
     int m_UserData;                   // +0x2ec -- ctor 0
     void* m_OwnerData;                 // +0x2f0 -- ctor 0
-    unsigned char m_PositionFlags;    // +0x2f4 -- bit0: instance position includes +0xa8
+
+protected:
+    unsigned char m_PositionFlags;   // +0x2f4 -- bit0: instance position includes +0xa8
     // +0x2f8: the orientation, then the position of the hardpoint this control is attached to
     // -- together the Transform GetHardpointTransform fills.
     union
@@ -462,26 +508,26 @@ public:
     unsigned char m_Attached;        // +0x328
 
 private:
+    struct LayoutCheck;
     CWinControl(CWinControl const&) = delete;
     CWinControl& operator=(CWinControl const&) = delete;
 };
 
 static_assert(sizeof(CWinControl) == 0x32c, "retail CWinControl is 0x32c bytes");
-static_assert(offsetof(CWinControl, m_MeshHolder) == 0x80, "CWinControl +0x80 mesh holder");
-static_assert(offsetof(CWinControl, m_Offset) == 0xa8, "CWinControl +0xa8 offset");
-static_assert(offsetof(CWinControl, m_HalfExtents) == 0xb4, "CWinControl +0xb4 half extents");
-static_assert(offsetof(CWinControl, m_HitOffset) == 0xc0, "CWinControl +0xc0 hit offset");
-static_assert(offsetof(CWinControl, m_ToolTipIDs) == 0xcc, "CWinControl +0xcc tooltip");
-static_assert(offsetof(CWinControl, m_MeshPath) == 0xd0, "CWinControl +0xd0 mesh path");
-static_assert(offsetof(CWinControl, m_HardpointName) == 0x1d0, "CWinControl +0x1d0 hardpoint");
-static_assert(offsetof(CWinControl, m_Captured) == 0x2d0, "CWinControl +0x2d0 captured");
-static_assert(offsetof(CWinControl, m_RequestedPosition) == 0x2e0, "CWinControl +0x2e0");
-static_assert(offsetof(CWinControl, m_PositionFlags) == 0x2f4, "CWinControl +0x2f4 flags");
-static_assert(offsetof(CWinControl, m_AttachOrientation) == 0x2f8, "CWinControl +0x2f8 attach");
-static_assert(offsetof(CWinControl, m_AttachPosition) == 0x31c, "CWinControl +0x31c attach pos");
-static_assert(offsetof(CWinControl, m_Attached) == 0x328, "CWinControl +0x328 attached");
 
-// FUN_005a1340 (thiscall on HalfExtents, RET 4; WinControlChildren.cpp) -- the mesh's box via
-// FUN_0059f0d0; on success HalfExtents = {box[0], box[2], 0}. Callers pass a control's +0xb4
-// and its +0x80 holder (NN_Inventory 0x004782b1 and nine other windows).
-bool WinControlHalfExtentsFromMesh(Vector* halfExtents, CClientMeshHolder* holder);
+struct CWinControl::LayoutCheck
+{
+    static_assert(offsetof(CWinControl, m_MeshHolder) == 0x80, "CWinControl +0x80 mesh holder");
+    static_assert(offsetof(CWinControl, m_Offset) == 0xa8, "CWinControl +0xa8 offset");
+    static_assert(offsetof(CWinControl, m_HalfExtents) == 0xb4, "CWinControl +0xb4 half extents");
+    static_assert(offsetof(CWinControl, m_HitOffset) == 0xc0, "CWinControl +0xc0 hit offset");
+    static_assert(offsetof(CWinControl, m_ToolTipIDs) == 0xcc, "CWinControl +0xcc tooltip");
+    static_assert(offsetof(CWinControl, m_MeshPath) == 0xd0, "CWinControl +0xd0 mesh path");
+    static_assert(offsetof(CWinControl, m_HardpointName) == 0x1d0, "CWinControl +0x1d0 hardpoint");
+    static_assert(offsetof(CWinControl, m_Captured) == 0x2d0, "CWinControl +0x2d0 captured");
+    static_assert(offsetof(CWinControl, m_RequestedPosition) == 0x2e0, "CWinControl +0x2e0");
+    static_assert(offsetof(CWinControl, m_PositionFlags) == 0x2f4, "CWinControl +0x2f4 flags");
+    static_assert(offsetof(CWinControl, m_AttachOrientation) == 0x2f8, "CWinControl +0x2f8 attach");
+    static_assert(offsetof(CWinControl, m_AttachPosition) == 0x31c, "CWinControl +0x31c attach pos");
+    static_assert(offsetof(CWinControl, m_Attached) == 0x328, "CWinControl +0x328 attached");
+};

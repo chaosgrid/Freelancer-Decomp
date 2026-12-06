@@ -85,7 +85,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
 {
     // FUN_00562a60. The names go through a 0x2000-byte _vsnprintf buffer.
     char name[0x2000];
-    Vector const* const dialogOffset = &dialog->m_Offset; // +0xa8
+    Vector const* const dialogOffset = &dialog->GetOffset(); // +0xa8
 
     // The row's tool tip twice, then property 0x35 = 1.
     Vector const checkOffset = {desc.x, desc.y, desc.z};
@@ -148,15 +148,15 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
         m_Data->SetIMEEnabled(false);
         {
             CStyleNode const style(TEXT_STYLE_BODY);
-            RdlAppendClone(m_Data->m_FixedStyle, style);
+            RdlAppendClone(m_Data->GetFixedStyle(), style);
         }
         {
             CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-            RdlAppendClone(m_Data->m_Prefix, justify);
+            RdlAppendClone(m_Data->GetPrefix(), justify);
         }
         {
             CTextNode const space(L" ", -1);                   // DAT_005cef90
-            RdlAppendClone(m_Data->m_Prefix, space);
+            RdlAppendClone(m_Data->GetPrefix(), space);
         }
         m_Data->SetMaxLength(4);
         m_Data->SetDrawFrame(true);

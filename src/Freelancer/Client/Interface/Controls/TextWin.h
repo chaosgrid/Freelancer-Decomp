@@ -50,25 +50,43 @@ public:
     // layout generation; m_TextScale = Scale on both paths.
     void SetFont(char const* fontName, float scale);
 
+    void SetEnabled(unsigned char value) { m_Enabled = value; }
+    void SetHAlign(unsigned value) { m_HAlign = value; }
+
+protected:
     FontString m_Text;               // +0x07c (0x34)
     float m_TextScale;                // +0x0b0 -- 0.002f
     float m_Width;                    // +0x0b4 -- the text box, in world units at this depth
     float m_Height;                   // +0x0b8
     float m_Bounds[4];                // +0x0bc -- {0, 0, width, -height}, rebuilt by Draw
     unsigned long m_ColorIdle;        // +0x0cc -- DAT_00679bb0
+
+private:
     unsigned long m_ColorPulse;       // +0x0d0 -- pulse base, DAT_00679ba4
+
+protected:
     unsigned long m_ColorD4;          // +0x0d4 -- zeroed; only ToolTip ApplyHover writes it, no reader
     unsigned long m_BackgroundColor;  // +0x0d8 -- the box Rollover / ToolTip Draw fill
+
+private:
     unsigned long m_ColorInactive;    // +0x0dc -- DAT_00679b94
+
+protected:
     // +0xe0 / +0xe2 / +0xe3 / +0xe4 / +0xe5: written (InitTextDefaults, Rollover, ToolTip,
     // TextMsgButton::SetFlagsE4E5), never read in the exe.
     unsigned char m_FlagE0;           // +0x0e0 -- InitTextDefaults 0, Rollover 0, ToolTip 1; never read
     unsigned char m_DrawBackground;  // +0x0e1 -- Rollover / ToolTip Draw: the filled, outlined box
+
+private:
     unsigned char m_FlagE2;           // +0x0e2 -- InitTextDefaults 1; never read
+
+protected:
     unsigned char m_FlagE3;           // +0x0e3 -- InitTextDefaults 0, TextMsgButton FUN_005753b0 1; never read
     unsigned char m_FieldE4;          // +0x0e4 -- TextMsgButton FUN_005753b0 only; never read
     unsigned char m_FieldE5;          // +0x0e5 -- TextMsgButton FUN_005753b0 only; never read
     unsigned char m_Enabled;         // +0x0e6 -- Draw: idle / pulse colour, else m_ColorInactive
+
+private:
     unsigned m_HAlign;                // +0x0e8 -- FontAlign of the Font::String draw origin
 
 private:

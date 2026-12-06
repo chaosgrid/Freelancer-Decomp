@@ -121,25 +121,47 @@ public:
     unsigned char GetButtonBits2() const { return m_ButtonBits2; }
     void SetButtonBits2(unsigned char value) { m_ButtonBits2 = value; }
     void SetGlow(unsigned char value) { m_Glow = value; }
+    void SetUseColour(unsigned char value) { m_UseColour = value; }
+    ButtonMontageTile* GetMontageTile() const { return m_MontageTile; }
+    void SetMontageTile(ButtonMontageTile* value) { m_MontageTile = value; }
+    // Copies the four RGBA bytes at rgba into the colour.
+    void SetColour(void const* rgba) { memcpy(m_Colour, rgba, sizeof(m_Colour)); }
 
+protected:
     int m_ToolTip2IDs;               // +0x32c
     unsigned char m_ButtonBits;      // +0x330
+
+private:
     unsigned char m_ButtonBits2;     // +0x331
     unsigned char m_Spin;           // +0x332
+
+protected:
     unsigned char m_Blink;          // +0x333
     unsigned char m_BlinkPhase;     // +0x334
     unsigned char m_MontageMode;     // +0x335
+
+private:
     unsigned char m_UseColour;      // +0x336
     unsigned char m_Glow;           // +0x337
     ButtonMontageTile* m_MontageTile; // +0x338
     float m_SpinAngle;               // +0x33c
     float m_SpinSpeed;               // +0x340
+
+protected:
     float m_BlinkTimer;              // +0x344
     unsigned long m_GlowARGB;        // +0x348
+
+private:
     int m_CommandID;                 // +0x34c
+
+protected:
     std::string m_Mesh2;             // retail +0x350 (VC6 std::string)
     std::string m_SoundName;         // retail +0x360 (VC6 std::string)
+
+private:
     unsigned char m_Colour[4];       // retail +0x370
+
+protected:
     int m_UISoundSlot;               // retail +0x374
 
 private:
@@ -195,6 +217,10 @@ public:
               unsigned char actionButton, unsigned char noColorChange,
               unsigned char newNoZEnable, int newToolTipIDs, int newToolTip2IDs);
 
+    CClientMeshHolder const& GetToggleMesh() const { return m_ToggleMesh; }
+    CClientMeshHolder& GetToggleMesh() { return m_ToggleMesh; }
+
+private:
     // retail +0x378: torn down after the two strings declared behind it -- the retail order of
     // FUN_0055d710.
     CClientMeshHolder m_ToggleMesh;

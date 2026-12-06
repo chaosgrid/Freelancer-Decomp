@@ -29,7 +29,7 @@
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"                  // CWin3D::Reparent, Win3DFindByName, CWin3D::DeleteTree
 #include "Interface/WinFactory.h"
-#include "Interface/Controls/WireControls.h"          // WireControlsJoinColumn (FUN_005a4b50)
+#include "Interface/Controls/WireControls.h"          // CWireStaticControl::JoinColumn (FUN_005a4b50)
 
 #include "Common/Archetype.h"
 #include "Common/EqObjArchetype.h"
@@ -706,9 +706,9 @@ void CNNRepair::Draw()
             child->SetDrawLayer(0x65);
     }
 
-    WireControlsJoinColumn(m_IconFrames, 9);     // FUN_005a4b50
-    WireControlsJoinColumn(m_TextAreas, 9);
-    WireControlsJoinColumn(m_CheckBoxFrames, 9);
+    CWireStaticControl::JoinColumn(m_IconFrames, 9);     // FUN_005a4b50
+    CWireStaticControl::JoinColumn(m_TextAreas, 9);
+    CWireStaticControl::JoinColumn(m_CheckBoxFrames, 9);
     CWinControl::Draw(); // FUN_005a0760 (tail jump)
 }
 

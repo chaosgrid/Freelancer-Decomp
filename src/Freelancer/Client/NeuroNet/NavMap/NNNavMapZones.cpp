@@ -36,7 +36,7 @@
 #include "Interface/Win3D.h"                  // WIN3D_VISIBLE, Win3DGetCamera
 #include "Common/Graphics/OpenGL.h"        // Win3DBegin / Vertex / Color / Viewport ...
 #include "Interface/Win3DRenderables.h"      // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
-#include "Interface/Controls/WireControls.h"          // WireControlsJoinColumn (FUN_005a4b50)
+#include "Interface/Controls/WireControls.h"          // CWireStaticControl::JoinColumn (FUN_005a4b50)
 #include "X86Math/X86Math.h"                // Transform, Matrix, Vector, CI3DMathEngine
 #include "Common/Object.h"
 #include "Common/Csys.h"            // Acquire3DMathEngine (FUN_005b73e0), Transform

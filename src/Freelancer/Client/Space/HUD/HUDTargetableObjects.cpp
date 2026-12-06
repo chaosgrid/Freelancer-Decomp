@@ -1563,11 +1563,11 @@ namespace
     void DrawReticleLabel(CWinControl* textControl, FontString* label, Vector const& point)
     {
         CNNTextControl* const text = static_cast<CNNTextControl*>(textControl);
-        FontString* const saved = text->m_FontString;
-        text->m_FontString = label;
+        FontString* const saved = text->GetFontString();
+        text->SetFontString(label);
         text->SetProperty(WIN_PROP_POSITION, reinterpret_cast<uintptr_t>(&point), 0);
         text->Draw();
-        text->m_FontString = saved;
+        text->SetFontString(saved);
     }
 
     // All three components equal (ordered; NaN is never equal).

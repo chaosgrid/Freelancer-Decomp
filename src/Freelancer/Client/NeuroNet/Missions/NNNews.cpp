@@ -30,7 +30,7 @@
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"                  // Win3DFindByName, CWin3D::DeleteTree
 #include "Interface/WinFactory.h"
-#include "Interface/Controls/WireControls.h"          // WireControlsJoinColumn (FUN_005a4b50)
+#include "Interface/Controls/WireControls.h"          // CWireStaticControl::JoinColumn (FUN_005a4b50)
 #include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
@@ -647,7 +647,7 @@ void CNNNews::Draw()
     }
 
     // Only the box column is joined.
-    WireControlsJoinColumn(m_HeadlineBoxes, 5); // FUN_005a4b50
+    CWireStaticControl::JoinColumn(m_HeadlineBoxes, 5); // FUN_005a4b50
     m_Background->SetDrawLayer(0x63);
     m_StoryText->SetDrawLayer(0x67);
 

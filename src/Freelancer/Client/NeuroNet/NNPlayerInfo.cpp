@@ -28,7 +28,7 @@
 #include "Interface/Win3D.h"                  // CWin3D::Reparent (FUN_0059dd00), CWin3D::DeleteTree
                                     // (FUN_0043d2a0), Win3DGetCamera (DAT_0067dbf8)
 #include "Common/Graphics/OpenGL.h"        // Win3DBegin / Win3DVertex3f / Win3DEnd / ...
-#include "Interface/Controls/WireControls.h"          // WireControlsJoinColumn (FUN_005a4b50)
+#include "Interface/Controls/WireControls.h"          // CWireStaticControl::JoinColumn (FUN_005a4b50)
 #include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
@@ -111,9 +111,9 @@ namespace
     {
         Transform frame;
         frame.rotation = bar->GetOrientation();
-        frame.translation.x = bar->m_Offset.x + bar->GetPosition().x;
-        frame.translation.y = bar->m_Offset.y + bar->GetPosition().y;
-        frame.translation.z = bar->m_Offset.z + bar->GetPosition().z;
+        frame.translation.x = bar->GetOffset().x + bar->GetPosition().x;
+        frame.translation.y = bar->GetOffset().y + bar->GetPosition().y;
+        frame.translation.z = bar->GetOffset().z + bar->GetPosition().z;
         Win3DBindModelview(nullptr, &frame); // FUN_00422690(0, &Transform)
         Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
         Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
@@ -459,7 +459,7 @@ void CNNPlayerInfo::Draw()
         m_FactionFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, captionIDs, 0);
     }
 
-    WireControlsJoinColumn(m_FactionFrames, 6); // FUN_005a4b50
+    CWireStaticControl::JoinColumn(m_FactionFrames, 6); // FUN_005a4b50
     CWinControl::Draw();                       // FUN_005a0760
 
     // Each visible row's bar is darkened past its attitude.
@@ -478,8 +478,8 @@ void CNNPlayerInfo::Draw()
         {
             // The quad from X to the left end.
             bar = m_UnfriendlyBars[row];
-            float const halfX = bar->m_HalfExtents.x;
-            float const halfY = bar->m_HalfExtents.y;
+            float const halfX = bar->GetHalfExtents().x;
+            float const halfY = bar->GetHalfExtents().y;
             float const x = (float)(
                 (double)halfX +
                 (double)(halfX + halfX) * (double)faction.attitude);
@@ -497,8 +497,8 @@ void CNNPlayerInfo::Draw()
         {
             // The quad from -X to the right end.
             bar = m_FriendlyBars[row];
-            float const halfX = bar->m_HalfExtents.x;
-            float const halfY = bar->m_HalfExtents.y;
+            float const halfX = bar->GetHalfExtents().x;
+            float const halfY = bar->GetHalfExtents().y;
             float const x = (float)(
                 (double)halfX -
                 (double)(halfX + halfX) * (double)faction.attitude);
@@ -514,7 +514,7 @@ void CNNPlayerInfo::Draw()
         }
 
         pipe->SetRenderState(D3DRS_ZFUNC, 4);
-        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->m_MeshHolder.GetEngineInstance(), 1.0f, 0,
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->GetMeshHolder().GetEngineInstance(), 1.0f, 0,
                                nullptr, nullptr); // IRenderer2 +0x1c, &DAT_0067dbf8
     }
 

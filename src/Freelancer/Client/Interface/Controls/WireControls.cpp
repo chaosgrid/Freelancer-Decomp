@@ -89,29 +89,29 @@ namespace
         info.m_IDsAlt = 0;                  // +0x04
         info.m_IDs = -1;                    // +0x00
         info.m_AuxField = 0;                // +0x44
-        info.m_IDs = self->m_ToolTipIDs;      // +0x00 <- +0xcc
-        info.m_IDsAlt = self->m_ToolTipIDs;   // +0x04 <- +0xcc
+        info.m_IDs = self->GetToolTipIDs();      // +0x00 <- +0xcc
+        info.m_IDsAlt = self->GetToolTipIDs();   // +0x04 <- +0xcc
         info.m_AuxField = aux;              // +0x44
-        info.m_WorldPos[0] = self->m_WireCenter.x;   // +0x48 <- +0x350
-        info.m_WorldPos[1] = self->m_WireCenter.y;
-        info.m_WorldPos[2] = self->m_WireCenter.z;
-        info.m_HalfExtents[0] = self->m_HalfExtents.x; // +0x54 <- +0xb4
-        info.m_HalfExtents[1] = self->m_HalfExtents.y;
-        info.m_HalfExtents[2] = self->m_HalfExtents.z;
+        info.m_WorldPos[0] = self->GetWireCenter().x;   // +0x48 <- +0x350
+        info.m_WorldPos[1] = self->GetWireCenter().y;
+        info.m_WorldPos[2] = self->GetWireCenter().z;
+        info.m_HalfExtents[0] = self->GetHalfExtents().x; // +0x54 <- +0xb4
+        info.m_HalfExtents[1] = self->GetHalfExtents().y;
+        info.m_HalfExtents[2] = self->GetHalfExtents().z;
         info.m_Live = 1;                   // +0x60
         NNToolTipFeedHover(&info);
     }
-
-    // The sound-name store of FUN_005a3ee0 / FUN_005a4810: only a non-empty name replaces
-    // +0x368, and then FUN_00564610 looks it up in the UI sound table.
-    void StoreSoundName(CWireStaticControl* self, char const* newSoundName)
-    {
-        if (newSoundName == nullptr || newSoundName[0] == '\0')
-            return;
-        self->m_SoundName.assign(newSoundName);
-        self->m_SoundSlot = FindUISoundSlot(self->m_SoundName.c_str());
-    }
 } // namespace
+
+// The sound-name store of FUN_005a3ee0 / FUN_005a4810: only a non-empty name replaces
+// +0x368, and then FUN_00564610 looks it up in the UI sound table.
+void CWireStaticControl::StoreSoundName(char const* newSoundName)
+{
+    if (newSoundName == nullptr || newSoundName[0] == '\0')
+        return;
+    m_SoundName.assign(newSoundName);
+    m_SoundSlot = FindUISoundSlot(m_SoundName.c_str());
+}
 
 // ---------------------------------------------------------------------------------------
 // WireStaticControl
@@ -523,7 +523,7 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
     if (m_Parent != nullptr && Win3DAnyCaptured())
     {
         CWinControl* const parentControl = m_Parent->AsWinControl();
-        if (parentControl != nullptr && parentControl->m_Captured == 0)
+        if (parentControl != nullptr && !parentControl->IsCaptured())
             return false;
     }
 
@@ -654,7 +654,7 @@ void CWireButtonControl::Init(char const* newSoundName, Vector const* newOffset,
     CWireStaticControl::Init(newOffset, newHalfExtents, alwaysWhite, newNoZEnable,
                             newToolTipIDs, newEdgeMask);
     m_CommandID = newCommandID;
-    StoreSoundName(this, newSoundName);
+    StoreSoundName(newSoundName);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -681,7 +681,7 @@ void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* ne
     CWireStaticControl::Init(newOffset, newHalfExtents, alwaysWhite, newNoZEnable,
                             newToolTipIDs, newEdgeMask); // FUN_005a3360
     m_CommandID = newCommandID;
-    StoreSoundName(this, newSoundName);
+    StoreSoundName(newSoundName);
 
     // "Text" is DAT_005d075c.
     std::string nickname(GetName());
@@ -716,7 +716,7 @@ void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* ne
     m_TextWin->AppendContent(caption);
 }
 
-void WireControlsJoinColumn(CWinControl* const* controls, int count)
+void CWireStaticControl::JoinColumn(CWinControl* const* controls, int count)
 {
     // FUN_005a4b50.
     CWireStaticControl* prev = nullptr;

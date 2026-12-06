@@ -21,7 +21,7 @@
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"                  // Win3DFindByName, Win3DFindByClassName, CWin3D::DeleteTree
 #include "Interface/WinFactory.h"
-#include "Interface/Controls/WireControls.h"          // WireControlsJoinColumn (FUN_005a4b50)
+#include "Interface/Controls/WireControls.h"          // CWireStaticControl::JoinColumn (FUN_005a4b50)
 #include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
@@ -570,8 +570,8 @@ void CNNMissionVendor::Draw()
                 child->SetDrawLayer(0x66);
         }
 
-        WireControlsJoinColumn(m_IconFrames, 5);   // FUN_005a4b50
-        WireControlsJoinColumn(m_SummaryBoxes, 5);
+        CWireStaticControl::JoinColumn(m_IconFrames, 5);   // FUN_005a4b50
+        CWireStaticControl::JoinColumn(m_SummaryBoxes, 5);
         m_Background->SetDrawLayer(0x63);
         m_FullText->SetDrawLayer(0x67);
     }

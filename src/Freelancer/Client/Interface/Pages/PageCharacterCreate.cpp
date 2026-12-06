@@ -234,15 +234,15 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 
     {
         CStyleNode const node(TEXT_STYLE_BODY);
-        RdlAppendClone(m_CharacterName->m_FixedStyle, node);
+        RdlAppendClone(m_CharacterName->GetFixedStyle(), node);
     }
     {
         CJustifyNode const node(TEXT_JUSTIFY_CENTER);
-        RdlAppendClone(m_CharacterName->m_Prefix, node);
+        RdlAppendClone(m_CharacterName->GetPrefix(), node);
     }
     {
         CTextNode const node(g_Space, -1);
-        RdlAppendClone(m_CharacterName->m_Prefix, node);
+        RdlAppendClone(m_CharacterName->GetPrefix(), node);
     }
 
     m_CharacterName->SetDrawFrame(true);
@@ -494,7 +494,7 @@ void CPageCharacterCreate::Update()
 {
     // LAB_00561790.
     // m_SelectShip is enabled only while the name box holds text.
-    unsigned char const hasName = (m_CharacterName->m_TextDisplay.GetElementCount() != 0) ? 1 : 0;
+    unsigned char const hasName = (m_CharacterName->GetTextDisplay().GetElementCount() != 0) ? 1 : 0;
     m_SelectShip->AssignFlag(WIN3D_ACTIVE, hasName != 0);
     m_SelectShip->m_Interactive = (unsigned char)m_SelectShip->HasFlag(WIN3D_ACTIVE);
 

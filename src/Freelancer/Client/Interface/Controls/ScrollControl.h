@@ -91,6 +91,22 @@ public:
     // FUN_00581560 -- parent->SetProperty(0x3e, this, Value).
     void NotifyValue();
 
+    // The back, next and prev parts' and the thumb's mouse boxes taken from their meshes
+    // (WinControlHalfExtentsFromMesh), in that order.
+    void PartHalfExtentsFromMeshes()
+    {
+        WinControlHalfExtentsFromMesh(&m_Back.mouseSize, &m_Back.holder);
+        WinControlHalfExtentsFromMesh(&m_Next.mouseSize, &m_Next.holder);
+        WinControlHalfExtentsFromMesh(&m_Prev.mouseSize, &m_Prev.holder);
+        WinControlHalfExtentsFromMesh(&m_ThumbMouse, &m_ThumbHolder);
+    }
+    int GetMinRange() const { return m_MinRange; }
+    void SetMinRange(int value) { m_MinRange = value; }
+    int GetMaxRange() const { return m_MaxRange; }
+    void SetMaxRange(int value) { m_MaxRange = value; }
+    int GetValue() const { return m_Value; }
+
+private:
     ScrollControlPart m_Back;         // +0x32c "back_*"
     ScrollControlPart m_Next;         // +0x3d0 "nextb_*"
     ScrollControlPart m_Prev;         // +0x474 "prevb_*"

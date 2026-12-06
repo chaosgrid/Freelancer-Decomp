@@ -108,15 +108,27 @@ public:
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     FontString* GetFontString() const { return m_FontString; }
+    void SetFontString(FontString* value) { m_FontString = value; }
+    void SetTextColour(unsigned long value) { m_TextColour = value; }
+    bool IsTypewriter() const { return m_Typewriter != 0; }
+    void SetHoverPulse(unsigned char value) { m_HoverPulse = value; }
+    // Copy the four RGBA bytes at rgba into the blink colour of the on / off phase.
+    void SetBlinkColourOn(void const* rgba) { memcpy(m_BlinkColourOn, rgba, sizeof(m_BlinkColourOn)); }
+    void SetBlinkColourOff(void const* rgba) { memcpy(m_BlinkColourOff, rgba, sizeof(m_BlinkColourOff)); }
 
     // FUN_0058b770 (thiscall, RET 4) -- the Font::String's +0x08 (sentinel 0x7fff from
     // FUN_004144b0; meaning not recovered) = Value. Caller: HUD_ContactList::Create 0x004cf850
     // (Value 1 on every name text).
     void SetMaxLines(int value) { m_FontString->SetMaxLines(value); }
 
+private:
     float m_Width;                    // +0x32c
     float m_Height;                   // +0x330
+
+protected:
     FontString* m_FontString;        // +0x334 -- operator_new(0x34) + FUN_004144b0 in the ctor
+
+private:
     int m_Field338;                   // +0x338 -- ctor -1; property 0x22 A (callers pass 0); never read
     int m_Field33c;                   // +0x33c -- ctor -1; property 0x22 B (nav map objectives 5, card titles / news
                                     // ticker 1); never read
@@ -195,6 +207,7 @@ public:
     // 0x43 with 0 (0x0058c06f); KeyEvent and Update inline the same removal.
     void RemoveCursor();
 
+private:
     float m_CursorTimer;          // +0x3a0 -- ctor 0; reset by every key that edits
     unsigned char m_CursorShown; // +0x3a4 -- the text currently ends in '|'
     int m_MaxLength;              // +0x3a8 -- ctor -1; > 0 caps wcslen(text) + 1 (property 0x43 B)

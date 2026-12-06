@@ -54,7 +54,7 @@ namespace
     // The second argument every Font::String scale call (FUN_004145d0) of this class gets.
     float TextDepth(CNNTextControl const* self)
     {
-        return self->m_Offset.z + self->GetPosition().z;
+        return self->GetOffset().z + self->GetPosition().z;
     }
 
     // TEXT_PROP_TRIM carries the two trim values as float bits in its dword arguments.

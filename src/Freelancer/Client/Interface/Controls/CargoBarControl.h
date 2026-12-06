@@ -47,6 +47,19 @@ public:
     void GetAttachPosition(Vector* outPosition) override;          // slot 41 FUN_0055eaf0
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override; // slot 42 LAB_0055fb00
 
+    void SetCapacity(float value) { m_Capacity = value; }
+    void SetUsed(float value) { m_Used = value; }
+    void SetHorizontal(unsigned char value) { m_Horizontal = value; }
+    // The bar colour bytes, RGBA in order.
+    void SetColor(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
+    {
+        m_Color[0] = r;
+        m_Color[1] = g;
+        m_Color[2] = b;
+        m_Color[3] = a;
+    }
+
+private:
     int m_ToolTip2IDs;                  // +0x32c -- "tooltip2", the "%s %d/%d" caption prefix
     float m_Capacity;                   // +0x330
     float m_Used;                       // +0x334

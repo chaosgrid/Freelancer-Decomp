@@ -42,6 +42,7 @@ public:
     // HUD_Button's "object" key calls it with (0, path, 0).
     bool LoadMeshAndCreate(CWin3D* parent, char const* meshPath, char const* materialPath);
 
+protected:
     CClientMeshHolder m_MeshHolder;   // +0x07c
     unsigned char m_DrawFlags;        // +0x0a4
     unsigned char m_TintRGBA[4];      // +0x0a5

@@ -172,7 +172,7 @@ void CNNArrivalText::Update()
                 m_Caption->ShowAndActivate();
         }
     }
-    else if (m_Caption->m_Typewriter == 0)
+    else if (!m_Caption->IsTypewriter())
     {
         // Showing and fully typed (+0x362 clear): the hold time runs down the same way.
         m_HoldTime = (float)((double)m_HoldTime - GetClientFrameTimeCapped());

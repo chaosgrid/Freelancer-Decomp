@@ -153,7 +153,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         if (index == count - 1)
         {
             CWireButtonControl* const wire = m_ButtonBox[index];
-            wire->m_FlushFlags = (unsigned char)(wire->m_FlushFlags | WIRE2_FLUSH_BATCHERS);
+            wire->SetFlushFlags(WIRE2_FLUSH_BATCHERS);
         }
 
         // The 0.005 is DAT_005d3e44.

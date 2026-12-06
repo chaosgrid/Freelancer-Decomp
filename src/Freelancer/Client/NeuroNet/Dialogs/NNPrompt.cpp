@@ -104,20 +104,20 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
         // deleted), onto the +0x4fc fixed-style list.
         {
             CStyleNode const style(TEXT_STYLE_BODY);
-            RdlAppendClone(m_PromptEdit->m_FixedStyle, style);
+            RdlAppendClone(m_PromptEdit->GetFixedStyle(), style);
         }
 
         // The +0x4dc prefix list.
-        RdlClear(m_PromptEdit->m_Prefix);
+        RdlClear(m_PromptEdit->GetPrefix());
 
         {
             CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-            RdlAppendClone(m_PromptEdit->m_Prefix, justify);
+            RdlAppendClone(m_PromptEdit->GetPrefix(), justify);
         }
 
         {
             CTextPtrNode const space(g_PromptEditSeed, -1);
-            RdlAppendClone(m_PromptEdit->m_Prefix, space);
+            RdlAppendClone(m_PromptEdit->GetPrefix(), space);
         }
 
         m_PromptEdit->RebuildDisplay();        // FUN_0057d330
@@ -330,7 +330,7 @@ void CNNPrompt::SetButtonRdl(int which, RenderDisplayList const* caption)
     else
         return;
 
-    CRichTextWin* const captionWin = *button->m_TextWinRef;
+    CRichTextWin* const captionWin = *button->GetTextWinRef();
     captionWin->ClearContent();                   // FUN_0057b370
     CStyleNode style(TEXT_STYLE_BUTTON);
     captionWin->AppendNode(style);                // FUN_0057b470

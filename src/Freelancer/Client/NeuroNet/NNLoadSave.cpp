@@ -182,8 +182,8 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     for (int index = 0; index < 5; ++index)
     {
         CNNTextControl* const text = m_ButtonTexts[index];
-        memcpy(text->m_BlinkColourOn, g_HUDChromeColorRGBA, sizeof(text->m_BlinkColourOn));
-        memcpy(text->m_BlinkColourOff, &g_NNPaletteAmber, sizeof(g_NNPaletteAmber));
+        text->SetBlinkColourOn(g_HUDChromeColorRGBA);
+        text->SetBlinkColourOff(&g_NNPaletteAmber);
     }
 
     // {-0.33, -0.2, -1.05}
@@ -248,24 +248,24 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 
     // Width 0.4, offset {-0.142, Y, -1.05}.
     m_NameList.Create(this, nullptr);
-    m_NameList.m_Height = listHeight;
-    m_NameList.m_VisibleRows = m_VisibleRows;
-    m_NameList.m_DrawFrame = 0;
-    m_NameList.m_DrawRowRules = 1;
-    m_NameList.m_Width = 0.4f;
-    m_NameList.m_TextScale = listTextScale;
+    m_NameList.SetHeight(listHeight);
+    m_NameList.SetVisibleRows(m_VisibleRows);
+    m_NameList.SetDrawFrame(0);
+    m_NameList.SetDrawRowRules(1);
+    m_NameList.SetWidth(0.4f);
+    m_NameList.SetTextScale(listTextScale);
     m_NameListOffset[0] = -0.142f;
     m_NameListOffset[1] = listY;
     m_NameListOffset[2] = zFar;
 
     // Width 0.14, offset {0.258, Y, -1.05}.
     m_TimeList.Create(this, nullptr);
-    m_TimeList.m_Height = listHeight;
-    m_TimeList.m_DrawFrame = 0;
-    m_TimeList.m_DrawRowRules = 1;
-    m_TimeList.m_Width = 0.14000002f;
-    m_TimeList.m_VisibleRows = m_VisibleRows;
-    m_TimeList.m_TextScale = listTextScale;
+    m_TimeList.SetHeight(listHeight);
+    m_TimeList.SetDrawFrame(0);
+    m_TimeList.SetDrawRowRules(1);
+    m_TimeList.SetWidth(0.14000002f);
+    m_TimeList.SetVisibleRows(m_VisibleRows);
+    m_TimeList.SetTextScale(listTextScale);
     m_TimeListOffset[0] = 0.25800002f;
     m_TimeListOffset[1] = listY;
     m_TimeListOffset[2] = zFar;
@@ -389,10 +389,10 @@ void CNNLoadSave::ResumeAndDelete()
 
 void CNNLoadSave::ClearListsAndSelection()
 {
-    m_NameList.m_ItemCount = 0;
-    m_NameList.m_SelectedIndex = -1;
-    m_TimeList.m_ItemCount = 0;
-    m_TimeList.m_SelectedIndex = -1;
+    m_NameList.SetItemCount(0);
+    m_NameList.SetSelectedIndex(-1);
+    m_TimeList.SetItemCount(0);
+    m_TimeList.SetSelectedIndex(-1);
     SelectSave(-1);
 }
 
@@ -455,14 +455,14 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             // A list click; the date list follows the name list.
             if (row >= -1)
             {
-                if (row < m_NameList.m_ItemCount)
-                    m_NameList.m_SelectedIndex = row;
-                if (row >= -1 && row < m_TimeList.m_ItemCount)
-                    m_TimeList.m_SelectedIndex = row;
+                if (row < m_NameList.GetItemCount())
+                    m_NameList.SetSelectedIndex(row);
+                if (row >= -1 && row < m_TimeList.GetItemCount())
+                    m_TimeList.SetSelectedIndex(row);
             }
-            int const selected = m_NameList.m_SelectedIndex;
-            if (selected >= -1 && selected < m_TimeList.m_ItemCount)
-                m_TimeList.m_SelectedIndex = selected;
+            int const selected = m_NameList.GetSelectedIndex();
+            if (selected >= -1 && selected < m_TimeList.GetItemCount())
+                m_TimeList.SetSelectedIndex(selected);
             SelectSave(selected);
             return 0;
         }
@@ -473,14 +473,14 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 return 0;
             if (row >= -1)
             {
-                if (row < m_NameList.m_ItemCount)
-                    m_NameList.m_SelectedIndex = row;
-                if (row >= -1 && row < m_TimeList.m_ItemCount)
-                    m_TimeList.m_SelectedIndex = row;
+                if (row < m_NameList.GetItemCount())
+                    m_NameList.SetSelectedIndex(row);
+                if (row >= -1 && row < m_TimeList.GetItemCount())
+                    m_TimeList.SetSelectedIndex(row);
             }
-            int const selected = m_NameList.m_SelectedIndex;
-            if (selected >= -1 && selected < m_TimeList.m_ItemCount)
-                m_TimeList.m_SelectedIndex = selected;
+            int const selected = m_NameList.GetSelectedIndex();
+            if (selected >= -1 && selected < m_TimeList.GetItemCount())
+                m_TimeList.SetSelectedIndex(selected);
             SelectSave(selected);
             if (selected == -1)
                 return 0;
@@ -507,10 +507,10 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
         case LOAD_SAVE_CONFIRM_DELETE:
             // Delete the selected save (FUN_005aa8f0 on DAT_0067e7b8).
-            if (a == 1 && m_NameList.m_SelectedIndex != -1)
+            if (a == 1 && m_NameList.GetSelectedIndex() != -1)
             {
                 CharacterID id;
-                memcpy(&id, &m_Entries[m_NameList.m_SelectedIndex].info->id, sizeof(CharacterID));
+                memcpy(&id, &m_Entries[m_NameList.GetSelectedIndex()].info->id, sizeof(CharacterID));
                 m_Entries.clear();
                 ClearListsAndSelection();
                 if (g_LoginMgr.DestroyCharacter(id) != SERVER_WAIT_ANSWERED)
@@ -559,8 +559,8 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
         m_ConfirmMode = LOAD_SAVE_CONFIRM_NONE;
         if (m_DescripEdit != nullptr)
             m_DescripEdit->Activate();
-        m_NameList.m_Selectable = 1;
-        m_TimeList.m_Selectable = 1;
+        m_NameList.SetSelectable(1);
+        m_TimeList.SetSelectable(1);
         return 0;
     }
 
@@ -593,17 +593,17 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         if (a == reinterpret_cast<uintptr_t>(m_Buttons[1]))
         {
-            if (m_ButtonEnabled[1] == 0 || m_NameList.m_SelectedIndex == -1)
+            if (m_ButtonEnabled[1] == 0 || m_NameList.GetSelectedIndex() == -1)
                 return 0;
-            LoadSave(m_NameList.m_SelectedIndex);
+            LoadSave(m_NameList.GetSelectedIndex());
             return 0;
         }
         if (a == reinterpret_cast<uintptr_t>(m_Buttons[2]))
         {
             // "Delete <name>?"
-            if (m_ButtonEnabled[2] == 0 || m_NameList.m_SelectedIndex == -1)
+            if (m_ButtonEnabled[2] == 0 || m_NameList.GetSelectedIndex() == -1)
                 return 0;
-            wchar_t const* const name = m_Entries[m_NameList.m_SelectedIndex].name.c_str();
+            wchar_t const* const name = m_Entries[m_NameList.GetSelectedIndex()].name.c_str();
             m_ConfirmMode = LOAD_SAVE_CONFIRM_DELETE;
             if (m_DescripEdit != nullptr)
                 m_DescripEdit->Deactivate(false); // FUN_0057c7d0(0)
@@ -622,8 +622,8 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             m_ConfirmMode = LOAD_SAVE_CONFIRM_MAIN_MENU;
             if (m_DescripEdit != nullptr)
                 m_DescripEdit->Deactivate(false);
-            m_NameList.m_Selectable = 0;
-            m_TimeList.m_Selectable = 0;
+            m_NameList.SetSelectable(0);
+            m_TimeList.SetSelectable(0);
             NNConfirmOpen(this, text, nullptr);
             return 0;
         }
@@ -671,8 +671,8 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     case WIN_NOTIFY_SCROLL_VALUE:
         // The scroll bar moved: B is the first visible row of both lists.
-        m_NameList.m_FirstVisible = (int)b;
-        m_TimeList.m_FirstVisible = (int)b;
+        m_NameList.SetFirstVisible((int)b);
+        m_TimeList.SetFirstVisible((int)b);
         return 0;
     default:
         return 0;
@@ -683,9 +683,9 @@ void CNNLoadSave::SaveGame()
 {
     // FUN_00487550.
     NNLoadSaveEntry const* selected = nullptr;
-    if (m_NameList.m_SelectedIndex != -1)
+    if (m_NameList.GetSelectedIndex() != -1)
     {
-        selected = &m_Entries[m_NameList.m_SelectedIndex];
+        selected = &m_Entries[m_NameList.GetSelectedIndex()];
         m_OverwriteID = selected->info->id;
     }
 
@@ -716,8 +716,8 @@ void CNNLoadSave::SaveGame()
         m_ConfirmMode = LOAD_SAVE_CONFIRM_OVERWRITE;
         if (m_DescripEdit != nullptr)
             m_DescripEdit->Deactivate(false);
-        m_NameList.m_Selectable = 0;
-        m_TimeList.m_Selectable = 0;
+        m_NameList.SetSelectable(0);
+        m_TimeList.SetSelectable(0);
         NNConfirmOpen(this, text, "ConfirmText");
         return;
     }
@@ -810,8 +810,8 @@ void CNNLoadSave::RefreshSaveList()
     int count = (int)m_Entries.size();
     if (count > 0x100)
         count = 0x100;
-    m_NameList.m_ItemCount = count;
-    m_TimeList.m_ItemCount = count;
+    m_NameList.SetItemCount(count);
+    m_TimeList.SetItemCount(count);
     for (int index = 0; index < count; ++index)
     {
         m_NameList.SetItemText(index, m_Entries[index].name.c_str());
@@ -955,16 +955,16 @@ void CNNLoadSave::Update()
     if (m_ConfirmMode != LOAD_SAVE_CONFIRM_MAIN_MENU)
     {
         int row = -1;
-        if (m_NameList.m_HoverIndex != -1)
-            row = m_NameList.m_HoverIndex;
-        if (m_TimeList.m_HoverIndex != -1)
-            row = m_TimeList.m_HoverIndex;
+        if (m_NameList.GetHoverIndex() != -1)
+            row = m_NameList.GetHoverIndex();
+        if (m_TimeList.GetHoverIndex() != -1)
+            row = m_TimeList.GetHoverIndex();
         if (row >= -1)
         {
-            if (row < m_NameList.m_ItemCount)
-                m_NameList.m_HighlightIndex = row;
-            if (row >= -1 && row < m_TimeList.m_ItemCount)
-                m_TimeList.m_HighlightIndex = row;
+            if (row < m_NameList.GetItemCount())
+                m_NameList.SetHighlightIndex(row);
+            if (row >= -1 && row < m_TimeList.GetItemCount())
+                m_TimeList.SetHighlightIndex(row);
         }
     }
 

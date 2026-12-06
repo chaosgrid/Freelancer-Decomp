@@ -159,6 +159,12 @@ public:
     // FUN_00587070 (RET 4) -- &+0x560[Index], null out of range.
     ShipViewHPEntry const* GetHardpointListEntry(int index) const;
 
+    long GetInstance() const { return m_Instance; }
+    long GetSelInstance() const { return m_SelInstance; }
+    // Clears the given m_ViewFlags bits.
+    void ClearViewFlags(unsigned char flags) { m_ViewFlags = (unsigned char)(m_ViewFlags & ~flags); }
+
+private:
     IDString m_ShipID;                          // +0x32c
     CClientMeshHolder m_ShipHolder;              // +0x330
     Matrix m_ObjectOrientation;                  // +0x358

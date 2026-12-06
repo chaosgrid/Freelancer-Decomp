@@ -75,6 +75,24 @@ public:
               unsigned char newNoClearRender, int newForceRadius, int newRotationSpeed,
               unsigned char newEnableRotation, Vector const* newStartYpr);
 
+    void SetUseColours(unsigned char value) { m_UseColours = value; }
+    // The mesh / wire colour bytes, RGBA in order.
+    void SetMeshColour(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
+    {
+        m_MeshColour[0] = r;
+        m_MeshColour[1] = g;
+        m_MeshColour[2] = b;
+        m_MeshColour[3] = a;
+    }
+    void SetWireColour(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
+    {
+        m_WireColour[0] = r;
+        m_WireColour[1] = g;
+        m_WireColour[2] = b;
+        m_WireColour[3] = a;
+    }
+
+private:
     float m_CurRoll;                 // +0x32c
     float m_CurPitch;                // +0x330
     float m_CurYaw;                  // +0x334

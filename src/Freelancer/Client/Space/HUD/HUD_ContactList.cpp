@@ -366,7 +366,7 @@ namespace
             }
             CNNTextControl* const text = self->m_NameTexts[row];
             self->m_RowLabels[row] = text->GetFontString();
-            text->m_FontString = label;
+            text->SetFontString(label);
         }
     }
 } // namespace
@@ -588,7 +588,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
                                 0.0f};
         m_NameTexts[index] = CreateTextControl(controlName, "HudSmall", &namePos, nullptr, LABEL_SCALE,
                                              ROW_STEP, 0.9f, 0, FONT_ALIGN_START, 0, 1);
-        m_NameTexts[index]->m_HomeOffset = namePos;
+        m_NameTexts[index]->SetHomeOffset(namePos);
         m_NameTexts[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
         m_NameTexts[index]->SetMaxLines(1); // FUN_0058b770
     }
@@ -1912,7 +1912,7 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
     if (strcmp(meshPath, path) != 0)
     {
         m_Icons[row]->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(path), 0);
-        m_Icons[row]->m_MontageTile = tile;
+        m_Icons[row]->SetMontageTile(tile);
     }
 
     // Waypoints violet, the rest by reputation; a white NPC ship with no faction marks
@@ -2003,9 +2003,9 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
         {
             nameText->SetFont(m_PlayerNameFont);        // FUN_0058a740
         }
-        nameText->m_Offset = nameText->m_HomeOffset;
-        nameText->m_Offset.y =
-            (float)((double)nameText->m_Offset.y - GROUP_NAME_DROP);
+        nameText->RestoreHomeOffset();
+        nameText->SetOffsetY(
+            (float)((double)nameText->GetOffset().y - GROUP_NAME_DROP));
     }
     else
     {
@@ -2013,9 +2013,9 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
         {
             nameText->SetFont(m_HUDSmallFont);
         }
-        nameText->m_Offset = nameText->m_HomeOffset;
+        nameText->RestoreHomeOffset();
     }
-    nameText->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&nameText->m_Offset), 0);
+    nameText->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&nameText->GetOffset()), 0);
     if (m_RowLabels[row] == nullptr)
     {
         m_NameTexts[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(name), 0);
@@ -2034,7 +2034,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
     if (strcmp(meshPath, path) != 0)
     {
         m_Icons[row]->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(path), 0);
-        m_Icons[row]->m_MontageTile = tile;
+        m_Icons[row]->SetMontageTile(tile);
     }
 
     // The colour (no faction test in this pass).

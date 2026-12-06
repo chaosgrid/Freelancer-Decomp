@@ -92,15 +92,15 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_AccountID->SetIMEEnabled(false);  // FUN_0057be30(0)
     {
         CStyleNode const style(TEXT_STYLE_BODY);
-        RdlAppendClone(m_AccountID->m_FixedStyle, style); // +0x4fc
+        RdlAppendClone(m_AccountID->GetFixedStyle(), style); // +0x4fc
     }
     {
         CJustifyNode const justify(TEXT_JUSTIFY_CENTER);  // JustifyNode(1)
-        RdlAppendClone(m_AccountID->m_Prefix, justify);    // +0x4dc
+        RdlAppendClone(m_AccountID->GetPrefix(), justify);    // +0x4dc
     }
     {
         CTextNode const space(L" ", -1);                  // DAT_005cef90
-        RdlAppendClone(m_AccountID->m_Prefix, space);
+        RdlAppendClone(m_AccountID->GetPrefix(), space);
     }
     m_AccountID->SetMaxLength(0x28);                                                    // FUN_0057bdb0
     m_AccountID->SetDrawFrame(true);                                                    // FUN_00579860

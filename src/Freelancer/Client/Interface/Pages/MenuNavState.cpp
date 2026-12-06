@@ -454,7 +454,7 @@ void MenuNavState::EnterMainMenu()
     }
     for (int index = 0; index < 5; ++index)
     {
-        column.m_Buttons[index].m_HAlign = FONT_ALIGN_CENTER;
+        column.m_Buttons[index].SetHAlign(FONT_ALIGN_CENTER);
         column.m_Buttons[index].SetFlagsE4E5(1, 1);
     }
     column.m_AnimTime = -2.0;

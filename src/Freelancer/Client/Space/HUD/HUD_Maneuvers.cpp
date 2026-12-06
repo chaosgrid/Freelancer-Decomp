@@ -132,21 +132,21 @@ namespace
     void ControlBoxTransform(CWinControl* control, Transform* outXform)
     {
         TransformSetIdentity(*outXform);
-        if (control->m_MeshHolder.HasInstance())
+        if (control->GetMeshHolder().HasInstance())
         {
             const Transform* const source =
-                DALib::g_Engine->GetInstanceTransform(control->m_MeshHolder.GetEngineInstance());
+                DALib::g_Engine->GetInstanceTransform(control->GetMeshHolder().GetEngineInstance());
             *outXform = *source;
         }
         else
         {
-            outXform->translation.x = control->GetPosition().x + control->m_Offset.x;
-            outXform->translation.y = control->GetPosition().y + control->m_Offset.y;
-            outXform->translation.z = control->GetPosition().z + control->m_Offset.z;
+            outXform->translation.x = control->GetPosition().x + control->GetOffset().x;
+            outXform->translation.y = control->GetPosition().y + control->GetOffset().y;
+            outXform->translation.z = control->GetPosition().z + control->GetOffset().z;
         }
-        outXform->translation.x = outXform->translation.x + control->m_HitOffset.x;
-        outXform->translation.y = outXform->translation.y + control->m_HitOffset.y;
-        outXform->translation.z = outXform->translation.z + control->m_HitOffset.z;
+        outXform->translation.x = outXform->translation.x + control->GetHitOffset().x;
+        outXform->translation.y = outXform->translation.y + control->GetHitOffset().y;
+        outXform->translation.z = outXform->translation.z + control->GetHitOffset().z;
     }
 
     // The player IObjRW's ship (FUN_0054baf0, +0xc, CBase::Object, class & 0x503), or null.
@@ -252,7 +252,7 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
     m_Frame = CreateStaticControl("ManeuverFrame", "Interface\\HUD\\HUD_maneuverbox9.cmp", &framePos,
                                 nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
     m_FrameButtonCount = 9;
-    WinControlHalfExtentsFromMesh(&m_FrameHalfExtents, &m_Frame->m_MeshHolder);
+    WinControlHalfExtentsFromMesh(&m_FrameHalfExtents, &m_Frame->GetMeshHolder());
 
     // The first four elements, whatever the vector holds (no size check, as in retail).
     Vector const buttonHalf = {0.014f, 0.014f, 0.0f};        // 0x3c656042
@@ -268,7 +268,7 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
                                 &pos, nullptr, &buttonHalf, 0, 1, 0, 0, maneuver.toolTipIDs, 0,
                                 maneuver.commandID);
         m_Buttons[i] = button;
-        button->m_HomeOffset = pos;
+        button->SetHomeOffset(pos);
         button->Hide();
     }
 
@@ -276,7 +276,7 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
     m_Tab = CreateStaticControl("ManeuverTab", "Interface\\Baseside\\CITY_maneuvertab1.cmp", &tabPos,
                               nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
     m_Tab->Hide();
-    WinControlHalfExtentsFromMesh(&m_TabHalfExtents, &m_Tab->m_MeshHolder);
+    WinControlHalfExtentsFromMesh(&m_TabHalfExtents, &m_Tab->GetMeshHolder());
 
     Vector const cruisePos = {0.0f, 0.297f, 0.0f};           // 0x3e981062
     m_CruiseButton = CreateButtonControl("ManeuverCruiseButton", "interface\\HUD\\hud_mnvrwarp.3db",
@@ -697,12 +697,12 @@ void CHUD_Maneuvers::UpdateButtons()
             if (gray && maneuver->grayMesh.length != 0)
             {
                 button->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(maneuver->grayMesh.data), 0);
-                static_cast<CNNButtonControl*>(button)->m_MontageTile = maneuver->grayMontageTile;
+                static_cast<CNNButtonControl*>(button)->SetMontageTile(maneuver->grayMontageTile);
             }
             else
             {
                 button->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(maneuver->mesh.data), 0);
-                static_cast<CNNButtonControl*>(button)->m_MontageTile = maneuver->montageTile;
+                static_cast<CNNButtonControl*>(button)->SetMontageTile(maneuver->montageTile);
             }
         }
         else
@@ -710,7 +710,7 @@ void CHUD_Maneuvers::UpdateButtons()
             // Shown too, gray, and tinted with B = 1.
             button->Show();
             button->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(maneuver->grayMesh.data), 0);
-            static_cast<CNNButtonControl*>(button)->m_MontageTile = maneuver->grayMontageTile;
+            static_cast<CNNButtonControl*>(button)->SetMontageTile(maneuver->grayMontageTile);
             button->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteGrey), 1);
             ++shown;
         }
@@ -766,7 +766,7 @@ void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
     {
         m_TabMeshReset = 1;
         m_Tab->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(g_TabMesh), 0);
-        WinControlHalfExtentsFromMesh(&m_TabHalfExtents, &m_Tab->m_MeshHolder);
+        WinControlHalfExtentsFromMesh(&m_TabHalfExtents, &m_Tab->GetMeshHolder());
     }
 
     offset.x = offset.x + offset.x;
@@ -1059,7 +1059,7 @@ void CHUD_Maneuvers::SetFrameButtonCount(int count)
     if (count > 9)
         m_FrameButtonCount = 9;
     m_Frame->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(g_FrameMeshes[m_FrameButtonCount]), 0);
-    WinControlHalfExtentsFromMesh(&m_FrameHalfExtents, &m_Frame->m_MeshHolder);
+    WinControlHalfExtentsFromMesh(&m_FrameHalfExtents, &m_Frame->GetMeshHolder());
 
     // The frame box grows (x1.1, y2.5); this window's own box and hit offset are fixed.
     m_FrameHalfExtents.y = m_FrameHalfExtents.y * 2.5f;     // DAT_005d74c8

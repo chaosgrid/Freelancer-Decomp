@@ -1082,7 +1082,7 @@ NavBarButton* CNavBar::AddButton(unsigned type, int /*Unused*/, unsigned char ro
     button->control->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
     if (ids == 0x196b && type == HOTSPOT_START_EQUIP_DEALER)
         button->control->SetProperty(WIN_PROP_TOOL_TIP, 0x1968, 0);
-    button->control->m_UserData = ids;
+    button->control->SetUserData(ids);
     if (roomSwitch == 0)
         button->control->SetProperty(BUTTON_PROP_SPIN, 1, 0);
 
@@ -1115,9 +1115,9 @@ void CNavBar::SelectRoomButton(NavBarButton* button)
     // fades out (FUN_00412050(1.0, 1 / duration)); the room camera released, the cursor hidden
     // and the service windows told.
     CWinControl* const control = button->control;
-    if ((control->m_UserData & 0x10000) == 0)
+    if ((control->GetUserData() & 0x10000) == 0)
     {
-        control->m_UserData |= 0x10000;
+        control->SetUserData(control->GetUserData() | 0x10000);
         m_Current = button;
         SetFadeTarget(1.0f, (float)(1.0 / (double)GetFadeDuration()));
         m_FadingOut = 1;
@@ -1130,7 +1130,7 @@ void CNavBar::SelectRoomButton(NavBarButton* button)
 
     // The second (after the fade) clears the latch word, enters the
     // virtual room (or none) and rebuilds.
-    control->m_UserData &= 0xffff;
+    control->SetUserData(control->GetUserData() & 0xffff);
     RoomButtonInfo const* const hotspot = button->hotspot;
     if (hotspot != nullptr && hotspot->m_RoomSwitch != nullptr)
         m_VirtualRoom.assign(hotspot->m_RoomSwitch);
@@ -1909,7 +1909,7 @@ void CNavBar::MakeScaledBackground(float scale, char const* mesh, Vector const* 
 
     // The instance's rotation reset to identity scaled by Scale (its
     // translation kept), SetInstanceMatrix, UpdateInstance. No null or -1 test.
-    const InstanceIndex instance = m_ScaledBackground->m_MeshHolder.GetEngineInstance();
+    const InstanceIndex instance = m_ScaledBackground->GetMeshHolder().GetEngineInstance();
     Transform xform;
     MatrixSetIdentity(xform.rotation);
     const Transform* const currentTransform = DALib::g_Engine->GetInstanceTransform(instance);
