@@ -209,7 +209,7 @@ void CGuided::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     memset(&phy, 0, sizeof(phy));
     phy.type = PhySys::ANIM_TECHNIQUE_MERGED;
     phy.enableCollisions = 1;
-    _itoa((int)m_OwnerID, phy.name, 0x18);
+    _itoa((int)GetOwner(), phy.name, 0x18);
     phy.mass = GetArchetype()->m_Mass;
     phy.systemID = GetObjectDBSystemID(GetObjectDatabase());
     PhySys::BuildIVPReal(this, phy);
@@ -285,7 +285,7 @@ void CBeam::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     // FUN_062ad190. A beam has no physics body.
     (void)angularVelocity;
     SetInstanceUserData(m_EngineInstanceID, this);
-    _itoa((int)m_OwnerID, m_CollisionGroup, 0x18);
+    _itoa((int)GetOwner(), m_CollisionGroup, 0x18);
     this->m_Velocity = velocity;
 }
 
@@ -307,7 +307,7 @@ float CBeam::GetMass() const
 void CBeam::Move(float dt)
 {
     // FUN_062ad090. A negative or unordered Lifetime returns.
-    if (!(m_Lifetime >= 0.0f))
+    if (!(GetLifetime() >= 0.0f))
         return;
     if (m_Moved == 0)
     {

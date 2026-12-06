@@ -305,7 +305,7 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
         // initialize_instance).
         CObject* newObj = CObject::Alloc(CObject::CLASS_ASTEROID);
         CAsteroid* newAsteroid = static_cast<CAsteroid*>(newObj);
-        newAsteroid->m_SystemID = m_SystemID;
+        newAsteroid->SetSystem(m_SystemID);
         newAsteroid->Open(entry.arch);
         entry.arch->CreateInstance(newObj);
         newAsteroid->Init(parms); // non-virtual CAsteroid::init
@@ -331,11 +331,11 @@ AsteroidMarker* AsteroidCube::GetChanges()
         CAsteroid* const rock = static_cast<CAsteroid*>(*it);
         AsteroidMarker* marker = new AsteroidMarker();
         marker->cubeID = m_CubeID;
-        marker->asteroidID = rock->m_AsteroidID;
+        marker->asteroidID = rock->GetAsteroidID();
         marker->objID = rock->GetID();
         marker->cubeActive = (m_State == CUBE_STATE_ACTIVE);
-        marker->mine = rock->m_Mine;
-        marker->instantKill = rock->m_InstantKill;
+        marker->mine = rock->IsMine();
+        marker->instantKill = rock->IsInstantKill();
         if (head == nullptr)
             head = marker;
         else

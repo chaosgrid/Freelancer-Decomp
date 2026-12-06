@@ -184,7 +184,7 @@ namespace
     Archetype::CCliTradeLaneArchetype* TlTradeLaneCompanion(CClientGameobj* ringGameobj)
     {
         CSolar* const solar = TlNarrowSolar(ringGameobj);
-        CEquip const* const equip = solar->m_EquipManager.FindFirst(EQUIP_TYPE_TRADE_LANE);
+        CEquip const* const equip = solar->GetEquipManager().FindFirst(EQUIP_TYPE_TRADE_LANE);
         if (equip == nullptr)
             return nullptr;
         Archetype::CEquipmentArchetype const* const arch = equip->EquipArch();

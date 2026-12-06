@@ -80,7 +80,7 @@ CSolar::~CSolar()
     // Waypoints (m_TypeBits & 0x200) own their vibe (+0x104).
     if ((m_TypeBits & OBJ_WAYPOINT) != 0)
     {
-        int const vibe = (int)m_VibeID;
+        int const vibe = (int)GetVibe();
         Reputation::Vibe::Free(vibe);
     }
 }

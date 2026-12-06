@@ -39,7 +39,7 @@ void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     phy.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
     phy.type = PhySys::ANIM_TECHNIQUE_MERGED;
     phy.enableCollisions = 1;
-    _itoa((int)m_OwnerID, phy.name, 0x18);
+    _itoa((int)GetOwner(), phy.name, 0x18);
 
     Archetype::CMineArchetype const* const arch = Minearch();
     phy.mass = arch->m_Mass;
@@ -92,7 +92,7 @@ void CCounterMeasure::InitPhysics(Vector const& velocity, Vector const& angularV
     phy.angularDamping.z = PhySys::g_DefaultAngularDamping.z;
     phy.type = PhySys::ANIM_TECHNIQUE_MERGED;
     phy.enableCollisions = 1;
-    _itoa((int)m_OwnerID, phy.name, 0x18);
+    _itoa((int)GetOwner(), phy.name, 0x18);
 
     Archetype::CCounterMeasureArchetype const* const arch = CountermeasureArch();
     phy.mass = arch->m_Mass;

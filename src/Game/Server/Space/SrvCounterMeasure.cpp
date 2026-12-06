@@ -81,7 +81,7 @@ bool CSrvCounterMeasure::Update(float dt)
     cm->Update(dt, CObject::UPDATE_DEFAULT);
 
     // A spent lifetime (below zero, or unordered on x87) destroys it quietly.
-    if (!(cm->m_Lifetime >= 0.0f))
+    if (!(cm->GetLifetime() >= 0.0f))
         Destroy(DESTROY_VANISH, 0);
 
     return !IsDestroyed();
@@ -107,7 +107,7 @@ void CSrvCounterMeasure::DivertMissiles()
         // Not a missile of this countermeasure's own owner (this side's narrowing is not
         // null-tested).
         CCounterMeasure* const cm = Ccountermeasure();
-        if (static_cast<CProjectile*>(hit)->m_OwnerID == cm->m_OwnerID)
+        if (static_cast<CProjectile*>(hit)->GetOwner() == cm->GetOwner())
             continue;
 
         CSrvGameObject* const missile = GetOwnerSystem()->FindObject(static_cast<CSimple*>(hit)->GetID());
@@ -154,7 +154,7 @@ bool CSrvCounterMeasure::Destroy(int kind, unsigned int objID)
         // The owner read off the raw object with no narrowing; cause 4.
         ExplosionDamageEvent blast;
         blast.explodingObjID = GetID();
-        blast.inflictorID = static_cast<CProjectile*>(m_Object)->m_OwnerID;
+        blast.inflictorID = static_cast<CProjectile*>(m_Object)->GetOwner();
         blast.cause = DamageCause::EXPLOSION;
         blast.position = GetPosition();
         blast.explosion = explosion;

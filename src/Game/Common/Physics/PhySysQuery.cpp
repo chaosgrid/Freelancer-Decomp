@@ -659,7 +659,7 @@ int __cdecl PhySys::FindSphereCollisions(unsigned systemID, Vector const& center
 void __cdecl PhySys::GenerateCollisions(CBeam* beam)
 {
     // FUN_06289b20. x87: z is stored but stays unrounded on the stack.
-    Vector const& source = (beam->m_Moved != 0) ? beam->m_LastPos : beam->GetPosition();
+    Vector const& source = (beam->GetMoved() != 0) ? beam->GetStoredLastPos() : beam->GetPosition();
     Vector delta;
     delta.x = (float)((double)(beam->GetPosition().x) - source.x);
     delta.y = (float)((double)(beam->GetPosition().y) - source.y);

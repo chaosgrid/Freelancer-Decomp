@@ -347,7 +347,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
             // No null test on the narrowed object.
             char const* const voice = reader.GetValueString();
             CSolar* const solar = ObjectCast<CSolar>(m_Object, CObject::CLASS_SOLAR);
-            solar->m_VoiceID = CreateID(voice);
+            solar->SetVoiceID(CreateID(voice));
         }
         else if (reader.IsValue("jump_effect"))
         {

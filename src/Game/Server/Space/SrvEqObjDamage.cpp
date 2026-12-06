@@ -48,7 +48,7 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
 
     EquipTraverser walk(-1, true);
     for (;;) {
-        CEquip* const equip = owner->m_EquipManager.Traverse(walk);
+        CEquip* const equip = owner->GetMutableEquipManager().Traverse(walk);
         if (equip == nullptr)
             break;
 
@@ -72,7 +72,7 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
     // Same pass over the arch groups at CEqObj+0x144.
     ArchGrpTraverser groups;
     for (;;) {
-        ArchGroup* const group = owner->m_ArchGroups.Traverse(groups);
+        ArchGroup* const group = owner->GetMutableArchGroups().Traverse(groups);
         if (group == nullptr)
             break;
 
@@ -104,7 +104,7 @@ bool CSrvEqObj::DestroyGroupByName(char const* groupName, DamageEntry::SubObjFat
 {
     CacheString name;
     name.m_Value = StringAlloc(groupName, false);
-    ArchGroup* const group = Ceqobj()->m_ArchGroups.FindByName(name);
+    ArchGroup* const group = Ceqobj()->GetMutableArchGroups().FindByName(name);
     if (group == nullptr)
         return false;
     DestroyGroup(group, fate, out, true);                         // vt +0x220
@@ -116,7 +116,7 @@ bool CSrvEqObj::InflictGroupDamage(char const* groupName, float damage, bool can
 {
     CacheString name;
     name.m_Value = StringAlloc(groupName, false);
-    ArchGroup* const group = Ceqobj()->m_ArchGroups.FindByName(name);
+    ArchGroup* const group = Ceqobj()->GetMutableArchGroups().FindByName(name);
     if (group == nullptr)
         return false;
 
@@ -142,7 +142,7 @@ bool CSrvEqObj::DestroyEquipByHardpoint(char const* hardpoint, DamageEntry::SubO
     CEqObj* const ce = Ceqobj();                                   // before StringAlloc
     CacheString name;
     name.m_Value = StringAlloc(hardpoint, false);
-    CExternalEquip* const equip = ce->m_EquipManager.FindByHardpoint(name);
+    CExternalEquip* const equip = ce->GetMutableEquipManager().FindByHardpoint(name);
     if (equip == nullptr)
         return false;
     DestroyEquip(equip, fate, out);                               // vt +0x224
@@ -155,7 +155,7 @@ bool CSrvEqObj::InflictEquipDamage(char const* hardpoint, float damage, bool can
     CEqObj* const ce = Ceqobj();
     CacheString name;
     name.m_Value = StringAlloc(hardpoint, false);
-    CExternalEquip* const equip = ce->m_EquipManager.FindByHardpoint(name);
+    CExternalEquip* const equip = ce->GetMutableEquipManager().FindByHardpoint(name);
     if (equip == nullptr)
         return false;
 
@@ -181,7 +181,7 @@ bool CSrvEqObj::DumpCargo(char const* hardpoint, DamageList& out)
     for (;;)
     {
         // ceqobj() re-narrowed every iteration.
-        CEquip* const equip = Ceqobj()->m_EquipManager.Traverse(walk);
+        CEquip* const equip = Ceqobj()->GetMutableEquipManager().Traverse(walk);
         if (equip == nullptr)
             break;
 
@@ -233,7 +233,7 @@ bool CSrvEqObj::DrainShields(DamageList& out)
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
     for (;;)
     {
-        CEquip* const equip = Ceqobj()->m_EquipManager.Traverse(walk);   // re-narrowed each pass
+        CEquip* const equip = Ceqobj()->GetMutableEquipManager().Traverse(walk);   // re-narrowed each pass
         if (equip == nullptr)
             break;
         DamageShield(static_cast<CEShield*>(equip), -1.0f, out);  // vt +0x214
@@ -252,7 +252,7 @@ void CSrvEqObj::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 
     if (SubObjectID::IsArchGroupID(hit.subObjID))
     {
-        ArchGroup* const group = Ceqobj()->m_ArchGroups.FindByID(hit.subObjID);
+        ArchGroup* const group = Ceqobj()->GetMutableArchGroups().FindByID(hit.subObjID);
         if (group != nullptr)
             DamageGroup(group, hit.damage, damage);               // vt +0x218
         return;
@@ -261,7 +261,7 @@ void CSrvEqObj::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
     if (!SubObjectID::IsEquipID(hit.subObjID))
         return;
 
-    CEquip* const equip = Ceqobj()->m_EquipManager.FindByID(hit.subObjID);
+    CEquip* const equip = Ceqobj()->GetMutableEquipManager().FindByID(hit.subObjID);
     if (equip == nullptr)
         return;
     if (equip->GetType() == EQUIP_TYPE_SHIELD)
@@ -295,14 +295,14 @@ void CSrvEqObj::MunitionHit(MunitionImpact const& hit, DamageList& damage)
     }
     else if (SubObjectID::IsArchGroupID(hit.subObjID))
     {
-        ArchGroup* const group = ce->m_ArchGroups.FindByID(hit.subObjID);
+        ArchGroup* const group = ce->GetMutableArchGroups().FindByID(hit.subObjID);
         if (group == nullptr)
             return;
         DamageGroup(group, munition->m_HullDamage, damage);         // vt +0x218
     }
     else if (SubObjectID::IsEquipID(hit.subObjID))
     {
-        CEquip* const equip = ce->m_EquipManager.FindByID(hit.subObjID);
+        CEquip* const equip = ce->GetMutableEquipManager().FindByID(hit.subObjID);
         if (equip == nullptr)
             return;
         if (equip->GetType() == EQUIP_TYPE_SHIELD)
@@ -408,7 +408,7 @@ void CSrvEqObj::ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageLis
     // The attached equipment (const traversal, mask 0x1ee0; the manager is
     // fixed before the loop).
     EquipTraverser walk(EQUIP_MASK_ATTACHED_NO_SHIELD);
-    EquipManager const& equipment = ce->m_EquipManager;
+    EquipManager const& equipment = ce->GetEquipManager();
     for (CEquip const* equip = equipment.Traverse(walk); equip != nullptr; equip = equipment.Traverse(walk))
     {
         CAttachedEquip const* const attached = static_cast<CAttachedEquip const*>(equip);
@@ -434,7 +434,7 @@ void CSrvEqObj::ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageLis
 
     // Every arch group, the same formula.
     ArchGrpTraverser groups;
-    ArchGroupManager const& groupManager = ce->m_ArchGroups;
+    ArchGroupManager const& groupManager = ce->GetArchGroups();
     for (ArchGroup const* group = groupManager.Traverse(groups); group != nullptr;
          group = groupManager.Traverse(groups))
     {
@@ -463,7 +463,7 @@ void CSrvEqObj::ExplosionHitPower(ExplosionDamageEvent const& blast, DamageList&
     CEqObj* const ce = Ceqobj();
 
     // Out only on a negative m_MaxPower (+0x19c); 0 and unordered go on.
-    if (ce->m_MaxPower < 0.0f)
+    if (ce->GetMaxPower() < 0.0f)
         return;
     if (blast.explosion->m_EnergyDamage == 0.0f)
         return;
@@ -500,7 +500,7 @@ bool CSrvEqObj::ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList
     float const inner = radiusSq * (1.0f / 9.0f);
 
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
-    EquipManager const& equipment = ce->m_EquipManager;
+    EquipManager const& equipment = ce->GetEquipManager();
     for (CEquip const* equip = equipment.Traverse(walk); equip != nullptr; equip = equipment.Traverse(walk))
     {
         if (!equip->IsFunctioning())
@@ -537,7 +537,7 @@ bool CSrvEqObj::ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList
 void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out)
 {
     // The stack in the pod (CECargoPod+0x4c).
-    CECargo* const cargo = static_cast<CECargoPod*>(equip)->m_Cargo;
+    CECargo* const cargo = static_cast<CECargoPod*>(equip)->GetCargo();
     if (cargo != nullptr)
     {
         int const fateValue = (int)fate;
@@ -767,7 +767,7 @@ bool CSrvEqObj::DamageHull(float amount, DamageList& damage)
             amount = player->GetDifficultyScale() * amount;
 
         // Armour (type 0x1000000) divides by its hit_pts_scale (Armor+0x70).
-        CEquip* const armor = Ceqobj()->m_EquipManager.FindFirst(EQUIP_TYPE_ARMOR);
+        CEquip* const armor = Ceqobj()->GetMutableEquipManager().FindFirst(EQUIP_TYPE_ARMOR);
         if (armor != nullptr)
             amount = amount / static_cast<CEArmor*>(armor)->ArmorArch()->m_HitPtsScale;
     }
@@ -845,7 +845,7 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
     // Destroyed: separated, except a launcher of a weapons-offline object
     // (CEqObj+0x15c) outside single player, which keeps fate 0.
     DamageEntry::SubObjFate deathFate = DamageEntry::SubObjFate::SEPARATED;
-    if (!SinglePlayer() && Ceqobj()->m_WeaponsOffline && CELauncher::Cast(equip) != nullptr)
+    if (!SinglePlayer() && Ceqobj()->GetWeaponsOffline() && CELauncher::Cast(equip) != nullptr)
         deathFate = DamageEntry::SubObjFate::NONE;
     DestroyEquip(equip, deathFate, out);                          // vt +0x224
     return true;
@@ -917,7 +917,7 @@ bool CSrvEqObj::DamageShield(CEShield* shield, float damage, DamageList& out)
     // above. The new side is New / Max (0 for a zero Max).
     float const maximum = shield->GetMaxHitPoints();
     float const relNew = (maximum != 0.0f) ? newHitPts / maximum : 0.0f;
-    float const threshold = shield->m_OfflineThreshold;
+    float const threshold = shield->GetOfflineThreshold();
     // The old ratio is compared unrounded, never stored.
     double const relOld = shield->GetRelativeHealth();
     if (relOld > threshold)
@@ -975,7 +975,7 @@ bool CSrvEqObj::DamageGroup(ArchGroup* group, float damage, DamageList& out)
         // Armour's hit_pts_scale (Arch+0x70) divides first; the quotient stays
         // on the FPU unrounded.
         double scaled = damage;
-        CEquip* const armor = Ceqobj()->m_EquipManager.FindFirst(EQUIP_TYPE_ARMOR);
+        CEquip* const armor = Ceqobj()->GetMutableEquipManager().FindFirst(EQUIP_TYPE_ARMOR);
         if (armor != nullptr)
             scaled = (double)damage / static_cast<CEArmor*>(armor)->ArmorArch()->m_HitPtsScale;
 
@@ -1068,7 +1068,7 @@ void CSrvEqObj::DamageLinkedEquipment(ArchGroup* group, DamageList& out)
     // Every equip of that type takes LinkedEquipmentDamage * its max hit
     // points (const traversal; the manager is fixed before the loop).
     EquipTraverser walk((int)linkedType);
-    EquipManager const& equipment = Ceqobj()->m_EquipManager;
+    EquipManager const& equipment = Ceqobj()->GetEquipManager();
     for (CEquip const* equip = equipment.Traverse(walk); equip != nullptr; equip = equipment.Traverse(walk))
     {
         float const maximum = equip->GetMaxHitPoints();                // vt +0x38
@@ -1084,7 +1084,7 @@ void CSrvEqObj::DestroyGroupContents(ArchGroup* group, DamageList& out)
     // External equipment (mask 0x1fe3) mounted under the group's instance,
     // except types 1 and 2, is destroyed (fate 1).
     EquipTraverser walk(EQUIP_MASK_EXTERNAL);
-    EquipManager const& equipment = ce->m_EquipManager;
+    EquipManager const& equipment = ce->GetEquipManager();
     for (CEquip const* equip = equipment.Traverse(walk); equip != nullptr; equip = equipment.Traverse(walk))
     {
         // vt +0x64: CExternalEquip::GetParentConnector(false).
@@ -1099,7 +1099,7 @@ void CSrvEqObj::DestroyGroupContents(ArchGroup* group, DamageList& out)
     // Every OTHER group whose root instance lies in this one is destroyed too
     // (fate 1, without its own contents).
     ArchGrpTraverser groups;
-    ArchGroupManager const& groupManager = ce->m_ArchGroups;
+    ArchGroupManager const& groupManager = ce->GetArchGroups();
     for (ArchGroup const* child = groupManager.Traverse(groups); child != nullptr;
          child = groupManager.Traverse(groups))
     {
@@ -1120,12 +1120,12 @@ bool CSrvEqObj::DamagePower(float damage, DamageList& out)
     // No power plant (m_MaxPower <= 0, CEqObj+0x19c; tested twice in retail)
     // takes no energy damage.
     CEqObj* const ce = Ceqobj();
-    if (ce->m_MaxPower <= 0.0f)
+    if (ce->GetMaxPower() <= 0.0f)
         return false;
 
     float current = out.GetHitPtsLeft(SUBOBJ_ID_POWER);
     if (current < 0.0f)
-        current = ce->m_Power;                                       // +0x198
+        current = ce->GetPower();                                       // +0x198
     float newHitPts = current;
 
     if (damage > 0.0f)
@@ -1146,7 +1146,7 @@ bool CSrvEqObj::DamagePower(float damage, DamageList& out)
     // test).
     if (IsDamageBlocked(out))
     {
-        float const maximum = ce->m_MaxPower;
+        float const maximum = ce->GetMaxPower();
         float const floor = 1.0f - GetMaxHPLoss();
         double const inverse = 1.0 / maximum;  // never stored
         if (current * inverse < floor)
@@ -1213,7 +1213,7 @@ void CSrvEqObj::ApplyDamageList(DamageList& damage)
         {
             CEqObj* const ce = Ceqobj();
             ce->DestroySubObjs(damage, false);
-            ce->m_EquipManager.CleanUp();
+            ce->GetMutableEquipManager().CleanUp();
         }
 
         GetOwnerSystem()->DamageObject(this, &damage);      // FUN_06d0b800
@@ -1224,7 +1224,7 @@ void CSrvEqObj::ApplyDamageList(DamageList& damage)
         !IsDamageBlocked(damage) &&                              // vt +0x1b8
         !(IsDeathFuseBurning() && (int)damage.m_Cause < 0x10) &&
         !IsDestroyed() &&                                         // vt +0x160
-        !Ceqobj()->m_WeaponsOffline)
+        !Ceqobj()->GetWeaponsOffline())
     {
         Destroy(DESTROY_FUSE, damage.m_InflictorID);                            // vt +0x158
     }
@@ -1340,7 +1340,7 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
 {
     CEqObj* const ce = Ceqobj();
 
-    CEquip* const equip = ce->m_EquipManager.FindByID(entry.m_SubObjID);
+    CEquip* const equip = ce->GetMutableEquipManager().FindByID(entry.m_SubObjID);
     if (equip == nullptr || equip->IsDestroyed())
         return;
 
@@ -1348,7 +1348,7 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
     // FindByID and a walk of the +0x70 list.
     if (equip->GetRelativeHealth() > 0.0 && CELauncher::Cast(equip) != nullptr)
     {
-        CEquip* const again = Ceqobj()->m_EquipManager.FindByID(entry.m_SubObjID);
+        CEquip* const again = Ceqobj()->GetMutableEquipManager().FindByID(entry.m_SubObjID);
         for (std::list<CServerEquip*>::iterator it = m_ServerEquips.begin();
              it != m_ServerEquips.end(); ++it)
         {
@@ -1423,7 +1423,7 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
     CEqObj* const ce = Ceqobj();
 
     // No null test on the group.
-    ArchGroup* const group = ce->m_ArchGroups.FindByID(entry.m_SubObjID);
+    ArchGroup* const group = ce->GetMutableArchGroups().FindByID(entry.m_SubObjID);
 
     // A group that dies empties the dock queue (FUN_06cf7720); a persistent
     // fate is reported.
@@ -1510,13 +1510,13 @@ void CSrvEqObj::ApplyPowerEntry(DamageList const& damage, DamageEntry const& ent
     ev.objID = GetID();
     ev.equipType = EQUIP_TYPE_POWER;
     ev.cause = damage.m_Cause;
-    ev.damage = ce->m_Power - entry.m_HitPts;
-    ev.relativeDamage = ev.damage / ce->m_MaxPower;
-    ev.relativeHealth = entry.m_HitPts / ce->m_MaxPower;
+    ev.damage = ce->GetPower() - entry.m_HitPts;
+    ev.relativeDamage = ev.damage / ce->GetMaxPower();
+    ev.relativeHealth = entry.m_HitPts / ce->GetMaxPower();
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &ev);
 
     EqObj_NotifyBehaviorOfDamage(ce->GetBehaviorInterface(), ev, ev.equipType,
                                  Archetype::CollisionGroup::GROUP_TYPE_NONE);
 
-    ce->m_Power = entry.m_HitPts;
+    ce->SetPower(entry.m_HitPts);
 }

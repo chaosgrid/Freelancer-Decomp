@@ -695,7 +695,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
                     wcscat(g_NNTextScratchB, groupName);
                     wcscat(g_NNTextScratchB, g_LineBreak);
 
-                    int const vibe = (int)ship->m_VibeID; // [ESP+0x50], +0x104
+                    int const vibe = (int)ship->GetVibe(); // [ESP+0x50], +0x104
                     unsigned affiliation = 0;                        // [ESP+0x44]
                     Reputation::Vibe::GetAffiliation(vibe, affiliation, false);
                     unsigned const affiliationCard = Reputation::GetInfoCard(affiliation);
@@ -746,7 +746,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
             if (loot != nullptr && IsObjectClass(loot, CObject::CLASS_LOOT))
             {
                 Archetype::CEquipmentArchetype const* const contents =
-                    static_cast<CLoot const*>(loot)->m_ContentsArch; // +0xec
+                    static_cast<CLoot const*>(loot)->ContentsArch(); // +0xec
                 if (contents != nullptr)
                 {
                     CGoodInfo const* const good = GoodList::FindByArchetype(contents->m_Nickname.m_ID);
@@ -770,14 +770,14 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         if (owner != nullptr && IsObjectClass(owner, CObject::CLASS_EQ_OBJ))
         {
             CEqObj const* const eqObj = static_cast<CEqObj const*>(owner);
-            int const vibe = (int)eqObj->m_VibeID; // [ESP+0x34]
+            int const vibe = (int)eqObj->GetVibe(); // [ESP+0x34]
             unsigned infocard = 0;                            // [ESP+0x10]
             Reputation::Vibe::GetInfocard(vibe, infocard);
             if (infocard != 0)
             {
                 LoadIDsIntoRdl(infocard, card);
                 AppendText(card, g_LineBreak);
-                unsigned const dockBase = eqObj->m_DockingBaseID; // ESI, +0x160
+                unsigned const dockBase = eqObj->GetBase(); // ESI, +0x160
                 InfocardMapEntry const* entry = nullptr;      // [ESP+0x34]
                 if (InfocardMapFind(infocard, &entry) && dockBase != 0)
                 {

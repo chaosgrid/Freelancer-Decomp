@@ -205,7 +205,7 @@ namespace
         // CEGun::cast (end of traversal or a non-gun), it does not skip and keep walking.
         EquipTraverser walk(EQUIP_TYPE_GUN);
         for (;;) {
-            CEGun* const gun = CEGun::Cast(ship->m_EquipManager.Traverse(walk));
+            CEGun* const gun = CEGun::Cast(ship->GetMutableEquipManager().Traverse(walk));
             if (gun == nullptr)
                 break;
 
@@ -339,7 +339,7 @@ void CObserver::Update(double dt)
                 (unsigned char)(obj->IsMarkedBy(playerID) ? 1 : 0);
 
             ServerCreateLootRequest req;
-            req.ownerID = loot->m_OwnerID;    // CLoot+0xe4
+            req.ownerID = loot->GetOwner();    // CLoot+0xe4
             req.kind = 5;
             req.items = &desc;
             req.count = 1;
@@ -351,7 +351,7 @@ void CObserver::Update(double dt)
             // Retail calls IsMarkedBy a second time with the same argument.
             req.markedBy =
                 (unsigned char)(obj->IsMarkedBy(playerID) ? 1 : 0);
-            req.temporary = (unsigned char)(loot->m_Temporary ? 1 : 0);
+            req.temporary = (unsigned char)(loot->IsLootTemporary() ? 1 : 0);
 
             g_ClientInterface->SendServerCreateLoot(playerID, req);
         } else if (isShip) {
@@ -430,7 +430,7 @@ void CObserver::Update(double dt)
                 msg.subObjID = SUBOBJ_ID_NONE;
                 msg.Pad_0x06 = 0;
                 msg.targetObjectID = target->GetID();
-                msg.targetSubObjID = guided->m_SubTarget;
+                msg.targetSubObjID = guided->GetSubTarget();
                 msg.Pad_0x0e = 0;
                 // By-value player id here.
                 g_ClientInterface->SendCommonSetTarget(playerID, msg);

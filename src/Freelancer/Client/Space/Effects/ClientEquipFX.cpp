@@ -873,7 +873,7 @@ namespace
     {
         if (equip == nullptr)
             return nullptr;
-        Archetype::CShieldGeneratorArchetype* const gen = static_cast<CEShield*>(equip)->m_DominantGenArch;
+        Archetype::CShieldGeneratorArchetype* const gen = static_cast<CEShield*>(equip)->GetDominantGenArch();
         if (gen == nullptr)
             return nullptr;
         return gen->m_Companion;
@@ -1075,7 +1075,7 @@ namespace
         // Keyed by the shot's owner (the object as a munition, no test before the read).
         EffectCompanion companion = {nullptr, nullptr, nullptr, nullptr};
         CProjectile const* const shot = ObjectCast<CProjectile>(munObject, CObject::CLASS_MUNITION);
-        m_Host->SpawnSurfaceHitEffect(shot->m_OwnerID, hitArch, &hitInfo->point, &hitInfo->surfaceNormal, &companion);
+        m_Host->SpawnSurfaceHitEffect(shot->GetOwner(), hitArch, &hitInfo->point, &hitInfo->surfaceNormal, &companion);
         // As in OnCollisionHit (never runs: the slot stays null).
         CEffectBase* const effect = companion.m_Effect;
         if (effect != nullptr)
@@ -1941,7 +1941,7 @@ namespace
             return;
         // Loot with units left (signed) stays on the arm.
         CLoot const* const loot = arm->GetTarget();
-        if (loot != nullptr && (int)loot->m_Units - units > 0)
+        if (loot != nullptr && (int)loot->GetUnits() - units > 0)
             return;
         // The player's host (a pointer compare), or any host outside single player.
         if (static_cast<IObjRW*>(m_Host) != GetPlayerObjRW() && SinglePlayer())
@@ -2984,7 +2984,7 @@ namespace
 
         CEqObj* eq = static_cast<CEqObj*>(obj);
         ArchGrpTraverser trav;
-        ArchGroup* group = eq->m_ArchGroups.Traverse(trav);
+        ArchGroup* group = eq->GetMutableArchGroups().Traverse(trav);
         while (group != nullptr)
         {
             Archetype::FuseIgnitionList const& fuseList = group->FuseIgnitions();
@@ -3006,7 +3006,7 @@ namespace
                         proto->Load();
                 }
             }
-            group = eq->m_ArchGroups.Traverse(trav);
+            group = eq->GetMutableArchGroups().Traverse(trav);
         }
     }
 
@@ -3049,7 +3049,7 @@ void CClientGameobj::CreateEquipFX(unsigned short equipID)
     CEqObj* eq = ResolveEqObjFromHost(this);
     if (eq == nullptr)
         return;
-    CEquip* equip = eq->m_EquipManager.FindByID(equipID);
+    CEquip* equip = eq->GetMutableEquipManager().FindByID(equipID);
     if (equip == nullptr)
         return;
     unsigned const type = equip->GetType();
@@ -3100,11 +3100,11 @@ void CClientGameobj::RebuildEquipFX()
     // without a test.
     CEqObj* eq = ResolveEqObjFromHost(this);
     EquipTraverser walk;
-    CEquip* equip = eq->m_EquipManager.Traverse(walk);
+    CEquip* equip = eq->GetMutableEquipManager().Traverse(walk);
     while (equip != nullptr)
     {
         CreateEquipFX(equip->GetID());
-        equip = eq->m_EquipManager.Traverse(walk);
+        equip = eq->GetMutableEquipManager().Traverse(walk);
     }
     EquippedObjScanFuseIgnitions(this);
     EquippedObjResolveExplosion(this);
@@ -3210,7 +3210,7 @@ CClientEquip* CClientGameobj::FindEquipFX(unsigned short equipID)
     CEqObj* const eq = ResolveEqObjFromHost(this);
     if (eq == nullptr)
         return nullptr;
-    CEquip const* const equip = eq->m_EquipManager.FindByID(equipID);
+    CEquip const* const equip = eq->GetEquipManager().FindByID(equipID);
     // The first wrapper on the +0xb8 list whose +4 is that equipment.
     CliEquipFXListNode* const sentinel = EquipFXSentinelRef(this);
     for (CliEquipFXListNode* node = sentinel->next; node != sentinel; node = node->next)

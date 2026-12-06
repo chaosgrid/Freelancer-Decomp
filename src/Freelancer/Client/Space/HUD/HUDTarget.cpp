@@ -1134,7 +1134,7 @@ void CHUDTarget::Update()
             bool clear = false;
             // A NaN cloak counts as cloaked.
             if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP) &&
-                !(static_cast<CEqObj const*>(object)->m_CloakPercent < ONE))
+                !(static_cast<CEqObj const*>(object)->GetCloakPercentage() < ONE))
             {
                 clear = true;
             }
@@ -1852,7 +1852,7 @@ RankDone:
                 {
                     CEqObj* const playerEq = static_cast<CEqObj*>(playerObject);
                     CEScanner const* const scanner =
-                        CEScanner::Cast(playerEq->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
+                        CEScanner::Cast(playerEq->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
                     // A NaN distance keeps it hidden.
                     if (scanner != nullptr &&
                         distance <= scanner->ScannerArch()->m_CargoScanRange)
@@ -2047,15 +2047,15 @@ int CHUDTarget::RebuildSubTargets(std::map<unsigned short, long>* map)
     {
         CEqObj* const eqObj = static_cast<CEqObj*>(object);
         ArchGrpTraverser groupWalk;
-        ArchGroup* group = eqObj->m_ArchGroups.Traverse(groupWalk);
+        ArchGroup* group = eqObj->GetMutableArchGroups().Traverse(groupWalk);
         while (group != nullptr)
         {
             (*map)[group->GetID()] = group->GetRootIndex();
-            group = eqObj->m_ArchGroups.Traverse(groupWalk);
+            group = eqObj->GetMutableArchGroups().Traverse(groupWalk);
         }
 
         EquipTraverser equipWalk(0x1ee0);
-        CEquip* equip = eqObj->m_EquipManager.Traverse(equipWalk);
+        CEquip* equip = eqObj->GetMutableEquipManager().Traverse(equipWalk);
         while (equip != nullptr)
         {
             CAttachedEquip* const attached = static_cast<CAttachedEquip*>(equip);
@@ -2063,7 +2063,7 @@ int CHUDTarget::RebuildSubTargets(std::map<unsigned short, long>* map)
             {
                 (*map)[equip->GetID()] = attached->GetRootIndex();
             }
-            equip = eqObj->m_EquipManager.Traverse(equipWalk);
+            equip = eqObj->GetMutableEquipManager().Traverse(equipWalk);
         }
     }
     return (int)map->size();
@@ -2085,7 +2085,7 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
     CEqObj* const eqObj = static_cast<CEqObj*>(object);
     wchar_t name[0x80];
     unsigned length = 0;
-    ArchGroup* const group = eqObj->m_ArchGroups.FindByID(m_SubTargetFlash.m_SubID);
+    ArchGroup* const group = eqObj->GetMutableArchGroups().FindByID(m_SubTargetFlash.m_SubID);
     if (group != nullptr)
     {
         length = GetIDsStringWWithRawFallback(
@@ -2094,7 +2094,7 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
     else
     {
         CAttachedEquip* const attached =
-            CAttachedEquip::Cast(eqObj->m_EquipManager.FindByID(m_SubTargetFlash.m_SubID));
+            CAttachedEquip::Cast(eqObj->GetMutableEquipManager().FindByID(m_SubTargetFlash.m_SubID));
         if (attached == nullptr || !attached->IsConnected())
         {
             return;

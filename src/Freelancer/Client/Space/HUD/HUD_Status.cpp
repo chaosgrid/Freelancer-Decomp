@@ -416,7 +416,7 @@ void CHUD_Status::RebuildWeaponList()
         {
             CEqObj* const owner = static_cast<CEqObj*>(object);
             EquipTraverser walk(EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN);
-            CELauncher* launcher = CELauncher::Cast(owner->m_EquipManager.Traverse(walk));
+            CELauncher* launcher = CELauncher::Cast(owner->GetMutableEquipManager().Traverse(walk));
             while (launcher != nullptr)
             {
                 Archetype::CEquipmentArchetype* const arch = launcher->GetArch(); // +0x0c, read first
@@ -436,7 +436,7 @@ void CHUD_Status::RebuildWeaponList()
                 // strlen on the name, no null test (as retail).
                 row.hardpoint.assign(hardpointName, std::strlen(hardpointName));
                 found.insert(found.end(), row); // FUN_004de8b0
-                launcher = CELauncher::Cast(owner->m_EquipManager.Traverse(walk));
+                launcher = CELauncher::Cast(owner->GetMutableEquipManager().Traverse(walk));
             }
         }
     }
@@ -1047,7 +1047,7 @@ void CHUD_Status::Update()
                         {
                             CEqObj* const owner = static_cast<CEqObj*>(object);
                             EquipTraverser mineWalk(EQUIP_TYPE_MINE_DROPPER);
-                            CEquip* const mine = owner->m_EquipManager.Traverse(mineWalk);
+                            CEquip* const mine = owner->GetMutableEquipManager().Traverse(mineWalk);
                             if (mine != nullptr)
                             {
                                 CELauncher* const launcher = CELauncher::Cast(mine);
@@ -1057,7 +1057,7 @@ void CHUD_Status::Update()
                                 }
                             }
                             EquipTraverser cmWalk(EQUIP_TYPE_CM_DROPPER);
-                            CEquip* const cm = owner->m_EquipManager.Traverse(cmWalk);
+                            CEquip* const cm = owner->GetMutableEquipManager().Traverse(cmWalk);
                             if (cm != nullptr)
                             {
                                 CELauncher* const launcher = CELauncher::Cast(cm);
@@ -1083,7 +1083,7 @@ void CHUD_Status::Update()
                         {
                             m_CruiseActive = 1;
                         }
-                        if (playerShip->m_EquipManager.FindFirst(EQUIP_TYPE_THRUSTER) != nullptr)
+                        if (playerShip->GetEquipManager().FindFirst(EQUIP_TYPE_THRUSTER) != nullptr)
                         {
                             m_HasThruster = 1;
                         }
@@ -1305,7 +1305,7 @@ bool CHUD_Status::IsLootInReach()
                 lootObject = base->Cobject();
             }
             CLoot* const container = static_cast<CLoot*>(lootObject);
-            if (ship->GetSpaceForCargoType(container->m_ContentsArch) > 0)
+            if (ship->GetSpaceForCargoType(container->ContentsArch()) > 0)
             {
                 return true;
             }
@@ -1402,7 +1402,7 @@ namespace
     {
         // A null ship is not tested -- FindFirst faults on it, in retail as here.
         CShip* const ship = HUDShipOfObjRw(player);
-        CEquip* const tractor = ship->m_EquipManager.FindFirst(EQUIP_TYPE_TRACTOR);
+        CEquip* const tractor = ship->GetMutableEquipManager().FindFirst(EQUIP_TYPE_TRACTOR);
         if (tractor == nullptr)
         {
             return false;
@@ -1439,7 +1439,7 @@ void CHUD_Status::FireSeekerGuns(int mode)
     unsigned short ids[26];
     int count = 0;
     EquipTraverser walk(EQUIP_TYPE_GUN);
-    CEGun* gun = CEGun::Cast(ship->m_EquipManager.Traverse(walk));
+    CEGun* gun = CEGun::Cast(ship->GetMutableEquipManager().Traverse(walk));
     if (gun == nullptr)
     {
         return;
@@ -1505,7 +1505,7 @@ void CHUD_Status::FireSeekerGuns(int mode)
                 ++count;
             }
         }
-        gun = CEGun::Cast(ship->m_EquipManager.Traverse(walk));
+        gun = CEGun::Cast(ship->GetMutableEquipManager().Traverse(walk));
     }
 
     // One IObjAffect slot 13 call at the targetable-objects aim point (DAT_00674b70, no null
@@ -1592,7 +1592,7 @@ void CHUD_Status::TractorInAllLoot()
         if (object != nullptr && IsObjectClass(object, CObject::CLASS_LOOT))
         {
             Archetype::CEquipmentArchetype const* const contents =
-                static_cast<CLoot const*>(object)->m_ContentsArch;
+                static_cast<CLoot const*>(object)->ContentsArch();
             unsigned const contentsID = contents->GetID();
             if (contents->m_Volume == 0.0f)                         // NaN is not equal
             {
@@ -1758,7 +1758,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         if (battery != nullptr)
         {
             EquipTraverser walk(EQUIP_TYPE_SHIELD);
-            CEquip* shield = ship->m_EquipManager.Traverse(walk);
+            CEquip* shield = ship->GetMutableEquipManager().Traverse(walk);
             while (shield != nullptr)
             {
                 if (shield->GetRelativeHealth() < 1.0f && shield->GetMaxHitPoints() > 0.0f)
@@ -1769,7 +1769,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
                     PlayOrRewindUISoundSlot(UI_SOUND_USE_SHIELD_BATTERY_SUCCESS);
                     return true;
                 }
-                shield = ship->m_EquipManager.Traverse(walk);
+                shield = ship->GetMutableEquipManager().Traverse(walk);
             }
         }
         PlayOrRewindUISoundSlot(UI_SOUND_USE_SHIELD_BATTERY_FAILURE);
@@ -1943,7 +1943,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         }
         CEqObj* const owner = static_cast<CEqObj*>(object);
         EquipTraverser walk(msgID == USER_LAUNCH_MINES ? EQUIP_TYPE_MINE_DROPPER : EQUIP_TYPE_CM_DROPPER);
-        CEquip* equip = owner->m_EquipManager.Traverse(walk);
+        CEquip* equip = owner->GetMutableEquipManager().Traverse(walk);
         if (equip == nullptr)
         {
             return true;
@@ -1956,7 +1956,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         {
             ids[count] = equip->GetID();
             ++count;
-            equip = owner->m_EquipManager.Traverse(walk);
+            equip = owner->GetMutableEquipManager().Traverse(walk);
         }
         if (count == 0)
         {

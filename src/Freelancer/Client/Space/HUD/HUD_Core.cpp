@@ -84,7 +84,7 @@ void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool
     }
 
     EquipTraverser walk(EQUIP_TYPE_SHIELD); // 0x100
-    CEquip* item = object->m_EquipManager.Traverse(walk);
+    CEquip* item = object->GetMutableEquipManager().Traverse(walk);
     while (item != nullptr)
     {
         CEShield* const shield = CEShield::Cast(item);
@@ -93,7 +93,7 @@ void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool
             // Cap stays on the FPU; the floor goes through ftol and is stored back as a float.
             // The product of two floats is exact in a double.
             float const cap = shield->GetMaxHitPoints();
-            int const floorInt = (int)((double)shield->m_OfflineThreshold *
+            int const floorInt = (int)((double)shield->GetOfflineThreshold() *
                                                   (double)cap);
             float const floor = (float)floorInt;
 
@@ -121,7 +121,7 @@ void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool
                 *outCur = (float)(left + (double)(*outCur));
             }
         }
-        item = object->m_EquipManager.Traverse(walk);
+        item = object->GetMutableEquipManager().Traverse(walk);
     }
 }
 
@@ -399,10 +399,10 @@ void CHUD_Core::Draw()
 
     // Power; divides when m_MaxPower is above 0 or NaN.
     float powerRatio = 0.0f;
-    if (!(ship->m_MaxPower <= 0.0f))
+    if (!(ship->GetMaxPower() <= 0.0f))
     {
-        powerRatio = (float)((double)ship->m_Power /
-                                        (double)ship->m_MaxPower);
+        powerRatio = (float)((double)ship->GetPower() /
+                                        (double)ship->GetMaxPower());
     }
     DrawBars(735.0f, 0xffa7a15e, powerRatio);
 

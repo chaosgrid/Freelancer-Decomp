@@ -82,20 +82,20 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
     info->m_Throttle = ship->GetThrottle();
 
     // The costume: four part ids, the count, then exactly `count` accessories.
-    info->m_VibeGroupID = (int)ship->m_VibeID;
-    info->m_CostumeHead = ship->m_SpaceCostume.m_PartIDs[0];
-    info->m_CostumeBody = ship->m_SpaceCostume.m_PartIDs[1];
-    info->m_CostumeLeftHand = ship->m_SpaceCostume.m_PartIDs[2];
-    info->m_CostumeRightHand = ship->m_SpaceCostume.m_PartIDs[3];
-    info->m_CostumeAccessoryCount = ship->m_SpaceCostume.m_AccessoryCount;
+    info->m_VibeGroupID = (int)ship->GetVibe();
+    info->m_CostumeHead = ship->GetSpaceCostume().m_PartIDs[0];
+    info->m_CostumeBody = ship->GetSpaceCostume().m_PartIDs[1];
+    info->m_CostumeLeftHand = ship->GetSpaceCostume().m_PartIDs[2];
+    info->m_CostumeRightHand = ship->GetSpaceCostume().m_PartIDs[3];
+    info->m_CostumeAccessoryCount = ship->GetSpaceCostume().m_AccessoryCount;
     // Unbounded, as retail: a count <= 0 copies nothing, and the bound is re-read each pass.
     for (int index = 0; index < info->m_CostumeAccessoryCount; ++index)
-        info->m_CostumeAccessory[index] = ship->m_SpaceCostume.m_AccessoryIDs[index];
+        info->m_CostumeAccessory[index] = ship->GetSpaceCostume().m_AccessoryIDs[index];
 
-    info->m_VoiceID = ship->m_VoiceID;
+    info->m_VoiceID = ship->GetVoiceID();
     info->m_GroupNameID = ship->GetGroupNameID();
     info->m_OwnerPlayer = ship->GetOwnerPlayer();
-    info->m_DockingBaseID = ship->m_DockingBaseID;
+    info->m_DockingBaseID = ship->GetBase();
     // The multiplayer group id.
     info->m_GroupID = ship->GetGroupID();
 
@@ -105,7 +105,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
     // GetRank takes the vibe id BY REFERENCE, not a Vibe object.
     {
         unsigned int rank = 0;
-        int const groupID = (int)ship->m_VibeID;
+        int const groupID = (int)ship->GetVibe();
         Reputation::Vibe::GetRank(groupID, rank);
         info->m_ReputationRank = rank;
     }
@@ -119,7 +119,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
         DamageList discarded;
         EquipTraverser walk(EQUIP_TYPE_SHIELD);
         for (;;) {
-            CEquip* const equip = ship->m_EquipManager.Traverse(walk);
+            CEquip* const equip = ship->GetMutableEquipManager().Traverse(walk);
             if (equip == nullptr)
                 break;
             // Retail passes the id as a word with stale high bits; the callee reads only
@@ -149,20 +149,20 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
     solar->GetCollisionGroupDescription(info->m_CollisionGroups);
 
     // As in the ship fill; the accessory loop is not clamped.
-    info->m_VibeGroupID = (int)solar->m_VibeID;
-    info->m_CostumeHead = solar->m_SpaceCostume.m_PartIDs[0];
-    info->m_CostumeBody = solar->m_SpaceCostume.m_PartIDs[1];
-    info->m_CostumeLeftHand = solar->m_SpaceCostume.m_PartIDs[2];
-    info->m_CostumeRightHand = solar->m_SpaceCostume.m_PartIDs[3];
-    info->m_CostumeAccessoryCount = solar->m_SpaceCostume.m_AccessoryCount;
+    info->m_VibeGroupID = (int)solar->GetVibe();
+    info->m_CostumeHead = solar->GetSpaceCostume().m_PartIDs[0];
+    info->m_CostumeBody = solar->GetSpaceCostume().m_PartIDs[1];
+    info->m_CostumeLeftHand = solar->GetSpaceCostume().m_PartIDs[2];
+    info->m_CostumeRightHand = solar->GetSpaceCostume().m_PartIDs[3];
+    info->m_CostumeAccessoryCount = solar->GetSpaceCostume().m_AccessoryCount;
     for (int index = 0; index < info->m_CostumeAccessoryCount; ++index)
-        info->m_CostumeAccessory[index] = solar->m_SpaceCostume.m_AccessoryIDs[index];
+        info->m_CostumeAccessory[index] = solar->GetSpaceCostume().m_AccessoryIDs[index];
 
-    info->m_VoiceID = solar->m_VoiceID;
-    info->m_DockingBaseID = solar->m_DockingBaseID;
+    info->m_VoiceID = solar->GetVoiceID();
+    info->m_DockingBaseID = solar->GetBase();
 
-    info->m_Destructible = (unsigned char)(solar->m_Destructible ? 1 : 0);
-    info->m_Dynamic = (unsigned char)(solar->m_Dynamic ? 1 : 0);
+    info->m_Destructible = (unsigned char)(solar->IsDestructible() ? 1 : 0);
+    info->m_Dynamic = (unsigned char)(solar->IsDynamic() ? 1 : 0);
 
     // ftol.
     info->m_HitPts = (int)solar->GetHitPts();
@@ -172,7 +172,7 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
         DamageList discarded;
         EquipTraverser walk(EQUIP_TYPE_SHIELD);
         for (;;) {
-            CEquip* const equip = solar->m_EquipManager.Traverse(walk);
+            CEquip* const equip = solar->GetMutableEquipManager().Traverse(walk);
             if (equip == nullptr)
                 break;
             discarded.AddDamageEntry(equip->GetID(), equip->GetHitPoints(),
@@ -187,11 +187,11 @@ void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
 {
     desc->m_LootID = loot->GetID();
 
-    Archetype::CEquipmentArchetype const* const contents = loot->m_ContentsArch;
+    Archetype::CEquipmentArchetype const* const contents = loot->ContentsArch();
     desc->m_ContentsNickname = contents->GetID();
 
-    desc->m_ContentsHitPts = loot->m_ContentsHitPts;
-    desc->m_Units = loot->m_Units;
+    desc->m_ContentsHitPts = loot->GetContentsHitPts();
+    desc->m_Units = loot->GetUnits();
 
     Archetype::CRootArchetype const* const container = loot->GetArchetype();
     desc->m_ContainerNickname = container->GetID();
@@ -208,7 +208,7 @@ void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
     desc->m_Position = loot->GetPosition();
     Server_MatrixToQuat(desc->m_Orientation, loot->GetOrientation());
     desc->m_Velocity = loot->GetVelocity();
-    desc->m_Temporary = (unsigned char)(loot->m_Temporary ? 1 : 0);
+    desc->m_Temporary = (unsigned char)(loot->IsLootTemporary() ? 1 : 0);
 }
 
 // FUN_06d07c80 -- the shared CREATECOUNTER / CREATEMINE builder (cdecl). Its parameters sit
@@ -224,7 +224,7 @@ void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
     info->subObjID = SUBOBJ_ID_NONE;
 
     Server_MatrixToQuat(info->orientation, projectile->GetOrientation());
-    info->ownerID = projectile->m_OwnerID;
+    info->ownerID = projectile->GetOwner();
     info->position = projectile->GetPosition();
     info->ownerPlayer = 0;
     info->velocity = projectile->GetVelocity();
@@ -239,7 +239,7 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* g
     info->objID = guided->GetID();
     info->position = guided->GetPosition();
     Server_MatrixToQuat(info->orientation, guided->GetOrientation());
-    info->ownerID = guided->m_OwnerID;
+    info->ownerID = guided->GetOwner();
 
     // get_target() inlined. Retail re-loads the watcher for the call and has an arm that
     // dereferences null, reachable only if the field changed between the loads, which it
@@ -247,7 +247,7 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* g
     IObjRW* const target = static_cast<IObjRW*>(guided->GetTarget());
     info->targetID = (target != nullptr) ? target->GetID() : 0;
 
-    info->targetSubObjID = guided->m_SubTarget;
+    info->targetSubObjID = guided->GetSubTarget();
     info->subObjID = SUBOBJ_ID_NONE;
 }
 

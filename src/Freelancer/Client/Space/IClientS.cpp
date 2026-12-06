@@ -983,7 +983,7 @@ void IClientImpl::SendCommonUpdateObject(unsigned int /*ClientId*/, const Common
         return;
     }
     ship->SetThrottle(info.throttle);
-    ship->m_BehaviorIndex = (int)info.state;
+    ship->SetBehaviorIndex((int)info.state);
 }
 
 // FUN_0053bc80 -- ch2 DESTROYOBJECT. The player's ship asks for a zero hull status on type 1
@@ -1154,7 +1154,7 @@ void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo
     {
         unsigned const enterBase =
             (dock != nullptr)
-                ? ObjectCast<CEqObj>(dock->GetObject(), CObject::CLASS_SOLAR)->m_DockingPointBaseID
+                ? ObjectCast<CEqObj>(dock->GetObject(), CObject::CLASS_SOLAR)->GetDockTarget()
                 : info.baseID;
         if ((enterBase & 0x3fffffff) != 0 && Universe::GetBase(enterBase) == nullptr)
         {
@@ -1169,7 +1169,7 @@ void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo
         if (IsPlayerGameobj(ship))
         {
             CEqObj* const dockEq = ObjectCast<CEqObj>(dock->GetObject(), CObject::CLASS_SOLAR);
-            EnterBaseFromDock(&dockEq->m_DockingPointBaseID);
+            EnterBaseFromDock(&dockEq->GetDockTarget());
         }
         else
         {
@@ -1313,7 +1313,7 @@ void IClientImpl::SendServerDamageObject(unsigned int /*ClientId*/, unsigned int
                 RemovePlayerEquipRetail(0, id, -1);
                 continue;
             }
-            CEquip* const equip = eq->m_EquipManager.FindByID(id);
+            CEquip* const equip = eq->GetMutableEquipManager().FindByID(id);
             if (equip == nullptr)
             {
                 RemovePlayerEquipRetail(0, id, -1);
@@ -1328,7 +1328,7 @@ void IClientImpl::SendServerDamageObject(unsigned int /*ClientId*/, unsigned int
         }
         else if (SubObjectID::IsArchGroupID(id))
         {
-            ArchGroup* const group = eq->m_ArchGroups.FindByID(id);
+            ArchGroup* const group = eq->GetMutableArchGroups().FindByID(id);
             if (group != nullptr)
             {
                 SetPlayerCollisionGroupHealthRetail(id, group->GetRelativeHealth());
@@ -1371,7 +1371,7 @@ void IClientImpl::SendServerItemTractored(unsigned int /*ClientId*/, const Paylo
     {
         return;
     }
-    loot->m_Units -= info.unitsTaken;
+    loot->RemoveUnits(info.unitsTaken);
 }
 
 // LAB_0053c660 -- ch2 USE_ITEM. Outside single player the gameobj's cargo stack shrinks
@@ -1388,7 +1388,7 @@ void IClientImpl::SendServerUseItem(unsigned int /*ClientId*/, const PayloadServ
             // gameobj that is no equipped object.
             CEqObj* const eq = ObjectCast<CEqObj>(go->GetObject(), CObject::CLASS_EQ_OBJ);
             CECargo* const cargo =
-                (eq != nullptr) ? CECargo::Cast(eq->m_EquipManager.FindByID(info.equipID)) : nullptr;
+                (eq != nullptr) ? CECargo::Cast(eq->GetMutableEquipManager().FindByID(info.equipID)) : nullptr;
             if (cargo != nullptr)
             {
                 cargo->RemoveFromStack(info.count);
@@ -1516,7 +1516,7 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*ClientId*/, 
             (go != nullptr) ? ObjectCast<CEqObj>(go->GetObject(), CObject::CLASS_EQ_OBJ) : nullptr;
         if (eq != nullptr)
         {
-            CEquip* const equip = eq->m_EquipManager.FindByID(desc->m_ID);
+            CEquip* const equip = eq->GetMutableEquipManager().FindByID(desc->m_ID);
             if (equip == nullptr)
             {
                 eq->AddItem(*desc);
@@ -1910,7 +1910,7 @@ void IClientImpl::SendServerMiscObjUpdateAffiliation(unsigned int /*ClientId*/, 
         {
             return;
         }
-        int const vibe = (int)eq->m_VibeID;
+        int const vibe = (int)eq->GetVibe();
         Reputation::Vibe::SetAffiliation(vibe, affiliation, true);
         return;
     }

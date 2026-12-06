@@ -212,14 +212,14 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
             else if (entry.m_HitPts > 0.0f)
             {
                 // A positive value becomes the current unit's hit points (CLoot+0xf4).
-                Cloot()->m_ContentsHitPts = entry.m_HitPts;
+                Cloot()->SetContentsHitPts(entry.m_HitPts);
             }
             else
             {
                 // One unit is gone (CLoot+0xf0) and the next starts at the contents
                 // archetype's full hit points.
-                Cloot()->m_Units = Cloot()->m_Units - 1;
-                Cloot()->m_ContentsHitPts = Cloot()->m_ContentsArch->m_HitPts;
+                Cloot()->SetUnits(Cloot()->GetUnits() - 1);
+                Cloot()->SetContentsHitPts(Cloot()->ContentsArch()->m_HitPts);
             }
         }
         // FUN_06d0b800.
@@ -239,14 +239,14 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
 bool CSrvLoot::UpdateDecay(float dt)
 {
     // Only commodities decay; the CLoot narrowing is not null-tested.
-    Archetype::CEquipmentArchetype const* const contents = Cloot()->m_ContentsArch;
+    Archetype::CEquipmentArchetype const* const contents = Cloot()->ContentsArch();
     if (contents->GetClassType() != Archetype::A_CLASS_COMMODITY)
         return true;
 
     // The product and the sum below stay on the FPU stack, so both compares read the
     // unrounded x87 values.
     double const decay =
-        (double)static_cast<Archetype::CCommodityArchetype const*>(Cloot()->m_ContentsArch)
+        (double)static_cast<Archetype::CCommodityArchetype const*>(Cloot()->ContentsArch())
                                 ->GetDecayPerSecond() *
         (double)dt;
     if (!(decay > 0.0))
@@ -255,10 +255,10 @@ bool CSrvLoot::UpdateDecay(float dt)
     // More than a whole unit's hit points (strictly greater) takes a unit off.
     double const newAccum = decay + (double)m_DecayAccum;
     m_DecayAccum = (float)newAccum;
-    if (!(newAccum > (double)Cloot()->m_ContentsArch->m_HitPts))
+    if (!(newAccum > (double)Cloot()->ContentsArch()->m_HitPts))
         return true;
 
-    if (Cloot()->m_Units == 1)
+    if (Cloot()->GetUnits() == 1)
     {
         Destroy(DESTROY_FUSE, GetID());
         return false;
@@ -273,7 +273,7 @@ bool CSrvLoot::UpdateDecay(float dt)
         ApplyDamageList(damage);
     }
 
-    m_DecayAccum = m_DecayAccum - Cloot()->m_ContentsArch->m_HitPts;
+    m_DecayAccum = m_DecayAccum - Cloot()->ContentsArch()->m_HitPts;
     return true;
 }
 
@@ -325,9 +325,9 @@ void CSrvLoot::SplitStack()
 
     // Unsigned compare of Units (CLoot+0xf0) with m_UnitsPerContainer (ContentsArch+0x64):
     // nothing to split unless strictly more.
-    unsigned int remaining = Cloot()->m_Units;
+    unsigned int remaining = Cloot()->GetUnits();
     unsigned int const perContainer =
-        (unsigned int)Cloot()->m_ContentsArch->m_UnitsPerContainer;
+        (unsigned int)Cloot()->ContentsArch()->m_UnitsPerContainer;
     if (!(perContainer < remaining))
         return;
 
@@ -352,8 +352,8 @@ void CSrvLoot::SplitStack()
         // The maker's dynamic counter, post-incremented, 30 bits.
         record.id = maker->AllocateObjectID();
         // CLoot+0xec / +0xf4.
-        record.contentsArch = Cloot()->m_ContentsArch;
-        record.contentsHitPts = Cloot()->m_ContentsHitPts;
+        record.contentsArch = Cloot()->ContentsArch();
+        record.contentsHitPts = Cloot()->GetContentsHitPts();
         record.count = (int)((remaining > perContainer) ? perContainer : remaining);
         // The crate is the contents' loot appearance (Equipment vt+0x1c).
         Archetype::CEquipmentArchetype* const appearance =

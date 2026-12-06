@@ -306,7 +306,7 @@ void CEqObj::LinkShields()
              hpIt != link.generatorHps.end(); ++hpIt)
         {
             CEShieldGenerator* const gen = CEShieldGenerator::Cast(m_EquipManager.FindByHardpoint(*hpIt));
-            if (gen == nullptr || gen->m_LinkedShield != nullptr)        // +0x4c
+            if (gen == nullptr || gen->GetLinkedShield() != nullptr)        // +0x4c
                 continue;
             if (shield == nullptr)
             {

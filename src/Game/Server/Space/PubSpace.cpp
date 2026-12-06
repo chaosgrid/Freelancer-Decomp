@@ -366,7 +366,7 @@ SERVER_API int __cdecl GetRep(unsigned int objID, int& outRep) {
     CObject* const raw = obj->GetCObject();
     if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_EQ_OBJ))
         return -1;
-    outRep = (int)static_cast<CEqObj*>(raw)->m_VibeID;
+    outRep = (int)static_cast<CEqObj*>(raw)->GetVibe();
     return 0;
 }
 
@@ -572,7 +572,7 @@ SERVER_API int __cdecl GetVoiceID(const unsigned int& objIDRef, unsigned int& ou
     CObject* const raw = obj->GetCObject();
     if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_EQ_OBJ))
         return -4;
-    outVoiceID = static_cast<CEqObj*>(raw)->m_VoiceID;    // CEqObj+0x13c
+    outVoiceID = static_cast<CEqObj*>(raw)->GetVoiceID();    // CEqObj+0x13c
     return 0;
 }
 
@@ -611,9 +611,9 @@ SERVER_API int __cdecl SendComm(unsigned int senderID, unsigned int targetID,
             if (cobj != nullptr && IsObjectClass(cobj, CObject::CLASS_EQ_OBJ)) {
                 CEqObj* const eq = static_cast<CEqObj*>(cobj);
                 if (voice == 0)
-                    voice = eq->m_VoiceID;
+                    voice = eq->GetVoiceID();
                 if (costume == nullptr)
-                    cost = &eq->m_SpaceCostume;
+                    cost = &eq->GetSpaceCostume();
                 captionIDsCopy = 0;
             }
         }
@@ -671,7 +671,7 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
         if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_EQ_OBJ))
             return EQUIPMENT_RTYPE_INVALID;
         CEqObj* const ceq = static_cast<CEqObj*>(raw);
-        CEquip const* const cloak = ceq->m_EquipManager.FindFirst(EQUIP_TYPE_CLOAK);
+        CEquip const* const cloak = ceq->GetEquipManager().FindFirst(EQUIP_TYPE_CLOAK);
         if (cloak == nullptr) return EQUIPMENT_RTYPE_NOT_FOUND;
         unsigned short const subObjID = cloak->GetID();
         obj->ToggleItem(&subObjID, (unsigned char)eqInfo->equipID != 0, 0);
@@ -683,13 +683,13 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
             return EQUIPMENT_RTYPE_INVALID;
         CEqObj* const ceq = static_cast<CEqObj*>(raw);
         EquipTraverser walk(EQUIP_TYPE_LIGHT);
-        CEquip* light = ceq->m_EquipManager.Traverse(walk);
+        CEquip* light = ceq->GetMutableEquipManager().Traverse(walk);
         while (light != nullptr) {
             if (static_cast<CELightEquip*>(light)->LightArch()->m_DockingLight) {
                 unsigned short const subObjID = light->GetID();
                 obj->ToggleItem(&subObjID, (unsigned char)eqInfo->equipID != 0, 0);
             }
-            light = ceq->m_EquipManager.Traverse(walk);
+            light = ceq->GetMutableEquipManager().Traverse(walk);
         }
         return EQUIPMENT_RTYPE_OK;
     }
@@ -713,13 +713,13 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& objID, CCargoEnumerato
     // its archetype id (+0x0c -> +0x08), Count (+0x28) and Id (+0x08). An item whose
     // Arch2Good is 0 is skipped, and the walk never stops early (the slot returns void).
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    CEquip* item = ceq->m_EquipManager.Traverse(walk);
+    CEquip* item = ceq->GetMutableEquipManager().Traverse(walk);
     while (item != nullptr) {
         unsigned int const goodID = Arch2Good(item->EquipArch()->GetID());
         if (goodID != 0) {
             enumerator.NotifyCargo(goodID, static_cast<CECargo*>(item)->GetCount(), item->GetID());
         }
-        item = ceq->m_EquipManager.Traverse(walk);
+        item = ceq->GetMutableEquipManager().Traverse(walk);
     }
     return 0;
 }
@@ -752,7 +752,7 @@ SERVER_API int __cdecl GetScannerRange(unsigned int objID, int& radarRange, int&
         return -1;
     CShip* const cs = static_cast<CShip*>(raw);
     CEScanner const* const scanner =
-        static_cast<CEScanner const*>(cs->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
+        static_cast<CEScanner const*>(cs->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner == nullptr) return -2;
     // Scanner vtable +0x08 is CEquip::IsDestroyed (Common 0x06286d10), not IsFunctioning.
     if (scanner->IsDestroyed()) return -3;
@@ -773,7 +773,7 @@ SERVER_API int __cdecl GetAtmosphereRange(const unsigned int& objID, float& outR
         return 0;
     }
     CSolar* const cs = static_cast<CSolar*>(raw);
-    float atmo = cs->m_AtmosphereRange;   // CSolar+0x1ac
+    float atmo = cs->GetAtmosphereRange();   // CSolar+0x1ac
     outRange = atmo;
     // A positive range is reported minus the object's radius (EngineObject+0x38).
     if (atmo > 0.0f) {
@@ -795,11 +795,11 @@ SERVER_API int __cdecl GetDockingTarget(const unsigned int& objIDRef, unsigned i
         return 0;
     }
     CEqObj* const ceq = static_cast<CEqObj*>(raw);
-    unsigned int secondary = ceq->m_DockingPointBaseID;
+    unsigned int secondary = ceq->GetDockTarget();
     if ((secondary & 0x3fffffff) != 0) {
         outTarget = secondary;
     } else {
-        outTarget = ceq->m_DockingBaseID;
+        outTarget = ceq->GetBase();
     }
     return 0;
 }
@@ -833,7 +833,7 @@ SERVER_API int __cdecl GetGoodID(const unsigned int& objIDRef, unsigned int& out
     if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_LOOT))
         return -1;
     CLoot* const cl = static_cast<CLoot*>(raw);
-    outGoodID = Arch2Good(cl->m_ContentsArch->GetID());
+    outGoodID = Arch2Good(cl->ContentsArch()->GetID());
     return 0;
 }
 
@@ -857,8 +857,8 @@ SERVER_API int __cdecl GetJumpTarget(const unsigned int& objIDRef, unsigned int&
     CSolar* const cs = static_cast<CSolar*>(raw);
     unsigned int otype = cs->GetType();
     if ((otype & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != otype) return -1;
-    outTarget1 = cs->m_DestSystem;    // CSolar+0x1b4
-    outTarget2 = cs->m_DestGate.m_ID;   // CSolar+0x1b8 (ID_String)
+    outTarget1 = cs->GetDestSystem();    // CSolar+0x1b4
+    outTarget2 = cs->GetDestGate().m_ID;   // CSolar+0x1b8 (ID_String)
     return 0;
 }
 
@@ -1291,7 +1291,7 @@ SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned in
         static_cast<Archetype::CEqObjArchetype const*>(hostCeq->GetArchetype());
     unsigned int const kind = arch->m_DockingSpheres[dockPort].type;
     bool const land = !(kind == TERM_MOOR_SMALL || kind == TERM_MOOR_MEDIUM || kind == TERM_MOOR_LARGE);
-    owner->QueueDock(shipRw, hostEq, &hostCeq->m_DockingPointBaseID, &land); // FUN_06d0d370
+    owner->QueueDock(shipRw, hostEq, &hostCeq->GetDockTarget(), &land); // FUN_06d0d370
     return -2;
 }
 
@@ -1374,8 +1374,8 @@ SERVER_API int __cdecl GetTradelaneNextAndPrev(const unsigned int& objIDRef,
     if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_SOLAR))
         return -1;
     CSolar* const cs = static_cast<CSolar*>(raw);
-    outNext = cs->m_NextRing;   // CSolar+0x1dc
-    outPrev = cs->m_PrevRing;   // CSolar+0x1d8
+    outNext = cs->GetNextTradeRing();   // CSolar+0x1dc
+    outPrev = cs->GetPrevTradeRing();   // CSolar+0x1d8
     return 0;
 }
 

@@ -160,7 +160,7 @@ bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
     if (!damage.m_Destroyed)
     {
         EquipTraverser walk(EQUIP_MASK_ATTACHED_NO_SHIELD);
-        EquipManager& equipment = static_cast<CEqObj*>(raw)->m_EquipManager;
+        EquipManager& equipment = static_cast<CEqObj*>(raw)->GetMutableEquipManager();
         for (CEquip* equip = equipment.Traverse(walk); equip != nullptr;
              equip = equipment.Traverse(walk))
         {
@@ -173,7 +173,7 @@ bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
     if (!damage.m_Destroyed)
     {
         ArchGrpTraverser walk;
-        ArchGroupManager& groups = static_cast<CEqObj*>(raw)->m_ArchGroups;
+        ArchGroupManager& groups = static_cast<CEqObj*>(raw)->GetMutableArchGroups();
         for (ArchGroup* group = groups.Traverse(walk); group != nullptr;
              group = groups.Traverse(walk))
         {
@@ -543,7 +543,7 @@ int CSrvShip::SetStrafeDir(StrafeDir dir)
     CShip* const raw = static_cast<CShip*>(m_Object);
     if (raw->GetStrafeDir() == dir)
         return 0;
-    CEquip* const engine = raw->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE);
+    CEquip* const engine = raw->GetMutableEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
     // Retail switches the engine on without testing it (06d01f90); the port has nothing to
     // switch on for a ship without one.
     if (engine != nullptr && !engine->IsActive())
@@ -606,7 +606,7 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
         return -5;
 
     CECargo* const cargo =
-        CECargo::Cast(static_cast<CEqObj*>(m_Object)->m_EquipManager.FindByID(equipID));
+        CECargo::Cast(static_cast<CEqObj*>(m_Object)->GetMutableEquipManager().FindByID(equipID));
     if (cargo == nullptr)
         return -2;
 
@@ -699,7 +699,7 @@ int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
     {
         bool changed = false;
         CEEngine* const engine =
-            CEEngine::Cast(static_cast<CEqObj*>(m_Object)->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE));
+            CEEngine::Cast(static_cast<CEqObj*>(m_Object)->GetMutableEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
         // Retail uses the engine without a test (06d0247f); the port refuses for a ship
         // without one.
         if (engine == nullptr)
@@ -737,7 +737,7 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
     {
         bool changed = false;
         CEqObj* const raw = static_cast<CEqObj*>(m_Object);
-        CEquip* const engine = raw->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE);
+        CEquip* const engine = raw->GetMutableEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
         // Retail uses the engine without a test (06d02500); the port refuses for a ship without
         // one.
         if (engine == nullptr)
@@ -756,8 +756,8 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
         }
 
         EquipTraverser walk(EQUIP_TYPE_THRUSTER);
-        for (CEquip* thruster = raw->m_EquipManager.Traverse(walk); thruster != nullptr;
-             thruster = raw->m_EquipManager.Traverse(walk))
+        for (CEquip* thruster = raw->GetMutableEquipManager().Traverse(walk); thruster != nullptr;
+             thruster = raw->GetMutableEquipManager().Traverse(walk))
         {
             if (thruster->IsActive() != activate)
             {

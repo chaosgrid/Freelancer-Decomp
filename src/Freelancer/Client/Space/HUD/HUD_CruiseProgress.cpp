@@ -127,7 +127,7 @@ void CHUD_CruiseProgress::Draw()
         return;
     }
     CEqObj* const ship = static_cast<CEqObj*>(object);
-    CEEngine* const engine = CEEngine::Cast(ship->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE)); // +0xe4
+    CEEngine* const engine = CEEngine::Cast(ship->GetMutableEquipManager().FindFirst(EQUIP_TYPE_ENGINE)); // +0xe4
     if (engine == nullptr)
     {
         return;

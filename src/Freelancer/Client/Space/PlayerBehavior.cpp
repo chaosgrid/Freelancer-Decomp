@@ -91,7 +91,7 @@ namespace
         if (ship == nullptr)
             return nullptr;
 
-        CEquip* const eq = const_cast<CEquip*>(ship->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE));
+        CEquip* const eq = const_cast<CEquip*>(ship->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
         return CEEngine::Cast(eq);
     }
 } // namespace

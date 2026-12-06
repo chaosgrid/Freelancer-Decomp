@@ -72,6 +72,7 @@ public:
     // Stores the star-system id the owning cube passes in (SystemId below).
     void SetSystem(unsigned int inSystemID);  // retail: set_system
 
+private:
     unsigned char m_OpaqueE4[4];      // +0xe4 unidentified; only ever bulk-copied (copy ctor)
     unsigned long m_AsteroidID;       // +0xe8
     unsigned m_CubeID;                // +0xec  owning cube's id (CreateParms::CubeId)

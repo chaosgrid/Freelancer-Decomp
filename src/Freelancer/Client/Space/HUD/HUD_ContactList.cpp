@@ -540,7 +540,7 @@ CHUD_ContactList::CHUD_ContactList(INIReader& /*Reader*/)
     if (player != nullptr)
     {
         CShip const* const ship = AsShip(player->Cobject());       // slot +0x150
-        m_Scanner = const_cast<CEquip*>(ship->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
+        m_Scanner = const_cast<CEquip*>(ship->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     }
 
     m_HUDSmallFont = FindMenuFontImp("HudSmall");
@@ -1220,7 +1220,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
                 continue;
             }
             // Only a cloak factor at or above 1 (ordered) is skipped.
-            if (ship->m_CloakPercent >= 1.0f)
+            if (ship->GetCloakPercentage() >= 1.0f)
             {
                 continue;
             }
@@ -1250,7 +1250,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
             if (!ship->IsPlayer())
             {
                 // An NPC needs a faction.
-                int const vibe = (int)ship->m_VibeID;
+                int const vibe = (int)ship->GetVibe();
                 unsigned group = 0;
                 if (Reputation::Vibe::GetAffiliation(vibe, group, false) != 0 ||
                     group == 0xffffffff)
@@ -1360,7 +1360,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
             if (object != nullptr && IsObjectClass(object, CObject::CLASS_EQ_OBJ))
             {
                 eqObj = static_cast<CEqObj const*>(object);
-                if (eqObj->m_CloakPercent >= 1.0f)
+                if (eqObj->GetCloakPercentage() >= 1.0f)
                 {
                     continue;
                 }
@@ -1501,7 +1501,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
                 CEqObj const* eqObj = nullptr;
                 if (object != nullptr && IsObjectClass(object, CObject::CLASS_EQ_OBJ))
                 {
-                    if (static_cast<CEqObj const*>(object)->m_CloakPercent >= 1.0f)
+                    if (static_cast<CEqObj const*>(object)->GetCloakPercentage() >= 1.0f)
                     {
                         continue;
                     }
@@ -1932,7 +1932,7 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
             CShip const* const ship = AsShip(obj->Cobject());
             if (ship != nullptr && !ship->IsPlayer())
             {
-                int const vibe = (int)ship->m_VibeID;
+                int const vibe = (int)ship->GetVibe();
                 unsigned group = 0;
                 if (Reputation::Vibe::GetAffiliation(vibe, group, false) != 0 ||
                     group == 0xffffffff)
@@ -2153,7 +2153,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
         {
             // A ship. Retail calls cobject() a second time to narrow it to a CSimple.
             CSimple const* const simple = AsSimple(obj->Cobject());
-            int const vibe = (int)ship->m_VibeID;
+            int const vibe = (int)ship->GetVibe();
             bool ownPlayer = false;
             if (!ship->IsPlayer() && entry.m_WatchListed == 0)
             {

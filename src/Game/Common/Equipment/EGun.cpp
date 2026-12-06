@@ -129,7 +129,7 @@ namespace
             connector);
         Matrix connectorOri(ori->e[0][0], ori->e[0][1], ori->e[0][2], ori->e[1][0], ori->e[1][1], ori->e[1][2], ori->e[2][0], ori->e[2][1], ori->e[2][2]);
         Matrix combined;
-        Acquire3DMathEngine()->MulMatrix(combined, connectorOri, gun.m_TurretFrame);
+        Acquire3DMathEngine()->MulMatrix(combined, connectorOri, gun.GetTurretFrame());
         Matrix inv(combined.e[0][0], combined.e[1][0], combined.e[2][0],
                    combined.e[0][1], combined.e[1][1], combined.e[2][1],
                    combined.e[0][2], combined.e[1][2], combined.e[2][2]);
@@ -375,7 +375,7 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
 {
     // FUN_06297870. lockTarget / LockSubId keep the caller's default unless the lock block at
     // the end writes them. No null or class tests on Projectile, Owner or Arch.
-    Archetype::CMunitionArchetype const* const munition = static_cast<Archetype::CMunitionArchetype const*>(m_Projectile);
+    Archetype::CMunitionArchetype const* const munition = static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
     if (munition->m_Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
     {
         // Unguided: muzzle velocity plus the owner's, oriented along the total.
@@ -556,35 +556,31 @@ bool CEGun::Update(float dt, unsigned flags)
     return true;
 }
 
-// Helpers local to this file.
-namespace
+// The joint walk inlined in CEGun::Connect and CEGun::LocateJoints. The root's relative block is
+// dereferenced with no null test; a revolute root is the yaw joint, and the last revolute child
+// is the pitch joint.
+void CEGun::BindTurretJoints(long root)
 {
-    // The joint walk inlined in CEGun::Connect and CEGun::LocateJoints. The root's relative block is
-    // dereferenced with no null test; a revolute root is the yaw joint, and the last revolute child
-    // is the pitch joint.
-    void BindTurretJoints(CEGun& gun, long root)
-    {
-        const InstanceIndex rootInst = root;
-        if (InstanceRelative(root)->type == JOINT_TYPE_REV)
-            gun.m_Yaw.Bind(&gun, root);
+    const InstanceIndex rootInst = root;
+    if (InstanceRelative(root)->type == JOINT_TYPE_REV)
+        m_Yaw.Bind(this, root);
 
-        long child = DALib::g_Engine->GetRelatedInstance(rootInst, 1, INVALID_INSTANCE_INDEX);
-        while (child != INVALID_ENGINE_INSTANCE)
-        {
-            EngineJointBlock const* const childRel = InstanceRelative(child);
-            if (childRel != nullptr && childRel->type == JOINT_TYPE_REV)
-                gun.m_Pitch.Bind(&gun, child);
-            child = DALib::g_Engine->GetRelatedInstance(rootInst, 1, child);
-        }
+    long child = DALib::g_Engine->GetRelatedInstance(rootInst, 1, INVALID_INSTANCE_INDEX);
+    while (child != INVALID_ENGINE_INSTANCE)
+    {
+        EngineJointBlock const* const childRel = InstanceRelative(child);
+        if (childRel != nullptr && childRel->type == JOINT_TYPE_REV)
+            m_Pitch.Bind(this, child);
+        child = DALib::g_Engine->GetRelatedInstance(rootInst, 1, child);
     }
-} // namespace
+}
 
 bool CEGun::Connect(char const* hpName)
 {
     // FUN_062975b0
     if (!CELauncher::Connect(hpName))
         return false;
-    BindTurretJoints(*this, GetRootIndex());
+    BindTurretJoints(GetRootIndex());
     ComputeTurretFrame();
     return true;
 }
@@ -696,7 +692,7 @@ void CEGun::LocateJoints()
 {
     // FUN_062980d0: Connect's joint walk without the CELauncher::Connect gate. Referenced only
     // by its export.
-    BindTurretJoints(*this, GetRootIndex());
+    BindTurretJoints(GetRootIndex());
     ComputeTurretFrame();
 }
 
@@ -740,7 +736,7 @@ float CEGun::GetMunitionRange() const
     // FUN_06298e70. No null or class tests.
     if (IsDestroyed())
         return 0.0f;
-    Archetype::CMunitionArchetype const* const proj = static_cast<Archetype::CMunitionArchetype const*>(m_Projectile);
+    Archetype::CMunitionArchetype const* const proj = static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
     if (proj->m_Seeker == Archetype::CMunitionArchetype::SEEKER_LOCK && proj->m_SeekerRange > 0.0f && proj->m_SeekerFovCos < 1.0f)
         return proj->m_SeekerRange;
     return GunArch()->GetMunitionRange();
@@ -749,7 +745,7 @@ float CEGun::GetMunitionRange() const
 float CEGun::GetSecondsTillLock() const
 {
     // FUN_06298ee0: clamped at 0 (NaN passes through). No null or class tests.
-    Archetype::CMunitionArchetype const* const proj = static_cast<Archetype::CMunitionArchetype const*>(m_Projectile);
+    Archetype::CMunitionArchetype const* const proj = static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
     if (proj->m_Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
         return 0.0f;
     double const remaining = (double)(proj->m_TimeToLock) - m_LockElapsed;
@@ -935,7 +931,7 @@ bool CEGun::ComputeTgtLeadPosition(Vector& out) const
 
     // The shooter is barrel 0's object (looked up unconditionally), else the owner.
     CObject* shooter = (CObject*)(DALib::g_Engine->GetInstanceUserData(
-        (long)(m_Barrels[0].engineIndex)));
+        (long)(GetBarrels()[0].engineIndex)));
     if (shooter == nullptr)
         shooter = m_Owner;
     Vector relPos;
@@ -977,7 +973,7 @@ Archetype::CGunArchetype const* CEGun::GunArch() const
 Archetype::CMunitionArchetype const* CEGun::MunitionArch() const
 {
     // RVA 0x369c0 (ICF-shared).
-    return static_cast<Archetype::CMunitionArchetype const*>(m_Projectile);
+    return static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
 }
 
 void CEGun::LoseJoints()

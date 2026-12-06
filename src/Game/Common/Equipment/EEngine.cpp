@@ -462,10 +462,10 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
         force = (float)(thrust * engineArch->m_ThrustMultiplier);
     }
 
-    double const newPower = (double)(ship->m_Power) - powerRate * dt;
+    double const newPower = (double)(ship->GetPower()) - powerRate * dt;
     if (newPower < 0.0 || newPower != newPower)
         return;
-    ship->m_Power = (float)(newPower);
+    ship->SetPower((float)(newPower));
     if (force == 0.0f)
         return;
 

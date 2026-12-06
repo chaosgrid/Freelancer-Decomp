@@ -358,7 +358,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
             CObject* raw = const_cast<CObject*>(obj->Cobject());
             CSolar* solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
 
-            if (solar != nullptr && solar->m_Dynamic) {
+            if (solar != nullptr && solar->IsDynamic()) {
                 // A DYNAMIC solar gets CREATESOLAR and skips the damage list.
                 CSolarCreateInfo info;
                 CSolarCreateInfoFill(&info, solar);                // FUN_06d07950
@@ -390,7 +390,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
             rep.relations = nullptr;
             rep.relationCount = 0;
             rep.displayName[0] = L'\0';
-            rep.vibeHandle = (int)solar->m_VibeID;
+            rep.vibeHandle = (int)solar->GetVibe();
             ::Reputation::Vibe::AttitudeTowards(rep.vibeHandle, playerRep,
                                                 rep.attitude);
             ::Reputation::Vibe::GetAffiliation(rep.vibeHandle, rep.affiliation,
@@ -400,9 +400,9 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
             // Each functioning gun's target. No CEGun::cast: the traverser's mask
             // already selects guns.
             EquipTraverser walk(EQUIP_TYPE_GUN);
-            for (CEquip* equip = solar->m_EquipManager.Traverse(walk);
+            for (CEquip* equip = solar->GetMutableEquipManager().Traverse(walk);
                  equip != nullptr;
-                 equip = solar->m_EquipManager.Traverse(walk)) {
+                 equip = solar->GetMutableEquipManager().Traverse(walk)) {
                 if (!equip->IsFunctioning())
                     continue;
                 CSimple* target = nullptr;
@@ -947,7 +947,7 @@ void CStarSystem::ProcessDockQueue()
         {
             CObject* const targetObject = dockTarget->GetCObject();
             CEqObj* targetEq = ObjectCast<CEqObj>(targetObject, CObject::CLASS_EQ_OBJ);
-            if (targetEq->m_DockingBaseID == 0)
+            if (targetEq->GetBase() == 0)
                 targetID = dockTarget->GetID();
         }
 
@@ -1048,7 +1048,7 @@ CSrvGameObject* CStarSystem::FindSolar(unsigned int const* nicknameID) const
         CSolar* solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
         // Retail reads the nickname even off the zeroed pointer; the solar list never
         // holds anything else.
-        if (solar->m_Nickname.m_ID == *nicknameID)
+        if (solar->GetNickname().m_ID == *nicknameID)
             found = obj;
     }
     return found;

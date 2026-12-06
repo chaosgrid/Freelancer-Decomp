@@ -549,7 +549,7 @@ IObjRW* CClientShipGameobj::PickNextTarget(int connectionID)
         obj = nullptr;
     CShip* const ship = static_cast<CShip*>(obj);
 
-    CEScanner* const scanner = static_cast<CEScanner*>(ship->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
+    CEScanner* const scanner = static_cast<CEScanner*>(ship->GetMutableEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner == nullptr)
         return nearest;
 
@@ -610,7 +610,7 @@ void CClientShipGameobj::SetTargetWithGuns(IObjRW* target, unsigned short subTar
     for (;;)
     {
         CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
-        CEquip* const gun = ship->m_EquipManager.Traverse(walk);
+        CEquip* const gun = ship->GetMutableEquipManager().Traverse(walk);
         if (gun == nullptr)
             break;
         unsigned short const gunID = gun->GetID();
@@ -623,7 +623,7 @@ bool CClientShipGameobj::RequestTractor(IObjRW* target)
 {
     // FUN_00544c30
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
-    CEquip* const tractor = ship->m_EquipManager.FindFirst(EQUIP_TYPE_TRACTOR);
+    CEquip* const tractor = ship->GetMutableEquipManager().FindFirst(EQUIP_TYPE_TRACTOR);
     if (tractor == nullptr)
         return false;
 
@@ -684,7 +684,7 @@ void CClientShipGameobj::Update(float dt)
         if (GetGameOption(GAME_OPT_DISABLE_COLLIDE) != 0)
         {
             CEShield const* const shield =
-                CEShield::Cast(ship->m_EquipManager.FindFirst(EQUIP_TYPE_SHIELD));
+                CEShield::Cast(ship->GetEquipManager().FindFirst(EQUIP_TYPE_SHIELD));
             CObject const* const shieldObject =
                 (shield != nullptr && shield->GetAttachment() != nullptr)
                     ? shield->GetAttachment()->GetPhysicsOwner()
@@ -835,7 +835,7 @@ void CClientShipGameobj::Update(float dt)
 
     // The thruster sound (class CliThrusterSound, vtable 005ddbfc; ClientSoundArch.cpp) is
     // created the first time the CShip carries a thruster; a failed allocation stores null.
-    if (m_ThrusterSound == nullptr && ship->m_EquipManager.FindFirst(EQUIP_TYPE_THRUSTER) != nullptr)
+    if (m_ThrusterSound == nullptr && ship->GetEquipManager().FindFirst(EQUIP_TYPE_THRUSTER) != nullptr)
         m_ThrusterSound = CreateClientThrusterSound(this);
     if (m_ThrusterSound != nullptr)
         TickClientThrusterSound(m_ThrusterSound, dt);
@@ -932,7 +932,7 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
         // A cloaking ship passes its appearance value on to the pilot. No null test on the
         // narrowed object.
         CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-        if (eqObj->m_CloakPercent > 0.0f)
+        if (eqObj->GetCloakPercentage() > 0.0f)
         {
             GetAppearanceOverrideMaterial(3, &extra);
             // Retail leaves this local unwritten when the QI fails; zeroed here.
@@ -1202,7 +1202,7 @@ void CClientEquippedObj::ShipPreprocessEquipUpdate(SpaceCommand* command)
     {
         command->id = USER_ACTIVATE_ITEM;
         EquipTraverser trav(LAUNCHER_MASK);
-        EquipManager* mgr = &ship->m_EquipManager;
+        EquipManager* mgr = &ship->GetMutableEquipManager();
         CEquip* first = mgr->Traverse(trav);
         while (first != nullptr)
         {
@@ -1229,7 +1229,7 @@ void CClientEquippedObj::ShipPreprocessEquipUpdate(SpaceCommand* command)
 
     command->id = USER_ACTIVATE_ITEM;
     EquipTraverser trav(LAUNCHER_MASK);
-    EquipManager* mgr = &ship->m_EquipManager;
+    EquipManager* mgr = &ship->GetMutableEquipManager();
     CEquip* first = mgr->ReverseTraverse(trav);
     while (first != nullptr)
     {
@@ -1339,7 +1339,7 @@ unsigned char CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* comm
             {
                 CObject* const obj = m_Object;
                 CEqObj* const ship = ObjectCast<CEqObj>(obj, CObject::CLASS_SHIP);
-                CEquip* const equip = ship->m_EquipManager.Traverse(trav);
+                CEquip* const equip = ship->GetMutableEquipManager().Traverse(trav);
                 if (equip == nullptr)
                     break;
                 unsigned short hpID = equip->GetID();
@@ -1419,7 +1419,7 @@ int CClientShipGameobj::SetStrafeDir(StrafeDir dir)
 
     // An inactive engine is switched on first.
     CEquip* const engine =
-        ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE);
+        ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->GetMutableEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
     if (engine != nullptr && !engine->IsActive())
     {
         unsigned short engineID = engine->GetID();
@@ -1478,7 +1478,7 @@ int CClientShipGameobj::JettisonCargo(unsigned short equipID, int count, int sou
     // From the server: remove the cargo, open the bay and schedule one more close (FADD order
     // kept).
     CEquip* const equip =
-        ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->m_EquipManager.FindByID(equipID);
+        ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->GetMutableEquipManager().FindByID(equipID);
     CECargo* const cargo = CECargo::Cast(equip);
     if (cargo == nullptr)
         return 0;
@@ -1548,7 +1548,7 @@ int CClientShipGameobj::ToggleCruise(bool engage, bool arg2, int sourceClient)
         return -5;
 
     CEEngine* const engine = CEEngine::Cast(
-        ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE));
+        ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->GetMutableEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
     if (engine == nullptr)
         return -2;
 
@@ -1584,7 +1584,7 @@ int CClientShipGameobj::ToggleThrusters(bool activate, int sourceClient)
 
     // The engine is not cast here.
     CEquip* const engine =
-        ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE);
+        ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->GetMutableEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
     if (engine == nullptr)
         return -5;
     unsigned char const cruise = static_cast<CEEngine*>(engine)->GetCruiseActive();
@@ -1604,7 +1604,7 @@ int CClientShipGameobj::ToggleThrusters(bool activate, int sourceClient)
     for (;;)
     {
         CEquip* const thruster =
-            ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->m_EquipManager.Traverse(walk);
+            ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->GetMutableEquipManager().Traverse(walk);
         if (thruster == nullptr)
             break;
         if (thruster->IsActive() == activate)
@@ -2071,7 +2071,7 @@ void CClientShipGameobj::RequestSystemSwitch(CClientGameobj* gate)
 {
     // FUN_00543750: no null test on the narrowed gate.
     CSolar const* const solar = ObjectCast<CSolar>(gate->GetObject(), CObject::CLASS_SOLAR);
-    unsigned const destSystem = solar->m_DestSystem;
+    unsigned const destSystem = solar->GetDestSystem();
     SetPendingJumpSystem(&destSystem, false);
 }
 

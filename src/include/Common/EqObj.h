@@ -306,7 +306,22 @@ private:
     void DestroyEquipment(DamageList const& damage, bool param2);  // retail: destroy_equipment
 
 public:
+    EquipManager const& GetEquipManager() const { return m_EquipManager; }
+    // For lookups and walks whose results are changed, and for the manager's own updates.
+    EquipManager& GetMutableEquipManager() { return m_EquipManager; }
+    Costume const& GetSpaceCostume() const { return m_SpaceCostume; }
+    unsigned GetVoiceID() const { return m_VoiceID; }
+    void SetVoiceID(unsigned value) { m_VoiceID = value; }
+    void SetCloakPercent(float value) { m_CloakPercent = value; }
+    ArchGroupManager const& GetArchGroups() const { return m_ArchGroups; }
+    // For lookups and walks whose results are changed, and for the manager's own updates.
+    ArchGroupManager& GetMutableArchGroups() { return m_ArchGroups; }
+    unsigned char GetWeaponsOffline() const { return m_WeaponsOffline; }
+    INotify* GetNotify() const { return m_Notify; }
+    int GetBehaviorIndex() const { return m_BehaviorIndex; }
+    void SetBehaviorIndex(int value) { m_BehaviorIndex = value; }
 
+private:
     EquipManager m_EquipManager;     // +0xe4
     int m_VibeID;                   // +0x104  Reputation group id (get_vibe returns int; -1 = none)
     // +0x108..+0x13b: the object's space costume (13 dwords: four part ids, eight accessory
@@ -319,8 +334,12 @@ public:
     // update 06294738 stores cloak_percent() here; >= 1.0 = fully cloaked).
     float m_CloakPercent;
     ArchGroupManager m_ArchGroups; // +0x144
+
+protected:
     unsigned char m_WeaponsOffline; // +0x15c  CELauncher::IsDisabled gate (+0x15d..: padding)
     unsigned m_DockingBaseID;       // +0x160
+
+public:
     // Retail name CEqObj::DockAnimInfo: ctor .text:06287270 (byte +0 = 0, +4 = -1, +8 = 0,
     // +0xc = 0), operator= .text:06287290 (four-dword copy, ICF-folded with
     // CEquipTraverser::operator=). CEqObj::activate (.text:062ab130) reads and writes +0 as a
@@ -338,7 +357,10 @@ public:
         Archetype::CEqObjArchetype::DockingSphere const* archPoint;  // +0x0C (pointer into Archetype)
     };
 
+protected:
     unsigned m_DockingPointBaseID;  // +0x164
+
+private:
     struct INotify* m_Notify;       // +0x168
     // get_explosion_dmg_bounding_sphere's lazy cache (0x062abd50/0x062abda0). Both
     // accessors are const in retail (QBE/IBE...const), so the cache fields are mutable.

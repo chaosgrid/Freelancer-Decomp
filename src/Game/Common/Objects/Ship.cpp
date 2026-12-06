@@ -226,19 +226,19 @@ void CShip::Init(CreateParms const& parms)
     // Guns that need no ammo start active. The walk ends at the first entry CEGun::cast
     // rejects; no null test on the projectile.
     EquipTraverser gunWalk(EQUIP_TYPE_GUN);
-    for (CEGun* gun = CEGun::Cast(m_EquipManager.Traverse(gunWalk)); gun != nullptr;
-         gun = CEGun::Cast(m_EquipManager.Traverse(gunWalk)))
+    for (CEGun* gun = CEGun::Cast(GetMutableEquipManager().Traverse(gunWalk)); gun != nullptr;
+         gun = CEGun::Cast(GetMutableEquipManager().Traverse(gunWalk)))
     {
         Archetype::CProjectileArchetype const* const proj =
-            static_cast<Archetype::CProjectileArchetype const*>(gun->m_Projectile);
+            gun->ProjectileArch();
         if (!proj->m_RequiresAmmo)
             gun->Activate(true);
     }
 
     // m_MaxThrustPower (retail +0x2a4) is not reset here; one float rounding per add.
     EquipTraverser powerWalk(EQUIP_TYPE_POWER);
-    for (CEquip* power = m_EquipManager.Traverse(powerWalk); power != nullptr;
-         power = m_EquipManager.Traverse(powerWalk))
+    for (CEquip* power = GetMutableEquipManager().Traverse(powerWalk); power != nullptr;
+         power = GetMutableEquipManager().Traverse(powerWalk))
     {
         float const capacity = power->IsDestroyed()
             ? 0.0f : static_cast<Archetype::CPowerArchetype const*>(power->EquipArch())->m_ThrustCapacity;
@@ -253,7 +253,7 @@ void CShip::Init(CreateParms const& parms)
     m_DockingBaseID = parms.dockingBaseID;
     InitDockingPoints(parms.dockingBaseID);
 
-    Reputation::Vibe::SetRank(m_VibeID, parms.rank);                    // Parms +0xf0
+    Reputation::Vibe::SetRank(GetVibe(), parms.rank);                    // Parms +0xf0
 
     m_IsPlayer = (GetOwnerPlayer() != 0) ? 1 : 0;
 }
@@ -275,7 +275,7 @@ CEquip* CShip::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype
 
 bool CShip::IsCruiseActive() const
 {
-    CEquip* equip = const_cast<CEquip*>(m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE));
+    CEquip* equip = const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
     CEEngine* engine = CEEngine::Cast(equip);
     if (engine == nullptr)
         return false;
@@ -297,12 +297,12 @@ bool CShip::AnyThrustersOn() const
 {
     // FUN_062b1660
     EquipTraverser walk(EQUIP_TYPE_THRUSTER);
-    CEquip* equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk);
+    CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
     while (equip != nullptr)
     {
         if (equip->IsActive())
             return true;
-        equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk);
+        equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
     }
     return false;
 }
@@ -381,7 +381,7 @@ ShipGunStats const& CShip::GetGunStats() const
 
         bool const playerShip = m_IsPlayer != 0;
         EquipTraverser walk(EQUIP_TYPE_GUN);
-        CEquip* equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk);
+        CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
         while (equip != nullptr)
         {
             // AI ships skip their auto-turret guns.
@@ -409,7 +409,7 @@ ShipGunStats const& CShip::GetGunStats() const
                     }
                 }
             }
-            equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk);
+            equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
         }
 
         if (m_GunStats.m_ActiveGunCount != 0)
@@ -446,8 +446,8 @@ double CShip::GetCargoHoldRemaining() const
     // remainder unrounded in ST0.
     float used = 0.0f;
     EquipTraverser walk(INTERNAL_EQUIP_MASK);
-    for (CEquip* equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk); equip != nullptr;
-         equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk))
+    for (CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk); equip != nullptr;
+         equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk))
     {
         if (equip->GetType() == EQUIP_TYPE_CARGO)
             used = (float)((double)(static_cast<CECargo const*>(equip)->GetCount()) *
@@ -472,7 +472,7 @@ int CShip::GetRepairKitCapacityRemaining() const
         return limit;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    CEquip* equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk);
+    CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
     while (equip != nullptr)
     {
         if (equip->EquipArch()->GetClassType() == Archetype::A_CLASS_REPAIR_KIT)
@@ -482,7 +482,7 @@ int CShip::GetRepairKitCapacityRemaining() const
                 return 0;
             return limit - count;
         }
-        equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk);
+        equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
     }
     return limit;
 }
@@ -496,7 +496,7 @@ int CShip::GetShieldBatteryCapacityRemaining() const
         return limit;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    CEquip* equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk);
+    CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
     while (equip != nullptr)
     {
         if (equip->EquipArch()->GetClassType() == Archetype::A_CLASS_SHIELD_BATTERY)
@@ -506,7 +506,7 @@ int CShip::GetShieldBatteryCapacityRemaining() const
                 return 0;
             return limit - count;
         }
-        equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk);
+        equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
     }
     return limit;
 }
@@ -526,8 +526,8 @@ int CShip::GetAmmoCapacityRemaining(unsigned equipArchID) const
         return -1;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    for (CEquip* equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk); equip != nullptr;
-         equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk))
+    for (CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk); equip != nullptr;
+         equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk))
     {
         if (equip->EquipArch()->m_Nickname.m_ID != equipArchID)
             continue;
@@ -557,8 +557,8 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
         // As get_cargo_hold_remaining, inlined.
         float used = 0.0f;
         EquipTraverser walk(INTERNAL_EQUIP_MASK);
-        for (CEquip* equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk); equip != nullptr;
-             equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk))
+        for (CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk); equip != nullptr;
+             equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk))
         {
             if (equip->GetType() == EQUIP_TYPE_CARGO)
                 used = (float)((double)(static_cast<CECargo const*>(equip)->GetCount()) *
@@ -607,7 +607,7 @@ wchar_t const* CShip::GetPilotName() const
     wchar_t const* wideName = nullptr;
     FmtStr fmt1;
     FmtStr fmt2;
-    Reputation::Vibe::GetName(this->m_VibeID, fmt1, fmt2, wideName);
+    Reputation::Vibe::GetName(this->GetVibe(), fmt1, fmt2, wideName);
     return wideName;
 }
 
@@ -633,8 +633,8 @@ bool CShip::IsEnemy(IObjInspect* otherInspect)
         return false;
 
     // Directional: the other's attitude towards this ship.
-    int const thisVibeID = m_VibeID;
-    int const otherVibeID = static_cast<CEqObj const*>(delegate)->m_VibeID;
+    int const thisVibeID = GetVibe();
+    int const otherVibeID = static_cast<CEqObj const*>(delegate)->GetVibe();
     float attitude;
     int const result = Reputation::Vibe::AttitudeTowards(otherVibeID, thisVibeID, attitude);
     if (result != 0)
@@ -650,7 +650,7 @@ unsigned CShip::GetGroupName() const
     if (m_GroupNameID != 0)
         return m_GroupNameID;
     unsigned affiliation = 0;
-    int result = Reputation::Vibe::GetAffiliation(m_VibeID, affiliation, false);
+    int result = Reputation::Vibe::GetAffiliation(GetVibe(), affiliation, false);
     if (result == 0)
         return Reputation::GetName(affiliation);
     return 0;
@@ -898,7 +898,7 @@ void CShip::AirlockIn(Vector const& pos, Matrix const& orient)
     // FUN_062b2ff0. The last call is vtable +0x7c, beam_object (PhySys::BeamR), which also
     // moves every attached child.
     m_Throttle = 1.0f;
-    CEquip* engineEquip = const_cast<CEquip*>(m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE));
+    CEquip* engineEquip = const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
     if (engineEquip != nullptr)
     {
         if (!engineEquip->IsActive())
@@ -933,7 +933,7 @@ float CShip::CloseBay()
     AnimDB::Add(m_BayAnim.m_Index);
     float const result = DALib::g_Anim->GetStoredDuration(m_BayAnim.m_Index);   // slot 0x40
 
-    if (m_Notify != nullptr)
+    if (GetNotify() != nullptr)
     {
         unsigned char open = 0;
         Notify(INotify::BAY_STATE_CHANGED, &open);
@@ -941,8 +941,8 @@ float CShip::CloseBay()
 
     // Shields come back on when the bay closes.
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
-    for (CEquip* equip = m_EquipManager.Traverse(walk); equip != nullptr;
-         equip = m_EquipManager.Traverse(walk))
+    for (CEquip* equip = GetMutableEquipManager().Traverse(walk); equip != nullptr;
+         equip = GetMutableEquipManager().Traverse(walk))
     {
         equip->Activate(true);
     }
@@ -966,7 +966,7 @@ void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType
 
     if (thrustType == THRUST_EQUIP_ENGINE)
     {
-        CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE)));
+        CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
         if (engine != nullptr)
         {
             outForceX = (float)((double)(engine->GetThrust(throttleVal)) + outForceX);
@@ -976,7 +976,7 @@ void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType
     else if (thrustType == THRUST_EQUIP_THRUSTER)
     {
         // The thruster walk stops at the first entry CEThruster::cast rejects.
-        CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE)));
+        CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
         if (engine != nullptr)
         {
             outForceX = (float)((double)(engine->GetThrust(throttleVal)) + outForceX);
@@ -984,16 +984,16 @@ void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType
         }
 
         EquipTraverser trav(EQUIP_TYPE_THRUSTER);
-        for (CEThruster* thruster = CEThruster::Cast(const_cast<EquipManager&>(m_EquipManager).Traverse(trav));
+        for (CEThruster* thruster = CEThruster::Cast(const_cast<EquipManager&>(GetEquipManager()).Traverse(trav));
              thruster != nullptr;
-             thruster = CEThruster::Cast(const_cast<EquipManager&>(m_EquipManager).Traverse(trav)))
+             thruster = CEThruster::Cast(const_cast<EquipManager&>(GetEquipManager()).Traverse(trav)))
         {
             outForceX = (float)((double)(thruster->GetThrust()) + outForceX);
         }
     }
     else if (thrustType == THRUST_EQUIP_CRUISE)
     {
-        CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE)));
+        CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
         if (engine != nullptr)
         {
             outForceX = (float)((double)(engine->GetCruiseThrust(throttleVal)) + outForceX);
@@ -1004,7 +1004,7 @@ void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType
     {
         // m_NudgeForce +0x120.
         outForceX = (float)((double)(throttleVal) * shipArch->m_NudgeForce + outForceX);
-        CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE)));
+        CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
         if (engine != nullptr)
             outForceY = (float)((double)(engine->GetLinearDrag()) + outForceY);
     }
@@ -1042,7 +1042,7 @@ double CShip::GetLinearDrag() const
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     float totalDrag = shipArch->m_LinearDrag;
 
-    CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE)));
+    CEEngine* const engine = CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
     if (engine != nullptr && engine->IsActive())
     {
         if (engine->IsCruiseEngaged())
@@ -1617,7 +1617,7 @@ int CShip::Update(float dt, unsigned flags)
 
         // GetCruiseDrag leaves its sum unrounded in ST0, so the engine drag is double.
         CEEngine* const engine =
-            CEEngine::Cast(const_cast<CEquip*>(m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE)));
+            CEEngine::Cast(const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)));
         if (engine != nullptr && engine->IsActive())
         {
             double const engineDrag = engine->IsCruiseEngaged() ? engine->GetCruiseDrag()
@@ -1748,7 +1748,7 @@ double CShip::OpenBay()
     float const script = DALib::g_Anim->GetScriptDuration(reinterpret_cast<void*>(m_BayAnim.m_Index));
     float const result = (float)((double)(script) - stored);
 
-    if (m_Notify != nullptr)
+    if (GetNotify() != nullptr)
     {
         unsigned char open = 1;
         Notify(INotify::BAY_STATE_CHANGED, &open);
@@ -1756,8 +1756,8 @@ double CShip::OpenBay()
 
     // Shields go down while the bay is open.
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
-    for (CEquip* equip = m_EquipManager.Traverse(walk); equip != nullptr;
-         equip = m_EquipManager.Traverse(walk))
+    for (CEquip* equip = GetMutableEquipManager().Traverse(walk); equip != nullptr;
+         equip = GetMutableEquipManager().Traverse(walk))
     {
         equip->Activate(false);
     }
@@ -1832,7 +1832,7 @@ void CShip::SetThrottle(float throttleValue)
     // FUN_062b16c0. Also activates an inactive engine.
     m_Throttle = throttleValue;
 
-    CEquip* engineEquip = const_cast<CEquip*>(m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE));
+    CEquip* engineEquip = const_cast<CEquip*>(GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
     if (engineEquip != nullptr && !engineEquip->IsActive())
     {
         engineEquip->Activate(true);
@@ -2031,7 +2031,7 @@ namespace
         CObject const* const obj = object->Cobject();
         if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
             return false;
-        int const theirVibe = static_cast<CEqObj const*>(obj)->m_VibeID;
+        int const theirVibe = static_cast<CEqObj const*>(obj)->GetVibe();
         int const ownVibe = myVibe;
         float attitude = 0.0f;
         if (Reputation::Vibe::AttitudeTowards(theirVibe, ownVibe, attitude) != 0)
@@ -2069,12 +2069,12 @@ IObjRW* CShip::NextEnemy()
     float currentDist = -1.0f;
 
     IObjRW* const targetObj = m_Target.Get();
-    if (targetObj != nullptr && IsHostileEqObj(targetObj, m_VibeID))
+    if (targetObj != nullptr && IsHostileEqObj(targetObj, GetVibe()))
         currentDist = (float)(RoundedDistance(m_Target.Get()->GetPosition(), m_WorldPosition));
 
     // A missing scanner skips the first pass only.
     CEScanner const* const scanner =
-        static_cast<CEScanner const*>(m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
+        static_cast<CEScanner const*>(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
 
     // is_dying is slot 0x38.
     if (scanner != nullptr)
@@ -2082,7 +2082,7 @@ IObjRW* CShip::NextEnemy()
         for (int i = 0; i < scanner->GetScans().GetCount(); ++i)
         {
             IObjRW* const candidate = ScanEntryOwner(scanner->GetScans().GetEntries()[i]);
-            if (candidate == nullptr || !IsHostileEqObj(candidate, m_VibeID) || candidate->IsDying())
+            if (candidate == nullptr || !IsHostileEqObj(candidate, GetVibe()) || candidate->IsDying())
                 continue;
             double const dist = RoundedDistance(candidate->GetPosition(), m_WorldPosition);
             if (dist < minAbove && dist > currentDist)
@@ -2100,7 +2100,7 @@ IObjRW* CShip::NextEnemy()
     for (int i = 0; i < scanner->GetScans().GetCount(); ++i)
     {
         IObjRW* const candidate = ScanEntryOwner(scanner->GetScans().GetEntries()[i]);
-        if (candidate == nullptr || !IsHostileEqObj(candidate, m_VibeID) || candidate->IsDying())
+        if (candidate == nullptr || !IsHostileEqObj(candidate, GetVibe()) || candidate->IsDying())
             continue;
         double const dist = UnroundedDistance(candidate->GetPosition(), m_WorldPosition);
         if (dist < nearest)
@@ -2120,18 +2120,18 @@ IObjRW* CShip::PreviousEnemy()
     float currentDist = 1.0e9f;
 
     IObjRW* const targetObj = m_Target.Get();
-    if (targetObj != nullptr && IsHostileEqObj(targetObj, m_VibeID))
+    if (targetObj != nullptr && IsHostileEqObj(targetObj, GetVibe()))
         currentDist = (float)(RoundedDistance(m_Target.Get()->GetPosition(), m_WorldPosition));
 
     CEScanner const* const scanner =
-        static_cast<CEScanner const*>(m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
+        static_cast<CEScanner const*>(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
 
     if (scanner != nullptr)
     {
         for (int i = 0; i < scanner->GetScans().GetCount(); ++i)
         {
             IObjRW* const candidate = ScanEntryOwner(scanner->GetScans().GetEntries()[i]);
-            if (candidate == nullptr || !IsHostileEqObj(candidate, m_VibeID) || candidate->IsDying())
+            if (candidate == nullptr || !IsHostileEqObj(candidate, GetVibe()) || candidate->IsDying())
                 continue;
             double const dist = RoundedDistance(candidate->GetPosition(), m_WorldPosition);
             if (dist > maxBelow && dist < currentDist)
@@ -2149,7 +2149,7 @@ IObjRW* CShip::PreviousEnemy()
     for (int i = 0; i < scanner->GetScans().GetCount(); ++i)
     {
         IObjRW* const candidate = ScanEntryOwner(scanner->GetScans().GetEntries()[i]);
-        if (candidate == nullptr || !IsHostileEqObj(candidate, m_VibeID) || candidate->IsDying())
+        if (candidate == nullptr || !IsHostileEqObj(candidate, GetVibe()) || candidate->IsDying())
             continue;
         double const dist = UnroundedDistance(candidate->GetPosition(), m_WorldPosition);
         if (dist > farthest)
@@ -2165,7 +2165,7 @@ IObjRW* CShip::NextTarget(bool reverse)
 {
     // FUN_062b1a40. The FindFirst result is used as a CEScanner without a cast check.
     CEScanner const* const scanner =
-        static_cast<CEScanner const*>(m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
+        static_cast<CEScanner const*>(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner == nullptr)
         return nullptr;
     int const count = scanner->GetScans().GetCount();                           // +0x824

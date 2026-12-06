@@ -660,7 +660,7 @@ namespace
         if (SubObjectID::IsShieldEquipID(subObjID))
             return;
         // A functioning shield takes the hit.
-        CEShield* const shield = CEShield::Cast(eq->m_EquipManager.FindFirst(EQUIP_TYPE_SHIELD));
+        CEShield* const shield = CEShield::Cast(eq->GetMutableEquipManager().FindFirst(EQUIP_TYPE_SHIELD));
         if (shield == nullptr)
             return;
         if (!shield->IsFunctioning())
@@ -687,7 +687,7 @@ void ClientObjDB_ProcessCollisions()
         CBeam* beam = nullptr;
         if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_BEAM))
             beam = static_cast<CBeam*>(obj);
-        if (!(beam->m_Lifetime >= 0.0f))
+        if (!(beam->GetLifetime() >= 0.0f))
             continue;
         if (go->IsDead())
             continue;
@@ -776,7 +776,7 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
         info.position = ship->GetPosition();
         info.timestamp = block->elapsedTime;
         info.throttleBits = 0;
-        info.state = (unsigned char)ship->m_BehaviorIndex;
+        info.state = (unsigned char)ship->GetBehaviorIndex();
         info.Pad_0x2d[0] = 0;
         info.Pad_0x2d[1] = 0;
         info.Pad_0x2d[2] = 0;
@@ -814,7 +814,7 @@ namespace
             CEqObj const* eqObj = nullptr;
             if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
                 eqObj = static_cast<CEqObj const*>(obj);
-            if (eqObj->m_VibeID == vibeID)
+            if (eqObj->GetVibe() == vibeID)
                 return go;
         }
         return nullptr;

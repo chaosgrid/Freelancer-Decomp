@@ -91,7 +91,9 @@ public:
     unsigned char GetVisitValue() const;
     void SetVisitValue(unsigned char newValue);
     unsigned int GetTradelaneSpaceName() const;  // retail: get_tradelane_space_name
+    IDString const& GetNickname() const { return m_Nickname; }
 
+private:
     // The object-instance nickname: CSolar::init copies CreateParms::NicknameSrc (+0xb8) here
     // after CEqObj::init, and uses it to name the object in its "dockable but no destination"
     // warning. The ctor clears it.

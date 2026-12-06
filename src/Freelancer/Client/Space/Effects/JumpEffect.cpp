@@ -525,7 +525,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
             found->SetShip(m_Ship);
             found->m_Frame = m_GateHardpointFrame;
         }
-        m_DestSystem = solarObj->m_DestSystem;
+        m_DestSystem = solarObj->GetDestSystem();
     }
 
     delete temp;

@@ -48,6 +48,7 @@ public:
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CThrusterArchetype const* ThrusterArch() const;
 
+private:
     // +0x4c .. +0x5b: the CPhysControllerEquip base (m_ControllerEnabled at +0x58, retail
     // +0x5c), 4 bytes smaller than retail's.
     bool m_CouldThrust;                // +0x5c (retail +0x60)  zeroed by the ctor (.text:0629d185)
@@ -318,6 +319,10 @@ public:
     static CECargoPod* __cdecl Cast(CEquip* equip);  // retail: cast
     static CECargoPod const* __cdecl Cast(CEquip const* equip);  // retail: cast
 
+    // The stored pointer as it is; GetContents hands it out const.
+    CECargo* GetCargo() const { return m_Cargo; }
+
+private:
     CECargo* m_Cargo;                   // +0x4c
 };
 
@@ -453,6 +458,7 @@ public:
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CCloakingDeviceArchetype const* CloakArch() const;
 
+private:
     // 0x34520-0x347e0: a 2-state cross-fade engine. m_FadeTarget is
     // the state (0/1) Activate()'s most recent call is driving toward; m_BaselineState is the
     // last state the fade fully reached (== m_FadeTarget once the transition completes). While

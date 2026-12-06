@@ -105,7 +105,7 @@ void HUDHazardWarning::Update(float deltaSeconds)
     if (shipForScan == nullptr)
         return;
     CEScanner const* const scanner = static_cast<CEScanner const*>(
-        shipForScan->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
+        shipForScan->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner != nullptr)
     {
         for (int index = 0; index < scanner->GetScans().GetCount(); ++index)

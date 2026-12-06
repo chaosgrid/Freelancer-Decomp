@@ -200,7 +200,7 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
     // The CLoot is null when the object is not loot, and retail then reads [0+0xf0]. More
     // than one unit is never contested.
     CLoot const* const lootObj = static_cast<CLoot const*>(CObjectOfClass(loot, CObject::CLASS_LOOT));
-    if (lootObj->m_Units > 1)
+    if (lootObj->GetUnits() > 1)
         return true;
 
     // Every ship-class object in the owner's scan list (FUN_062e74e0).
@@ -273,14 +273,14 @@ bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
         // not just this candidate.
 #endif
         CLoot const* const loot = static_cast<CLoot const*>(CObjectOfClass(candidate, CObject::CLASS_LOOT));
-        if (loot->m_CanAITractor == 0)                               // +0xfc
+        if (loot->CanAITractor() == 0)                               // +0xfc
 #if FL_FIX_NPC_LOOT_SCAN
             continue;
 #else
             break;
 #endif
 
-        int const kind = (int)loot->m_ContentsArch->GetClassType();
+        int const kind = (int)loot->ContentsArch()->GetClassType();
         if (kind == Archetype::A_CLASS_COMMODITY)
         {
             // Commodities need loot flag bit 0 and, when the personality lists goods
@@ -325,7 +325,7 @@ bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
 #endif
         }
 
-        if (loot->m_Units == 0)                                       // +0xf0
+        if (loot->GetUnits() == 0)                                       // +0xf0
 #if FL_FIX_NPC_LOOT_SCAN
             continue;
 #else

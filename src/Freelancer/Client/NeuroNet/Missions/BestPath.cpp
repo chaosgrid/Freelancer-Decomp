@@ -56,7 +56,7 @@ namespace
             CEqObj* solar = nullptr;
             if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
                 solar = static_cast<CEqObj*>(obj);
-            if (solar->m_DockingBaseID == g_BestPathBaseID)
+            if (solar->GetBase() == g_BestPathBaseID)
             {
                 g_BestPathBaseWatcher.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(go)));
                 return;

@@ -393,7 +393,7 @@ void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
         if (_stricmp(m_GroupName.m_Value, g_RandomGroupName) == 0)
         {
             // ceqobj() is not null-tested.
-            ArchGroupManager& groups = m_Owner->Ceqobj()->m_ArchGroups;
+            ArchGroupManager& groups = m_Owner->Ceqobj()->GetMutableArchGroups();
             int const living = groups.NumLiving();
             if (living > 0)
             {
@@ -571,7 +571,7 @@ void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned shor
         if (_stricmp(m_Hardpoint.m_Value, g_RandomHardpointName) == 0)
         {
             // ceqobj() is not null-tested. CEquipTraverser(0x1fe0): attached equips.
-            EquipManager& equips = m_Owner->Ceqobj()->m_EquipManager;
+            EquipManager& equips = m_Owner->Ceqobj()->GetMutableEquipManager();
             int count = 0;
             EquipTraverser walk(EQUIP_MASK_ATTACHED);
             // First pass: count the live equips.
@@ -935,7 +935,7 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
                     // a zero-extended dword local.
                     if (m_EngineKill)
                     {
-                        unsigned int engineID = cq->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE)->GetID();
+                        unsigned int engineID = cq->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)->GetID();
                         unsigned short const* engineIDPtr =
                             reinterpret_cast<unsigned short const*>(&engineID);
                         static_cast<IObjAffect*>(m_Owner)->ToggleItem(engineIDPtr, false, 0);

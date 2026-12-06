@@ -173,7 +173,7 @@ bool CSrvGuided::Update(float dt)
     cg->Update(dt, CObject::UPDATE_DEFAULT);
 
     // A spent lifetime (CProjectile+0xe8 below zero, or unordered) kills.
-    if (!(cg->m_Lifetime >= 0.0f))
+    if (!(cg->GetLifetime() >= 0.0f))
     {
         Destroy(DESTROY_FUSE, 0);
         return !IsDestroyed();
@@ -212,11 +212,11 @@ bool CSrvGuided::Update(float dt)
         CObject const* const targetObj = posTarget->Cobject();                     // vt+0x150
         if (targetObj != nullptr && IsObjectClass(targetObj, CObject::CLASS_EQ_OBJ))
         {
-            unsigned short const subTarget = Cguided()->m_SubTarget;
+            unsigned short const subTarget = Cguided()->GetSubTarget();
             if (SUBOBJ_ID_ROOT != subTarget)
             {
                 havePos = static_cast<CEqObj const*>(targetObj)->GetSubObjCenterOfMass(
-                    Cguided()->m_SubTarget, targetPos);
+                    Cguided()->GetSubTarget(), targetPos);
             }
         }
         if (!havePos)
@@ -235,11 +235,11 @@ bool CSrvGuided::Update(float dt)
             CObject const* const targetObj = velTarget->Cobject();
             if (targetObj != nullptr && IsObjectClass(targetObj, CObject::CLASS_EQ_OBJ))
             {
-                unsigned short const subTarget = Cguided()->m_SubTarget;
+                unsigned short const subTarget = Cguided()->GetSubTarget();
                 if (SUBOBJ_ID_ROOT != subTarget)
                 {
                     haveVel = static_cast<CEqObj const*>(targetObj)->GetSubObjVelocity(
-                        Cguided()->m_SubTarget, targetVel);
+                        Cguided()->GetSubTarget(), targetVel);
                 }
             }
             if (!haveVel)
@@ -441,7 +441,7 @@ bool CSrvGuided::Destroy(int kind, unsigned int objID)
     // (Munition+0xac), else 5; retail first stores 4, then overwrites it.
     ExplosionDamageEvent blast;
     blast.explodingObjID = GetID();
-    blast.inflictorID = Cguided()->m_OwnerID;
+    blast.inflictorID = Cguided()->GetOwner();
     Archetype::CMunitionArchetype const* const munitionArch =
         static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
     blast.cause = munitionArch->m_CruiseDisruptor ? DamageCause::CRUISE_DISRUPTER : DamageCause::MISSILE_TORPEDO;
@@ -491,7 +491,7 @@ void CSrvGuided::OnCollision(CollisionEvent const& hit)
     // +0x10..+0x1b (hit position); the port zeroes it.
     SPMunitionCollisionInfo info = {};
     info.projectileArchID = m_Object->GetArchetype()->m_Nickname.m_ID;
-    info.attackerID = cg->m_OwnerID;
+    info.attackerID = cg->GetOwner();
     info.objectID = hit.other->GetID();
     info.subObjID = hit.otherSubObjID;
     GetOwnerSystem()->MunitionCollision(info);
@@ -510,7 +510,7 @@ void CSrvGuided::Added(CObject* obj)
 
     // The owner is exempt while its owner-safe time runs (narrowing not null-tested).
     CGuided* const cg = Cguided();
-    if (id != 0 && id == cg->m_OwnerID && cg->IsOwnerSafe())
+    if (id != 0 && id == cg->GetOwner() && cg->IsOwnerSafe())
         return;
 
     m_Triggered = true;
@@ -533,17 +533,17 @@ void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
     // Only while the motor burns: MotorData (CGuided+0xfc) set and m_SeekerElapsed (+0x100)
     // within [Delay (+8), Delay + Lifetime (+0x10)]; an unordered compare also stops it.
     CGuided* const cg = Cguided();
-    Archetype::MotorData const* const motor = cg->m_MotorArch;
+    Archetype::MotorData const* const motor = cg->GetMotorArch();
     if (motor == nullptr)
         return;
-    if (!(cg->m_SeekerElapsed >= motor->m_Delay))
+    if (!(cg->GetSeekerElapsed() >= motor->m_Delay))
         return;
     double const burnEnd = (double)motor->m_Lifetime + (double)motor->m_Delay;
-    if (!(burnEnd >= (double)cg->m_SeekerElapsed))
+    if (!(burnEnd >= (double)cg->GetSeekerElapsed()))
         return;
 
     // Retail re-narrows to re-read the motor.
-    Archetype::MotorData const* const motor2 = Cguided()->m_MotorArch;
+    Archetype::MotorData const* const motor2 = Cguided()->GetMotorArch();
     Transform const& xform = GetTransform();
     Vector axis;
     axis = {xform.rotation.e[0][2], xform.rotation.e[1][2], xform.rotation.e[2][2]};
@@ -574,7 +574,7 @@ int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, int sourceCl
     {
         // CGuided's set_target / set_sub_target are inlined in retail.
         CGuided* const cg = Cguided();
-        if (cg->GetTarget() != target || cg->m_SubTarget != subTarget)
+        if (cg->GetTarget() != target || cg->GetSubTarget() != subTarget)
         {
             changed = true;
             cg->SetTarget(target);
@@ -652,7 +652,7 @@ bool CSrvBullet::Update(float dt)
     cb->Update(dt, CObject::UPDATE_DEFAULT);
 
     // A spent lifetime (CProjectile+0xe8 below zero, or unordered) removes it quietly.
-    if (!(cb->m_Lifetime >= 0.0f))
+    if (!(cb->GetLifetime() >= 0.0f))
         Destroy(DESTROY_VANISH, 0);
 
     return !IsDestroyed();
@@ -696,7 +696,7 @@ void CSrvBullet::OnCollision(CollisionEvent const& hit)
     CBeam* const cb = Cbeam();
     SPMunitionCollisionInfo info = {};
     info.projectileArchID = m_Object->GetArchetype()->m_Nickname.m_ID;
-    info.attackerID = cb->m_OwnerID;
+    info.attackerID = cb->GetOwner();
     info.objectID = hit.other->GetID();
     info.subObjID = hit.otherSubObjID;
     GetOwnerSystem()->MunitionCollision(info);

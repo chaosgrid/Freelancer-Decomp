@@ -153,7 +153,7 @@ CClientEquippedObj::~CClientEquippedObj()
     }
     // The same for every archgroup's fuse ignitions.
     ArchGrpTraverser groupCursor;
-    ArchGroup* group = eqObj->m_ArchGroups.Traverse(groupCursor);
+    ArchGroup* group = eqObj->GetMutableArchGroups().Traverse(groupCursor);
     while (group != nullptr)
     {
         Archetype::FuseIgnitionList const& ignitions = group->FuseIgnitions();
@@ -168,7 +168,7 @@ CClientEquippedObj::~CClientEquippedObj()
                     proto->UnLoad();
             }
         }
-        group = eqObj->m_ArchGroups.Traverse(groupCursor);
+        group = eqObj->GetMutableArchGroups().Traverse(groupCursor);
     }
 
     // Emptied here (FUN_00535ad0), in retail's order; m_SubTargets' own destructor frees the
@@ -307,7 +307,7 @@ unsigned* CClientEquippedObj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, un
     // FUN_00533710. The narrowed CEqObj is read with no null test. A fully cloaked object
     // (>= 1.0f; below and unordered draw) gets LOD {1, 0xffff}, i.e. not drawn.
     CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-    if (eqObj->m_CloakPercent >= 1.0f)
+    if (eqObj->GetCloakPercentage() >= 1.0f)
     {
         *outLOD = 0xffff0001;
         return outLOD;
@@ -336,7 +336,7 @@ unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
     // `this`. The CEqObj's +0x140 is read with no test; not above 0 (NaN included) takes the
     // else branch.
     CEqObj* const eqObj = EquippedObjEqObj(this);
-    float const fade = eqObj->m_CloakPercent;
+    float const fade = eqObj->GetCloakPercentage();
     if (fade > 0.0f)
     {
         // FUN_00533880 with the float's bits.
@@ -388,14 +388,13 @@ void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
             }
             else if (entry.m_SubObjID == SUBOBJ_ID_POWER)
             {
-                // Written directly (+0x198).
-                ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->m_Power = entry.m_HitPts;
+                ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->SetPower(entry.m_HitPts);
             }
             else if (SubObjectID::IsEquipID(entry.m_SubObjID))
             {
                 // No equipment with that id -> the next entry.
                 CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-                CEquip* const equip = eqObj->m_EquipManager.FindByID(entry.m_SubObjID);
+                CEquip* const equip = eqObj->GetMutableEquipManager().FindByID(entry.m_SubObjID);
                 if (equip == nullptr)
                     continue;
                 if (damage.m_Cause == DamageCause::SHIELD_BATTERY)
@@ -429,7 +428,7 @@ void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
 
     // In single player too.
     ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->DestroySubObjs(damage, true);
-    ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->m_EquipManager.CleanUp();
+    ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->GetMutableEquipManager().CleanUp();
 }
 
 void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
@@ -513,7 +512,7 @@ void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
         // The gun at SubObj (no null test on the narrowed object); unchanged when it already
         // targets the Gameobj's object on the same sub-object.
         CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-        CEquip* const equip = eqObj->m_EquipManager.FindByID(subObj);
+        CEquip* const equip = eqObj->GetMutableEquipManager().FindByID(subObj);
         if (equip == nullptr)
             return;
         CEGun* const gun = CEGun::Cast(equip);
@@ -544,7 +543,7 @@ void CClientEquippedObj::Explode(Vector const* pos)
     for (;;)
     {
         CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-        CEquip* const equip = eqObj->m_EquipManager.Traverse(walk);
+        CEquip* const equip = eqObj->GetMutableEquipManager().Traverse(walk);
         if (equip == nullptr)
             break;
         CAttachedEquip* const attached = CAttachedEquip::Cast(equip);
@@ -558,7 +557,7 @@ void CClientEquippedObj::Explode(Vector const* pos)
     for (;;)
     {
         CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-        ArchGroup* const group = eqObj->m_ArchGroups.Traverse(groups);
+        ArchGroup* const group = eqObj->GetMutableArchGroups().Traverse(groups);
         if (group == nullptr)
             break;
         if (group->GetState() == ArchGroup::STATE_DESTROYED)
@@ -566,7 +565,7 @@ void CClientEquippedObj::Explode(Vector const* pos)
         group->Kill(DamageEntry::SubObjFate::DESTROYED);
     }
 
-    ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->m_ArchGroups.DestroyDeadGroups();
+    ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->GetMutableArchGroups().DestroyDeadGroups();
     CClientGameobj::Explode(pos);
 }
 
@@ -682,7 +681,7 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
     // class & 0x103 narrowing's result.
     CEqObj* ship = ResolveEqObjFromHost(this);
 
-    CEquip* equip = ship->m_EquipManager.FindByID(command->equipID);
+    CEquip* equip = ship->GetMutableEquipManager().FindByID(command->equipID);
     if (equip == nullptr || equip->IsDestroyed())
         return 0;
 
@@ -708,7 +707,7 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
     {
         // Mute group: activate this, deactivate others of same Type mask.
         EquipTraverser trav((int)equip->GetType());
-        CEquip* walk = ship->m_EquipManager.Traverse(trav);
+        CEquip* walk = ship->GetMutableEquipManager().Traverse(trav);
         while (walk != nullptr)
         {
             unsigned short walkID = walk->GetID();
@@ -721,7 +720,7 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
             {
                 ToggleItem(&walkID, false, playerID);
             }
-            walk = ship->m_EquipManager.Traverse(trav);
+            walk = ship->GetMutableEquipManager().Traverse(trav);
         }
         return 0;
     }
@@ -730,7 +729,7 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
         // Sync all of Type to this equip's IsActive state.
         bool const want = equip->IsActive();
         EquipTraverser trav((int)equip->GetType());
-        CEquip* walk = ship->m_EquipManager.Traverse(trav);
+        CEquip* walk = ship->GetMutableEquipManager().Traverse(trav);
         while (walk != nullptr)
         {
             bool const cur = walk->IsActive();
@@ -739,7 +738,7 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
                 unsigned short walkID = walk->GetID();
                 ToggleItem(&walkID, want, playerID);
             }
-            walk = ship->m_EquipManager.Traverse(trav);
+            walk = ship->GetMutableEquipManager().Traverse(trav);
         }
         return 0;
     }
@@ -777,7 +776,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
             // the id to the record; otherwise slot 4. No IsActive test on this path.
             for (unsigned i = 0; i < count; ++i)
             {
-                CEquip* const equip = ship->m_EquipManager.FindByID(equipIDs[i]);
+                CEquip* const equip = ship->GetMutableEquipManager().FindByID(equipIDs[i]);
                 EquipFXListNode* node = head->next;
                 while (node != head && node->wrapper->GetEquip() != equip)
                     node = node->next;
@@ -794,7 +793,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                     continue;
                 unsigned char firedFlag = 0;
                 if (targetPos != nullptr &&
-                    !static_cast<Archetype::CProjectileArchetype const*>(launch->m_Projectile)->m_ForceGunOri)
+                    !launch->ProjectileArch()->m_ForceGunOri)
                 {
                     firedFlag = launcher->TryFire(targetPos);
                     if (firedFlag != 0)
@@ -823,7 +822,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                 CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->wrapper);
                 unsigned char firedFlag = 0;
                 if (targetPos != nullptr &&
-                    !static_cast<Archetype::CProjectileArchetype const*>(launch->m_Projectile)->m_ForceGunOri)
+                    !launch->ProjectileArch()->m_ForceGunOri)
                 {
                     firedFlag = launcher->TryFire(targetPos);
                     if (firedFlag != 0)
@@ -856,7 +855,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
         bool leadAimed = false;
         for (unsigned i = 0; i < count; ++i)
         {
-            CEquip* const equip = ship->m_EquipManager.FindByID(equipIDs[i]);
+            CEquip* const equip = ship->GetMutableEquipManager().FindByID(equipIDs[i]);
             EquipFXListNode* node = head->next;
             while (node != head && node->wrapper->GetEquip() != equip)
                 node = node->next;
@@ -988,7 +987,7 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
 
     // No null test on the narrowed object.
     CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-    CEquip* const equip = eqObj->m_EquipManager.FindByID(*equipID);
+    CEquip* const equip = eqObj->GetMutableEquipManager().FindByID(*equipID);
     if (equip == nullptr)
         return -2;
 
@@ -1033,7 +1032,7 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW* tar
         return -4;
 
     CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-    CEquip* const equip = eqObj->m_EquipManager.FindByID(*equipID);
+    CEquip* const equip = eqObj->GetMutableEquipManager().FindByID(*equipID);
     if (equip == nullptr)
         return -2;
 
@@ -1069,7 +1068,7 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
     CObject* const obj0 = m_Object;
     CEqObj* const eqObj = ObjectCast<CEqObj>(obj0, CObject::CLASS_EQ_OBJ);
 
-    CEquip* equip = eqObj->m_EquipManager.FindByID(*equipID);
+    CEquip* equip = eqObj->GetMutableEquipManager().FindByID(*equipID);
     if (equip == nullptr || equip->IsDestroyed())
         return (int)0xfffffffe;
 
@@ -1114,7 +1113,7 @@ int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate,
     CObject* const obj = m_Object;
     CEqObj* const eqObj = ObjectCast<CEqObj>(obj, CObject::CLASS_EQ_OBJ);
 
-    CEquip* const equip = eqObj->m_EquipManager.FindByID(*equipID);
+    CEquip* const equip = eqObj->GetMutableEquipManager().FindByID(*equipID);
     if (equip == nullptr || equip->IsDestroyed())
         return 0;
 
@@ -1159,7 +1158,7 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
 
     // No null test on the narrowed object.
     CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-    CECargo* const cargo = CECargo::Cast(eqObj->m_EquipManager.FindByID(equipID));
+    CECargo* const cargo = CECargo::Cast(eqObj->GetMutableEquipManager().FindByID(equipID));
     if (cargo == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
@@ -1186,7 +1185,7 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
         for (;;)
         {
             CEqObj* const owner = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-            CEquip* const shield = owner->m_EquipManager.Traverse(walk);
+            CEquip* const shield = owner->GetMutableEquipManager().Traverse(walk);
             if (shield == nullptr)
                 return 0;
             if (!(shield->GetRelativeHealth() < 1.0f))

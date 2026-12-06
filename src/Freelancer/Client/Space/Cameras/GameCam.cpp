@@ -564,7 +564,7 @@ namespace
         // the .data default.
         CEqObj* const playerShip = GameCameraShipOf(player);
         float radarRange = DEFAULT_RADAR_RANGE;
-        CEquip* const scanner = playerShip->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER);
+        CEquip* const scanner = playerShip->GetMutableEquipManager().FindFirst(EQUIP_TYPE_SCANNER);
         if (scanner != nullptr)
             radarRange = static_cast<CEScanner*>(scanner)->GetRadarRange();
 
@@ -581,7 +581,7 @@ namespace
             // Its ship (mask 0x503, else null -- read unchecked); only while not fully cloaked
             // (a NaN passes).
             CEqObj* const ship = GameCameraShipOf(go);
-            if (ship->m_CloakPercent >= 1.0f)
+            if (ship->GetCloakPercentage() >= 1.0f)
                 continue;
 
             // Squared distance in double, strictly inside the squared radar range.
@@ -597,7 +597,7 @@ namespace
             go->SetFieldA4(1);
 
             // A non-zero GetAffiliation answer skips it.
-            int vibeID = (int)ship->m_VibeID;
+            int vibeID = (int)ship->GetVibe();
             unsigned affiliation = 0;
             if (Reputation::Vibe::GetAffiliation(vibeID, affiliation, false) != 0)
                 continue;
@@ -657,11 +657,11 @@ void CHUDCamera::Update(float deltaSeconds)
     if (ship != nullptr)
     {
         EquipTraverser walk(EQUIP_TYPE_GUN);
-        CEGun* gun = CEGun::Cast(ship->m_EquipManager.Traverse(walk));
+        CEGun* gun = CEGun::Cast(ship->GetMutableEquipManager().Traverse(walk));
         while (gun != nullptr)
         {
             gun->SetTargetPoint(aim);
-            gun = CEGun::Cast(ship->m_EquipManager.Traverse(walk));
+            gun = CEGun::Cast(ship->GetMutableEquipManager().Traverse(walk));
         }
     }
 
@@ -687,7 +687,7 @@ void CHUDCamera::Update(float deltaSeconds)
             unsigned short hardpointIDs[24];
             unsigned count = 0;
             EquipTraverser walk(EQUIP_TYPE_GUN);
-            CEGun* gun = CEGun::Cast(ship->m_EquipManager.Traverse(walk));
+            CEGun* gun = CEGun::Cast(ship->GetMutableEquipManager().Traverse(walk));
             while (gun != nullptr)
             {
                 if (gun->MunitionArch()->m_Seeker == 0 && gun->IsActive())
@@ -695,7 +695,7 @@ void CHUDCamera::Update(float deltaSeconds)
                     hardpointIDs[count] = gun->GetID();
                     ++count;
                 }
-                gun = CEGun::Cast(ship->m_EquipManager.Traverse(walk));
+                gun = CEGun::Cast(ship->GetMutableEquipManager().Traverse(walk));
             }
             if (count != 0)
                 firing->FireWeapons(hardpointIDs, count, &aim,

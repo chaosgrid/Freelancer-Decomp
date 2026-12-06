@@ -34,8 +34,11 @@ public:
     static CEShieldGenerator const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CShieldGeneratorArchetype const* ShieldGenArch() const;
+    CEShield* GetLinkedShield() const { return m_LinkedShield; }
+    void SetLinkedShield(CEShield* shield) { m_LinkedShield = shield; }
 
-    CEShield* m_LinkedShield;            // +0x4c
+private:
+    CEShield* m_LinkedShield;           // +0x4c
     float m_Opaque50Value;               // +0x50: zeroed at construction, never read in retail
     double m_LastUpdateTime;             // +0x58: Timing::GetGlobalTime() snapshot; Update()
                                         // computes its OWN Dt from (Now - LastUpdateTime)
@@ -158,8 +161,10 @@ public:
     // the post-damage cooldown window (m_OfflineEndTime = 0) and adds Amount to m_CurrentHitPoints
     // via SetHitPoints (vtable+0x40), re-running the online/offline check.
     void ShieldBatteryBoost(float amount);
+    Archetype::CShieldGeneratorArchetype* GetDominantGenArch() const { return m_DominantGenArch; }
 
-    unsigned char m_Online;          // +0x4c (+0x4d..+0x4f: alignment)
+private:
+    unsigned char m_Online;         // +0x4c (+0x4d..+0x4f: alignment)
     float m_CurrentHitPoints;         // +0x50 (CEShield::GetHitPoints() override)
     unsigned char m_Opaque54[4];      // +0x54 .. +0x57: gap, never touched
     double m_OfflineEndTime;          // +0x58, compared against Timing::GetGlobalTime()

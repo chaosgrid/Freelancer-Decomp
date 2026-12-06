@@ -50,7 +50,7 @@ namespace
         unsigned barrel = 0;
         for (; barrel < 8; ++barrel)
         {
-            if (launcher.m_Barrels[barrel].engineIndex == -1)
+            if (launcher.GetBarrels()[barrel].engineIndex == -1)
                 break;
             count += 1;
         }
@@ -156,7 +156,7 @@ bool CELauncher::Update(float dt, unsigned flags)
 bool CELauncher::IsDisabled() const
 {
     // FUN_06299470. NaN health is not disabled. No Owner null test.
-    if (m_Owner->m_WeaponsOffline == 0)
+    if (m_Owner->GetWeaponsOffline() == 0)
         return false;
     return GetRelativeHealth() <= 0.0f;
 }
@@ -260,12 +260,12 @@ int CELauncher::GetAmmoCount() const
         return -1;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    CEquip* equip = m_Owner->m_EquipManager.Traverse(walk);
+    CEquip* equip = m_Owner->GetMutableEquipManager().Traverse(walk);
     while (equip != nullptr)
     {
         if (equip->EquipArch()->m_Nickname.m_ID == m_Projectile->m_Nickname.m_ID)
             return (int)(static_cast<CECargo*>(equip)->GetCount());
-        equip = m_Owner->m_EquipManager.Traverse(walk);
+        equip = m_Owner->GetMutableEquipManager().Traverse(walk);
     }
     return 0;
 }
@@ -296,7 +296,7 @@ FireResult CELauncher::CanFire(Vector const& target) const
         return FIRE_NO_POWER;
     if (!AmmoNeedsMet())
         return FIRE_NO_AMMO;
-    if (m_Owner->m_CloakPercent >= 1.0f)
+    if (m_Owner->GetCloakPercentage() >= 1.0f)
         return FIRE_CLOAK_ACTIVE;
     if (m_Owner != nullptr && IsObjectClass(m_Owner, CObject::CLASS_SHIP))
     {
@@ -310,7 +310,7 @@ FireResult CELauncher::CanFire(Vector const& target) const
 bool CELauncher::PowerNeedsMet() const
 {
     // FUN_0629a140: unrounded; NaN fails. No Owner test.
-    double const left = (double)(m_Owner->m_Power) - GetPowerDrawPerFire();
+    double const left = (double)(m_Owner->GetPower()) - GetPowerDrawPerFire();
     return left >= 0.0;
 }
 
@@ -321,10 +321,10 @@ void CELauncher::DrawPower(int barrelCount)
                         LauncherArch()->m_PowerUsage;
     if (!(cost > 0.0))
         return;
-    double next = (double)(m_Owner->m_Power) - cost;
+    double next = (double)(m_Owner->GetPower()) - cost;
     if (0.0 > next)
         next = 0.0;
-    m_Owner->m_Power = (float)(next);
+    m_Owner->SetPower((float)(next));
 }
 
 void CELauncher::DrawAmmoFromCargo(int barrelCount)
@@ -335,7 +335,7 @@ void CELauncher::DrawAmmoFromCargo(int barrelCount)
         return;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    CEquip* equip = m_Owner->m_EquipManager.Traverse(walk);
+    CEquip* equip = m_Owner->GetMutableEquipManager().Traverse(walk);
     while (equip != nullptr)
     {
         if (equip->EquipArch()->m_Nickname.m_ID == m_Projectile->m_Nickname.m_ID)
@@ -343,7 +343,7 @@ void CELauncher::DrawAmmoFromCargo(int barrelCount)
             static_cast<CECargo*>(equip)->RemoveFromStack((unsigned)(barrelCount));
             return;
         }
-        equip = m_Owner->m_EquipManager.Traverse(walk);
+        equip = m_Owner->GetMutableEquipManager().Traverse(walk);
     }
     g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: CELauncher::DrawAmmoFromCargo(%d).  Ammo pack not found!",

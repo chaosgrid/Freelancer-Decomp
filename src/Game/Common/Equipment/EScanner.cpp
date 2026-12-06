@@ -212,7 +212,7 @@ namespace
             return false;
         if (!IsObjectClass(owner, CObject::CLASS_SOLAR))
             return false;
-        return !static_cast<CSolar const*>(owner)->m_Dynamic;
+        return !static_cast<CSolar const*>(owner)->IsDynamic();
     }
 } // namespace
 
@@ -404,18 +404,18 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
 
     // NaN fails.
     float const threshold = scanner->m_PowerThreshold;
-    if (!(threshold <= m_Owner->m_Power))
+    if (!(threshold <= m_Owner->GetPower()))
         return SCAN_NOT_ENOUGH_POWER;
-    m_Owner->m_Power = (float)((double)(m_Owner->m_Power) - threshold);
+    m_Owner->SetPower((float)((double)(m_Owner->GetPower()) - threshold));
 
     EquipTraverser walk(-1);
-    CEquip* equip = target->m_EquipManager.Traverse(walk);
+    CEquip* equip = target->GetMutableEquipManager().Traverse(walk);
     while (equip != nullptr)
     {
         EquipDesc desc;
         if (!equip->GetEquipDesc(desc))
         {
-            equip = target->m_EquipManager.Traverse(walk);
+            equip = target->GetMutableEquipManager().Traverse(walk);
             continue;
         }
 
@@ -440,7 +440,7 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
             ++m_CargoVecEnd;
         }
 
-        equip = target->m_EquipManager.Traverse(walk);
+        equip = target->GetMutableEquipManager().Traverse(walk);
     }
 
     return SCAN_COMPLETE;

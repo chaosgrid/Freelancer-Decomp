@@ -110,7 +110,7 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
         if (cmArch->m_AIRangeSq > 0.0f)
         {
             // FindFirst's result is used as the scanner with no cast and no null test.
-            CEScanner const* scanner = static_cast<CEScanner const*>(m_Owner->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
+            CEScanner const* scanner = static_cast<CEScanner const*>(m_Owner->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
             for (int index = 0; index < scanner->GetScans().GetCount(); ++index)
             {
                 // Retail tests the watched pointer and the object it converts to.
@@ -172,7 +172,7 @@ Archetype::CMineDropperArchetype const* CEMineDropper::MineDropperArch()
 Archetype::CMineArchetype const* CEMineDropper::MineArch()
 {
     // RVA 0x369c0 (ICF-shared).
-    return static_cast<Archetype::CMineArchetype const*>(m_Projectile);
+    return static_cast<Archetype::CMineArchetype const*>(GetProjectile());
 }
 
 Archetype::CCounterMeasureDropperArchetype const* CECounterMeasureDropper::CounterMeasureDropperArch()
@@ -183,5 +183,5 @@ Archetype::CCounterMeasureDropperArchetype const* CECounterMeasureDropper::Count
 Archetype::CCounterMeasureArchetype const* CECounterMeasureDropper::CounterMeasureArch()
 {
     // RVA 0x369c0 (ICF-shared).
-    return static_cast<Archetype::CCounterMeasureArchetype const*>(m_Projectile);
+    return static_cast<Archetype::CCounterMeasureArchetype const*>(GetProjectile());
 }

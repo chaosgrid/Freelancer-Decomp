@@ -426,7 +426,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
             // Retail does not null-test the CEqObj before reading its m_EquipManager (+0xE4).
             CObject const* const ownerCObj = m_Owner->OwnerObject()->Cobject();
             CEqObj* const ownerEq = ObjectCast<CEqObj>(const_cast<CObject*>(ownerCObj), CObject::CLASS_EQ_OBJ);
-            CELauncher* const launcher = CELauncher::Cast(ownerEq->m_EquipManager.FindByID(slot.hardpointID));
+            CELauncher* const launcher = CELauncher::Cast(ownerEq->GetMutableEquipManager().FindByID(slot.hardpointID));
             if (launcher == nullptr)
                 continue;
 

@@ -689,7 +689,7 @@ namespace
         {
             return;
         }
-        unsigned const units = static_cast<CLoot const*>(object)->m_Units;
+        unsigned const units = static_cast<CLoot const*>(object)->GetUnits();
         if (units <= 1)
         {
             return;
@@ -907,9 +907,9 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
 
     // Follow PrevRing (+0x1d8) to the first ring of the lane.
     CSolar const* head = ring;
-    while (head->m_PrevRing != 0)
+    while (head->GetPrevTradeRing() != 0)
     {
-        CObject* const next = HUDCObjectOf(ClientObjDB_FindObject(head->m_PrevRing, 0));
+        CObject* const next = HUDCObjectOf(ClientObjDB_FindObject(head->GetPrevTradeRing(), 0));
         if (next == nullptr || !IsObjectClass(next, CObject::CLASS_SOLAR))
         {
             return false;
@@ -920,9 +920,9 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
 
     // And NextRing (+0x1dc) to the last.
     CSolar const* tail = ring;
-    while (tail->m_NextRing != 0)
+    while (tail->GetNextTradeRing() != 0)
     {
-        CObject* const next = HUDCObjectOf(ClientObjDB_FindObject(tail->m_NextRing, 0));
+        CObject* const next = HUDCObjectOf(ClientObjDB_FindObject(tail->GetNextTradeRing(), 0));
         if (next == nullptr || !IsObjectClass(next, CObject::CLASS_SOLAR))
         {
             return false;
@@ -999,7 +999,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
 
     // The faction of the object's reputation instance (+0x104).
     CEqObj const* const eqObj = static_cast<CEqObj const*>(object);
-    int const vibeID = (int)eqObj->m_VibeID;
+    int const vibeID = (int)eqObj->GetVibe();
     unsigned affiliation = 0;
     if (Reputation::Vibe::GetAffiliation(vibeID, affiliation, false) != 0 ||
         affiliation == NO_AFFILIATION)
@@ -1084,7 +1084,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
 
     // Docked at a base (+0x160) with a faction short name: the short name + ids 0x562 as the
     // name line, the ids_name as the location line.
-    if (eqObj->m_DockingBaseID != 0 && shortName != 0)
+    if (eqObj->GetBase() != 0 && shortName != 0)
     {
         if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
         {
@@ -1115,7 +1115,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
         unsigned firstIDs = shortName;
         if ((typeBits & OBJ_DOCKING_RING) != 0)
         {
-            unsigned const ownerBase = eqObj->m_DockingPointBaseID;
+            unsigned const ownerBase = eqObj->GetDockTarget();
             if (ownerBase != 0)
             {
                 if (ownerBase == g_CaptionOwnerBaseID)
@@ -1437,16 +1437,16 @@ void CHUDTargetBase::HideGroupAndEquipParts()
 
     // Every collision group root, without recursion; the root index is not tested against -1.
     ArchGrpTraverser groupWalk;
-    ArchGroup* group = eqObj->m_ArchGroups.Traverse(groupWalk);
+    ArchGroup* group = eqObj->GetMutableArchGroups().Traverse(groupWalk);
     while (group != nullptr)
     {
         m_PartCache.MarkHidden(group->GetRootIndex(), false);
-        group = eqObj->m_ArchGroups.Traverse(groupWalk);
+        group = eqObj->GetMutableArchGroups().Traverse(groupWalk);
     }
 
     // Every attached equipment (mask 0x1fe0) root other than -1, with recursion.
     EquipTraverser equipWalk(ATTACHED_EQUIP_MASK);
-    CEquip* equip = eqObj->m_EquipManager.Traverse(equipWalk);
+    CEquip* equip = eqObj->GetMutableEquipManager().Traverse(equipWalk);
     while (equip != nullptr)
     {
         // vt+0x84 CAttachedEquip::GetRootIndex, called on every traversed item.
@@ -1455,7 +1455,7 @@ void CHUDTargetBase::HideGroupAndEquipParts()
         {
             m_PartCache.MarkHidden(root, true);
         }
-        equip = eqObj->m_EquipManager.Traverse(equipWalk);
+        equip = eqObj->GetMutableEquipManager().Traverse(equipWalk);
     }
 }
 
@@ -1634,7 +1634,7 @@ void CHUDTargetBase::ColourGroupParts()
     CEqObj* const eqObj = static_cast<CEqObj*>(object);
 
     ArchGrpTraverser groupWalk;
-    ArchGroup* group = eqObj->m_ArchGroups.Traverse(groupWalk);
+    ArchGroup* group = eqObj->GetMutableArchGroups().Traverse(groupWalk);
     while (group != nullptr)
     {
         // The chrome colour, or the damage colour while damaged.
@@ -1667,7 +1667,7 @@ void CHUDTargetBase::ColourGroupParts()
         // Re-activated without recursion; the root index is not tested against -1.
         m_PartCache.ActivatePart(group->GetRootIndex(), false,
                                PackPartTag(colour));
-        group = eqObj->m_ArchGroups.Traverse(groupWalk);
+        group = eqObj->GetMutableArchGroups().Traverse(groupWalk);
     }
 }
 
@@ -1689,7 +1689,7 @@ void CHUDTargetBase::ColourEquipParts()
     IsPlayerShipID(eqObj->GetID());
 
     EquipTraverser equipWalk(ATTACHED_EQUIP_MASK);
-    CEquip* equip = eqObj->m_EquipManager.Traverse(equipWalk);
+    CEquip* equip = eqObj->GetMutableEquipManager().Traverse(equipWalk);
     while (equip != nullptr)
     {
         unsigned long colour = g_NNPaletteBlue;
@@ -1728,7 +1728,7 @@ void CHUDTargetBase::ColourEquipParts()
         {
             m_PartCache.ActivatePart(root, true, PackPartTag(colour));
         }
-        equip = eqObj->m_EquipManager.Traverse(equipWalk);
+        equip = eqObj->GetMutableEquipManager().Traverse(equipWalk);
     }
 }
 
@@ -1871,7 +1871,7 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
 
     // Attached equipment (mask 0x1ee0).
     EquipTraverser equipWalk(ATTACHED_NO_SHIELD_MASK);
-    CEquip* equip = eqObj->m_EquipManager.Traverse(equipWalk);
+    CEquip* equip = eqObj->GetMutableEquipManager().Traverse(equipWalk);
     while (equip != nullptr)
     {
         CAttachedEquip* const attached = static_cast<CAttachedEquip*>(equip);
@@ -1883,12 +1883,12 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
             CELauncher* const launcher = CELauncher::Cast(equip);
             *outCount = (launcher != nullptr) ? launcher->GetAmmoCount() : 1;
         }
-        equip = eqObj->m_EquipManager.Traverse(equipWalk);
+        equip = eqObj->GetMutableEquipManager().Traverse(equipWalk);
     }
 
     // Collision groups: root != -1 (GetRootIndex asked twice), then the group's type name.
     ArchGrpTraverser groupWalk;
-    ArchGroup* group = eqObj->m_ArchGroups.Traverse(groupWalk);
+    ArchGroup* group = eqObj->GetMutableArchGroups().Traverse(groupWalk);
     while (group != nullptr)
     {
         if (group->GetRootIndex() != -1 &&
@@ -1898,7 +1898,7 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
             result = HUDCollisionGroupTypeIDs(group->GetCollisionGroupType());
             *outCount = 1;
         }
-        group = eqObj->m_ArchGroups.Traverse(groupWalk);
+        group = eqObj->GetMutableArchGroups().Traverse(groupWalk);
     }
     return result;
 }
@@ -2035,5 +2035,5 @@ CEquip* CHUDTargetBase::FindTargetEquip(unsigned short subID)
     {
         return nullptr;
     }
-    return static_cast<CEqObj*>(object)->m_EquipManager.FindByID(subID);
+    return static_cast<CEqObj*>(object)->GetMutableEquipManager().FindByID(subID);
 }

@@ -208,7 +208,7 @@ void CStarSystem::CollectDockableSolars(std::list<CSrvGameObject*>& out, unsigne
         CObject* const cobj = obj->Cobj();
         CEqObj* eq = ObjectCast<CEqObj>(cobj, CObject::CLASS_SOLAR);
         // Retail reads +0x164 through the narrowed pointer without testing it.
-        unsigned int const base = eq->m_DockingPointBaseID;
+        unsigned int const base = eq->GetDockTarget();
         if (base != 0)
         {
             if (baseID != 0 && base != baseID)
@@ -771,7 +771,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
         CEqObj* const eqObj = obj->Ceqobj();
         {
             EquipTraverser walk(EQUIP_TYPE_CARGO);
-            EquipManager& mgr = eqObj->m_EquipManager;
+            EquipManager& mgr = eqObj->GetMutableEquipManager();
             for (CEquip* item = mgr.Traverse(walk); item != nullptr;
                  item = mgr.Traverse(walk))
             {
@@ -851,7 +851,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
         CEqObj* const eqObj = obj->Ceqobj();
         if (eqObj->AddItem(desc))
         {
-            stack = CECargo::Cast(eqObj->m_EquipManager.FindByID(equipID));
+            stack = CECargo::Cast(eqObj->GetMutableEquipManager().FindByID(equipID));
         }
     }
 
@@ -887,7 +887,7 @@ void CStarSystem::RemoveCargo(CSrvGameObject* obj, unsigned short equipID, int c
 {
     // No test on the narrowing; only FindByID's result is tested.
     CEqObj* const eqObj = obj->Ceqobj();
-    CEquip* const item = eqObj->m_EquipManager.FindByID(equipID);
+    CEquip* const item = eqObj->GetMutableEquipManager().FindByID(equipID);
     if (item == nullptr)
         return;
 
@@ -932,8 +932,8 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     CLoot* const cl = (lootObj != nullptr) ? lootObj->Cloot() : nullptr;
 
     // Take = min(Space, Units), unsigned.
-    Archetype::CEquipmentArchetype const* const contents = cl->m_ContentsArch;
-    unsigned int const units = cl->m_Units;
+    Archetype::CEquipmentArchetype const* const contents = cl->ContentsArch();
+    unsigned int const units = cl->GetUnits();
     unsigned int const contentsArchID = contents->GetID();
     unsigned int take = space;
     if (take > units)
@@ -944,7 +944,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     // The carried health.
     if (!ArchIsCombinable(contentsArchID))
     {
-        health = cl->m_ContentsHitPts / contents->m_HitPts;
+        health = cl->GetContentsHitPts() / contents->m_HitPts;
     }
     else if (contents->GetClassType() == Archetype::A_CLASS_COMMODITY)
     {
@@ -954,7 +954,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
         if (commodityArch->GetDecayPerSecond() > 0.0f && take == units)
         {
             // x87: the difference stays at extended precision until the final float store.
-            double remaining = (double)cl->m_ContentsHitPts -
+            double remaining = (double)cl->GetContentsHitPts() -
                                (double)lootObj->GetDecayAccum();
             if (!(remaining > 0.0))
                 remaining = 0.0;
@@ -963,7 +963,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     }
 
     // The CLoot's bTemporary is the mission flag.
-    unsigned short const subObjID = AddCargo(ship, contentsArchID, take, health, cl->m_Temporary);
+    unsigned short const subObjID = AddCargo(ship, contentsArchID, take, health, cl->IsLootTemporary());
 
     // Controller event 0x18. The word at +0x0a is never written.
     LootAcquiredMessage msg18;
@@ -997,7 +997,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     // Part of the stack: the rest stays in space.
     if (take != units)
     {
-        cl->m_Units = units - take;
+        cl->SetUnits(units - take);
         return;
     }
 
@@ -1007,7 +1007,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
         // The CShip narrowing is not null-tested before its m_EquipManager is used.
         CObject* const raw = ship->GetCObject();
         CShip* const shipCobj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
-        CETractor* const tractor = CETractor::Cast(shipCobj->m_EquipManager.FindByID(tractorID));
+        CETractor* const tractor = CETractor::Cast(shipCobj->GetMutableEquipManager().FindByID(tractorID));
         if (tractor != nullptr)
             tractor->RemoveTarget(lootObj->GetID());
     }
@@ -1015,7 +1015,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     unsigned int const shipID = ship->GetID();
     lootObj->Destroy(DESTROY_TRACTORED, shipID);
 
-    cl->m_Units = 0;
+    cl->SetUnits(0);
 }
 
 // FUN_06d0efe0. See StarSystem.h for the map.

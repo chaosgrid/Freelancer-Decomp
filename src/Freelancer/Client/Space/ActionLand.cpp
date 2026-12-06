@@ -68,7 +68,7 @@ CAction_Land::CAction_Land(CClientShipGameobj* inShip, CEqObj* dock)
     ship->SetControlExclusion(7);
 
     // Launch point 0: the position is dropped, the orientation kept.
-    m_BaseID = dock->m_DockingPointBaseID;
+    m_BaseID = dock->GetDockTarget();
     Vector launchPos;
     dock->LaunchPos(launchPos, m_Orient, 0);
 

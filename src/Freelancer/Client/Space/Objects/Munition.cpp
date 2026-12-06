@@ -250,7 +250,7 @@ void CClientBeamGameobj::Update(float dt)
         return;
     // A NaN life also expires the beam.
     CProjectile const* const projectile = ObjectCast<CProjectile>(m_Object, CObject::CLASS_PROJECTILE);
-    if (!(projectile->m_Lifetime >= 0.0f))
+    if (!(projectile->GetLifetime() >= 0.0f))
         MarkForRemoval(true);
 }
 
@@ -265,7 +265,7 @@ void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* a, void const*
     bool const otherIsPlayer = static_cast<IObjRW*>(other) == GetPlayerObjRW();
     // The CBeam's velocity (+0xf8) zeroed -- no null test.
     CBeam* const beamObj = ObjectCast<CBeam>(m_Object, CObject::CLASS_BEAM);
-    beamObj->m_Velocity = {0.0f, 0.0f, 0.0f};
+    beamObj->SetVelocity({0.0f, 0.0f, 0.0f});
     if (m_BeamAlloc != nullptr)
     {
         m_BeamAlloc->SetHitFlags(true, otherIsPlayer); // FUN_004fc8f0
@@ -294,14 +294,14 @@ void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* a,
     if (!SinglePlayer())
     {
         CProjectile const* const shot = ObjectCast<CProjectile>(m_Object, CObject::CLASS_PROJECTILE);
-        if (shot->m_OwnerID != GetPlayerCharacterID())
+        if (shot->GetOwner() != GetPlayerCharacterID())
             return;
     }
     CObject* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE);
     Vector const* const hitPos = &a->point;
     SPMunitionCollisionInfo info;
     info.projectileArchID = obj->GetArchetype()->m_Nickname.m_ID;
-    info.attackerID = static_cast<CProjectile const*>(obj)->m_OwnerID;
+    info.attackerID = static_cast<CProjectile const*>(obj)->GetOwner();
     info.objectID = other->GetID();
     // The low word of D, the sub-object that was hit. Retail never writes +0x0e.
     info.subObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
@@ -666,7 +666,7 @@ void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* 
     CObject* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE);
     Vector const* const hitPos = &a->point;
     SPMunitionCollisionInfo info;
-    info.attackerID = static_cast<CProjectile const*>(obj)->m_OwnerID;
+    info.attackerID = static_cast<CProjectile const*>(obj)->GetOwner();
     info.projectileArchID = obj->GetArchetype()->m_Nickname.m_ID;
     info.objectID = other->GetID();
     info.subObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
@@ -767,8 +767,8 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
         return -3;
 
     // The watcher (+0xf0) holds the target's Watchable.
-    IObjRW const* const current = WatchedObject(guided->m_TargetWatch);
-    if (current == target && guided->m_SubTarget == subTarget)
+    IObjRW const* const current = WatchedObject(guided->GetTargetWatch());
+    if (current == target && guided->GetSubTarget() == subTarget)
         return 0;
 
     bool const ownRequest =
@@ -780,10 +780,10 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
     // The seeker is re-read before each of the two stores.
     if (static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype())->m_Seeker != 0)
     {
-        guided->m_TargetWatch.Set(target);
+        guided->WatchTarget(target);
     }
     if (static_cast<Archetype::CMunitionArchetype const*>(guided->GetArchetype())->m_Seeker != 0)
-        guided->m_SubTarget = subTarget;
+        guided->StoreSubTarget(subTarget);
 
     // This connection's request goes to the server (IServer slot 4). Retail never writes the
     // pad words.
@@ -888,12 +888,12 @@ void CClientLootGameobj::ApplyDamageList(DamageList const& damage)
         CLoot* const loot = ObjectCast<CLoot>(m_Object, CObject::CLASS_LOOT);
         if (it->m_HitPts > 0.0f)
         {
-            loot->m_ContentsHitPts = it->m_HitPts;
+            loot->SetContentsHitPts(it->m_HitPts);
         }
         else
         {
-            loot->m_Units = loot->m_Units - 1;
-            loot->m_ContentsHitPts = loot->m_ContentsArch->m_HitPts;
+            loot->RemoveUnits(1);
+            loot->SetContentsHitPts(loot->ContentsArch()->m_HitPts);
         }
     }
 }

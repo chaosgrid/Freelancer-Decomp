@@ -1689,7 +1689,7 @@ bool IBehaviorManager::SetCurrentBehavior(int newIndex, bool force, pub::AI::CBa
     CObject const* const owned = watchedObj->Cobject();
     if (owned != nullptr && IsObjectClass(owned, CObject::CLASS_EQ_OBJ))
     {
-        static_cast<CEqObj*>(const_cast<CObject*>(owned))->m_BehaviorIndex = effectiveIndex;
+        static_cast<CEqObj*>(const_cast<CObject*>(owned))->SetBehaviorIndex(effectiveIndex);
     }
 
     return result;

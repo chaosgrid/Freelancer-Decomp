@@ -347,7 +347,7 @@ unsigned char CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
         // A fully cloaked equipped object hides the effect (NaN does not).
         CObject const* const obj = watched->Cobject();
         if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ) &&
-            static_cast<CEqObj const*>(obj)->m_CloakPercent >= 1.0f)
+            static_cast<CEqObj const*>(obj)->GetCloakPercentage() >= 1.0f)
             return 0;
 
         // Only with a field controller (DAT_00675244).

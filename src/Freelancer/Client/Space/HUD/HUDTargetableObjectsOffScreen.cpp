@@ -144,7 +144,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
             return;
         if (!IsObjectClass(shipObject, CObject::CLASS_SHIP))
             return;
-        int const vibe = (int)static_cast<CEqObj const*>(shipObject)->m_VibeID;
+        int const vibe = (int)static_cast<CEqObj const*>(shipObject)->GetVibe();
         if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) != 0)
             return;
     }

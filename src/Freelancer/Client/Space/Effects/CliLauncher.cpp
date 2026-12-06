@@ -75,7 +75,7 @@ void CCliLauncherFX::FireProjectiles(Vector const* target)
         // operator new(0xd4).
         CClientBeamGameobj* const beam = new CClientBeamGameobj();
 
-        Archetype::CEquipmentArchetype* const projArch = launch->m_Projectile;
+        Archetype::CEquipmentArchetype* const projArch = launch->GetProjectile();
         projArch->Load();
         beam->Create(projArch);
         projArch->Release();
@@ -127,7 +127,7 @@ unsigned char CCliLauncherFX::TryFire(Vector const* target)
         if (IsPlayerShipID(m_Host->GetID()))
         {
             Archetype::CProjectileArchetype const* const munition =
-                static_cast<Archetype::CProjectileArchetype const*>(launch->m_Projectile);
+                launch->ProjectileArch();
             if (munition->m_RequiresAmmo)
             {
                 EquipDesc* const item = FindPlayerNonMissionEquipRetail(munition->GetID());
@@ -766,7 +766,7 @@ void CCliLauncherFX::Fill(CEquip* equip, CClientGameobj* host)
 
     // The munition companion's one_shot_sound (+0x5c) the same way into +0x18. The munition
     // and its companion are not tested.
-    Archetype::CEquipmentArchetype* const munition = launch->m_Projectile;
+    Archetype::CEquipmentArchetype* const munition = launch->GetProjectile();
     Archetype::CCliProjArchetype const* const munitionComp =
         static_cast<Archetype::CCliProjArchetype const*>(munition->m_Companion);
     IDString const* const oneShotSound = &munitionComp->m_OneShotSound;

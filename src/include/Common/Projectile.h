@@ -39,7 +39,9 @@ public:
     unsigned int const& GetOwner() const;  // retail: get_owner
     bool IsAlive() const;  // retail: is_alive
     bool IsOwnerSafe() const;  // retail: is_owner_safe
+    float GetLifetime() const { return m_Lifetime; }
 
+private:
     unsigned m_OwnerID;        // +0xe4
     float m_Lifetime;          // +0xe8  arch Projectile+0x70
     float m_OwnerSafeTime;     // +0xec  arch Projectile+0x74
@@ -132,6 +134,14 @@ public:
     static bool __cdecl SeekerCanSee(Vector const& from, Vector const& target, Vector const& forward,
                                        Archetype::CMunitionArchetype const* arch);
 
+    BaseWatcher const& GetTargetWatch() const { return m_TargetWatch; }
+    // The watcher store alone (SetTarget checks the archetype first).
+    void WatchTarget(CWatchable const* target) { m_TargetWatch.Set(target); }
+    // The member store alone (SetSubTarget checks the archetype first).
+    void StoreSubTarget(unsigned short subTargetID) { m_SubTarget = subTargetID; }
+    float GetSeekerElapsed() const { return m_SeekerElapsed; }
+
+private:
     BaseWatcher m_TargetWatch;                  // +0xf0 watches Target's Watchable (IObjRW+8)
     unsigned short m_SubTarget;                 // +0xf8 (+0xfa: alignment, never written)
     Archetype::MotorData const* m_MotorArch;    // +0xfc
@@ -168,7 +178,11 @@ public:
     void SetVelocity(Vector const& vel);  // retail: set_velocity
     Vector const& GetLastPos() const;  // retail: get_last_pos
     char const* GetCollisionGroup() const;  // retail: get_collision_group
+    // m_LastPos as stored (GetLastPos falls back to the position while m_Moved is 0).
+    Vector const& GetStoredLastPos() const { return m_LastPos; }
+    unsigned char GetMoved() const { return m_Moved; }
 
+private:
     char m_CollisionGroup[8];  // +0xf0  itoa(owner, radix 0x18)
     Vector m_Velocity;         // +0xf8
     Vector m_OriginPos;        // +0x104 first-move snapshot

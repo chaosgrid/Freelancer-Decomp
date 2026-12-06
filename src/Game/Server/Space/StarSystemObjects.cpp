@@ -943,7 +943,7 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
                     // The live equip describes itself into the player's own list.
                     EquipDesc desc;
                     CEquip* const equip =
-                        eqObj->m_EquipManager.FindByID(entry.m_SubObjID);
+                        eqObj->GetMutableEquipManager().FindByID(entry.m_SubObjID);
                     if (equip == nullptr)
                         continue;
                     // CEquip::GetEquipDesc (vt+0x28).
@@ -962,7 +962,7 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
                 // (CArchGroup::GetRelativeHealth, rounded to float), not the entry's
                 // hit points.
                 ArchGroup* const group =
-                    eqObj->m_ArchGroups.FindByID(entry.m_SubObjID);
+                    eqObj->GetMutableArchGroups().FindByID(entry.m_SubObjID);
                 if (group == nullptr)
                     continue;
                 slot.SetCollisionGroupHealth(entry.m_SubObjID,
@@ -1174,7 +1174,7 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
         return;
 
     // A functioning shield takes the hit instead.
-    CEShield* const shield = CEShield::Cast(eq->m_EquipManager.FindFirst(EQUIP_TYPE_SHIELD));
+    CEShield* const shield = CEShield::Cast(eq->GetMutableEquipManager().FindFirst(EQUIP_TYPE_SHIELD));
     if (shield == nullptr)
         return;
     if (!shield->IsFunctioning())

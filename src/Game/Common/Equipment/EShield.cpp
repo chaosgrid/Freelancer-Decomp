@@ -102,10 +102,10 @@ bool CEShieldGenerator::Update(float dt, unsigned flags)
         if (recharging)
             draw += (double)(realDt) * genArch->m_RebuildPowerDraw;
         // Not enough power (or NaN) skips both the draw and the regeneration.
-        double power = m_Owner->m_Power;
+        double power = m_Owner->GetPower();
         if (draw <= power)
         {
-            m_Owner->m_Power = (float)(power - draw);
+            m_Owner->SetPower((float)(power - draw));
             if (recharging)
             {
                 float newHitPoints = (float)(
@@ -217,7 +217,7 @@ void CEShield::Destroy()
     // FUN_0629c110. No null test of the generators.
     unsigned index = 0;
     for (; index < m_Gens->size(); ++index)
-        (*m_Gens)[index]->m_LinkedShield = nullptr;
+        (*m_Gens)[index]->SetLinkedShield(nullptr);
     m_Gens->clear();
     if (m_IntruderChecker != nullptr)
     {

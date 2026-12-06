@@ -106,7 +106,7 @@ void CSrvTractor::Notify(Event code, void* param)
             CObject* const raw = (m_Owner != nullptr) ? m_Owner->GetCObject() : nullptr;
             CShip* const shipCobj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
 
-            int const space = shipCobj->GetSpaceForCargoType(target->m_ContentsArch);
+            int const space = shipCobj->GetSpaceForCargoType(target->ContentsArch());
             if (space != 0)
             {
                 // The mask only matches Loot::GetTypeBits.
@@ -217,7 +217,7 @@ unsigned short CSrvRepairDroid::PickTarget() const
     // relative health strictly below the best so far wins.
     CEqObj* const ce = m_Equip->GetOwner();
     EquipTraverser walk;
-    EquipManager const& equipment = ce->m_EquipManager;
+    EquipManager const& equipment = ce->GetEquipManager();
     for (CEquip const* item = equipment.Traverse(walk); item != nullptr; item = equipment.Traverse(walk))
     {
         if (CAttachedEquip::Cast(item) == nullptr)
@@ -235,7 +235,7 @@ unsigned short CSrvRepairDroid::PickTarget() const
 
     // Then every arch group the same way.
     ArchGrpTraverser groups;
-    ArchGroupManager const& groupManager = ce->m_ArchGroups;
+    ArchGroupManager const& groupManager = ce->GetArchGroups();
     for (ArchGroup const* group = groupManager.Traverse(groups); group != nullptr;
          group = groupManager.Traverse(groups))
     {

@@ -387,7 +387,7 @@ void CHUDTargetableObjects::SetTarget(IObjRW* target)
     // No null test, as retail: a watched object that is not a ship reaches
     // CEquipManager::FindFirst with this = 0xe4. The only broadcaster (FUN_004c7330) hands every
     // HUD item the player's ship.
-    CEquip const* const equip = ship->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER);
+    CEquip const* const equip = ship->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER);
     m_Scanner = CEScanner::Cast(const_cast<CEquip*>(equip));
 }
 
@@ -1017,7 +1017,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
             // A fully cloaked equipped object (>= 1.0, ordered) shows no attitude.
             bool const fullyCloaked =
                 IsObjectClass(ray, CObject::CLASS_EQ_OBJ) &&
-                static_cast<CEqObj const*>(static_cast<CObject const*>(ray))->m_CloakPercent >= 1.0f;
+                static_cast<CEqObj const*>(static_cast<CObject const*>(ray))->GetCloakPercentage() >= 1.0f;
             if (!fullyCloaked && !noAttitude)
                 useAttitude = true;
         }
@@ -1049,7 +1049,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
             CObject const* const target = contact->Cobject();
             bool const fullyCloaked =
                 target != nullptr && IsObjectClass(target, CObject::CLASS_EQ_OBJ) &&
-                static_cast<CEqObj const*>(target)->m_CloakPercent >= 1.0f;
+                static_cast<CEqObj const*>(target)->GetCloakPercentage() >= 1.0f;
             if (!fullyCloaked)
                 useAttitude = true;
         }
@@ -1147,7 +1147,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
 
             bool const fullyCloaked =
                 IsObjectClass(ray, CObject::CLASS_EQ_OBJ) &&
-                static_cast<CEqObj const*>(static_cast<CObject const*>(ray))->m_CloakPercent >= 1.0f;
+                static_cast<CEqObj const*>(static_cast<CObject const*>(ray))->GetCloakPercentage() >= 1.0f;
             if (!fullyCloaked)
                 FeedObjectToolTip(&info, ray, (int)(~ray->GetID()));
         }
@@ -1186,7 +1186,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
         {
             bool const fullyCloaked =
                 IsObjectClass(target, CObject::CLASS_EQ_OBJ) &&
-                static_cast<CEqObj const*>(target)->m_CloakPercent >= 1.0f;
+                static_cast<CEqObj const*>(target)->GetCloakPercentage() >= 1.0f;
             if (!fullyCloaked)
             {
                 CSimple const* const simple = static_cast<CSimple const*>(target);
@@ -1753,7 +1753,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
             // the ids is 0, -1, 0x30386 or 0x303b8; a lone space is dropped, anything else is
             // followed by " - ".
             unsigned shortNameIDs = 0;
-            int const vibe = (int)static_cast<CEqObj const*>(ship)->m_VibeID;
+            int const vibe = (int)static_cast<CEqObj const*>(ship)->GetVibe();
             unsigned affiliation = 0;
             if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) == 0)
                 shortNameIDs = Reputation::GetShortName(affiliation);
@@ -2042,7 +2042,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
             return;
         if (!IsObjectClass(shipObject, CObject::CLASS_SHIP))
             return;
-        int const vibe = static_cast<int>(static_cast<CEqObj const*>(shipObject)->m_VibeID);
+        int const vibe = static_cast<int>(static_cast<CEqObj const*>(shipObject)->GetVibe());
         unsigned affiliation = 0;
         if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) != 0)
             return;
@@ -2365,7 +2365,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
     // FUN_004d4c70).
     int lootUnits = 1;
     if (IsObjectClass(simple, CObject::CLASS_LOOT))
-        lootUnits = static_cast<int>(static_cast<CLoot const*>(simple)->m_Units);
+        lootUnits = static_cast<int>(static_cast<CLoot const*>(simple)->GetUnits());
     int visited = 1;
     if (HUDIsUnvisitedSolar(simple))
         visited = 0;
@@ -2379,7 +2379,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
         // Mode 1 (with the location line) for a ship, a docked CEqObj, or TypeBits 0x80 /
         // 0x40; FUN_004e8100 without the short name.
         bool const docked = IsObjectClass(simple, CObject::CLASS_EQ_OBJ) &&
-                             static_cast<CEqObj const*>(simple)->m_DockingBaseID != 0;
+                             static_cast<CEqObj const*>(simple)->GetBase() != 0;
         int const mode =
             (ship != nullptr || docked || type80 || type40) ? CAPTION_LOCATION : CAPTION_NAME;
         if (HUDBuildObjectCaption(simple, &caption, mode, false))
@@ -2405,7 +2405,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
             }
             else
             {
-                int const vibe = static_cast<int>(static_cast<CEqObj const*>(ship)->m_VibeID);
+                int const vibe = static_cast<int>(static_cast<CEqObj const*>(ship)->GetVibe());
                 unsigned affiliation = 0;
                 if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) == 0)
                 {

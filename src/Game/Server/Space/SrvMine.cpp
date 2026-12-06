@@ -149,7 +149,7 @@ bool CSrvMine::Update(float dt)
     cm->Update(dt, CObject::UPDATE_DEFAULT);
 
     // A spent lifetime (CProjectile+0xe8 below zero, or unordered) removes the mine quietly.
-    if (!(cm->m_Lifetime >= 0.0f))
+    if (!(cm->GetLifetime() >= 0.0f))
     {
         Destroy(DESTROY_VANISH, 0);
     }
@@ -163,7 +163,7 @@ bool CSrvMine::Update(float dt)
             // The owner is exempt only while the owner-safe time runs.
             unsigned int exempt = 0;
             if (cm->IsOwnerSafe())
-                exempt = cm->m_OwnerID;
+                exempt = cm->GetOwner();
 
             // Closest intruder of type mask 0x7ffdf8; its position lands in Target (+0x84).
             CSimple* closest = nullptr;
@@ -250,7 +250,7 @@ bool CSrvMine::Destroy(int kind, unsigned int objID)
         // stores 4, then overwrites it.
         ExplosionDamageEvent blast;
         blast.explodingObjID = GetID();
-        blast.inflictorID = Cmine()->m_OwnerID;
+        blast.inflictorID = Cmine()->GetOwner();
         blast.cause = DamageCause::MINE;
         blast.position = GetPosition();
         blast.explosion = explosion;
@@ -285,7 +285,7 @@ void CSrvMine::Added(CObject* obj)
     CSimple* const toucher = static_cast<CSimple*>(root);
 
     CMine* const cm = Cmine();
-    if (toucher->GetID() == cm->m_OwnerID && cm->IsOwnerSafe())
+    if (toucher->GetID() == cm->GetOwner() && cm->IsOwnerSafe())
         return;
 
     m_Triggered = true;

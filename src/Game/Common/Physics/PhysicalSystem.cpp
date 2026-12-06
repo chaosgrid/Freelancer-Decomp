@@ -308,7 +308,7 @@ void CPhysicalSystem::Update(float dt)
 void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, float length)
 {
     // The start is m_LastPos when the beam moved, else its m_WorldPosition.
-    Vector const& source = (beam->m_Moved != 0) ? beam->m_LastPos : beam->GetPosition();
+    Vector const& source = (beam->GetMoved() != 0) ? beam->GetStoredLastPos() : beam->GetPosition();
     Vector start = source;
 
     // When BULLET_LENGTH_FUDGE * 0.5f < Length (NaN skips): Length += fudge, and the start is
@@ -357,8 +357,8 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
         // A hit in the beam's own collision group (both names non-empty and equal), or one
         // without a client object, is dropped and the next one taken.
         bool drop = false;
-        if (hitObject->name[0] != 0 && beam->m_CollisionGroup[0] != 0 &&
-            strcmp(hitObject->name, beam->m_CollisionGroup) == 0)
+        if (hitObject->name[0] != 0 && beam->GetCollisionGroup()[0] != 0 &&
+            strcmp(hitObject->name, beam->GetCollisionGroup()) == 0)
             drop = true;
         else if (hitObject->client_data == nullptr)
             drop = true;

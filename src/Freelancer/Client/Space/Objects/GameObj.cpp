@@ -577,7 +577,7 @@ void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b
         Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(m_Object), munArch->m_HullDamage);
     // Keyed by the shot's owner.
     CProjectile const* const shot = ObjectCast<CProjectile>(munition->m_Object, CObject::CLASS_MUNITION);
-    SpawnSurfaceHitEffect(shot->m_OwnerID, hullEffect, hit, &a->surfaceNormal, nullptr);
+    SpawnSurfaceHitEffect(shot->GetOwner(), hullEffect, hit, &a->surfaceNormal, nullptr);
     // FUN_00408a70: a random live effect of the munition's companion.
     EffectArch* const liveEffect = Archetype::CliMunitionPickLiveEffect(
         ObjectCast<CObject>(munition->m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->m_Companion);

@@ -92,7 +92,7 @@ bool CSrvSolar::Destroy(int kind, unsigned int objID)
 // everything else is EqObj's (FUN_06ce9250, a tail jump).
 void CSrvSolar::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
-    if (!Csolar()->m_Destructible && hit.subObjID == SUBOBJ_ID_ROOT)
+    if (!Csolar()->IsDestructible() && hit.subObjID == SUBOBJ_ID_ROOT)
         return;
     CSrvEqObj::DamageSubObj(hit, damage);
 }
@@ -105,7 +105,7 @@ void CSrvSolar::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 // the munition's m_EnergyDamage.
 void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
-    if (Csolar()->m_Destructible)
+    if (Csolar()->IsDestructible())
     {
         CSrvEqObj::MunitionHit(hit, damage);
         return;
@@ -152,7 +152,7 @@ void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 // MunitionHit does -- no damage at all; Blast is not read on that path.
 void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out)
 {
-    if (Csolar()->m_Destructible)
+    if (Csolar()->IsDestructible())
     {
         CSrvEqObj::ExplosionHitHull(blast, out);
         return;

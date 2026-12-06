@@ -90,8 +90,8 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     // Retail calls GetTypeBits and drops the result.
     (void)gate->GetTypeBits();
 
-    unsigned int const destSystemID = gateSolar->m_DestSystem;
-    IDString destGate = gateSolar->m_DestGate;
+    unsigned int const destSystemID = gateSolar->GetDestSystem();
+    IDString destGate = gateSolar->GetDestGate();
 
     // A miss FDUMPs (the gate's nickname is pushed though the format has no slot for
     // it) and returns.
@@ -99,7 +99,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     if (destSys == nullptr) {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: FATAL: Couldn't find gate destination system!",
               "E:\\FL\\Scratch\\Source\\Server\\space\\IServerS.cpp", 0x6b,
-              gateSolar->m_Nickname.GetString());
+              gateSolar->GetNickname().GetString());
         return;
     }
 

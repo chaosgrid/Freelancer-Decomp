@@ -101,6 +101,10 @@ protected:
     virtual bool RefireDelayElapsed() const;
 
 public:
+    Archetype::CEquipmentArchetype* GetProjectile() const { return m_Projectile; }
+    Barrel const* GetBarrels() const { return m_Barrels; }
+
+private:
     Archetype::CEquipmentArchetype* m_Projectile; // +0x4c
     float m_RefireElapsed;                  // +0x50
     Barrel m_Barrels[8];                    // +0x54  8 * 0x34
@@ -218,9 +222,15 @@ protected:
     // atan2(y / hypot(x, z), 1).
     void DecomposeJointMotion(Vector const& dir, float& outYaw, float& outPitch) const;
 
-public:
+private:
+    // Binds m_Yaw to a revolute Root and m_Pitch to the last revolute child of Root.
+    void BindTurretJoints(long root);
 
-    CJointChannel m_Yaw;                     // +0x1f4
+public:
+    Matrix const& GetTurretFrame() const { return m_TurretFrame; }
+
+private:
+    CJointChannel m_Yaw;                   // +0x1f4
     CJointChannel m_Pitch;                   // +0x210
     Matrix m_TurretFrame;                   // +0x22c  world turret basis in connector-local space;
                                            // ctor identity, filled by ComputeTurretFrame()

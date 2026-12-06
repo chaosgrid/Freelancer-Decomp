@@ -56,7 +56,9 @@ public:
     // ?contents_arch@CLoot@@QBEPAUEquipment@Archetype@@XZ (and container_arch alike).
     Archetype::CEquipmentArchetype* ContentsArch() const;  // retail: contents_arch
     Archetype::CEquipmentArchetype* ContainerArch() const;  // retail: container_arch
+    void RemoveUnits(unsigned count) { m_Units = m_Units - count; }
 
+private:
     unsigned m_OwnerID;             // +0xe4
     int m_NameID;                   // +0xe8  IDS override; 0 → falls back to ContentsArch->IdsName
     Archetype::CEquipmentArchetype const* m_ContentsArch; // +0xec  cached resolved pointer (not an id)

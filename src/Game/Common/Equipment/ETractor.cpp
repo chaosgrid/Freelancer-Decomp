@@ -191,7 +191,7 @@ void CETractor::RemoveTarget(unsigned targetID)
 TractorFailureCode CETractor::VerifyTarget(CLoot const* target) const
 {
     // FUN_0629e4a0
-    if (target == nullptr || target->m_Units == 0)
+    if (target == nullptr || target->GetUnits() == 0)
         return TRACTOR_NO_CONTENTS;
 
     Vector const sourcePos = GetSourcePos();

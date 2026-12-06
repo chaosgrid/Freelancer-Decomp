@@ -158,7 +158,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* a, voi
     Explode(&a->point);
 
     // The shot's owner (+0xe4) must be the player's character (DAT_00673378).
-    if (static_cast<CProjectile const*>(otherObj)->m_OwnerID != GetPlayerCharacterID())
+    if (static_cast<CProjectile const*>(otherObj)->GetOwner() != GetPlayerCharacterID())
         return;
     CliDynamicAsteroid* const owner = GetOwner();
     if (owner == nullptr)

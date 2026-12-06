@@ -84,7 +84,7 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* 
             continue;
         if (skipCloaked && hitRoot != nullptr &&
             IsObjectClass(hitRoot, CObject::CLASS_SHIP) &&
-            static_cast<CEqObj const*>(hitRoot)->m_CloakPercent >= 1.0f)
+            static_cast<CEqObj const*>(hitRoot)->GetCloakPercentage() >= 1.0f)
         {
             continue;
         }
