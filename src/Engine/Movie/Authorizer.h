@@ -22,6 +22,7 @@ struct CServiceProvider : IServiceProvider
 
 	CServiceProvider();
 
+private:
 	long m_RefCount;
 };
 
@@ -39,6 +40,7 @@ struct CAuthorizer : IWMAuthorizer
 
 	CAuthorizer();
 
+private:
 	long m_RefCount;
 	IWMAuthorizer* m_Inner;
 };

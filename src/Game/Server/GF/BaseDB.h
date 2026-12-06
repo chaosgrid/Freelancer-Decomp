@@ -388,6 +388,7 @@ public:
     // 0xffffffff when every bit is taken.
     unsigned int AllocateIndex();
 
+private:
     unsigned int m_Bits[0x80]; // +0x000
     unsigned int m_Last;       // +0x200
 };
@@ -564,6 +565,7 @@ public:
     unsigned int CreateAmbientScript(AmbientScriptProperties const& props, unsigned int recordFilter);
     void DestroyAmbientScript(unsigned long handle);
 
+private:
     BaseEntry* m_Bases;                                    // +0x00  new[] with a count prefix
     int m_NumBases;                                         // +0x04
     std::map<unsigned int, BaseEntry*> m_BaseMap;          // +0x08  base id -> base
@@ -574,7 +576,6 @@ public:
     std::map<unsigned int, BaseEntry*> m_NewsMap;          // +0x6c  broadcast handle -> base
     std::map<unsigned int, RoomEntry*> m_AmbientScriptMap; // +0x80  ambient handle -> room
 
-private:
     BaseDB(BaseDB const&) = delete;
     BaseDB& operator=(BaseDB const&) = delete;
 };

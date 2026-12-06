@@ -119,7 +119,6 @@ private:
     Csys m_Local;                    // +0xa8 position 0, orientation identity; the handle takes
                                    //       the position (ISoundSource slot 35)
 
-private:
     // FUN_004570a0 (thiscall, RET 8) -- resolve the voice line for the speaking character:
     // VoiceId is the character's voice (Thorn_Deformable FindActor's first out), Actor the
     // character itself. Caller: SetSpawnTable.

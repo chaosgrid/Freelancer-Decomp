@@ -89,11 +89,11 @@ public:
     // 0x1001dac0: Text becomes the current element's text.
     static HRESULT __stdcall SetNodeText(CXmlDocument* document, wchar_t* text);
 
+private:
     FXMLNode* m_Root;      // +0x04
     FXMLNode* m_Current;   // +0x08 the open element while parsing
     wchar_t* m_TextBuffer; // +0x0c the received text, owned
 
-private:
     // 0x1001d210: frees Node, its siblings and their subtrees.
     static void __stdcall FreeTree(CXmlDocument* document, FXMLNode* node);
     // 0x1001d980: a new node with Parent; it becomes the root when there is none (Parent must be

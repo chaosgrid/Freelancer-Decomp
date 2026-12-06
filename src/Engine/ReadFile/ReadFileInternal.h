@@ -210,7 +210,10 @@ public:
 
     virtual ~CNamedFactory() {}
 
+protected:
     const char* m_Name;
+
+private:
     unsigned long m_RefCount;
 };
 
@@ -549,6 +552,7 @@ public:
             return GR_OK;
         }
 
+    private:
         CMemFileSystem* m_Owner;
     };
 
@@ -701,6 +705,7 @@ public:
     // Inlined twice in retail: slots are released from the last to the first.
     void ReleaseChildren();
 
+private:
     unsigned long m_RefCount;            // +0x114
     char m_PathText[0x108];              // +0x4
     std::vector<IFileSystem*> m_Children; // +0x10c block, slot count = size()

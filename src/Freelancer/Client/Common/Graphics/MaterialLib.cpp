@@ -390,8 +390,10 @@ namespace
     // relights its object (FUN_0044ae80) from the room and object stored with the record.
     struct CRoomBatcherSink final : public IMaterialBatcherEvents
     {
+    private:
         unsigned long m_RefCount; // +0x04 DAT_006166c0
 
+    public:
         CRoomBatcherSink()
             : m_RefCount(1)
         {

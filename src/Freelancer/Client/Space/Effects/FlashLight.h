@@ -92,6 +92,7 @@ struct FlashLightSet
     // FUN_00558580 -- the first 0x20 lights into FUN_00558000.
     void Draw(ICamera* camera);
 
+private:
     std::list<FlashLightEntry*> m_Entries;
 };
 

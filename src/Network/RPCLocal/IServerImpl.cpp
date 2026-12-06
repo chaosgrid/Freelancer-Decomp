@@ -210,7 +210,7 @@ namespace
 
         // this->m_PacketFactory, untested.
         CDAPacket* packet = nullptr;
-        if (self->m_PacketFactory->Allocate(channel, opcode, &packet) != 0) {
+        if (self->GetPacketFactory()->Allocate(channel, opcode, &packet) != 0) {
             return;
         }
 

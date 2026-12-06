@@ -27,6 +27,7 @@ public:
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
+private:
     unsigned long m_RefCount; // +4
     CMaterial* m_Owner;       // +8
 };
@@ -62,10 +63,17 @@ public:
     bool __thiscall ValueWithinDeclaredRange(unsigned long index, void* entry, void* value) override;
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override; // FUN_06eb23c0
 
+    struct LayoutCheck;
+
+protected:
     IRenderPipeline* m_Pipeline;   // +4
     ITextureLibrary2* m_TexLib;    // +8   borrowed from the outer component
     IVertexBufferManager* m_VBMgr; // +C
+
+private:
     IRPDraw* m_RPDraw;             // +10
+
+protected:
     const char* m_InstanceName;    // +14
     TexBlock* m_TexBlocks;        // +18
     unsigned long m_TexCount;      // +1C
@@ -80,7 +88,6 @@ public:
     unsigned char m_Alphablend;   // +64  "Oc"
     unsigned char m_Alphatest;    // +65
 
-protected:
     CMaterial();
     ~CMaterial() noexcept(false);
 
@@ -132,6 +139,7 @@ public:
     unsigned long __thiscall GetParameterTable(void** outBase) override;           // 06ebd410
     void* __thiscall GetParameterAddress(unsigned long index) override;            // LAB_06ebd770
 
+private:
     IImaInstance* m_MatAnim; // +68
 
 protected:
@@ -180,6 +188,7 @@ public:
     unsigned long __thiscall GetParameterTable(void** outBase) override;           // 06eb5db0
     void* __thiscall GetParameterAddress(unsigned long index) override;            // 06eb60b0
 
+private:
     bool m_SecondaryTextureEnabled; // +68
 
 protected:
@@ -247,6 +256,7 @@ public:
     unsigned long __thiscall GetParameterTable(void** outBase) override;           // LAB_06eb25c0
     void* __thiscall GetParameterAddress(unsigned long index) override;            // 06eb2a90
 
+private:
     float m_FadeOff;                  // +68  property 6, default 1.0 (DAT_06ed11c4)
     float m_Alpha;                    // +6C  property 7, default 0.75 (DAT_06ed11c8)
     float m_Scale;                    // +70  property 8, default DAT_06ed11cc (about 1.025)
@@ -289,6 +299,7 @@ public:
     unsigned long __thiscall GetParameterTable(void** outBase) override;           // 06eb4990
     void* __thiscall GetParameterAddress(unsigned long index) override;            // 06eb4fd0
 
+private:
     bool m_SecondaryTextureEnabled;  // +68
     bool m_SecondaryTextureVerified; // +69
 
@@ -341,6 +352,7 @@ public:
     unsigned long __thiscall GetParameterTable(void** outBase) override;           // 06eb67c0
     void* __thiscall GetParameterAddress(unsigned long index) override;            // LAB_06eb6b80
 
+private:
     unsigned long m_DetailFlipU;        // +68
     unsigned long m_DetailFlipV;        // +6C
     float m_DetailTileRate0;            // +70
@@ -365,6 +377,7 @@ public:
     unsigned long __thiscall GetParameterTable(void** outBase) override;           // 06eb7ce0
     void* __thiscall GetParameterAddress(unsigned long index) override;            // LAB_06eb6b80
 
+private:
     unsigned long m_DetailFlipU;        // +68
     unsigned long m_DetailFlipV;        // +6C
     float m_DetailTileRate0;            // +70
@@ -408,15 +421,17 @@ public:
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override; // FUN_06ebb3f0
     void* __thiscall GetParameterAddress(unsigned long index) override;            // LAB_06ebb2e0
 
+private:
     unsigned long m_DetailFlipU;        // +68
     unsigned long m_DetailFlipV;        // +6C
+
+protected:
     float m_DetailTileRate0;            // +70
     float m_DetailTileRate1;            // +74
     unsigned long m_DetailPassCount;    // +78  1 or 2
     bool m_DetailMultiPassEnabled;     // +7C  global record 0 gate
     bool m_DetailSecondStageVerified;  // +7D
 
-protected:
     CTwoDetailMapMaterial();
 };
 
@@ -562,6 +577,7 @@ public:
         return storage;
     }
 
+private:
     IDAComponent* m_Outer;  // the controlling outer: the aggregating component, or Inner
     CMaterialInner m_Inner;
 };

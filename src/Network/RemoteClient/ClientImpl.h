@@ -14,6 +14,14 @@ public:
     CClientImpl();
     ~CClientImpl();
 
+    class CPacketFactory* GetPacketFactory() const { return m_PacketFactory; }
+    class CDPServer* GetHost() const { return m_Host; }
+    class CDPClientProxy* GetClientProxy(unsigned int index) const { return m_ClientProxies[index]; }
+    void SetClientProxy(unsigned int index, class CDPClientProxy* proxy) { m_ClientProxies[index] = proxy; }
+    int GetNumClients() const { return m_NumClients; }
+    void CountClient() { ++m_NumClients; }
+
+private:
     class CPacketFactory* m_PacketFactory;
     class CDPServer* m_Host;
     class CDPClientProxy* m_ClientProxies[128];
@@ -21,6 +29,7 @@ public:
     unsigned int Field_0x214; // +0x214 (Client 06b73d3c): no retail code reads or writes it.
     bool m_Started;
 
+public:
     CDPClientProxy* FindProxy(unsigned int clientID) const;
 
     virtual void SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info) override;

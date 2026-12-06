@@ -72,6 +72,7 @@ public:
     int GetActionCount() const;  // retail: get_action_count
     void Free();  // retail: free
 
+private:
     IAction* m_Head; // +0x00
     IAction* m_Tail; // +0x04
 };

@@ -21,6 +21,7 @@ public:
 
 	explicit CSetPasswordDlg(CWnd* parent = nullptr);
 
+private:
 	CRichEditCtrl m_PasswordEdit; // +0x60, control 1038
 	CAccount* m_Account;          // +0xa0, set by the creator before DoModal
 

@@ -245,6 +245,7 @@ public:
     // FUN_00558a50 and the menu driver.
     void Shutdown();
 
+private:
     std::list<GFScriptSequence*> m_Sequences; // +0x08 head, +0x0c size
 };
 

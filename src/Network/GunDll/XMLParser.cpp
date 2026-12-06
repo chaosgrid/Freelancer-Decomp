@@ -77,11 +77,11 @@ public:
     // 0x1001ccf0: 0xC1121C02 while an element is still open.
     static HRESULT __stdcall Finish(CXmlSaxHandler* handler);
 
+private:
     CXmlDocument* m_Document;        // +0x04
     char* m_Stack[0x80];             // +0x08 names of the open elements
     unsigned long m_Depth;           // +0x208
 
-private:
     // 0x1001d0a0: 0xC1121C05 when 0x80 elements are open.
     HRESULT Push(char* name);
     // 0x1001d0d0: 0xC1121C02 when no element is open.
@@ -134,6 +134,7 @@ public:
     // 0x1002e380: line and column of the last failure.
     HRESULT GetErrorPos(int* line, int* column);
 
+private:
     XMLLexState m_State;            // +0x00
     wchar_t* m_Base;                // +0x04
     wchar_t* m_Cursor;              // +0x08 the end sentinel once the text is used up
@@ -153,7 +154,6 @@ public:
     wchar_t* m_ElementName;         // +0x438
     unsigned long m_ElementLength;  // +0x43c
 
-private:
     // 0x1002e3a0: records the position; returns Result.
     HRESULT Fail(HRESULT result);
     // Steps back one character (inlined by every scanner, e.g. 0x1002e465..0x1002e483).

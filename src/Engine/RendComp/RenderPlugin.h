@@ -40,8 +40,10 @@ class CTriMeshAnim;
 
 class CRenderPlugin : public IRenderComponent
 {
-public:
+private:
     unsigned long m_RefCount;
+
+protected:
     std::map<long, CTriMeshAnim*> m_InstanceMap;   // retail: std::map<long,...>, signed keys
     void* m_LastHitKey;
     CTriMeshAnim* m_LastHitAnim;
@@ -49,6 +51,7 @@ public:
     unsigned long m_LookupCount;
     unsigned long m_HitCount;
 
+public:
     CRenderPlugin()
         : m_RefCount(1)
         , m_LastHitKey(nullptr)

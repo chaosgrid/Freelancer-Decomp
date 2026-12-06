@@ -47,12 +47,12 @@ struct CUIImage : public IImage  // retail: Image
     // BigImage from the mapped pixels (32-bit formats only).
     bool LoadTGA(char const* path);
 
+private:
     // +0x04..+0x13 -- nothing in Image's functions or at the three embedding sites reads or
     // writes them (padding of a base or dead fields).
     unsigned char Field_0x04[0x10];
     IBigImage2* m_BigImage; // +0x14
 
-private:
     CUIImage(CUIImage const&) = delete;
     CUIImage& operator=(CUIImage const&) = delete;
 };

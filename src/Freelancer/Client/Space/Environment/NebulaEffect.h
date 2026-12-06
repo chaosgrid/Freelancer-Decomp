@@ -283,6 +283,9 @@ struct CNebulaEffect : INebula
     void Detail(float detailLevel) override;
     ~CNebulaEffect() override;
 
+    struct LayoutCheck;
+
+private:
     ShapeDB m_Shapes;                                 // +0x04, built there by FUN_00509c30
     unsigned char m_ShapePadding[0x18 - sizeof(ShapeDB)];
     float m_FrameDelta;                                // +0x1c
@@ -347,6 +350,7 @@ struct CNebulaEffect : INebula
     unsigned char m_HasAmbient;                       // +0x2cc
     unsigned char m_Ambient[3];                        // +0x2cd [NebulaLight] ambient
 
+public:
     // FUN_00506600
     void Rebuild();
 
@@ -375,25 +379,28 @@ private:
     void ParseExclusionZonesSection(INIReader& reader, unsigned systemID);
 };
 
-static_assert(sizeof(CNebulaEffect) == 0x2d0, "Nebula 0x2d0");
-static_assert(offsetof(CNebulaEffect, m_ReachPending) == 0x4c, "bReachPending +0x4c");
-static_assert(offsetof(CNebulaEffect, m_ExteriorBits) == 0xe0, "ExteriorBits +0xe0");
-static_assert(offsetof(CNebulaEffect, m_Lightning) == 0x100, "Lightning +0x100");
-static_assert(offsetof(CNebulaEffect, m_DynamicLight) == 0x270, "DynamicLight +0x270");
-static_assert(offsetof(CNebulaEffect, m_InsideFade) == 0x294, "InsideFade +0x294");
-static_assert(offsetof(CNebulaEffect, m_FogColor) == 0x2a0, "FogColor +0x2a0");
-static_assert(offsetof(CNebulaEffect, m_SunBurnthroughIntensity) == 0x2c4, "burnthrough +0x2c4");
-static_assert(offsetof(CNebulaEffect, m_Ambient) == 0x2cd, "Ambient +0x2cd");
-static_assert(offsetof(CNebulaEffect, m_Shapes) == 0x04, "Shapes +0x04");
-static_assert(offsetof(CNebulaEffect, m_FrameDelta) == 0x1c, "FrameDelta +0x1c");
-static_assert(offsetof(CNebulaEffect, m_Companion) == 0xe4, "Companion +0xe4");
-static_assert(offsetof(CNebulaEffect, m_Clouds) == 0xf4, "Clouds list +0xf4");
-static_assert(offsetof(CNebulaEffect, m_Zone) == 0x20, "Zone +0x20");
-static_assert(offsetof(CNebulaEffect, m_ExclusionMgr) == 0x34, "ExclusionMgr +0x34");
-static_assert(offsetof(CNebulaEffect, m_ZoneShells) == 0x38, "zone_shell map +0x38");
-static_assert(offsetof(CNebulaEffect, m_Clouds) + offsetof(NebulaCloudsListStorage, sentinel) == 0xf8, "CloudsList +0xf8");
-static_assert(offsetof(CNebulaEffect, m_FogDistance) == 0x298, "FogDistance +0x298");
-static_assert(offsetof(CNebulaEffect, m_FlagLoaded) == 0x2c0, "FlagLoaded +0x2c0");
+struct CNebulaEffect::LayoutCheck
+{
+    static_assert(sizeof(CNebulaEffect) == 0x2d0, "Nebula 0x2d0");
+    static_assert(offsetof(CNebulaEffect, m_ReachPending) == 0x4c, "bReachPending +0x4c");
+    static_assert(offsetof(CNebulaEffect, m_ExteriorBits) == 0xe0, "ExteriorBits +0xe0");
+    static_assert(offsetof(CNebulaEffect, m_Lightning) == 0x100, "Lightning +0x100");
+    static_assert(offsetof(CNebulaEffect, m_DynamicLight) == 0x270, "DynamicLight +0x270");
+    static_assert(offsetof(CNebulaEffect, m_InsideFade) == 0x294, "InsideFade +0x294");
+    static_assert(offsetof(CNebulaEffect, m_FogColor) == 0x2a0, "FogColor +0x2a0");
+    static_assert(offsetof(CNebulaEffect, m_SunBurnthroughIntensity) == 0x2c4, "burnthrough +0x2c4");
+    static_assert(offsetof(CNebulaEffect, m_Ambient) == 0x2cd, "Ambient +0x2cd");
+    static_assert(offsetof(CNebulaEffect, m_Shapes) == 0x04, "Shapes +0x04");
+    static_assert(offsetof(CNebulaEffect, m_FrameDelta) == 0x1c, "FrameDelta +0x1c");
+    static_assert(offsetof(CNebulaEffect, m_Companion) == 0xe4, "Companion +0xe4");
+    static_assert(offsetof(CNebulaEffect, m_Clouds) == 0xf4, "Clouds list +0xf4");
+    static_assert(offsetof(CNebulaEffect, m_Zone) == 0x20, "Zone +0x20");
+    static_assert(offsetof(CNebulaEffect, m_ExclusionMgr) == 0x34, "ExclusionMgr +0x34");
+    static_assert(offsetof(CNebulaEffect, m_ZoneShells) == 0x38, "zone_shell map +0x38");
+    static_assert(offsetof(CNebulaEffect, m_Clouds) + offsetof(NebulaCloudsListStorage, sentinel) == 0xf8, "CloudsList +0xf8");
+    static_assert(offsetof(CNebulaEffect, m_FogDistance) == 0x298, "FogDistance +0x298");
+    static_assert(offsetof(CNebulaEffect, m_FlagLoaded) == 0x2c0, "FlagLoaded +0x2c0");
+};
 
 CNebulaEffect* NebulaCreate();
 void NebulaDestroy(CNebulaEffect* nebula);

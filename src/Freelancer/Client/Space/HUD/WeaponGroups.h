@@ -77,12 +77,12 @@ public:
     // SendToServer.
     void RemoveHardpoint(char const* hardpoint);
 
+private:
     BaseWatcher m_Ship;                  // +0x00 the ship whose launchers are grouped
     std::vector<WeaponGroup*> m_Groups; // +0x08 (retail VC6 vector)
     std::string m_Text;                  // +0x18 the last text sent
     int m_Current;                       // +0x28
 
-private:
     // The chain retail inlines four times: watched, watched - 8 (IObjRW), + 0xc
     // (IObjInspectImpl's CBase), CBase::Object -- a null anywhere gives null.
     CObject* GetShipObject() const;

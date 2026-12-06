@@ -46,14 +46,14 @@ CGunHostDataMsg::CGunHostDataMsg(CXmlDocument* documentIn)
 // 0x100193e0
 CGunHostDataMsg::~CGunHostDataMsg()
 {
-    GunFreeHostData(m_Document != nullptr, m_HostData);
+    GunFreeHostData(GetDocument() != nullptr, m_HostData);
 }
 
 // 0x100192c0
 HRESULT __stdcall CGunHostDataMsg::Init(unsigned long cxIn, const GunHostData* data)
 {
     GunHostData* copy = nullptr;
-    if (m_Document != nullptr)
+    if (GetDocument() != nullptr)
         return GUN_E_READONLY;
     HRESULT result = SetCx(cxIn);
     if (result >= 0)
@@ -67,7 +67,7 @@ HRESULT __stdcall CGunHostDataMsg::Init(unsigned long cxIn, const GunHostData* d
         }
     }
     if (copy != nullptr)
-        GunFreeHostData(m_Document != nullptr, copy);
+        GunFreeHostData(GetDocument() != nullptr, copy);
     return result;
 }
 
@@ -75,12 +75,12 @@ HRESULT __stdcall CGunHostDataMsg::Init(unsigned long cxIn, const GunHostData* d
 HRESULT __stdcall CGunHostDataMsg::Parse()
 {
     GunHostData* value = nullptr;
-    if (m_Document == nullptr)
+    if (GetDocument() == nullptr)
         return GUN_E_MISSINGOBJECT;
     HRESULT result = CGunMessageCx::Parse();
     if (result >= 0)
     {
-        result = GunReadHostData(m_Document, g_RootNode, g_GunAttr_HostData, &value);
+        result = GunReadHostData(GetDocument(), g_RootNode, g_GunAttr_HostData, &value);
         if (result == GUN_E_ATTRIBUTENOTFOUND)
         {
             m_HostData = value;
@@ -93,7 +93,7 @@ HRESULT __stdcall CGunHostDataMsg::Parse()
         }
     }
     if (value != nullptr)
-        GunFreeHostData(m_Document != nullptr, value);
+        GunFreeHostData(GetDocument() != nullptr, value);
     return result;
 }
 
@@ -146,7 +146,7 @@ CGunHostDataResMsg::~CGunHostDataResMsg()
 // 0x10019550
 HRESULT __stdcall CGunHostDataResMsg::Init(unsigned long cxIn, HRESULT hrIn)
 {
-    if (m_Document != nullptr)
+    if (GetDocument() != nullptr)
         return GUN_E_READONLY;
     const HRESULT result = SetCxHr(cxIn, hrIn);
     if (result >= 0)
@@ -157,7 +157,7 @@ HRESULT __stdcall CGunHostDataResMsg::Init(unsigned long cxIn, HRESULT hrIn)
 // 0x10019590
 HRESULT __stdcall CGunHostDataResMsg::Parse()
 {
-    if (m_Document == nullptr)
+    if (GetDocument() == nullptr)
         return GUN_E_MISSINGOBJECT;
     return CGunMessageCxHr::Parse();
 }
@@ -205,14 +205,14 @@ CGunPageMsg::CGunPageMsg(CXmlDocument* documentIn)
 // 0x10019b20
 CGunPageMsg::~CGunPageMsg()
 {
-    if (m_Document == nullptr)
+    if (GetDocument() == nullptr)
         GunFree(m_Str);
 }
 
 // 0x10019980
 HRESULT __stdcall CGunPageMsg::Init(unsigned long cxIn, int vidIn, int pageNoIn, int numIn, const wchar_t* strIn)
 {
-    if (m_Document != nullptr)
+    if (GetDocument() != nullptr)
         return GUN_E_READONLY;
     const HRESULT result = SetCx(cxIn);
     if (result < 0)
@@ -235,21 +235,21 @@ HRESULT __stdcall CGunPageMsg::Parse()
     int pageValue = 0;
     int numValue = 0;
     wchar_t* strValue = nullptr;
-    if (m_Document == nullptr)
+    if (GetDocument() == nullptr)
         return GUN_E_MISSINGOBJECT;
     HRESULT result = CGunMessageCx::Parse();
     if (result < 0)
         goto Failed;
-    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_Vid, &vidValue);
+    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_Vid, &vidValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_PageNo, &pageValue);
+    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_PageNo, &pageValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_Num, &numValue);
+    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_Num, &numValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = m_Document->GetAttr(g_RootNode, g_GunAttr_Str, &strValue);
+    result = GetDocument()->GetAttr(g_RootNode, g_GunAttr_Str, &strValue);
     if (result == GUN_E_ATTRIBUTENOTFOUND)
         result = S_OK;
     else if (result < 0)
@@ -316,7 +316,7 @@ CGunPageResMsg::CGunPageResMsg(CXmlDocument* documentIn)
 // 0x1001a790
 CGunPageResMsg::~CGunPageResMsg()
 {
-    GunFreeRowList(m_Document != nullptr, m_Rows, m_RowCount);
+    GunFreeRowList(GetDocument() != nullptr, m_Rows, m_RowCount);
 }
 
 // 0x1001a5a0
@@ -324,7 +324,7 @@ HRESULT __stdcall CGunPageResMsg::Init(unsigned long cxIn, HRESULT hrIn, unsigne
                                        GunRow* const* rowsIn, int vidIn, int vIdxIn, int vTotalIn)
 {
     GunRow** copy = nullptr;
-    if (m_Document != nullptr)
+    if (GetDocument() != nullptr)
         return GUN_E_READONLY;
     HRESULT result = SetCxHr(cxIn, hrIn);
     if (result >= 0)
@@ -342,7 +342,7 @@ HRESULT __stdcall CGunPageResMsg::Init(unsigned long cxIn, HRESULT hrIn, unsigne
         }
     }
     if (copy != nullptr)
-        GunFreeRowList(m_Document != nullptr, copy, rowCountIn);
+        GunFreeRowList(GetDocument() != nullptr, copy, rowCountIn);
     return result;
 }
 
@@ -355,21 +355,21 @@ HRESULT __stdcall CGunPageResMsg::Parse()
     int vidValue = 0;
     int vIdxValue = 0;
     int vTotalValue = 0;
-    if (m_Document == nullptr)
+    if (GetDocument() == nullptr)
         return GUN_E_MISSINGOBJECT;
     HRESULT result = CGunMessageCxHr::Parse();
     if (result < 0)
         goto Failed;
-    result = GunReadRowList(m_Document, g_RootNode, g_GunAttr_Row, &rowsValue, &countValue);
+    result = GunReadRowList(GetDocument(), g_RootNode, g_GunAttr_Row, &rowsValue, &countValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_Vid, &vidValue);
+    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_Vid, &vidValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_VIdx, &vIdxValue);
+    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_VIdx, &vIdxValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_VTotal, &vTotalValue);
+    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_VTotal, &vTotalValue);
     if (result == GUN_E_ATTRIBUTENOTFOUND)
         result = S_OK;
     else if (result < 0)
@@ -383,7 +383,7 @@ HRESULT __stdcall CGunPageResMsg::Parse()
 
 Failed:
     if (rowsValue != nullptr)
-        GunFreeRowList(m_Document != nullptr, rowsValue, countValue);
+        GunFreeRowList(GetDocument() != nullptr, rowsValue, countValue);
     return result;
 }
 

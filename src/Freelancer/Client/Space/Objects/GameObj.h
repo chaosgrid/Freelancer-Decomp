@@ -137,7 +137,10 @@ struct GameobjEffectListStorage
     // FUN_00533d10.
     void DetachPart(long partIndex, CClientGameobj* newOwner);
 
+private:
     unsigned char m_AllocatorByte; // +0x00  the ctor copies the kind's low byte here
+
+protected:
     EffectListNode* m_Head;       // +0x04  sentinel node, operator_new(0x18), next/prev = self
     int m_Count;                   // +0x08
 

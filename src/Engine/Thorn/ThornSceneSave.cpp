@@ -111,12 +111,14 @@ namespace
 
     struct ThornSaveBuf
     {
+    private:
         ThornSaveFileSystemOwner m_FileSystemOwner;
         char* m_Data;
         int m_Len;
         int m_Cap;
         int m_StorageCapacity;
 
+    public:
         explicit ThornSaveBuf(IFileSystem* inFileSystem, int capacity = 512)
             : m_FileSystemOwner(inFileSystem), m_Data(nullptr), m_Len(0), m_Cap(capacity),
               m_StorageCapacity(capacity + 1)

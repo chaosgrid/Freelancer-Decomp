@@ -247,7 +247,7 @@ void CRPCEquipListPacket::AssignEquipHandle(const RPCEquipWireHandle* source) {
             static_cast<RPCEquipWireHandle*>(::operator new(sizeof(RPCEquipWireHandle),
                                                              std::nothrow));
         if (handle != nullptr) {
-            handle->m_List = nullptr;
+            handle->ClearList();
         }
         m_EquipHandle = handle;
     }
@@ -774,7 +774,7 @@ RPCCreateObjectHead::RPCCreateObjectHead() {
     orientZ = 0.0f;
     hitPts = 0;
     loadoutID = 0;
-    equipment.m_List = nullptr;
+    equipment.ClearList();
 }
 
 // The tail of the base part of FUN_06d97b90 (== FUN_06d9e740 from 06d9e81c): the handle at
@@ -973,7 +973,7 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
     // before a single value is copied; the packet destructor can run after a half-built record.
     wire->comCostume = nullptr;
     wire->baseCostume = nullptr;
-    wire->equipment.m_List = nullptr;
+    wire->equipment.ClearList();
     wire->collisionGroups.m_Allocator = 0;
     wire->collisionGroups.m_Head = nullptr;
     wire->collisionGroups.m_Size = 0;

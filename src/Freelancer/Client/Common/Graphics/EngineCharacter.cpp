@@ -21,8 +21,6 @@
 #include <stdint.h>
 #include <string.h>
 
-static_assert(offsetof(EngineCharacterBodyDesc, m_Entry) == 0x68, "BodyDesc entries at +0x68");
-static_assert(offsetof(EngineCharacterBodyDesc, m_Part) == 0x128, "BodyDesc paths at +0x128");
 static_assert(sizeof(EngineCharacterBodyDesc) == 0x5c8, "BodyDesc is 0x5c8");
 
 // Helpers local to this file.

@@ -704,26 +704,14 @@ HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, G
             if (result < 0)
                 goto FreeItem;
         }
+        if (!list->Insert(item))
         {
-            const unsigned long bucket = list->m_Hash(item->id) & list->m_Mask;
-            GunItemList::Node* const head = &list->m_Buckets[bucket];
-            GunItemList::Node* const link = static_cast<GunItemList::Node*>(GunHashNodePool::s_Pool->Alloc());
-            if (link == nullptr)
-            {
-                result = E_OUTOFMEMORY;
-                goto FreeItem;
-            }
-            link->bucket = bucket;
-            link->value = item;
-            link->prev = head;
-            link->next = head->next;
-            head->next = link;
-            link->next->prev = link;
-            ++list->m_Count;
-            item = nullptr;
+            result = E_OUTOFMEMORY;
+            goto FreeItem;
         }
+        item = nullptr;
     }
-    if (list->m_Count == 0)
+    if (list->GetCount() == 0)
     {
         delete list;
         list = nullptr;

@@ -137,7 +137,7 @@ namespace
         pass.other = newObject;
         pass.second = true;
         old->ForEach(GunMatchAttribute, &pass);
-        if (mod->m_Count == 0)
+        if (mod->GetCount() == 0)
         {
             delete mod;
             return true;
@@ -194,7 +194,7 @@ HRESULT GunHostData::Allocate(unsigned long delCapacity)
 // cleared, and so is Del without ids.
 HRESULT GunHostData::Compute(GunItemList* old, GunItemList* newObject)
 {
-    HRESULT result = Allocate(old != nullptr ? (unsigned long)old->m_Count : 0);
+    HRESULT result = Allocate(old != nullptr ? (unsigned long)old->GetCount() : 0);
     if (result < 0)
         return result;
     if (old == nullptr)
@@ -223,12 +223,12 @@ HRESULT GunHostData::Compute(GunItemList* old, GunItemList* newObject)
         old->ForEach(GunMatchItem, &pass);
         result = S_OK;
     }
-    if (m_New->m_Count == 0)
+    if (m_New->GetCount() == 0)
     {
         delete m_New;
         m_New = nullptr;
     }
-    if (m_Mod->m_Count == 0)
+    if (m_Mod->GetCount() == 0)
     {
         delete m_Mod;
         m_Mod = nullptr;
@@ -512,7 +512,7 @@ HRESULT __stdcall CGunConnection::CopyHostTables(GunItemList** copy)
         {
             result = m_ConnectionAttributes->ForEach(GunAttributeTable::CopyAttribute, session) ? S_OK : E_FAIL;
             if (result >= 0)
-                result = session->SetAttributeInt(g_GunProp_NumP, items->m_Count - 1);
+                result = session->SetAttributeInt(g_GunProp_NumP, items->GetCount() - 1);
             if (result >= 0)
             {
                 *copy = items;

@@ -72,6 +72,7 @@ public:
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
+private:
     CTextureLibrary* m_Owner;
 };
 

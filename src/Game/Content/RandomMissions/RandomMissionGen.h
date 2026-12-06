@@ -369,12 +369,14 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
 // ---------------------------------------------------------------------------------------
 struct CRmPathFilter                            // retail 0x0c, vtable 06fbcf6c
 {
+private:
     bool m_RandomMission;                        // +0x04 node "random_mission"
     bool m_DestroySolars;                        // +0x05 node "destroy_solars_mission"
     bool m_Assassinate;                          // +0x06 node "assassinate_mission"
     bool m_DestroyShips;                         // +0x07 node "destroy_ships_mission"
     bool m_LootItem;                             // +0x08 node "loot_item_mission"
 
+public:
     CRmPathFilter();                            // inline at 06f9e9e0
     virtual int Slot00() const;                 // FUN_06ea1450: 0. TODO: name unknown
     virtual bool HasMissionType() const;        // FUN_06f9a170
@@ -388,6 +390,7 @@ struct CRmPathFilter                            // retail 0x0c, vtable 06fbcf6c
 // flags copied and its own flags cleared). Each flag is set by the path node of that name.
 struct CRmDestroySolarsFilter : CRmPathFilter
 {
+private:
     bool m_BigSolar;                             // +0x0c "big_solar"
     bool m_PkBigSolar;                           // +0x0d "pk_big_solar"
     bool m_DefensiveSolars;                      // +0x0e "defensive_solars"
@@ -403,6 +406,7 @@ struct CRmDestroySolarsFilter : CRmPathFilter
     bool m_FriendlyShipsAfter30S;                // +0x18 "friendly_ships_after_30_s"
     bool m_FriendlyWaves;                        // +0x19 "friendly_waves"
 
+public:
     CRmDestroySolarsFilter();                   // inline at 06f9a2aa / 06f9a6aa
     bool HasMissionType() const override;       // FUN_06f06190: m_Cavalry
     bool ApplyNode(CRmVignetteNode const* node, char bit) override;   // LAB_06f9a470
@@ -473,8 +477,10 @@ enum RmAssassinateNode
 // named g_RmAssassinateNodeNames[i] (LAB_06f9b3f0); i is an RmAssassinateNode.
 struct CRmAssassinateFilter : CRmPathFilter
 {
+private:
     bool m_Flags[RM_ASN_NODE_COUNT];                 // +0x0c..+0x26
 
+public:
     CRmAssassinateFilter();                     // FUN_06f9b390
     int Slot00() const override;                // LAB_06f9a400: assassinate_ship ? 2 : 3
     bool HasMissionType() const override;       // FUN_06ea1480
@@ -542,6 +548,7 @@ struct CRmGeneratorRegistration
 
 struct CRandomMissionGenerator : private CRmGeneratorRegistration
 {
+private:
     bool m_Loaded;                               // +0x04 set at the end of Load
     bool m_Linked;                               // +0x05 set at the end of FUN_06f9dd50
     unsigned int m_RootNodeID;                    // +0x08 -1 in ctor/dtor; FUN_06f9dd50
@@ -550,6 +557,7 @@ struct CRandomMissionGenerator : private CRmGeneratorRegistration
     std::map<unsigned int, CRmVignetteNode> m_Nodes; // +0x1c map<node id, node>
                                                 //       (insert FUN_06fa0e70, unsigned keys)
 
+public:
     CRandomMissionGenerator();                  // FUN_06f9d550
     virtual ~CRandomMissionGenerator();         // FUN_06f9d970 / sdtor FUN_06f9d880
     virtual void Load(INIReader* reader);      // FUN_06f9ecb0

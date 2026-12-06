@@ -25,6 +25,7 @@ public:
 
 	explicit CServerInfoDlg(CWnd* parent = nullptr);
 
+private:
 	CTreeCtrl m_InfoTree;   // +0x60, control 1005
 
 protected:

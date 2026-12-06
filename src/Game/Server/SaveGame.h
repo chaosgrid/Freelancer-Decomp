@@ -180,10 +180,10 @@ public:
     void WriteString(char const* key, char const* value) override;          // +0x14
     void WriteLine(char const* text) override;                              // +0x18
 
+private:
     // +0x04 .. +0x18 is the SaveGame base (File, Contents).
     std::string m_Path;        // +0x18
 
-private:
     CSaveGameWriter(CSaveGameWriter const&);
     CSaveGameWriter& operator=(CSaveGameWriter const&);
 };

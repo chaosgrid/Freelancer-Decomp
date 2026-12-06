@@ -183,13 +183,10 @@ HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* 
             client->SetGlue(glue);
             glue->m_Client = client;
             glue->m_Sink = sink;
-            sink->Field_0x04 = glue;
+            sink->SetGlue(glue);
             CGunEndpoint* const endpoint = client->GetServerEndpoint();
             if (glue->m_Sink != nullptr)
-            {
-                glue->m_Sink->m_Endpoint = endpoint;
-                glue->m_Sink->Field_0x0c = static_cast<CGunDP8Transport*>(client);
-            }
+                glue->m_Sink->AttachTransport(endpoint, static_cast<CGunDP8Transport*>(client));
             if (endpoint != nullptr)
             {
                 endpoint->SetField_0x0c(0);
@@ -341,11 +338,7 @@ void __stdcall CNetClientGlue::CCallbacks::OnConnectComplete(unsigned long async
     if (sink != nullptr)
     {
         if (result != GUN_CONNECT_OK)
-        {
-            sink->Field_0x04 = nullptr;
-            sink->m_Endpoint = nullptr;
-            sink->Field_0x0c = nullptr;
-        }
+            sink->ClearTransport();
         sink->OnConnectResult(error);
     }
     if (result != 0)
@@ -441,9 +434,7 @@ void __stdcall CNetClientGlue::CCallbacks::OnTerminateSession(unsigned long reas
     CNetSinkBase* const sink = self->m_Sink;
     if (sink != nullptr)
     {
-        sink->Field_0x04 = nullptr;
-        sink->m_Endpoint = nullptr;
-        sink->Field_0x0c = nullptr;
+        sink->ClearTransport();
         sink->OnDisconnected(error);
         self->m_Sink = nullptr;
     }

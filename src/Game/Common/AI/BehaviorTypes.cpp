@@ -117,7 +117,10 @@ public:
     virtual CBehavior* CreateBehavior() = 0;                     // vtable +0x04
     virtual char const* GetName() const { return m_Name; }        // vtable +0x08
 
+protected:
     int m_TypeID;         // +0x04
+
+private:
     int m_NameLength;     // +0x08
     char m_Name[32];      // +0x0C
 };

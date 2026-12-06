@@ -52,14 +52,14 @@ CGunConnectMsg::CGunConnectMsg(CXmlDocument* documentIn)
 // 0x1000cd00
 CGunConnectMsg::~CGunConnectMsg()
 {
-    if (m_Document == nullptr)
+    if (GetDocument() == nullptr)
         GunFree(m_ProtoVer);
 }
 
 // 0x1000cc10
 HRESULT __stdcall CGunConnectMsg::Init(unsigned long cxIn, const wchar_t* protoVerIn)
 {
-    if (m_Document != nullptr)
+    if (GetDocument() != nullptr)
         return GUN_E_READONLY;
     const HRESULT result = SetCx(cxIn);
     if (result < 0)
@@ -76,12 +76,12 @@ HRESULT __stdcall CGunConnectMsg::Init(unsigned long cxIn, const wchar_t* protoV
 HRESULT __stdcall CGunConnectMsg::Parse()
 {
     wchar_t* value = nullptr;
-    if (m_Document == nullptr)
+    if (GetDocument() == nullptr)
         return GUN_E_MISSINGOBJECT;
     HRESULT result = CGunMessageCx::Parse();
     if (result >= 0)
     {
-        result = m_Document->GetAttr(g_RootNode, g_GunAttr_ProtoVer, &value);
+        result = GetDocument()->GetAttr(g_RootNode, g_GunAttr_ProtoVer, &value);
         if (result == GUN_E_ATTRIBUTENOTFOUND)
         {
             m_ProtoVer = value;
@@ -149,9 +149,9 @@ CGunConInfoMsg::CGunConInfoMsg(CXmlDocument* documentIn)
 // 0x1000d3e0
 CGunConInfoMsg::~CGunConInfoMsg()
 {
-    GunFreeBlob(m_Document != nullptr, m_CDKey);
-    GunFreeBlob(m_Document != nullptr, m_Random);
-    if (m_Document == nullptr)
+    GunFreeBlob(GetDocument() != nullptr, m_CDKey);
+    GunFreeBlob(GetDocument() != nullptr, m_Random);
+    if (GetDocument() == nullptr)
         GunFree(m_AppGUID);
 }
 
@@ -162,7 +162,7 @@ HRESULT __stdcall CGunConInfoMsg::Init(unsigned long cxIn, int localeIn, const G
     GunBlob* keyCopy = nullptr;
     GunBlob* randomCopy = nullptr;
     wchar_t* guidCopy = nullptr;
-    if (m_Document != nullptr)
+    if (GetDocument() != nullptr)
         return GUN_E_READONLY;
     HRESULT result = SetCx(cxIn);
     if (result < 0)
@@ -188,11 +188,11 @@ HRESULT __stdcall CGunConInfoMsg::Init(unsigned long cxIn, int localeIn, const G
 
 Failed:
     if (keyCopy != nullptr)
-        GunFreeBlob(m_Document != nullptr, keyCopy);
+        GunFreeBlob(GetDocument() != nullptr, keyCopy);
     if (guidCopy != nullptr)
         GunFree(guidCopy);
     if (randomCopy != nullptr)
-        GunFreeBlob(m_Document != nullptr, randomCopy);
+        GunFreeBlob(GetDocument() != nullptr, randomCopy);
     return result;
 }
 
@@ -205,21 +205,21 @@ HRESULT __stdcall CGunConInfoMsg::Parse()
     GunBlob* keyValue = nullptr;
     wchar_t* guidValue = nullptr;
     GunBlob* randomValue = nullptr;
-    if (m_Document == nullptr)
+    if (GetDocument() == nullptr)
         return GUN_E_MISSINGOBJECT;
     HRESULT result = CGunMessageCx::Parse();
     if (result < 0)
         goto Failed;
-    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_Locale, &localeValue);
+    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_Locale, &localeValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = GunReadBlob(m_Document, g_RootNode, g_GunAttr_CDKey, &keyValue);
+    result = GunReadBlob(GetDocument(), g_RootNode, g_GunAttr_CDKey, &keyValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = m_Document->GetAttr(g_RootNode, g_GunAttr_AppGUID, &guidValue);
+    result = GetDocument()->GetAttr(g_RootNode, g_GunAttr_AppGUID, &guidValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = GunReadBlob(m_Document, g_RootNode, g_GunAttr_Random, &randomValue);
+    result = GunReadBlob(GetDocument(), g_RootNode, g_GunAttr_Random, &randomValue);
     if (result == GUN_E_ATTRIBUTENOTFOUND)
         result = S_OK;
     else if (result < 0)
@@ -232,11 +232,11 @@ HRESULT __stdcall CGunConInfoMsg::Parse()
 
 Failed:
     if (keyValue != nullptr)
-        GunFreeBlob(m_Document != nullptr, keyValue);
+        GunFreeBlob(GetDocument() != nullptr, keyValue);
     if (guidValue != nullptr)
         GunFree(guidValue);
     if (randomValue != nullptr)
-        GunFreeBlob(m_Document != nullptr, randomValue);
+        GunFreeBlob(GetDocument() != nullptr, randomValue);
     return result;
 }
 
@@ -307,14 +307,14 @@ CGunConnectResMsg::CGunConnectResMsg(CXmlDocument* documentIn)
 // 0x1000cff0
 CGunConnectResMsg::~CGunConnectResMsg()
 {
-    GunFreeBlob(m_Document != nullptr, m_RsaKey);
+    GunFreeBlob(GetDocument() != nullptr, m_RsaKey);
 }
 
 // 0x1000ce80
 HRESULT __stdcall CGunConnectResMsg::Init(unsigned long cxIn, HRESULT hrIn, int randomIn, const GunBlob* rsaKeyIn)
 {
     GunBlob* keyCopy = nullptr;
-    if (m_Document != nullptr)
+    if (GetDocument() != nullptr)
         return GUN_E_READONLY;
     HRESULT result = SetCxHr(cxIn, hrIn);
     if (result >= 0)
@@ -329,7 +329,7 @@ HRESULT __stdcall CGunConnectResMsg::Init(unsigned long cxIn, HRESULT hrIn, int 
         }
     }
     if (keyCopy != nullptr)
-        GunFreeBlob(m_Document != nullptr, keyCopy);
+        GunFreeBlob(GetDocument() != nullptr, keyCopy);
     return result;
 }
 
@@ -338,15 +338,15 @@ HRESULT __stdcall CGunConnectResMsg::Parse()
 {
     int randomValue = 0;
     GunBlob* keyValue = nullptr;
-    if (m_Document == nullptr)
+    if (GetDocument() == nullptr)
         return GUN_E_MISSINGOBJECT;
     HRESULT result = CGunMessageCxHr::Parse();
     if (result < 0)
         goto Failed;
-    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_Random, &randomValue);
+    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_Random, &randomValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
         goto Failed;
-    result = GunReadBlob(m_Document, g_RootNode, g_GunAttr_RSAKey, &keyValue);
+    result = GunReadBlob(GetDocument(), g_RootNode, g_GunAttr_RSAKey, &keyValue);
     if (result == GUN_E_ATTRIBUTENOTFOUND)
         result = S_OK;
     else if (result < 0)
@@ -357,7 +357,7 @@ HRESULT __stdcall CGunConnectResMsg::Parse()
 
 Failed:
     if (keyValue != nullptr)
-        GunFreeBlob(m_Document != nullptr, keyValue);
+        GunFreeBlob(GetDocument() != nullptr, keyValue);
     return result;
 }
 
@@ -417,7 +417,7 @@ CGunConInfoResMsg::~CGunConInfoResMsg()
 // 0x1000d630
 HRESULT __stdcall CGunConInfoResMsg::Init(unsigned long cxIn, HRESULT hrIn, int timeIn)
 {
-    if (m_Document != nullptr)
+    if (GetDocument() != nullptr)
         return GUN_E_READONLY;
     const HRESULT result = SetCxHr(cxIn, hrIn);
     if (result >= 0)
@@ -432,12 +432,12 @@ HRESULT __stdcall CGunConInfoResMsg::Init(unsigned long cxIn, HRESULT hrIn, int 
 HRESULT __stdcall CGunConInfoResMsg::Parse()
 {
     int value = 0;
-    if (m_Document == nullptr)
+    if (GetDocument() == nullptr)
         return GUN_E_MISSINGOBJECT;
     HRESULT result = CGunMessageCxHr::Parse();
     if (result < 0)
         return result;
-    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_Time, &value);
+    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_Time, &value);
     if (result == GUN_E_ATTRIBUTENOTFOUND)
     {
         m_Time = value;
@@ -490,7 +490,7 @@ CGunConnectEvMsg::~CGunConnectEvMsg()
 // 0x1000d7d0
 HRESULT __stdcall CGunConnectEvMsg::Init(unsigned long unused, int timeIn)
 {
-    if (m_Document != nullptr)
+    if (GetDocument() != nullptr)
         return GUN_E_READONLY;
     const HRESULT result = SetHeader(unused);
     if (result >= 0)
@@ -505,12 +505,12 @@ HRESULT __stdcall CGunConnectEvMsg::Init(unsigned long unused, int timeIn)
 HRESULT __stdcall CGunConnectEvMsg::Parse()
 {
     int value = 0;
-    if (m_Document == nullptr)
+    if (GetDocument() == nullptr)
         return GUN_E_MISSINGOBJECT;
     HRESULT result = CGunMessageEvent::Parse();
     if (result < 0)
         return result;
-    result = m_Document->GetAttrInt(g_RootNode, g_GunAttr_Time, &value);
+    result = GetDocument()->GetAttrInt(g_RootNode, g_GunAttr_Time, &value);
     if (result == GUN_E_ATTRIBUTENOTFOUND)
     {
         m_Time = value;
@@ -557,7 +557,7 @@ CGunDisconnectEvMsg::~CGunDisconnectEvMsg()
 // 0x1000d960
 HRESULT __stdcall CGunDisconnectEvMsg::Init(unsigned long unused)
 {
-    if (m_Document != nullptr)
+    if (GetDocument() != nullptr)
         return GUN_E_READONLY;
     const HRESULT result = SetHeader(unused);
     if (result >= 0)
@@ -568,7 +568,7 @@ HRESULT __stdcall CGunDisconnectEvMsg::Init(unsigned long unused)
 // 0x1000d990
 HRESULT __stdcall CGunDisconnectEvMsg::Parse()
 {
-    if (m_Document == nullptr)
+    if (GetDocument() == nullptr)
         return GUN_E_MISSINGOBJECT;
     return CGunMessageEvent::Parse();
 }
@@ -609,7 +609,7 @@ CGunConnectFailedEvMsg::~CGunConnectFailedEvMsg()
 // 0x1000da90
 HRESULT __stdcall CGunConnectFailedEvMsg::Init(unsigned long unused)
 {
-    if (m_Document != nullptr)
+    if (GetDocument() != nullptr)
         return GUN_E_READONLY;
     const HRESULT result = SetHeader(unused);
     if (result >= 0)
@@ -620,7 +620,7 @@ HRESULT __stdcall CGunConnectFailedEvMsg::Init(unsigned long unused)
 // 0x1000dac0
 HRESULT __stdcall CGunConnectFailedEvMsg::Parse()
 {
-    if (m_Document == nullptr)
+    if (GetDocument() == nullptr)
         return GUN_E_MISSINGOBJECT;
     return CGunMessageEvent::Parse();
 }

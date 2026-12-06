@@ -174,6 +174,9 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer {
     // ordinal 43, 0x06d81170: the client-bound packet dispatcher.
     void HandlePacket(CDAPacket* packet);
 
+    CPacketFactory* GetPacketFactory() const { return m_PacketFactory; }
+
+protected:
     // +0x08 -- the packet-type registry. Zeroed by every constructor (06d81119,
     // 06d8f1a0), filled by Startup from FUN_06d95e50 (06d8f2c9 MOV [EBP+0x8],EAX), read
     // untested by every serializing slot (e.g. 06d8d489 MOV ECX,[ESI+0x8] ahead of

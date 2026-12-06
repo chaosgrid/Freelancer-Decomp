@@ -230,6 +230,7 @@ public:
     void MovePendingActive();
     bool OpenOwnDirectSound();
 
+private:
     IDirectSound* m_DirectSound;    // +0x08
     HWND m_Window;                  // +0x0C
     unsigned long m_Extra;          // +0x10

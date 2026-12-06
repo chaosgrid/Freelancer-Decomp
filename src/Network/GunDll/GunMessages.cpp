@@ -260,7 +260,7 @@ HRESULT __stdcall CGunMessageCx::Parse()
     const HRESULT result = CGunMessage::Parse();
     if (result < 0)
         return result;
-    return m_Document->GetAttrHex(g_RootNode, g_GunAttr_Cx, reinterpret_cast<int*>(&m_Cx));
+    return GetDocument()->GetAttrHex(g_RootNode, g_GunAttr_Cx,reinterpret_cast<int*>(&m_Cx));
 }
 
 // 0x1001c760
@@ -311,10 +311,10 @@ HRESULT __stdcall CGunMessageCxHr::Parse()
     HRESULT result = CGunMessage::Parse();
     if (result < 0)
         return result;
-    result = m_Document->GetAttrHex(g_RootNode, g_GunAttr_Cx, reinterpret_cast<int*>(&m_Cx));
+    result = GetDocument()->GetAttrHex(g_RootNode, g_GunAttr_Cx, reinterpret_cast<int*>(&m_Cx));
     if (result < 0)
         return result;
-    return m_Document->GetAttrHex2(g_RootNode, g_GunAttr_HR, reinterpret_cast<int*>(&m_HR));
+    return GetDocument()->GetAttrHex2(g_RootNode, g_GunAttr_HR, reinterpret_cast<int*>(&m_HR));
 }
 
 // 0x1001c8b0
@@ -351,7 +351,7 @@ CGunGenericEventMsg::CGunGenericEventMsg(unsigned long typeIn, CXmlDocument* doc
 
 HRESULT __stdcall CGunGenericEventMsg::Parse()
 {
-    if (m_Document == nullptr)
+    if (GetDocument() == nullptr)
         return GUN_E_MISSINGOBJECT;
     return CGunMessageEvent::Parse();
 }
@@ -359,7 +359,7 @@ HRESULT __stdcall CGunGenericEventMsg::Parse()
 HRESULT __stdcall CGunGenericEventMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;
-    HRESULT result = WriteEventOpenTag(buffer, ElementOf(m_Type), maxChars, &written);
+    HRESULT result = WriteEventOpenTag(buffer, ElementOf(GetType()), maxChars, &written);
     if (result < 0)
         return result;
     int tail = 0;
@@ -377,7 +377,7 @@ CGunGenericCxMsg::CGunGenericCxMsg(unsigned long typeIn, CXmlDocument* documentI
 
 HRESULT __stdcall CGunGenericCxMsg::Parse()
 {
-    if (m_Document == nullptr)
+    if (GetDocument() == nullptr)
         return GUN_E_MISSINGOBJECT;
     return CGunMessageCx::Parse();
 }
@@ -385,7 +385,7 @@ HRESULT __stdcall CGunGenericCxMsg::Parse()
 HRESULT __stdcall CGunGenericCxMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;
-    HRESULT result = WriteCxOpenTag(buffer, ElementOf(m_Type), maxChars, &written);
+    HRESULT result = WriteCxOpenTag(buffer, ElementOf(GetType()), maxChars, &written);
     if (result < 0)
         return result;
     int tail = 0;
@@ -403,7 +403,7 @@ CGunGenericCxHrMsg::CGunGenericCxHrMsg(unsigned long typeIn, CXmlDocument* docum
 
 HRESULT __stdcall CGunGenericCxHrMsg::Parse()
 {
-    if (m_Document == nullptr)
+    if (GetDocument() == nullptr)
         return GUN_E_MISSINGOBJECT;
     return CGunMessageCxHr::Parse();
 }
@@ -411,7 +411,7 @@ HRESULT __stdcall CGunGenericCxHrMsg::Parse()
 HRESULT __stdcall CGunGenericCxHrMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;
-    HRESULT result = WriteCxHrOpenTag(buffer, ElementOf(m_Type), maxChars, &written);
+    HRESULT result = WriteCxHrOpenTag(buffer, ElementOf(GetType()), maxChars, &written);
     if (result < 0)
         return result;
     int tail = 0;

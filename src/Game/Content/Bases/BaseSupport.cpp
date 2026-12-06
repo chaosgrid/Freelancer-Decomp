@@ -174,8 +174,10 @@ namespace
 {
     struct CBaseSupport : IDLL
     {
+    private:
         unsigned int m_ControllerID;                            // +4
 
+    public:
         explicit CBaseSupport(unsigned int const& inControllerID);
         ~CBaseSupport() override;
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;

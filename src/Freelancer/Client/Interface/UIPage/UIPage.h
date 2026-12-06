@@ -88,9 +88,9 @@ namespace UIPage
         // array); a factory miss returns 0 at once.
         bool Instantiate(UIWidgetEntry** entries, CWin3D* parent, Transform const* mat);
 
+    private:
         float m_Aspect;   // +0x18
 
-    private:
         std::map<std::string, CWin3D*> m_Widgets;   // +0x04
 
         CPage(CPage const&) = delete;

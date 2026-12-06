@@ -317,6 +317,9 @@ public:
     unsigned char OneShotAlreadyExpired(ISoundSource* playKey);  // FUN_06ee6070
     unsigned char SetupInstanceNotify(SoundInstanceNode* node); // FUN_06ee1a40
 
+    struct LayoutCheck;
+
+private:
     unsigned char m_ParserBound;     // +0x0C
     char m_DeviceIDString[0x28];      // +0x0D
     GUID m_DeviceGUID;                // +0x38
@@ -381,26 +384,29 @@ public:
     CSoundInner m_Inner;              // +0x134 (retail +0x140)
 };
 
-static_assert(offsetof(CSoundManager, m_ParserBound) == 0x0C, "bParserBound +0x0C");
-static_assert(offsetof(CSoundManager, m_DeviceGUID) == 0x38, "DeviceGuid +0x38");
-static_assert(offsetof(CSoundManager, m_MasterGain) == 0x48, "MasterGain +0x48");
-static_assert(offsetof(CSoundManager, m_MaxChannels) == 0x54, "MaxChannels +0x54");
-static_assert(offsetof(CSoundManager, m_Ds3DAlgGUID0) == 0x7C, "DS3DALG +0x7C");
-static_assert(offsetof(CSoundManager, m_Flags) == 0x8C, "Flags +0x8C");
-static_assert(offsetof(CSoundManager, m_SampleRate) == 0x98, "SampleRate +0x98");
-static_assert(offsetof(CSoundManager, m_Front) == 0xA8, "Front +0xA8");
-static_assert(offsetof(CSoundManager, m_Up) == 0xB4, "Up +0xB4");
-static_assert(offsetof(CSoundManager, m_Position) == 0xC0, "Position +0xC0");
-static_assert(offsetof(CSoundManager, m_Window) == 0xE8, "Window +0xE8");
-static_assert(offsetof(CSoundManager, m_AttachedListAllocator) == 0x100, "attached list +0x100");
-static_assert(offsetof(CSoundManager, m_InstanceListAllocator) == 0x10C, "instance list +0x10C");
-static_assert(offsetof(CSoundManager, m_NextArchID) == 0x118, "NextArchId +0x118");
-static_assert(offsetof(CSoundManager, m_DirectSound) == 0x120, "DirectSound +0x120");
-static_assert(offsetof(CSoundManager, m_Parser) == 0x128, "Parser +0x128");
-static_assert(offsetof(CSoundManager, m_CoInitialized) == 0x12C, "bCoInitialized +0x12C");
-static_assert(offsetof(CSoundManager, m_Controlling) == 0x130, "Controlling +0x130");
-static_assert(offsetof(CSoundManager, m_Inner) == 0x134, "Inner +0x134");
-static_assert(sizeof(CSoundManager) == 0x140, "object is 0x140 (retail 0x14C)");
+struct CSoundManager::LayoutCheck
+{
+    static_assert(offsetof(CSoundManager, m_ParserBound) == 0x0C, "bParserBound +0x0C");
+    static_assert(offsetof(CSoundManager, m_DeviceGUID) == 0x38, "DeviceGuid +0x38");
+    static_assert(offsetof(CSoundManager, m_MasterGain) == 0x48, "MasterGain +0x48");
+    static_assert(offsetof(CSoundManager, m_MaxChannels) == 0x54, "MaxChannels +0x54");
+    static_assert(offsetof(CSoundManager, m_Ds3DAlgGUID0) == 0x7C, "DS3DALG +0x7C");
+    static_assert(offsetof(CSoundManager, m_Flags) == 0x8C, "Flags +0x8C");
+    static_assert(offsetof(CSoundManager, m_SampleRate) == 0x98, "SampleRate +0x98");
+    static_assert(offsetof(CSoundManager, m_Front) == 0xA8, "Front +0xA8");
+    static_assert(offsetof(CSoundManager, m_Up) == 0xB4, "Up +0xB4");
+    static_assert(offsetof(CSoundManager, m_Position) == 0xC0, "Position +0xC0");
+    static_assert(offsetof(CSoundManager, m_Window) == 0xE8, "Window +0xE8");
+    static_assert(offsetof(CSoundManager, m_AttachedListAllocator) == 0x100, "attached list +0x100");
+    static_assert(offsetof(CSoundManager, m_InstanceListAllocator) == 0x10C, "instance list +0x10C");
+    static_assert(offsetof(CSoundManager, m_NextArchID) == 0x118, "NextArchId +0x118");
+    static_assert(offsetof(CSoundManager, m_DirectSound) == 0x120, "DirectSound +0x120");
+    static_assert(offsetof(CSoundManager, m_Parser) == 0x128, "Parser +0x128");
+    static_assert(offsetof(CSoundManager, m_CoInitialized) == 0x12C, "bCoInitialized +0x12C");
+    static_assert(offsetof(CSoundManager, m_Controlling) == 0x130, "Controlling +0x130");
+    static_assert(offsetof(CSoundManager, m_Inner) == 0x134, "Inner +0x134");
+    static_assert(sizeof(CSoundManager) == 0x140, "object is 0x140 (retail 0x14C)");
+};
 
 // One-slot sink WavLib hands the decoded sound to (slot 0, thiscall, RET 0xC). The only
 // implementation is FUN_06ee1240's stack object (vtable PTR_LAB_06ee9210, CArchetypeWavSink).

@@ -108,8 +108,10 @@ namespace
 
     struct CGameSupport : IDLL
     {
+    private:
         unsigned int m_ControllerID;                            // +4
 
+    public:
         explicit CGameSupport(unsigned int inControllerID);
         ~CGameSupport() override;
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;

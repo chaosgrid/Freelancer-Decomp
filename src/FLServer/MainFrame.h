@@ -45,7 +45,7 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 
-public:
+private:
 	CTime m_StartTime;                 // +0xc0: CTime::GetCurrentTime() in the ctor
 	CStatusBar m_StatusBar;            // +0xc4
 	CToolBar m_ToolBar;                // +0x144 (never created)

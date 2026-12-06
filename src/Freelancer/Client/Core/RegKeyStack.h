@@ -43,6 +43,7 @@ struct RegKeyStack
     // FUN_005b6b90 (RET 8) -- RegSetValueExA(Top(), Name, 0, REG_SZ, Value, strlen + 1).
     LONG SetString(char const* name, char const* value);
 
+private:
     int m_Depth;       // +0x00
     HKEY m_Keys[32];   // +0x04
 };

@@ -97,7 +97,10 @@ public:
     // 0x10033ce0: capacity minus used.
     unsigned long GetFree();
 
+protected:
     unsigned long m_Owner;               // +0x04 first word of every buffer's header (0 for the client)
+
+private:
     CGunAllocator* m_Allocator;          // +0x08
     unsigned char* m_Data;               // +0x0c the data, 0xc bytes into the block; null without one
     unsigned char* m_WritePosition;      // +0x10
@@ -144,6 +147,7 @@ public:
     void __stdcall SetCompletionFlag(unsigned char value) override;
     unsigned char __stdcall GetCompletionFlag() override;
 
+private:
     CGunDP8Sender* m_Sender;             // +0x1c the client's send interface
     unsigned long m_Priority;            // +0x20 interface +0x08
     unsigned long m_NoGuarantee;         // +0x24 interface +0x0c

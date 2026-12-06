@@ -19,6 +19,7 @@ public:
 
 	explicit CServerNewsDlg(CWnd* parent = nullptr);
 
+private:
 	CRichEditCtrl m_NewsEdit; // +0x60, control 1058
 
 protected:

@@ -598,6 +598,7 @@ public:
     // FUN_06eea080 (RET 4): message 0x3d and the dtor; *SystemId 0 = every system.
     void OnSystemUnloaded(unsigned int const* systemID);
 
+private:
     // +0x04: system -> phantom -> solar.
     std::map<unsigned int, std::map<void*, unsigned int>> m_Phantoms;
     // +0x18: recent hails {phantom (0 = any), ship}.
@@ -657,6 +658,7 @@ public:
     // FUN_06f5cda0 adds 0, 1, 2.
     void AddHandler(int const* type);
 
+private:
     std::vector<CGcsHandler*> m_Handlers;  // +0x08 (allocator byte +0x04)
 };
 

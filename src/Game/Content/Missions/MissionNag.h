@@ -123,6 +123,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecc000
     bool Execute() override;                 // LAB_06ecc080
 
+private:
     unsigned int m_NagID;      // +0x0c ID_String CreateID(s0)
     FixedString<0x30> m_Speaker;   // +0x10 s1
 };
@@ -135,6 +136,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecb550
     bool Execute() override;                 // LAB_06ecb800
 
+private:
     unsigned int m_NagID;             // +0x0c ID_String CreateID(s0)
     FixedString<0x30> m_Speaker;          // +0x10 s1
     FixedString<0x30> m_Target;           // +0x44 s2 (label, or "position")
@@ -154,6 +156,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ecba90
     bool Execute() override;                 // LAB_06ecbda0
 
+private:
     unsigned int m_NagID;             // +0x0c ID_String CreateID(s1)
     FixedString<0x30> m_Speaker;          // +0x10 s2
     FixedString<0x30> m_Target;           // +0x44 s3 ("OBJ" form)
@@ -172,5 +175,6 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec7900
     bool Execute() override;                 // LAB_06ecc370
 
+private:
     unsigned int m_NagID; // +0x0c ID_String CreateID(s0)
 };

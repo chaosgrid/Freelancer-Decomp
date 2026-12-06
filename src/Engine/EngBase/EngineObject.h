@@ -120,11 +120,13 @@ struct CInstanceTransform : IEngineInstance
     unsigned long DACOM_API GetInstanceFlags(long inst) const override;              // LAB_0661f470
     bool DACOM_API JointChanged(long inst) override;                                  // LAB_0661f320
 
+private:
     Transform m_Xform;             // +0x04
     float m_Radius;                // +0x34
     Vector m_Center;               // +0x38
     unsigned long m_InstanceFlags; // +0x44
 
+public:
     // FUN_0661f330. Defined in EngineObject.cpp.
     void Free();
 };

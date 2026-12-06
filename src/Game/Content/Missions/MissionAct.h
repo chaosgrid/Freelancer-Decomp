@@ -48,6 +48,7 @@ public:
     // FUN_06ebf700 (shared with Cnd by /OPT:ICF): +0x08 = id.
     void SetTriggerID(unsigned int id);
 
+protected:
     CMissionScript* m_Mission; // +0x04
     unsigned int m_TriggerID;  // +0x08 ID_String
 };
@@ -61,6 +62,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec7900
     bool Execute() override;                 // LAB_06ec7920
 
+private:
     unsigned int m_TargetTriggerID; // +0x0c ID_String
 };
 
@@ -73,6 +75,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec55f0
     bool Execute() override;                 // LAB_06ec5640
 
+private:
     int m_State;              // +0x0c (ctor -1)
     unsigned int m_MadLibID;   // +0x10 (ctor 1); passed to mission +0x2e8.
 };
@@ -85,6 +88,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecdb30
     bool Execute() override;                 // LAB_06ec8b30
 
+private:
     unsigned char m_Clamp; // +0x0c get_value_bool(0)
 };
 
@@ -96,6 +100,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecdb30
     bool Execute() override;                 // LAB_06ecdb50
 
+private:
     unsigned char m_Enabled; // +0x0c get_value_bool(0)
 };
 
@@ -114,6 +119,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ecdb90
     bool Execute() override;                 // LAB_06ecdc80
 
+private:
     float m_CenterX; // +0x0c f0
     float m_CenterY; // +0x10 f1
     float m_CenterZ; // +0x14 f2
@@ -129,6 +135,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecdb30
     bool Execute() override;                 // LAB_06ece7a0
 
+private:
     unsigned char m_Clamp; // +0x0c get_value_bool(0)
 };
 
@@ -140,6 +147,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecdb30
     bool Execute() override;                 // LAB_06ece7d0
 
+private:
     unsigned char m_Enabled; // +0x0c get_value_bool(0)
 };
 
@@ -151,6 +159,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ec47e0
     bool Execute() override;                 // FUN_06ec4820
 
+private:
     unsigned int m_SaveTriggerID; // +0x0c ID_String CreateID(s0)
     unsigned int m_SaveType;      // +0x10 (ctor 1) optional i1
 };
@@ -163,6 +172,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecabc0
     bool Execute() override;                 // FUN_06ecabe0
 
+private:
     unsigned int m_BaseID; // +0x0c (ctor 0) pub::GetNicknameId(s0)
 };
 
@@ -174,6 +184,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec9ac0
     bool Execute() override;                 // FUN_06ec7ef0
 
+private:
     int m_Amount; // +0x0c get_value_int(0)
 };
 
@@ -185,6 +196,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ec8a60
     bool Execute() override;                 // LAB_06ec8ae0
 
+private:
     unsigned int m_BaseID; // +0x0c pub::GetBaseID(s0 as TString<0x20>)
 };
 
@@ -205,6 +217,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecabc0
     bool Execute() override;                 // LAB_06ecd370
 
+private:
     unsigned int m_MessageID; // +0x0c pub::GetNicknameId(s0)
 };
 
@@ -216,6 +229,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecabc0
     bool Execute() override;                 // LAB_06ecd3c0
 
+private:
     unsigned int m_SoundID; // +0x0c pub::GetNicknameId(s0)
 };
 
@@ -236,6 +250,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec9ac0
     bool Execute() override;                 // FUN_06ec9330
 
+private:
     unsigned int m_OfferID; // +0x0c get_value_int(0): mad-lib id of mission+0x68
 };
 
@@ -247,6 +262,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec9ac0
     bool Execute() override;                 // FUN_06ec9ae0
 
+private:
     unsigned int m_TitleID; // +0x0c get_value_int(0): mad-lib id of mission+0x50
 };
 
@@ -267,6 +283,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ec7af0
     bool Execute() override;                 // LAB_06ea1460
 
+private:
     FixedString<0x80> m_Text; // +0x0c s0
 };
 
@@ -279,6 +296,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec83e0
     bool Execute() override;                 // LAB_06ec8440
 
+private:
     FixedString<0x20> m_Encounter; // +0x0c [MsnRandEnc] nickname
 };
 
@@ -289,6 +307,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec83e0
     bool Execute() override;                 // LAB_06ec8620
 
+private:
     FixedString<0x20> m_Encounter; // +0x0c
 };
 
@@ -300,6 +319,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecabc0
     bool Execute() override;                 // LAB_06ec84f0
 
+private:
     unsigned int m_RingID; // +0x0c pub::GetNicknameId(s0)
 };
 
@@ -312,6 +332,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecabc0
     bool Execute() override;                 // LAB_06ec8570
 
+private:
     unsigned int m_TargetID;   // +0x0c pub::GetNicknameId(s0)
     IDString Field_0x10;    // +0x10 cleared by the ctor (retail calls ID_String::clear; the port
                              // stores 0); Execute (LAB_06ec8570) reads only +0x0c
@@ -325,6 +346,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ec86d0
     bool Execute() override;                 // LAB_06ec8710
 
+private:
     int m_ManeuverID;         // +0x0c (ctor -1) BehaviorTypes::get_behavior_id(s0)
     unsigned char m_Enable;  // +0x10 (ctor 1) get_value_bool(1)
 };
@@ -337,6 +359,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecdb30
     bool Execute() override;                 // LAB_06ec5fa0
 
+private:
     unsigned char m_Lock; // +0x0c get_value_bool(0)
 };
 
@@ -348,6 +371,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecafc0
     bool Execute() override;                 // LAB_06ecafe0
 
+private:
     unsigned char m_Clamp; // +0x0c !get_value_bool(0)
 };
 
@@ -359,6 +383,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecdb30
     bool Execute() override;                 // FUN_06ecb420
 
+private:
     unsigned char m_Clamp;     // +0x0c get_value_bool(0)
     // +0x0d / +0x0e: 1 from the ctor (06ecb405); Parse (FUN_06ecdb30) and Execute
     // (FUN_06ecb420) do not touch them.
@@ -374,6 +399,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06eccb60
     bool Execute() override;                 // FUN_06eccb90
 
+private:
     int m_MinClamp; // +0x0c get_value_int(0)
     int m_MaxClamp; // +0x10 get_value_int(1)
 };
@@ -386,6 +412,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ecb370
     bool Execute() override;                 // LAB_06ecb3d0
 
+private:
     Vector m_Position; // +0x0c f0..f2
     float m_RadiusSq;  // +0x18 f3 * f3
 };
@@ -398,6 +425,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec1be0 (shared with Cnd_RTCDone)
     bool Execute() override;                 // LAB_06ece1e0
 
+private:
     FixedString<0x80> m_RTCFile; // +0x0c s0
 };
 
@@ -410,6 +438,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ec8fa0
     bool Execute() override;                 // FUN_06ec8fe0
 
+private:
     unsigned char m_Visible;  // +0x0c !get_value_bool(1)
     unsigned int m_ObjectiveID; // +0x10 ID_String CreateID(s0)
 };
@@ -431,6 +460,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ec90b0
     bool Execute() override;                 // FUN_06ec9150
 
+private:
     unsigned int m_ObjectiveID; // +0x0c ID_String CreateID(s0)
     int m_State;                // +0x10 objective state (HISTORY 0x12a, OBJECTIVE 0x11a,
                               // OBJECTIVE_HISTORY 0x13a)
@@ -445,6 +475,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec9220
     bool Execute() override;                 // LAB_06ec92e0
 
+private:
     unsigned int m_ObjectiveID; // +0x0c ID_String CreateID(s0)
     int m_State;                // +0x10 ACTIVE 1, INACTIVE 4, COMPLETE 3, FAILED 2
 };
@@ -457,6 +488,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecc750
     bool Execute() override;                 // FUN_06ecc7f0
 
+private:
     int m_TextID;      // +0x0c get_value_int(0)
     int m_MessageType; // +0x10 OBJECTIVE 7, HISTORY 8, OBJECTIVE_HISTORY 9
 };
@@ -470,6 +502,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ecd160
     bool Execute() override;                 // LAB_06ecd310
 
+private:
     pub::Audio::Tryptich m_Music; // +0x0c ids s0..s3, +0x1c b5, +0x20 fade f4 (float bits)
     unsigned char m_Cancel;      // +0x24 no values / "no_params"
 };
@@ -483,6 +516,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ecc910
     bool Execute() override;                 // FUN_06eccb00
 
+private:
     unsigned char m_CanDock;                   // +0x0c get_value_bool(0)
     std::vector<unsigned int> m_Exceptions;     // +0x10 GetNicknameId(s1..)
 };
@@ -495,6 +529,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06eccc50
     bool Execute() override;                 // FUN_06ecce90
 
+private:
     unsigned char m_CanTradelane;              // +0x0c (ctor 1) get_value_bool(0)
     std::vector<TlrException> m_Exceptions;    // +0x10 {GetNicknameId(s_i), GetNicknameId(s_i+1)}
 };
@@ -508,6 +543,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ec81a0
     bool Execute() override;                 // LAB_06ec8270
 
+private:
     std::list<FixedString<0x30>> m_Labels;          // +0x0c s0.. (node 0x3c)
 };
 
@@ -520,6 +556,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ecd9e0
     bool Execute() override;                 // FUN_06ecdad0
 
+private:
     Matrix m_Orientation; // +0x0c quaternion (W=f3, X=f4, Y=f5, Z=f6) through the math engine
     Vector m_Position;    // +0x30 f0..f2
 };
@@ -533,6 +570,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec7900
     bool Execute() override;                 // LAB_06ec7a60
 
+private:
     unsigned int m_TargetTriggerID; // +0x0c ID_String
 };
 
@@ -548,6 +586,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ec4ec0
     bool Execute() override;                 // FUN_06ec4f00
 
+private:
     unsigned int m_FormationID; // +0x0c ID_String CreateID(s0): key of the mission +0xec multimap
     float m_Delta;              // +0x10 (ctor 0) f1
 };
@@ -560,6 +599,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ec52e0
     bool Execute() override;                 // LAB_06ec54b0
 
+private:
     FixedString<0x30> m_Target;    // +0x0c "" / s1 / "Player"
     FixedString<0x80> m_Script;    // +0x40 s0
     Vector m_Position;         // +0xc4 (ctor 0) (i1, i2, i3) as floats
@@ -574,6 +614,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec5690
     bool Execute() override;                 // LAB_06ec5700
 
+private:
     FixedString<0x30> m_Formation; // +0x0c s0 (CreateID -> the +0xec multimap key)
     unsigned char m_Cloak;    // +0x40 (ctor 0) b1
 };
@@ -593,6 +634,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ec5d60
     bool Execute() override;                 // LAB_06ec5e60
 
+private:
     FixedString<0x30> m_Target; // +0x0c s0: "Player" or "Everyone"
     FixedString<0x30> m_Gate;   // +0x40 s1: gate nickname (pub::GetNicknameId)
     // +0x74 s2: "lock" -> 1, "unlock" -> 0, anything else leaves it. Retail's ctor never writes
@@ -609,6 +651,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ec7f90
     bool Execute() override;                 // FUN_06ec8050
 
+private:
     FixedString<0x30> m_Label;     // +0x0c s0
     int m_DestroyMode;         // +0x40 (ctor 1) "EXPLODE" 1 / "SILENT" 0
 };
@@ -621,6 +664,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec5960
     bool Execute() override;                 // LAB_06ec5a40
 
+private:
     FixedString<0x40> m_Fuse;      // +0x0c s1
     FixedString<0x30> m_Label;     // +0x50 s0
     float m_Delay;             // +0x84 (ctor 0) optional f2
@@ -635,6 +679,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ec7b90
     bool Execute() override;                 // LAB_06ec7c30
 
+private:
     FixedString<0x80> m_Path;      // +0x0c s0
     int m_Handle;              // +0x90 (ctor -1)
     unsigned int m_RoomID;     // +0x94 (ctor 0) pub::GF::FindLocation(base, s1)
@@ -649,6 +694,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec1be0
     bool Execute() override;                 // FUN_06ece220
 
+private:
     FixedString<0x80> m_Path;      // +0x0c s0
 };
 
@@ -660,6 +706,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ec7d40
     bool Execute() override;                 // LAB_06ec7de0
 
+private:
     FixedString<0x80> m_Path;       // +0x0c s0
     unsigned char m_Repeatable; // +0x90 (ctor 0) s1 == "repeatable"
 };
@@ -672,6 +719,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecd410
     bool Execute() override;                 // FUN_06ecd4c0
 
+private:
     int m_FleeMode;            // +0x0c (not set by the ctor) DAT_06fce300 value of s1
     FixedString<0x30> m_Label;     // +0x10 s0
 };
@@ -684,6 +732,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ecd5a0
     bool Execute() override;                 // FUN_06ecd6a0
 
+private:
     unsigned int m_TitleID;    // +0x0c (ctor 1) i0
     unsigned int m_TextID;     // +0x10 (ctor 1) i1
     unsigned int m_Buttons;    // +0x14 (ctor 0) YES_NO 3, YES_NO_LATER 7, CLOSE 8
@@ -704,6 +753,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecd840
     bool Execute() override;                 // LAB_06ecd8b0
 
+private:
     unsigned int m_FormationID; // +0x0c ID_String CreateID(s0)
     int m_Priority;             // +0x10 (ctor 0) NORMAL 1, ALWAYS_EXECUTE 0
 };
@@ -724,6 +774,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ec8b90
     bool Execute() override;                 // LAB_06ec8d40
 
+private:
     FixedString<0x30> m_Npc;        // +0x0c s1
     int m_Mode;                 // +0x40 (ctor 2) SET_POS 0, SET_OBJ 1, CLEAR 2
     Vector m_Position;          // +0x44 SET_POS f2..f4 (not set by the ctor)
@@ -740,6 +791,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec8e00
     bool Execute() override;                 // LAB_06ec8e70
 
+private:
     FixedString<0x30> m_Label;      // +0x0c s0 (an NPC, else a label of the +0xa4 NPCs)
     float m_LifeTime;           // +0x40 (ctor 1.0f) f1
 };
@@ -753,6 +805,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecae40
     bool Execute() override;                 // LAB_06ecace0
 
+private:
     FixedString<0x30> m_Npc;        // +0x0c s0
     unsigned int m_ListID;      // +0x40 ID_String CreateID(s1): [MetaBehavior] nickname
 };
@@ -764,6 +817,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecae40
     bool Execute() override;                 // LAB_06ecaec0
 
+private:
     FixedString<0x30> m_Npc;        // +0x0c s0 (an NPC, or "Player")
     unsigned int m_ListID;      // +0x40 ID_String CreateID(s1): [m_ObjList] nickname
 };
@@ -776,6 +830,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecb030
     bool Execute() override;                 // LAB_06ecb0d0
 
+private:
     FixedString<0x30> m_Label;         // +0x0c s0: "Player", a formation (+0xec key) or a label
     unsigned char m_Invulnerable; // +0x40 (ctor 0) b1
     unsigned char m_PlayerCanDamage; // +0x41 (ctor 0) optional b2: SetInvincible's third argument (!fromPlayers)
@@ -790,6 +845,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec6050
     bool Execute() override;                 // LAB_06ec60c0
 
+private:
     FixedString<0x30> m_Label;     // +0x0c s0: a formation (+0xec key) or a label
     int m_Mode;                // +0x40 (ctor 0) i1: pub::Player::MarkObj mode (0 unmark, 1 mark)
 };
@@ -802,6 +858,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ec5b00
     bool Execute() override;                 // LAB_06ec5b40
 
+private:
     unsigned int m_LabelID;    // +0x0c ID_String CreateID(s0): a label on the NPCs (+0x17c)
     unsigned char m_Jumper;   // +0x10 (ctor 0) b1
 };
@@ -814,6 +871,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ec49f0
     bool Execute() override;                 // LAB_06ec4cf0
 
+private:
     FixedString<0x30> m_Sender;    // +0x0c s0 (label)
     FixedString<0x30> m_Receiver;  // +0x40 s1 (label, "Player" or "anyone")
     unsigned int m_TextID;     // +0x74 (ctor 0) pub::GetNicknameId(s2)
@@ -833,6 +891,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ec87c0
     bool Execute() override;                 // LAB_06ec8990
 
+private:
     FixedString<0x30> m_Receiver;  // +0x0c s2 (label)
     // +0x40 (ctor: the four parts and the count 0, the accessories not written) s5 head
     // ("NO_HEAD" 0), s6 body, s7.. accessories.
@@ -851,6 +910,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec93d0
     bool Execute() override;                 // LAB_06ec9470
 
+private:
     FixedString<0x30> m_Label;       // +0x0c s0
     Quaternion m_Orientation;   // +0x40 f1..f4 (W, X, Y, Z; not normalized; not set by the ctor)
 };
@@ -864,6 +924,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecdd30
     bool Execute() override;                 // FUN_06ecdea0
 
+private:
     FixedString<0x30> m_Label;     // +0x0c s0: the formation's NPC
     Transform m_Placement;    // +0x40 rotation (identity) from the normalized quaternion
                              // f4..f7, +0x64 position f1..f3
@@ -876,6 +937,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ecdd30
     bool Execute() override;                 // LAB_06ece100
 
+private:
     FixedString<0x30> m_Label;     // +0x0c s0: a label
     Transform m_Placement;    // +0x40 / +0x64 as Act_RelocateForm
 };
@@ -888,6 +950,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ece2d0
     bool Execute() override;                 // LAB_06ece350
 
+private:
     FixedString<0x30> m_Loot;      // +0x0c s0: a [MsnLoot] nickname
     int m_Count;               // +0x40 (ctor 1) optional i1
 };
@@ -901,6 +964,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ece4c0
     bool Execute() override;                 // LAB_06ece590
 
+private:
     unsigned char m_Shown;               // +0x0c (ctor 0; Parse leaves it) -> mission +0x2cc
     unsigned char m_Armed;               // +0x0d (ctor 0; Parse sets 1) -> mission +0x2cd
     unsigned int m_SystemID;              // +0x10 (ctor 0) pub::GetSystemID(s0) -> mission +0x2d0
@@ -915,6 +979,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ece9b0
     bool Execute() override;                 // FUN_06eceae0
 
+private:
     Transform m_Camera;        // +0x0c rotation (identity) from the normalized quaternion f3..f6,
                              // +0x30 position f0..f2
     float m_Fov;               // +0x3c (ctor 0) optional f7
@@ -929,6 +994,7 @@ public:
     void Parse(INIReader& reader) override; // LAB_06ecc420
     bool Execute() override;                 // LAB_06ecc610
 
+private:
     Vector m_Position;         // +0x0c f2..f4, or the named system object's position (not set by
                              // the ctor)
     FixedString<0x30> m_Label;     // +0x18 s2 (label form)
@@ -945,6 +1011,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06eccf30
     bool Execute() override;                 // LAB_06eccfc0
 
+private:
     FixedString<0x30> m_Npc;       // +0x0c s1
     Formation* m_Formation;   // +0x40 FUN_06efd1a0(CreateID(s0)) (not set by the ctor)
 };
@@ -957,6 +1024,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec96a0
     bool Execute() override;                 // LAB_06ec97e0
 
+private:
     FixedString<0x30> m_Label;     // +0x0c s0 (a label, or "Player")
     FixedString<0x30> m_Faction;   // +0x40 s1
     unsigned int m_GroupID;    // +0x74 (ctor 0) pub::Reputation::GetReputationGroup(s1)
@@ -972,6 +1040,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec9940
     bool Execute() override;                 // LAB_06ec9a70
 
+private:
     FixedString<0x20> m_LoadoutName; // +0x0c with value 1 present: value 0 again (as retail)
     FixedString<0x20> m_ShipName;    // +0x30 s0
     EquipDescVector m_Loadout;   // +0x54 pub::GetLoadout of GetLoadoutID(s1) unless "none"
@@ -986,6 +1055,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec9ea0
     bool Execute() override;                 // LAB_06eca050
 
+private:
     FixedString<0x30> m_LabelA;    // +0x0c s0
     FixedString<0x30> m_LabelB;    // +0x40 s1
     float m_Lo;                // +0x74 (ctor 0) value 2
@@ -1000,6 +1070,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06eca130
     bool Execute() override;                 // FUN_06eca2b0
 
+private:
     unsigned int m_LabelA;     // +0x0c ID_String CreateID(s0) (ctor CreateID(null) = 0)
     unsigned int m_LabelB;     // +0x10 ID_String CreateID(s1) (ctor CreateID(null) = 0)
     float m_Lo;                // +0x14 (ctor 0) value 2
@@ -1014,6 +1085,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06eca610
     bool Execute() override;                 // FUN_06eca7a0
 
+private:
     unsigned int m_FormationID; // +0x0c ID_String CreateID(s0): the +0xec multimap key
     FixedString<0x30> m_Ship;       // +0x10 s1 (label)
     float m_Lo;                 // +0x44 value 2 (not set by the ctor)
@@ -1028,6 +1100,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06eca920
     bool Execute() override;                 // FUN_06ecaab0
 
+private:
     FixedString<0x30> m_Ship;       // +0x0c s0 (label)
     unsigned int m_FormationID; // +0x40 ID_String CreateID(s1): the +0xec multimap key
     float m_Lo;                 // +0x44 value 2 (not set by the ctor)
@@ -1047,6 +1120,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec63f0
     bool Execute() override;                 // FUN_06ec6580
 
+private:
     FixedString<0x30> m_Name;        // +0x0c s0: [MsnShip] / [MsnFormation] nickname
     FixedString<0x30> m_NewNickname; // +0x40 (ctor "") the first slot's nickname with +0xa6
     Transform m_Placement;      // +0x74 rotation (identity) from the normalized quaternion f5..f8,
@@ -1073,6 +1147,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec6aa0
     bool Execute() override;                 // FUN_06ec6c40
 
+private:
     FixedString<0x30> m_Name;        // +0x0c s0: a ship slot or [MsnShip] / [MsnFormation] nickname
     FixedString<0x30> m_RelObj;      // +0x40 s2: label of the reference object
     FixedString<0x30> m_NewNickname; // +0x74 s8 (with +0xdd)
@@ -1097,6 +1172,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec7450
     bool Execute() override;                 // FUN_06ec7060
 
+private:
     FixedString<0x30> m_Name;         // +0x0c s0: [MsnSolar] nickname
     Transform m_Placement;       // +0x40 rotation (identity) from the normalized quaternion
                                 // f4..f7, +0x64 position f1..f3
@@ -1111,6 +1187,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec7450
     bool Execute() override;                 // FUN_06ec71d0
 
+private:
     FixedString<0x30> m_Name;         // +0x0c s0: [MsnShip] / [MsnFormation] nickname
     Transform m_Placement;       // +0x40 / +0x64 as Act_SpawnSolar
     unsigned char m_Position;    // +0x70
@@ -1124,6 +1201,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ec7450
     bool Execute() override;                 // FUN_06ec75d0
 
+private:
     FixedString<0x30> m_Name;         // +0x0c s0: [MsnLoot] nickname
     Transform m_Placement;       // +0x40 / +0x64 as Act_SpawnSolar
     unsigned char m_Position;    // +0x70
@@ -1138,6 +1216,7 @@ public:
     void Parse(INIReader& reader) override; // FUN_06ece860
     bool Execute() override;                 // FUN_06ece8c0
 
+private:
     unsigned int m_DialogID;      // +0x0c ID_String: CreateID(s0), a [Dialog] nickname
     int m_DelaySeconds;           // +0x10 i1 (ctor -1): 1..10 (and -1) arm the delay
     // +0x14 (ctor 0): the next Execute queues the action on the mission timers (+0x1f8) for

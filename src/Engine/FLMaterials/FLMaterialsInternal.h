@@ -74,6 +74,8 @@ public:
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
+
+    private:
         unsigned long m_RefCount;
         CMaterialImpl* m_Owner;
     };
@@ -553,6 +555,7 @@ public:
         return storage;
     }
 
+private:
     IDAComponent* m_ControllingOuter;
     CMaterialImpl::CInner m_Inner;
 };

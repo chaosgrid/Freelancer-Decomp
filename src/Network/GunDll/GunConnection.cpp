@@ -346,9 +346,7 @@ long __stdcall CGunConnection::Disconnect()
     m_Sink->Close();
     // Close has freed the glue and the client. Their end event normally clears these pointers;
     // when it could not be queued the sink would keep them, and its destructor frees Field_0x04.
-    m_Sink->Field_0x04 = nullptr;
-    m_Sink->m_Endpoint = nullptr;
-    m_Sink->Field_0x0c = nullptr;
+    m_Sink->ClearTransport();
     // The closed sink gets a release event behind its last event; OnTransportEvent deletes it
     // there. The original does not free the sink.
     GunPostTransportEvent(m_EventQueue, GUN_TRANSPORT_SINK_RELEASED, m_Sink, S_OK);
@@ -424,7 +422,7 @@ HRESULT __stdcall CGunConnection::OnMessage(Gun2::GUNQueueMessage* item)
 {
     CGunMessage* const message = reinterpret_cast<CGunMessage*>(item->body);
     HRESULT result = S_OK;
-    switch (message->m_Type)
+    switch (message->GetType())
     {
     case GUN_TYPE_CONNECT_RES:
         result = OnConnectRes(static_cast<CGunConnectResMsg*>(message));
@@ -591,16 +589,16 @@ HRESULT __stdcall CGunConnection::OnConnectRes(CGunConnectResMsg* message)
     GunBlob* cdKey = nullptr;
     CryptKey* newKey = nullptr;
     HRESULT result;
-    if (!message->m_Ready)
+    if (!message->IsReady())
     {
         result = GUN_E_NOTINITIALIZED;
         goto Done;
     }
     {
-        result = message->m_HR;
-        const unsigned long cx = message->m_Cx;
-        const DWORD serverRandom = (DWORD)message->m_Random;
-        const GunBlob* const serverKey = message->m_RsaKey;
+        result = message->GetHR();
+        const unsigned long cx = message->GetCx();
+        const DWORD serverRandom = (DWORD)message->GetRandom();
+        const GunBlob* const serverKey = message->GetRsaKey();
         if (result < 0)
         {
             m_Status = IGunConnection::STATUS_FAILED;
@@ -668,10 +666,10 @@ Done:
 // 0x100072b0
 HRESULT __stdcall CGunConnection::OnConInfoRes(CGunConInfoResMsg* message)
 {
-    if (!message->m_Ready)
+    if (!message->IsReady())
         return GUN_E_NOTINITIALIZED;
-    HRESULT result = message->m_HR;
-    const int time = message->m_Time;
+    HRESULT result = message->GetHR();
+    const int time = message->GetTime();
     if (result < 0)
     {
         m_Status = IGunConnection::STATUS_FAILED;

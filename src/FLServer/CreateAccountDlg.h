@@ -27,6 +27,7 @@ public:
 
 	explicit CCreateAccountDlg(CWnd* parent = nullptr);
 
+private:
 	CRichEditCtrl m_NameEdit;       // +0x60, control 1037
 	CRichEditCtrl m_PasswordEdit;   // +0xa0, control 1038
 	CAccount* m_CreatedAccount;     // +0xe0, the new account after a successful OnOK

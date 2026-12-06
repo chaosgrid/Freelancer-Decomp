@@ -49,12 +49,14 @@ public:
     void OpenLuaVm();
     void CloseLuaVm();
 
+private:
     lua_State* m_LuaState;
     SectionHandle* m_SectionList;
     int m_ExtraLuaRef;
     IDAComponent* m_Controlling;
     CDacomInnerUnknown<CFLuaObject> m_Inner;
 
+public:
     // The inner unknown's QueryInterface and its destruction of the object at a count of 0.
     Genresult NonDelegatingQueryInterface(const char* iid, void** out);
     void DestroyFromInner();

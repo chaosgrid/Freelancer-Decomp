@@ -120,6 +120,7 @@ public:
     // 0x1002f5d0: frees a copy and, by its flags, its body.
     void FreeItem(Gun2::GUNQueueMessage* item);
 
+private:
     volatile long m_SpinLock;            // +0x04 1 while a thread holds the list
     CGunAllocator* m_Allocator;          // +0x08
     volatile long m_RefCount;            // +0x0c

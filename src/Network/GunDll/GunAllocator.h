@@ -43,6 +43,7 @@ public:
     // Slot +0x24, 0x1002f770: nothing (RET 8).
     virtual void __stdcall Slot_0x24(void* argument);
 
+private:
     HANDLE m_Heap;               // +0x04 GetProcessHeap()
     volatile long m_RefCount;    // +0x08
 };

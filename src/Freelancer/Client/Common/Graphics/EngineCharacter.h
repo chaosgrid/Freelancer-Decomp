@@ -74,6 +74,9 @@ struct EngineCharacterBodyDesc
     // FDUMP (line 0xd5) on failure, and the references released (FUN_0041b030).
     void* CreateDeformable();
 
+    struct LayoutCheck;
+
+private:
     int m_Count;                                   // +0x00
     DeformPartDesc* m_Entries;                    // +0x04 = &Entry[0]
     unsigned char m_Unknown08[0x60];               // +0x08 never written or read (IDeformable::CreateAlias reads only
@@ -81,15 +84,19 @@ struct EngineCharacterBodyDesc
     DeformPartDesc m_Entry[8];                    // +0x68
     EngineCharacterPartPath m_Part[8];            // +0x128
 
-private:
     EngineCharacterBodyDesc(EngineCharacterBodyDesc const&) = delete;
     EngineCharacterBodyDesc& operator=(EngineCharacterBodyDesc const&) = delete;
 };
 
 // The head of the body desc is the DeformPartTable IDeformable::CreateAlias reads.
-static_assert(offsetof(EngineCharacterBodyDesc, m_Count) == 0 &&
-                  offsetof(EngineCharacterBodyDesc, m_Entries) == offsetof(DeformPartTable, entries),
-              "FEngineCharacterBodyDesc starts with an FDeformPartTable");
+struct EngineCharacterBodyDesc::LayoutCheck
+{
+    static_assert(offsetof(EngineCharacterBodyDesc, m_Count) == 0 &&
+                      offsetof(EngineCharacterBodyDesc, m_Entries) == offsetof(DeformPartTable, entries),
+                  "FEngineCharacterBodyDesc starts with an FDeformPartTable");
+    static_assert(offsetof(EngineCharacterBodyDesc, m_Entry) == 0x68, "BodyDesc entries at +0x68");
+    static_assert(offsetof(EngineCharacterBodyDesc, m_Part) == 0x128, "BodyDesc paths at +0x128");
+};
 
 // ------------------------------------------------------------------------------------------
 // FUN_004c9de0's stack record (0x11c bytes): what FUN_004c9e20 needs to hang one accessory.

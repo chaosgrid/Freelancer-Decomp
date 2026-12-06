@@ -209,6 +209,7 @@ public:
     // HostData flush when a host session exists.
     HRESULT __stdcall OnConInfoRes(CGunConInfoResMsg* message);
 
+private:
     volatile long m_RefCount;                      // +0x24 1 after construction
     unsigned char m_Initialized;                  // +0x28 set by Initialize
     CGunAllocator* m_Allocator;                    // +0x2c the event queue's allocator

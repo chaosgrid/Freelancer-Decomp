@@ -112,9 +112,10 @@ class CTriMeshAnim : public IMesh
 public:
     class CHookFacet : public IMatHookUp
     {
-    public:
+    private:
         CTriMeshAnim* m_Owner;
 
+    public:
         explicit CHookFacet(CTriMeshAnim* inOwner)
             : m_Owner(inOwner)
         {
@@ -146,9 +147,10 @@ public:
 
     class CAnimFacet : public ITriMeshAnim
     {
-    public:
+    private:
         CTriMeshAnim* m_Owner;
 
+    public:
         explicit CAnimFacet(CTriMeshAnim* inOwner)
             : m_Owner(inOwner)
         {
@@ -623,9 +625,10 @@ int DACOM_API CRenderPlugin::QueryMeshInstance(InstanceIndex instID, void* /*Han
 
 class CTriMeshPlugin : public CRenderPlugin
 {
-public:
+private:
     int m_Tristrips; // retail +0x30: FUN_06c211a0 fills it, Claim LAB_06c21450 passes it on
 
+public:
     CTriMeshPlugin()
         : m_Tristrips(1)
     {

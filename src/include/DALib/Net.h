@@ -256,11 +256,11 @@ public:
     // is the empty `RET 4` at .text:065c3af0.
     void OnMsgSent(unsigned long sendTime);
 
+private:
     CDPServer* m_Owner = nullptr;       // +0x04
     unsigned long m_PlayerID = 0;       // +0x08
     bool m_Connected = true;           // +0x60
 
-private:
     friend class CDPServer;
 
     DWORD m_LastActivityTime = 0;       // +0x0c

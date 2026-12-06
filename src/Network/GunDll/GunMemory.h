@@ -80,6 +80,7 @@ public:
     // element (tag -2): marks the header freed and returns the element, header included.
     static void FreeTaggedElement(GunPool* pool, void* data);
 
+private:
     unsigned long m_BlockSize;          // +0x00 bytes per block: elements, link word, slack
     unsigned long m_ElementsPerBlock;   // +0x04
     unsigned long m_Stride;             // +0x08 bytes per element, guards included

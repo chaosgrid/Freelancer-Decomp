@@ -614,6 +614,7 @@ namespace
         unsigned long DACOM_API AddRef() override { return ++m_RefCount; } // 065b4740
         unsigned long DACOM_API Release() override;
 
+    private:
         unsigned long m_RefCount;      // +0x20
         CProfileParserObject* m_Owner; // +0x24
     };

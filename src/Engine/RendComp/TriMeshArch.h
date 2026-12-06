@@ -149,9 +149,10 @@ public:
     // LAB_06c27660 / LAB_06c27670 (FUN_06c2b100 = 1).
     class CHookFacet : public IMatHookUp
     {
-    public:
+    private:
         CTriMeshArch* m_Owner;
 
+    public:
         explicit CHookFacet(CTriMeshArch* inOwner) : m_Owner(inOwner) {}
 
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
@@ -164,9 +165,10 @@ public:
     // LAB_06c27680 / LAB_06c27690.
     class CRenderableFacet : public IRenderableMesh
     {
-    public:
+    private:
         CTriMeshArch* m_Owner;
 
+    public:
         explicit CRenderableFacet(CTriMeshArch* inOwner) : m_Owner(inOwner) {}
 
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;

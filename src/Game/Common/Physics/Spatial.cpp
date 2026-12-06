@@ -677,9 +677,11 @@ namespace
 // ============================================================================
 struct CLinearPartition : public ISpatialPartition  // retail: LinearPartition
 {
+private:
     // +0x04 allocator byte, +0x08 begin / +0x0c end / +0x10 capacity.
     std::vector<SpatialEntry> m_Entries;
 
+public:
     // FUN_0632ee10 / body FUN_0632ee30: the array is released.
     virtual ~CLinearPartition() override {}
 
@@ -755,9 +757,11 @@ struct CLinearPartition : public ISpatialPartition  // retail: LinearPartition
 // ============================================================================
 struct CBspPartition : public ISpatialPartition  // retail: BspPartition
 {
+private:
     SpatialNode* m_Root; // +0x04
     int m_EntryCount;     // +0x08 entries stored in the leaves
 
+public:
     CBspPartition() : m_Root(nullptr), m_EntryCount(0) {}
 
     // FUN_06331870 / body FUN_06331890: the same teardown as Clear.

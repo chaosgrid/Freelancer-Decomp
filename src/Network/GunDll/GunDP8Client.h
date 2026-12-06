@@ -265,6 +265,7 @@ public:
                                  unsigned long timeout, unsigned long flags, unsigned long headerWord) override;
     HRESULT __stdcall OnAsyncOp(void* argument, void* operation) override;
 
+private:
     IDirectPlay8Client* m_DirectPlay;        // +0x0c
     CGunAllocator* m_Allocator;              // +0x10
     CGunNetCallbacks* m_Callbacks;           // +0x14 the glue's interface

@@ -82,6 +82,23 @@ public:
     // 0x100089c0: the glue's Pump. 0xC1120008 without a glue, else S_OK.
     HRESULT __stdcall Pump();
 
+    // Field_0x04: the glue.
+    void SetGlue(void* glue) { Field_0x04 = glue; }
+    // The endpoint and the client (Field_0x0c) of an opened transport.
+    void AttachTransport(CGunEndpoint* endpoint, void* client)
+    {
+        m_Endpoint = endpoint;
+        Field_0x0c = client;
+    }
+    // Clears the glue, the endpoint and the client.
+    void ClearTransport()
+    {
+        Field_0x04 = nullptr;
+        m_Endpoint = nullptr;
+        Field_0x0c = nullptr;
+    }
+
+private:
     void* Field_0x04;              // +0x04 freed by the destructor
     CGunEndpoint* m_Endpoint;        // +0x08 null once the transport is closed
     void* Field_0x0c;              // +0x0c an object whose slot +0x20 the close (0x10008980) calls
@@ -111,6 +128,7 @@ public:
     // 0x1000cad0: event {4, this, Value}.
     HRESULT __stdcall Slot_0x14(unsigned long value) override;
 
+private:
     CGunEventQueue* m_Queue;         // +0x10 the connection's event queue
 };
 
@@ -212,6 +230,7 @@ public:
     // queue, else S_OK.
     virtual HRESULT Pump();
 
+private:
     CNetSinkBase* m_Sink;            // +0x04
     CGunQueue* m_Queue;              // +0x08 the transport queue
     bool m_Pumping;                 // +0x0c

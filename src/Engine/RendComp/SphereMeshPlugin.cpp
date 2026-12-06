@@ -703,9 +703,10 @@ class CSphereAnim : public ISphereMesh
 public:
     class CHook : public IMatHookUp
     {
-    public:
+    private:
         CSphereAnim* m_Owner;
 
+    public:
         explicit CHook(CSphereAnim* inOwner)
             : m_Owner(inOwner)
         {
@@ -735,6 +736,7 @@ public:
         }
     };
 
+private:
     CHook m_Hook;                   // +0x04
     unsigned long m_Flags;          // +0x08 bit 1: rebuild requested (SetMaxTessellationLevel /
                                   //       SetRadius / RequestRebuild); FUN_06c2c430 clears it
@@ -757,6 +759,7 @@ public:
     unsigned long m_VertexCount;    // +0xB4 vertices the streams are sized for (FUN_06c2c430)
     unsigned char m_HasAtmosphere; // +0xB8 more than 6 archetype materials
 
+public:
     // FUN_06c2b110, then FUN_06c2b230(0, -1).
     CSphereAnim()
         : m_Hook(this)
@@ -1287,13 +1290,14 @@ public:
 
 class CSphereMeshPlugin : public CRenderPlugin
 {
-public:
+private:
     std::map<void*, CSphereAnim*> m_SphereMap;
     // Retail keeps one last-hit cache (+0x24 node / +0x28 flag) per plugin. The port's base
     // cache is typed for CTriMeshAnim, so the sphere plugin keeps its own pointer and shares
     // m_LastHit / m_LastHitKey / LookupCount / m_HitCount with the base.
     CSphereAnim* m_LastHitSphere;
 
+public:
     CSphereMeshPlugin()
         : m_LastHitSphere(nullptr)
     {

@@ -501,10 +501,10 @@ CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTar
     if (selected < 0)
         return nullptr;
 
-    CGameCamera* cam = CSpaceApp::CameraForSlot(selected);
+    CGameCamera* cam = CameraForSlot(selected);
 
     // The "script" flag is the force argument.
-    CSpaceApp::InstallCamera(cam, g_LastModeWasScript);
+    InstallCamera(cam, g_LastModeWasScript);
 
     if (attachTarget != nullptr)
     {
@@ -670,7 +670,7 @@ void CSpaceApp::SetDockingCameraTransform(const Transform* csys)
 
     // DAT_00678ba0, the "controller exists" byte.
     if (g_SpaceApp.m_CameraReady)
-        CSpaceApp::SwitchCameraMode("docking", nullptr);
+        SwitchCameraMode("docking", nullptr);
 }
 
 void CSpaceApp::BeginDockingCameraSequence(float seconds)
@@ -694,7 +694,7 @@ void CSpaceApp::SetupScriptCamera(IObjRW* object, const Transform* transform, co
     g_SpaceApp.m_Script.Setup(scriptName, object, transform);
 
     if (g_SpaceApp.m_CameraReady)
-        CSpaceApp::SwitchCameraMode("script", nullptr);
+        SwitchCameraMode("script", nullptr);
 
     // Raised on both paths. DAT_00679740 (retail SpaceApp + 0xba8) is dropped by the frame at
     // 0x0054b1fa and the teardown at 0x0054af2e.
@@ -712,7 +712,7 @@ void CSpaceApp::RequestCameraMode(const char* modeName)
     // FUN_0054bc10.
     if (!g_SpaceApp.m_CameraReady)
         return;
-    CSpaceApp::SwitchCameraMode(modeName, nullptr);
+    SwitchCameraMode(modeName, nullptr);
 }
 
 Genresult DACOM_API CSpaceCamera::QueryInterface(char const* iid, void** out)

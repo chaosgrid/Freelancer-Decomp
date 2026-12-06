@@ -525,7 +525,6 @@ namespace Archetype
         char m_LightAnim[0x20];       // +0x60 "light_anim", at most 0x1f chars + NUL
         IDString m_DryFireSound;      // +0x80 "dry_fire_sound"
 
-    protected:
         // The fixed-string assign retail inlines at 0040a524, 0040a6b7 and 0040a7e7: a null
         // source empties it; otherwise strlen clamped to 0x1f, copied, NUL-terminated, and the
         // length stored at +0x5c.

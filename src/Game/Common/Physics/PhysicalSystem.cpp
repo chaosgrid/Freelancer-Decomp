@@ -45,6 +45,7 @@ namespace PhySys
         // FUN_063602c0 (ICF-folded).
         virtual ~CPhyPerfCounter() {}
 
+    private:
         // Zeroed by the ctor, never read.
         int32_t m_Unread04;   // +0x04
         uint8_t m_Unread08;   // +0x08

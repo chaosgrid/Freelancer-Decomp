@@ -67,6 +67,7 @@ public:
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
+private:
     CMaterialBatcher* m_Owner;
 };
 

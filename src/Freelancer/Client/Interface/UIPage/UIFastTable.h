@@ -76,9 +76,9 @@ public:
     // back to 1 and call vftable slot 0 with 1 (delete this) and return 0, else return the count.
     unsigned Release();
 
+private:
     unsigned m_RefCount; // +0x04
 
-private:
     CUIFastTableRefCounter(CUIFastTableRefCounter const&) = delete;
     CUIFastTableRefCounter& operator=(CUIFastTableRefCounter const&) = delete;
 };

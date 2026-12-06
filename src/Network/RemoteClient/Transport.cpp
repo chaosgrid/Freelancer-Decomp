@@ -81,6 +81,12 @@ namespace
             Disconnect();
         }
 
+        void MarkLoginAccepted() { m_LoginAccepted = true; }
+        bool IsRefused() const { return m_Refused; }
+        bool IsDisconnectReported() const { return m_DisconnectReported; }
+        void MarkDisconnectReported() { m_DisconnectReported = true; }
+
+    private:
         unsigned int m_ClientID = 0;
         // Set by RemoteClientMarkLoginAccepted once Server.dll accepts this connection's login.
         bool m_LoginAccepted = false;
@@ -147,12 +153,12 @@ void CClientImpl::DisconnectClient(unsigned int clientID)
     CRemoteClientProxy* proxy = static_cast<CRemoteClientProxy*>(FindProxy(clientID));
     if (proxy != nullptr)
     {
-        if (proxy->m_DisconnectReported)
+        if (proxy->IsDisconnectReported())
             return;
-        proxy->m_DisconnectReported = true;
+        proxy->MarkDisconnectReported();
     }
     --m_NumClients;
-    if (proxy != nullptr && !proxy->m_Refused)
+    if (proxy != nullptr && !proxy->IsRefused())
         proxy->Refuse();
     RemoteClientGetServer()->DisConnect(clientID, (FLConnection)0);
 }
@@ -246,7 +252,7 @@ void SetRemoteClientResponseData(bool allowPvp, bool allowNewPlayers,
     unsigned int prefixLength = (unsigned int)strlen(buffer);
     wcscpy(reinterpret_cast<wchar_t*>(buffer + prefixLength), description);
     unsigned int descriptionLength = (unsigned int)wcslen(description);
-    g_Client.m_Host->SetEnumResponse(buffer, prefixLength + descriptionLength * 2 + 2);
+    g_Client.GetHost()->SetEnumResponse(buffer, prefixLength + descriptionLength * 2 + 2);
 }
 
 void SetServerLogFunction(RemoteClientLogFunction function)
@@ -264,19 +270,19 @@ void ForceClientLogout(unsigned int clientID)
 
 void GetRemoteClientPort(std::vector<unsigned long>& ports)
 {
-    g_Client.m_Host->GetPort(ports);
+    g_Client.GetHost()->GetPort(ports);
 }
 
 void SetRemoteClientPassword(const wchar_t* password)
 {
-    if (g_Client.m_Host != nullptr)
-        g_Client.m_Host->SetPassword(password);
+    if (g_Client.GetHost() != nullptr)
+        g_Client.GetHost()->SetPassword(password);
 }
 
 void SetRemoteClientSessionName(const wchar_t* name)
 {
-    if (g_Client.m_Host != nullptr)
-        g_Client.m_Host->SetSessionName(name);
+    if (g_Client.GetHost() != nullptr)
+        g_Client.GetHost()->SetSessionName(name);
 }
 
 IServer* RemoteClientGetServer()
@@ -299,7 +305,7 @@ void RemoteClientMarkLoginAccepted(unsigned int clientID)
 {
     CDPClientProxy* const proxy = g_Client.FindProxy(clientID);
     if (proxy != nullptr)
-        static_cast<CRemoteClientProxy*>(proxy)->m_LoginAccepted = true;
+        static_cast<CRemoteClientProxy*>(proxy)->MarkLoginAccepted();
 }
 
 extern "C" REMOTECLIENT_API IClient* GetClientInterface()
@@ -314,7 +320,7 @@ extern "C" REMOTECLIENT_API IChatClient* GetChatClientInterface()
 
 int GetNumClients()
 {
-    return g_Client.m_NumClients;
+    return g_Client.GetNumClients();
 }
 
 CDPServer* CreateRemoteClientHost()
@@ -331,8 +337,8 @@ CRemoteClientProxy::~CRemoteClientProxy()
 {
     // Retail (06b39284) clears the slot whatever it holds; the port only while it is this
     // proxy's.
-    if (m_ClientID != 0 && m_ClientID <= 128 && g_Client.m_ClientProxies[m_ClientID - 1] == this)
-        g_Client.m_ClientProxies[m_ClientID - 1] = nullptr;
+    if (m_ClientID != 0 && m_ClientID <= 128 && g_Client.GetClientProxy(m_ClientID - 1) == this)
+        g_Client.SetClientProxy(m_ClientID - 1, nullptr);
 }
 
 void CRemoteClientProxy::OnDisconnect()
@@ -351,17 +357,17 @@ void CRemoteClientProxy::OnConnect(long result)
     {
         for (unsigned int index = 0; index < 128; ++index)
         {
-            if (g_Client.m_ClientProxies[index] == nullptr)
+            if (g_Client.GetClientProxy(index) == nullptr)
             {
-                g_Client.m_ClientProxies[index] = this;
+                g_Client.SetClientProxy(index, this);
                 m_ClientID = index + 1;
                 break;
             }
         }
     }
-    ++g_Client.m_NumClients;
+    g_Client.CountClient();
     CConnectResponsePacket* packet = nullptr;
-    if (g_Client.m_PacketFactory->AllocateAs(FLPACKET_SERVER_CONNECTRESPONSE, &packet) == 0)
+    if (g_Client.GetPacketFactory()->AllocateAs(FLPACKET_SERVER_CONNECTRESPONSE, &packet) == 0)
     {
         packet->m_Value = m_ClientID;
         g_Client.PushToClient(m_ClientID, packet);
@@ -411,7 +417,7 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
 
         CDAPacket* packet = nullptr;
         unsigned int decodedSize = 0;
-        g_Client.m_PacketFactory->Allocate(channel, opcode, &packet);
+        g_Client.GetPacketFactory()->Allocate(channel, opcode, &packet);
         if (packet == nullptr)
         {
             Refuse();
@@ -440,7 +446,7 @@ int GetClientStats(ClientStats* stats, int* count)
     int written = 0;
     for (unsigned int index = 0; index < 128; ++index)
     {
-        CDPClientProxy* proxy = g_Client.m_ClientProxies[index];
+        CDPClientProxy* proxy = g_Client.GetClientProxy(index);
         if (proxy == nullptr)
             continue;
 

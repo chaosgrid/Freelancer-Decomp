@@ -157,8 +157,10 @@ struct RPCEquipWireListHeader {
 // operator delete, 06da2205).
 // Retail size 0x4.
 struct RPCEquipWireHandle {
+private:
     RPCEquipWireListHeader* m_List;  // +0x00, null until the first push_back
 
+public:
     RPCEquipWireHandle() : m_List(nullptr) {}
     __declspec(dllexport) ~RPCEquipWireHandle();         // FUN_06d91340
     RPCEquipWireHandle(const RPCEquipWireHandle&) = delete;
@@ -166,6 +168,9 @@ struct RPCEquipWireHandle {
 
     // FUN_06d913e0 -- the handle's only accessor.
     RPCEquipWireListHeader* GetList() const;
+
+    // The constructor's null store on raw memory; nothing is freed.
+    void ClearList() { m_List = nullptr; }
 
     // FUN_06d91580 -- push_back(record). Creates the header and its dummy node on the
     // first call (operator new(0xc) twice), then links one operator new(0xc) node at the

@@ -385,6 +385,7 @@ namespace
         void Destroy() override;
         int Update(float deltaSeconds) override;
 
+    private:
         // Its static initializer LAB_00437140 only stamps the vptr; the three bytes start at 0
         // (.bss).
         unsigned char m_FirstFramePending = 0; // +0x04

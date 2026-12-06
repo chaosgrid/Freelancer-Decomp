@@ -40,6 +40,7 @@ public:
     // 0x100012a0: AddRef for a lock, Release for an unlock, on the factory itself. S_OK.
     HRESULT __stdcall LockServer(BOOL lock) override;
 
+private:
     volatile long m_RefCount;      // +0x04
     unsigned long m_ClassIndex;    // +0x08 entry of g_GunClasses
 };

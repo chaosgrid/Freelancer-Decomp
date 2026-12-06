@@ -169,7 +169,7 @@ HRESULT __stdcall CryptKey::DeriveFromData(const BYTE* data, DWORD length)
     HRESULT result = S_OK;
     HCRYPTHASH hash = 0;
     HCRYPTKEY newKey = 0;
-    const HCRYPTPROV provider = m_Context->m_Provider;
+    const HCRYPTPROV provider = m_Context->GetProvider();
     if (CryptCreateHash(provider, CALG_MD5, 0, 0, &hash) && CryptHashData(hash, data, length, 0) &&
         CryptDeriveKey(provider, CALG_RC4, hash, GUN_SESSION_KEY_FLAGS, &newKey))
     {
@@ -195,7 +195,7 @@ HRESULT __stdcall CryptKey::ExportSimpleBlob(GunBlob** blob)
     BYTE buffer[0x400];
     DWORD length = sizeof(buffer);
     HRESULT result;
-    if (!CryptExportKey(m_Key, owner->m_ExchangeKey, SIMPLEBLOB, 0, buffer, &length))
+    if (!CryptExportKey(m_Key, owner->GetExchangeKeyHandle(), SIMPLEBLOB, 0, buffer, &length))
     {
         result = HRESULT_FROM_WIN32(GetLastError());
     }

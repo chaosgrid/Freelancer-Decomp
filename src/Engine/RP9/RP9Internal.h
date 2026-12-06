@@ -329,6 +329,7 @@ public:
     unsigned long DACOM_API Release() override;
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
 
+private:
     unsigned long m_RefCount;
     const char* m_Name;
 };

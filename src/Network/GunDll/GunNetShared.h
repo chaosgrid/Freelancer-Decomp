@@ -86,6 +86,7 @@ public:
     // offset reaches Size.
     virtual void __stdcall Dispatch(CGunRecordSink* sink, unsigned long time);
 
+private:
     const unsigned char* m_Data;     // +0x04
     unsigned long m_Size;            // +0x08
     GunRecordContext* m_Context;    // +0x0c

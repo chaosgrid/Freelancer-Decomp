@@ -864,8 +864,10 @@ namespace
     // Image dtor on +0x210 only). Both are the compiler-generated special members of this struct.
     struct CIntroFocus : public IEnvironment  // retail: IntroFocus
     {
+    private:
         MenuNavState m_Nav;
 
+    public:
         // Slots 0 and 3 (0x0043d8f0).
         bool OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c) override
         {

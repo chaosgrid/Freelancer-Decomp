@@ -59,7 +59,7 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 
-public:
+private:
 	CRichEditCtrl m_Banner;            // +0x80  control 0x42b
 	CStatic m_Title;                   // +0xc0  control 0x428 ("Agency FB" 48 pt)
 	CListCtrl m_StatsList;             // +0x100 control 0x410

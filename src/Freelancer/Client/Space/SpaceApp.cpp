@@ -134,14 +134,14 @@ void CSpaceApp::UpdateSpaceDocking()
         {
             m_SpaceReady = 0;
             if (m_ScriptCameraLatch == 0)
-                CSpaceApp::SwitchCameraMode("player", nullptr);
+                SwitchCameraMode("player", nullptr);
         }
     }
     else if (m_DockingPending == 0)
     {
         // The object the active camera (not tested again after the frame's own test)
         // watches through its +0xc0 BaseWatcher; null when nothing is watched.
-        CGameCamera* const cam = CSpaceApp::GetActiveCamera();
+        CGameCamera* const cam = GetActiveCamera();
         IObjRW* const watchedObjRW = WatchedObject(cam->GetWatched());
         // The camera must be watching exactly the player's ship.
         CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
@@ -169,7 +169,7 @@ void CSpaceApp::UpdateSpaceDocking()
                     if (GetDockCameraCsys(port, portIndex, &dockCsys))
                     {
                         // The body of FUN_0054bb90, inlined in retail.
-                        CSpaceApp::SetDockingCameraTransform(&dockCsys);
+                        SetDockingCameraTransform(&dockCsys);
                     }
                 }
                 // HUD_Status is not null-tested.
@@ -589,7 +589,7 @@ void CSpaceApp::ArmDeathCamera()
     // A first-person view goes to "third_person" on the player's object first.
     death->SetDriftDamping(0.5f);
     if (g_SpaceApp.m_ActiveCamera == &g_SpaceApp.m_FirstPerson)
-        CSpaceApp::SwitchCameraMode("third_person", GetPlayerObjRW());
+        SwitchCameraMode("third_person", GetPlayerObjRW());
 
     // The listener camera's (FUN_0040f130) transform into the death camera's World, its 3x3
     // into the shake matrix, its position into the drift accumulator.
@@ -611,7 +611,7 @@ void CSpaceApp::ArmDeathCamera()
         eqObj->SetControlExclusion(3);
 
     // The player's object is re-read.
-    CSpaceApp::SwitchCameraMode("death", GetPlayerObjRW());
+    SwitchCameraMode("death", GetPlayerObjRW());
 }
 
 void CSpaceApp::SetStaticCameraTransform(const Transform* csys)
@@ -623,7 +623,7 @@ void CSpaceApp::SetStaticCameraTransform(const Transform* csys)
     staticObject->SetWorldPos(csys->translation);
 
     if (g_SpaceApp.m_CameraReady != 0)
-        CSpaceApp::SwitchCameraMode("static", nullptr);
+        SwitchCameraMode("static", nullptr);
 }
 
 void SetPendingLandBase(unsigned const* baseID)
@@ -871,7 +871,7 @@ bool CSpaceApp::Init(int param)
     // FUN_00549bc0(this, 0, 0), then the cockpit shake amplitude DAT_00675294 = 0.
     m_DockingPending = 0;
     RefreshLoadingProgress();
-    CSpaceApp::InstallCamera(nullptr, false);
+    InstallCamera(nullptr, false);
     ResetCameraShakeAmount();
     RefreshLoadingProgress();
 
@@ -904,7 +904,7 @@ bool CSpaceApp::Init(int param)
         m_PlayerPreference = 0;
 
     if (m_ActiveCamera == nullptr)
-        CSpaceApp::SwitchCameraMode("player", nullptr);
+        SwitchCameraMode("player", nullptr);
 
     // No launch answer -> DAT_0067ecbd (single player) or DAT_0067ecbe.
     WaitForServerResponse(GetPlayerLaunchAcknowledgedByte(), 5.0f, 60.0f);
@@ -934,7 +934,7 @@ int CSpaceApp::Update(float deltaSeconds)
     // the active camera's slot 0x78. Returns DAT_00679778, the next client state (0 = stay).
 
     // No active camera -> 6, leave space.
-    if (CSpaceApp::GetActiveCamera() == nullptr)
+    if (GetActiveCamera() == nullptr)
         return CLIENT_STATE_MENU;
 
     // The simulation half, skipped while FUN_0042d740 holds the local server.
@@ -971,7 +971,7 @@ int CSpaceApp::Update(float deltaSeconds)
         UpdateSpaceDocking();
 
         // The active camera's slot 0x6c, re-read and tested.
-        CGameCamera* const cam = CSpaceApp::GetActiveCamera();
+        CGameCamera* const cam = GetActiveCamera();
         if (cam != nullptr)
             cam->Update(deltaSeconds);
 
@@ -982,10 +982,10 @@ int CSpaceApp::Update(float deltaSeconds)
     // The sound environment from the camera's slot 0x7c into FUN_00428030, then the mixer
     // FUN_00428040. No null test: the camera was checked on entry.
     {
-        CGameCamera* const cam = CSpaceApp::GetActiveCamera();
+        CGameCamera* const cam = GetActiveCamera();
         SetClientAudioMode(
             cam->GetSoundMode());
-        TickClientSoundMixer(CSpaceApp::GetActiveCamera(), deltaSeconds);
+        TickClientSoundMixer(GetActiveCamera(), deltaSeconds);
     }
 
     // FUN_00424f30, kept for the present below.
@@ -1000,11 +1000,11 @@ int CSpaceApp::Update(float deltaSeconds)
         HUDTargetableObjectsHideAlertsInLetterbox();
 
         // FUN_0051b4b0 (letterbox, clear, viewport, Win3D camera) and the camera's slot 0x78.
-        CGameCamera* const cam = CSpaceApp::GetActiveCamera();
+        CGameCamera* const cam = GetActiveCamera();
         if (cam != nullptr)
         {
             cam->BeginFrame();
-            CGameCamera* const drawCam = CSpaceApp::GetActiveCamera();
+            CGameCamera* const drawCam = GetActiveCamera();
             drawCam->DrawScene(0xffff, 0);
         }
 
@@ -1016,7 +1016,7 @@ int CSpaceApp::Update(float deltaSeconds)
         // With Dt > 0 and the server tick not paused (FUN_0042d730), the fade.
         if (deltaSeconds > 0.0f && !IsClientServerTickPaused())
         {
-            CSpaceCamera* const fadeCam = CSpaceApp::GetActiveCamera();
+            CSpaceCamera* const fadeCam = GetActiveCamera();
             UpdateFade(deltaSeconds);
             DrawFade(AsCamera(fadeCam));
         }
@@ -1048,7 +1048,7 @@ int CSpaceApp::Update(float deltaSeconds)
     // the player ship is gone -- FUN_00471e80 once, latched in +0x09 -- or the camera returns to
     // "player", attached to the player object, and retail +0xba8 drops.
     {
-        CGameCamera* const cam = CSpaceApp::GetActiveCamera();
+        CGameCamera* const cam = GetActiveCamera();
         if (cam != nullptr &&
             cam->IsFinished())
         {
@@ -1063,7 +1063,7 @@ int CSpaceApp::Update(float deltaSeconds)
             }
             else
             {
-                CSpaceApp::SwitchCameraMode("player", player);
+                SwitchCameraMode("player", player);
                 m_ScriptCameraLatch = 0;
             }
         }
@@ -1102,10 +1102,10 @@ void CSpaceApp::Destroy()
     CharacterInfoDB::ResetScripts();
 
     // FUN_00549bc0(this, 0, 0) -- deactivate the active camera.
-    CSpaceApp::InstallCamera(nullptr, false);
+    InstallCamera(nullptr, false);
 
     // FUN_00518410 on the first-person camera, the empty OnDisconnect on three others.
-    CSpaceApp::ReleaseCameraParts();
+    ReleaseCameraParts();
 
     HUDElementListShutdown(); // FUN_004c77a0
 

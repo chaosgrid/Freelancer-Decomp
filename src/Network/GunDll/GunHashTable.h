@@ -69,13 +69,22 @@ protected:
     static void UnlinkAndFree(Node* node);
 
 public:
+    long GetCount() const { return m_Count; }
+
+private:
     unsigned short m_BucketCount;   // +0x00
+
+protected:
     unsigned short m_Mask;          // +0x02 BucketCount - 1
     Node* m_Buckets;               // +0x04 m_InlineBucket when BucketCount < 2
     CompareFn m_Compare;             // +0x08
     HashFn m_Hash;                   // +0x0c
     TouchFn m_Touch;                 // +0x10
+
+private:
     Node m_InlineBucket;           // +0x14
+
+protected:
     long m_Count;                   // +0x24 values in the table
     long m_IterationDepth;          // +0x28 ForEach calls in progress
 };

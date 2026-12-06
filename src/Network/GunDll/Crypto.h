@@ -60,6 +60,11 @@ public:
     // 0x10007950: a new key of this context derived from Data; *Key is written on success only.
     HRESULT __stdcall DeriveKeyFromData(CryptKey** key, DWORD length, const BYTE* data);
 
+    HCRYPTPROV GetProvider() const { return m_Provider; }
+    // GetExchangeKey is the operation that fetches the container's key.
+    HCRYPTKEY GetExchangeKeyHandle() const { return m_ExchangeKey; }
+
+private:
     unsigned char m_ContainerSet;   // +0x00 set by SetContainer
     unsigned char m_BaseProvider;   // +0x01 1 from the constructor
     char* m_ContainerName;           // +0x04 GunAlloc copy
@@ -87,6 +92,7 @@ public:
     // receives the length. BufferSize is the size of Data's buffer.
     HRESULT __stdcall Encrypt(BYTE* data, DWORD length, DWORD bufferSize, DWORD* written);
 
+private:
     CryptContext* m_Context;        // +0x00
     HCRYPTKEY m_Key;                 // +0x04
 };

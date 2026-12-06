@@ -68,6 +68,7 @@ namespace PhySys
         // Slot 0, FUN_06285ec0
         int check_ray_against_compact_ledge_os(const IVP_Compact_Ledge* ledge) override;
 
+    private:
         CPhySurfaceManager* m_Manager; // +0x50
     };
 }

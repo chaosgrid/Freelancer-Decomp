@@ -80,6 +80,9 @@ struct CRemoteServerImpl final : IServerImpl
     // here): decode a received block packet by packet and hand each to HandlePacket.
     void DecodeReceivedPackets(const unsigned char* data, unsigned int size);
 
+    void SetConnected(bool connected) { m_Connected = connected; }
+
+private:
     CRemoteServerConnection* m_Connection = nullptr;
     // Retail has a CRITICAL_SECTION here that Startup initialises on every path (06bd99fd) and
     // Shutdown deletes (06bd9aa9). Nothing enters it, in this module or in freelancer.exe, so
@@ -217,7 +220,7 @@ void CRemoteServerConnection::OnReceive(unsigned char* data, unsigned long size)
 // LAB_06bd98c0.
 void CRemoteServerConnection::OnDisconnect()
 {
-    g_Server.m_Connected = false;
+    g_Server.SetConnected(false);
     g_StartupClient->DisconnectClient(0);
 }
 

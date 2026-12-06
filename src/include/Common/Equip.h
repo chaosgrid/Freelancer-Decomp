@@ -365,6 +365,7 @@ public:
     virtual bool Connect(CAttachedEquip* equip);
     virtual CObject* Disconnect(CAttachedEquip* equip, bool makeDebris);
 
+private:
     long m_EngineInstanceID;            // +0x04  -1
     unsigned m_HPCRC;                   // +0x08
     unsigned char m_Collisions;        // +0x0c
@@ -389,6 +390,7 @@ public:
     virtual bool Connect(CAttachedEquip* equip);
     virtual CObject* Disconnect(CAttachedEquip* equip, bool makeDebris);
 
+private:
     CObject* m_EquipObject;             // +0x04
 };
 

@@ -1265,21 +1265,24 @@ namespace
     const unsigned long ATMOSPHERE_EPS_BITS = 0x33D6BF95;
 } // namespace
 
-static_assert(offsetof(CMaterial, m_Pipeline) == 0x04, "Pipeline +4");
-static_assert(offsetof(CMaterial, m_TexLib) == 0x08, "TexLib +8");
-static_assert(offsetof(CMaterial, m_VBMgr) == 0x0C, "VBMgr +C");
-static_assert(offsetof(CMaterial, m_RPDraw) == 0x10, "IRPDraw +10");
-static_assert(offsetof(CMaterial, m_InstanceName) == 0x14, "instance name +14");
-static_assert(offsetof(CMaterial, m_TexBlocks) == 0x18, "texblock +18");
-static_assert(offsetof(CMaterial, m_TexCount) == 0x1C, "tex count +1C");
-static_assert(offsetof(CMaterial, m_DiffuseR) == 0x20, "Diffuse +20");
-static_assert(offsetof(CMaterial, m_Opacity) == 0x2C, "Opacity +2C");
-static_assert(offsetof(CMaterial, m_Ambient) == 0x30, "Ambient +30");
-static_assert(offsetof(CMaterial, m_Specular) == 0x40, "Specular +40");
-static_assert(offsetof(CMaterial, m_Emissive) == 0x50, "Emissive +50");
-static_assert(offsetof(CMaterial, m_SpecularPower) == 0x60, "SpecularPower +60");
-static_assert(offsetof(CMaterial, m_Alphablend) == 0x64, "Oc flag +64");
-static_assert(offsetof(CMaterial, m_Alphatest) == 0x65, "alphatest +65");
+struct CMaterial::LayoutCheck
+{
+    static_assert(offsetof(CMaterial, m_Pipeline) == 0x04, "Pipeline +4");
+    static_assert(offsetof(CMaterial, m_TexLib) == 0x08, "TexLib +8");
+    static_assert(offsetof(CMaterial, m_VBMgr) == 0x0C, "VBMgr +C");
+    static_assert(offsetof(CMaterial, m_RPDraw) == 0x10, "IRPDraw +10");
+    static_assert(offsetof(CMaterial, m_InstanceName) == 0x14, "instance name +14");
+    static_assert(offsetof(CMaterial, m_TexBlocks) == 0x18, "texblock +18");
+    static_assert(offsetof(CMaterial, m_TexCount) == 0x1C, "tex count +1C");
+    static_assert(offsetof(CMaterial, m_DiffuseR) == 0x20, "Diffuse +20");
+    static_assert(offsetof(CMaterial, m_Opacity) == 0x2C, "Opacity +2C");
+    static_assert(offsetof(CMaterial, m_Ambient) == 0x30, "Ambient +30");
+    static_assert(offsetof(CMaterial, m_Specular) == 0x40, "Specular +40");
+    static_assert(offsetof(CMaterial, m_Emissive) == 0x50, "Emissive +50");
+    static_assert(offsetof(CMaterial, m_SpecularPower) == 0x60, "SpecularPower +60");
+    static_assert(offsetof(CMaterial, m_Alphablend) == 0x64, "Oc flag +64");
+    static_assert(offsetof(CMaterial, m_Alphatest) == 0x65, "alphatest +65");
+};
 
 Genresult DACOM_API CMaterial::Initialize(IDAComponent* component)
 {

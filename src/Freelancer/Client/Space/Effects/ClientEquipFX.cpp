@@ -1135,6 +1135,7 @@ namespace
         // FUN_00532490.
         bool Update(float dt) override;
 
+    private:
         // +0x10 the 0x10-byte effect companion {arch, ISoundSource*, effect, CGameLight*} that
         // FUN_00503070 fills.
         EffectCompanion m_Companion;

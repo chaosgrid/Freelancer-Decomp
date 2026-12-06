@@ -56,7 +56,10 @@ public:
     // FUN_06ebf700 (shared with Act by /OPT:ICF): +0x08 = id.
     void SetTriggerID(unsigned int id);
 
+protected:
     CMissionScript* m_Mission; // +0x04
+
+private:
     unsigned int m_TriggerID;  // +0x08 ID_String
 };
 
@@ -70,6 +73,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ebf770
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ebf750
 
+private:
     unsigned int m_BaseID; // +0x0c (ctor 0; "ANY" leaves 0 = any base)
 };
 
@@ -80,6 +84,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ebf770
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ebf750
 
+private:
     unsigned int m_BaseID; // +0x0c
 };
 
@@ -92,6 +97,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ebf940
     void OnActivate() override;                                 // LAB_06ebf8f0
 
+private:
     FixedString<0x30> m_ScannerLabel; // +0x0c
     FixedString<0x30> m_ScannedLabel; // +0x40
     unsigned int m_ScannerID;    // +0x74 (ctor 0) resolved id, written by OnActivate
@@ -107,6 +113,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ebfa20
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ebfac0
 
+private:
     unsigned int m_LocationID;  // +0x0c pub::GF::FindLocation(base, s1)
     FixedString<0x20> m_Character;  // +0x10 s0
     unsigned int m_BaseID;      // +0x34 pub::GetBaseID(s2)
@@ -121,6 +128,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ec0f90
     void OnActivate() override;                                 // FUN_06ec0f70
 
+private:
     FixedString<0x30> m_SourceLabel;  // +0x0c optional s1
     unsigned int m_CommID;        // +0x40 pub::GetNicknameId(s0)
     unsigned int m_SourceObjID;   // +0x44 FUN_06f15940(+0x0c)
@@ -142,6 +150,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ec10e0
     void OnActivate() override;                                 // FUN_06ec10c0
 
+private:
     FixedString<0x30> m_ObjectLabel; // +0x0c s1
     float m_PlaneA;              // +0x40 f2 (not set by the ctor)
     float m_PlaneB;              // +0x44 f3
@@ -172,6 +181,7 @@ public:
     void Save(FILE* file) override;                             // LAB_06ec0e70
     void Load(INIReader* reader) override;                     // FUN_06ec0e90
 
+private:
     int m_Count;                 // +0x0c destroyed so far (OnActivate 0; not set by the ctor)
     int m_Needed;                // +0x10 (ctor -1) i1 when >= -1
     unsigned int m_Label;        // +0x14 ID_String CreateID(s0)
@@ -189,6 +199,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ec0530
     void OnActivate() override;                                 // FUN_06ec0410
 
+private:
     FixedString<0x30> m_ObjectLabel; // +0x0c s0
     FixedString<0x30> m_CircleObj;   // +0x40 s1
     unsigned int m_CircleObjID;  // +0x74 (ctor 0) pub::GetNicknameId(+0x44)
@@ -211,6 +222,7 @@ public:
     void Save(FILE* file) override;                             // LAB_06ec0b00
     void Load(INIReader* reader) override;                     // FUN_06ec0b30
 
+private:
     FixedString<0x30> m_ObjectA;      // +0x0c s1
     FixedString<0x30> m_ObjectB;      // +0x40 s2
     float m_DistanceSq;           // +0x74 f3, squared when > 0 (not set by the ctor)
@@ -234,6 +246,7 @@ public:
     void Save(FILE* file) override;                             // LAB_06ebfe60
     void Load(INIReader* reader) override;                     // FUN_06ebfe90
 
+private:
     float m_PositionX;           // +0x0c f2
     float m_PositionY;           // +0x10 f3
     float m_PositionZ;           // +0x14 f4
@@ -264,6 +277,7 @@ public:
     // FUN_06ec0110: ticks only while every labelled object is in range.
     bool MatchesAll(float deltaSeconds);
 
+private:
     float m_PositionX;       // +0x0c f3
     float m_PositionY;       // +0x10 f4
     float m_PositionZ;       // +0x14 f5
@@ -285,6 +299,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ec7900
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ec25d0
 
+private:
     unsigned int m_EncounterID; // +0x0c ID_String CreateID(s0)
 };
 
@@ -296,6 +311,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ec2600
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ec26b0
 
+private:
     int m_Wanted; // +0x0c "yes" 0, "no" 1 (not set by the ctor)
 };
 
@@ -308,6 +324,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ec2ba0
     void OnActivate() override;                                 // FUN_06ec2b60
 
+private:
     FixedString<0x30> m_ObjectLabel;   // +0x0c s0
     FixedString<0x30> m_AttackerLabel; // +0x40 optional s2
     float m_Health;                // +0x74 f1 (not set by the ctor)
@@ -323,6 +340,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ecdb30
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ec2700
 
+private:
     unsigned char m_InSpace; // +0x0c (ctor 1) b0
 };
 
@@ -334,6 +352,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ec2750
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ec27c0
 
+private:
     FixedString<0x30> m_ObjectLabel; // +0x0c s1
     unsigned char m_InLane;     // +0x40 (ctor 1) b0
 };
@@ -347,6 +366,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ec2980
     void OnActivate() override;                                 // FUN_06ec2960
 
+private:
     unsigned char m_InZone;     // +0x0c (ctor 1) b0
     unsigned int m_ZoneFlags;    // +0x10 (ctor 0) OBJECT_ZONE 0x7fc0, EXCLUSION_ZONE 0x30000,
                                //       NEBULA_ZONE 0x8000, DUST_ZONE 0x200000
@@ -362,6 +382,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ec2cf0
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ec2d60
 
+private:
     FixedString<0x30> m_Jumpgate; // +0x0c s0
     unsigned int m_GateID;    // +0x40 (ctor 0) pub::GetNicknameId(+0x10)
 };
@@ -374,6 +395,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ec2d80
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ec2dd0
 
+private:
     unsigned int m_SystemID; // +0x0c (ctor 0; "ANY" leaves 0)
 };
 
@@ -386,6 +408,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ec2f10
     void OnActivate() override;                                 // FUN_06ec2ef0
 
+private:
     FixedString<0x30> m_BaseNickname; // +0x0c optional s1
     FixedString<0x30> m_ShipLabel;    // +0x40 s0
     unsigned int m_BaseID;        // +0x74 (ctor 0) pub::GetNicknameId(+0x10)
@@ -401,6 +424,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ec2f70
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ec2fc0
 
+private:
     unsigned int m_LocationID; // +0x0c (ctor 0) pub::GF::FindLocation(base, s0)
     unsigned int m_BaseID;     // +0x10 (ctor 0) pub::GetBaseID(s1)
 };
@@ -412,6 +436,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ec2f70
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ec2fc0
 
+private:
     unsigned int m_LocationID; // +0x0c
     unsigned int m_BaseID;     // +0x10
 };
@@ -428,6 +453,7 @@ public:
     void Save(FILE* file) override;                             // LAB_06ec31e0
     void Load(INIReader* reader) override;                     // FUN_06ec3200
 
+private:
     unsigned int m_LootLabel;    // +0x0c ID_String (ctor DAT_06fcefc8) CreateID(s0)
     FixedString<0x30> m_ShipLabel;   // +0x10 s1
     int m_Count;                 // +0x44 (OnActivate 0; not set by the ctor)
@@ -449,6 +475,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ec3250
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ec32b0
 
+private:
     int m_Response; // +0x0c "accept" 0, "reject" 1 (not set by the ctor)
 };
 
@@ -473,6 +500,7 @@ public:
     void Save(FILE* file) override;                             // FUN_06ec3920
     void Load(INIReader* reader) override;                     // LAB_06ec3970
 
+private:
     std::list<NpcSystemEntry> m_Ships;       // +0x0c parsed labels ("Player" appended)
     // +0x18: copy of +0x24 made by Load; while non-empty, labels without a ship are kept
     // waiting, and message 0x1010 (NPC created) strikes them off by nickname.
@@ -500,6 +528,7 @@ public:
     void Save(FILE* file) override;                             // FUN_06ec3f80
     void Load(INIReader* reader) override;                     // LAB_06ec3fd0
 
+private:
     std::list<NpcSystemEntry> m_Ships;       // +0x0c
     std::list<NpcSystemEntry> m_Awaited;     // +0x18 copy of +0x24 made by Load
     std::list<NpcSystemEntry> m_Pending;     // +0x24
@@ -526,6 +555,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ec2010
     void OnActivate() override;                                 // FUN_06ec1ff0
 
+private:
     int m_BehaviorID;            // +0x0c BehaviorTypes::get_behavior_id(s0) (not set by the ctor)
     FixedString<0x30> m_TargetLabel; // +0x10 optional s1
     unsigned char m_Inverse;    // +0x44 (ctor 0) s1 contains "inverse"
@@ -540,6 +570,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ec20d0
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ec21d0
 
+private:
     unsigned int m_ButtonMask; // +0x0c (ctor 0) YES 1, NO 2, LATER 4, CLOSE 8
 };
 
@@ -554,6 +585,7 @@ public:
     void Save(FILE* file) override;                             // LAB_06ec2390
     void Load(INIReader* reader) override;                     // FUN_06ec23b0
 
+private:
     FixedString<0x30> m_TargetLabel;   // +0x0c s0
     FixedString<0x30> m_ShooterLabel;  // +0x40 optional s2
     int m_Needed;                  // +0x74 (ctor 1) i1
@@ -573,6 +605,7 @@ public:
     void Save(FILE* file) override;                             // LAB_06ec2560
     void Load(INIReader* reader) override;                     // FUN_06ec2580
 
+private:
     unsigned int m_TargetLabel;   // +0x0c ID_String CreateID(s0)
     FixedString<0x30> m_ShooterLabel; // +0x10 optional s2
     int m_Needed;                 // +0x44 (ctor 1) i1
@@ -588,6 +621,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ec1be0
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ec1c50
 
+private:
     FixedString<0x80> m_RTCFile; // +0x0c s0 (clamped to 0x7f)
 };
 
@@ -599,6 +633,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ebfa20
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ec1cc0
 
+private:
     unsigned int m_LocationID; // +0x0c (ctor 0)
     FixedString<0x20> m_Rumor;     // +0x10
     unsigned int m_BaseID;     // +0x34 (ctor 0)
@@ -613,6 +648,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ec1d00
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ebf750
 
+private:
     unsigned int m_SystemID; // +0x0c (ctor 0)
 };
 
@@ -623,6 +659,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ec1d00
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ebf750
 
+private:
     unsigned int m_SystemID; // +0x0c
 };
 
@@ -634,6 +671,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ec1db0
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ec1e30
 
+private:
     unsigned int m_FromSystemID; // +0x0c (ctor 0) optional s1
     unsigned int m_SystemID;     // +0x10 (ctor 0) s0
 };
@@ -646,6 +684,7 @@ public:
     void Parse(INIReader& reader) override;                    // FUN_06ec1e80
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ec1f00
 
+private:
     unsigned int m_SystemID;   // +0x0c (ctor 0) s0
     unsigned int m_ToSystemID; // +0x10 (ctor 0) optional s1
 };
@@ -661,6 +700,7 @@ public:
     void Save(FILE* file) override;                             // LAB_06ec14d0
     void Load(INIReader* reader) override;                     // FUN_06ec1500
 
+private:
     FixedString<0x30> m_ShipA;      // +0x0c s0
     FixedString<0x30> m_ShipB;      // +0x40 s1
     unsigned int m_ShipAID;     // +0x74 (ctor 0) FUN_06f15940(+0x0c)
@@ -692,6 +732,7 @@ public:
     void Save(FILE* file) override;                                    // LAB_06ec16c0
     void Load(INIReader* reader) override;                            // FUN_06ec16e0
 
+private:
     float m_Elapsed;           // +0x0c
     float m_Duration;          // +0x10
     unsigned char m_RunOnBase; // +0x14
@@ -706,6 +747,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ec1900
     void OnActivate() override;                                 // FUN_06ec1b20
 
+private:
     FixedString<0x30> m_ShipLabel; // +0x0c s0
     FixedString<0x30> m_RingA;     // +0x40 s1
     FixedString<0x30> m_RingB;     // +0x74 s2
@@ -724,6 +766,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ec1b40
     void OnActivate() override;                                 // FUN_06ec1b20
 
+private:
     FixedString<0x30> m_ShipLabel; // +0x0c s0
     FixedString<0x30> m_RingA;     // +0x40 s1
     FixedString<0x30> m_RingB;     // +0x74 optional s2 (the ctor only zeroes it)
@@ -750,6 +793,7 @@ public:
     void Parse(INIReader& reader) override;                    // LAB_06ec4310
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ec4350
 
+private:
     unsigned int m_WatchedTriggerID; // +0x0c ID_String CreateID(s0)
     unsigned int m_WantedState;      // +0x10 ID_String CreateID(s1): ACTIVE/INACTIVE/COMPLETE/ON/OFF
 };
@@ -771,6 +815,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ec4670
     void OnActivate() override;                                 // FUN_06ec4640
 
+private:
     int m_Compare;               // +0x0c (ctor 0) "lt" 0, "gt" 1, "eq" 2
     FixedString<0x30> m_ObjectA;     // +0x10 s0
     FixedString<0x30> m_ObjectB;     // +0x44 s1

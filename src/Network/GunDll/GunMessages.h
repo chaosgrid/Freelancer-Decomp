@@ -54,7 +54,16 @@ public:
     // 0x1001c6a0: "<Name ".
     HRESULT __stdcall WriteOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length);
 
+    bool IsReady() const { return m_Ready != 0; }
+    unsigned long GetType() const { return m_Type; }
+    CXmlDocument* GetDocument() const { return m_Document; }
+
+    struct LayoutCheck;
+
+protected:
     unsigned char m_Ready;          // +0x04
+
+private:
     unsigned long m_Type;            // +0x08
     CXmlDocument* m_Document;        // +0x0c received messages only
     char* m_Text;                    // +0x10 UTF-8 text cached by Render
@@ -97,6 +106,7 @@ public:
     // 0x1001c7a0: "<Name Cx="0x%x" ".
     HRESULT __stdcall WriteCxOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length);
 
+private:
     unsigned long m_Cx;              // +0x1c
 };
 
@@ -117,6 +127,12 @@ public:
     // 0x1001c920: "<Name Cx="0x%x" HR="0x%x" ".
     HRESULT __stdcall WriteCxHrOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length);
 
+    unsigned long GetCx() const { return m_Cx; }
+    HRESULT GetHR() const { return m_HR; }
+
+    struct LayoutCheck;
+
+private:
     unsigned long m_Cx;              // +0x1c
     HRESULT m_HR;                    // +0x20
 };
@@ -133,6 +149,7 @@ public:
     // 0x1000cc10: copies m_ProtoVer.
     HRESULT __stdcall Init(unsigned long cxIn, const wchar_t* protoVerIn);
 
+private:
     wchar_t* m_ProtoVer;             // +0x20
 };
 
@@ -150,6 +167,7 @@ public:
     HRESULT __stdcall Init(unsigned long cxIn, int localeIn, const GunBlob* cdKeyIn, const wchar_t* appGUIDIn,
                            const GunBlob* randomIn);
 
+private:
     int m_Locale;                    // +0x20
     GunBlob* m_CDKey;               // +0x24
     wchar_t* m_AppGUID;              // +0x28
@@ -169,6 +187,10 @@ public:
     // 0x1000ce80: copies the key blob.
     HRESULT __stdcall Init(unsigned long cxIn, HRESULT hrIn, int randomIn, const GunBlob* rsaKeyIn);
 
+    int GetRandom() const { return m_Random; }
+    GunBlob* GetRsaKey() const { return m_RsaKey; }
+
+private:
     int m_Random;                    // +0x24
     GunBlob* m_RsaKey;              // +0x28
 };
@@ -185,6 +207,9 @@ public:
     // 0x1000d630
     HRESULT __stdcall Init(unsigned long cxIn, HRESULT hrIn, int timeIn);
 
+    int GetTime() const { return m_Time; }
+
+private:
     int m_Time;                      // +0x24
 };
 
@@ -200,6 +225,7 @@ public:
     // 0x1000d7d0
     HRESULT __stdcall Init(unsigned long unused, int timeIn);
 
+private:
     int m_Time;                      // +0x1c
 };
 
@@ -242,6 +268,7 @@ public:
     // 0x100192c0: keeps a deep copy of Data.
     HRESULT __stdcall Init(unsigned long cxIn, const GunHostData* data);
 
+private:
     GunHostData* m_HostData;        // +0x20
 };
 
@@ -271,6 +298,7 @@ public:
     // 0x10019980: copies Str.
     HRESULT __stdcall Init(unsigned long cxIn, int vidIn, int pageNoIn, int numIn, const wchar_t* strIn);
 
+private:
     int m_Vid;                       // +0x20
     int m_PageNo;                    // +0x24
     int m_Num;                       // +0x28
@@ -291,6 +319,9 @@ public:
     HRESULT __stdcall Init(unsigned long cxIn, HRESULT hrIn, unsigned long rowCountIn, GunRow* const* rowsIn,
                            int vidIn, int vIdxIn, int vTotalIn);
 
+    struct LayoutCheck;
+
+private:
     unsigned long m_RowCount;        // +0x24
     GunRow** m_Rows;                // +0x28
     int m_Vid;                       // +0x2c
@@ -300,18 +331,27 @@ public:
 
 // The game reads a delivered message and the rows of a PageRes directly through the views of
 // GunDll.h (freelancer.exe 0x005ab590: +0x04, +0x08, +0x24, +0x28, row columns 1..5).
-static_assert(offsetof(CGunMessage, m_Ready) == offsetof(Gun2::GUNMessage, ready), "message ready flag");
-static_assert(offsetof(CGunMessage, m_Type) == offsetof(Gun2::GUNMessage, type), "message type");
-static_assert(offsetof(CGunMessageCxHr, m_Cx) == offsetof(Gun2::GUNResponse, cx) &&
-                  offsetof(CGunMessageCxHr, m_HR) == offsetof(Gun2::GUNResponse, hr),
-              "response header");
-static_assert(offsetof(CGunPageResMsg, m_RowCount) == offsetof(Gun2::GUNPageRes, rowCount) &&
-                  offsetof(CGunPageResMsg, m_Rows) == offsetof(Gun2::GUNPageRes, rows),
-              "page rows");
-static_assert(offsetof(CGunPageResMsg, m_Vid) == offsetof(Gun2::GUNPageRes, viewID) &&
-                  offsetof(CGunPageResMsg, m_VTotal) == offsetof(Gun2::GUNPageRes, viewTotal) &&
-                  sizeof(CGunPageResMsg) == sizeof(Gun2::GUNPageRes),
-              "page header");
+struct CGunMessage::LayoutCheck
+{
+    static_assert(offsetof(CGunMessage, m_Ready) == offsetof(Gun2::GUNMessage, ready), "message ready flag");
+    static_assert(offsetof(CGunMessage, m_Type) == offsetof(Gun2::GUNMessage, type), "message type");
+};
+struct CGunMessageCxHr::LayoutCheck
+{
+    static_assert(offsetof(CGunMessageCxHr, m_Cx) == offsetof(Gun2::GUNResponse, cx) &&
+                      offsetof(CGunMessageCxHr, m_HR) == offsetof(Gun2::GUNResponse, hr),
+                  "response header");
+};
+struct CGunPageResMsg::LayoutCheck
+{
+    static_assert(offsetof(CGunPageResMsg, m_RowCount) == offsetof(Gun2::GUNPageRes, rowCount) &&
+                      offsetof(CGunPageResMsg, m_Rows) == offsetof(Gun2::GUNPageRes, rows),
+                  "page rows");
+    static_assert(offsetof(CGunPageResMsg, m_Vid) == offsetof(Gun2::GUNPageRes, viewID) &&
+                      offsetof(CGunPageResMsg, m_VTotal) == offsetof(Gun2::GUNPageRes, viewTotal) &&
+                      sizeof(CGunPageResMsg) == sizeof(Gun2::GUNPageRes),
+                  "page header");
+};
 static_assert(offsetof(GunRow, columnCount) == offsetof(Gun2::GUNServerRow, columnCount) &&
                   offsetof(GunRow, columns) == offsetof(Gun2::GUNServerRow, rowID),
               "row block");
@@ -328,6 +368,7 @@ public:
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
 
+private:
     unsigned long m_Fields[8];       // +0x1c..+0x3c zero
 };
 
@@ -338,6 +379,7 @@ public:
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
 
+private:
     unsigned long m_Fields[7];       // +0x20..+0x3c zero
 };
 
@@ -348,6 +390,7 @@ public:
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
 
+private:
     unsigned long m_Fields[6];       // +0x24..+0x3c zero
 };
 
