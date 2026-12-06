@@ -390,7 +390,7 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
             {
                 // The ship bucket's gameobj (null otherwise, used
                 // anyway), its object via IObjInspect slot 84 (+0x150), narrowed by 0x503.
-                CClientGameobj* const shipGo = (self->m_ManagerKind == ClientGameobjKind::SHIP) ? self : nullptr;
+                CClientGameobj* const shipGo = (self->GetManagerKind() == ClientGameobjKind::SHIP) ? self : nullptr;
                 CObject* const obj = const_cast<CObject*>(shipGo->Cobject());
                 CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
                 ship->SetTarget(static_cast<IObjRW*>(trader));

@@ -325,9 +325,9 @@ int __cdecl PhySys::AttachPhantom(CObject* object, void* handle)
     attachedPhantom->m_Body->calc_at_time_AT(&phantomRotation, &phantomPosition);
 
     // x87: sqrt((dz*dz + dy*dy) + dx*dx), rounded once.
-    const double dx = (double)(object->m_WorldPosition.x) - phantomPosition.x;
-    const double dy = (double)(object->m_WorldPosition.y) - phantomPosition.y;
-    const double dz = (double)(object->m_WorldPosition.z) - phantomPosition.z;
+    const double dx = (double)(object->GetPosition().x) - phantomPosition.x;
+    const double dy = (double)(object->GetPosition().y) - phantomPosition.y;
+    const double dz = (double)(object->GetPosition().z) - phantomPosition.z;
     const float distance = (float)(sqrt((dz * dz + dy * dy) + dx * dx));
 
     IVP_Merge_Object_Into_Core(object->m_BodyPtr, attachedPhantom->m_Body, distance);   // FUN_06343700

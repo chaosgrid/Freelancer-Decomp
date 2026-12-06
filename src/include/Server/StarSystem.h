@@ -328,6 +328,9 @@ public:
     // nodes, the pending-damage set and the sentinel. Virtual: slot 0.
     virtual ~CObserver();
 
+    unsigned int GetPlayerID() const { return m_PlayerID; }
+
+private:
     // +0x00  vptr (.rdata:06d66988)
     unsigned int Field_0x04;          // +0x04  written by neither constructor (FUN_06cf51e0, FUN_06d0f6d0), never read
     ObserverTrackedList m_Tracked;     // +0x08 .. +0x13
@@ -353,6 +356,7 @@ public:
     unsigned int m_PlayerID;            // +0x38
     Vector m_Position;                  // +0x3C
 
+public:
     // ---------------------------------------------------------------------------
     // Members retail does not export; the names are the port's.
     // ---------------------------------------------------------------------------
@@ -677,6 +681,11 @@ public:
     // type mask picks ONE block (-1 falls back to FindObject).
     CSrvGameObject* FindObject(unsigned int id, unsigned int typeMask);
 
+    Universe::ISystem* GetSystemInfo() const { return m_SystemInfo; }
+    unsigned char GetLoaded() const { return m_Loaded; }
+    void SetLoaded(unsigned char value) { m_Loaded = value; }
+
+private:
     // +0x04: the Universe system this entry stands for. FUN_06d06ea0, the initializer
     // SysDB's build loop runs on every new entry, stores Universe::get_system(sysId) here;
     // every read of "the system's own nickname id" in the module is a virtual call (slot 0)
@@ -752,6 +761,7 @@ public:
     // load() for one at .text:06d06ef2).
     unsigned char m_Loaded;
 
+public:
     // count_players — retail RVA 0x2BCB0, ordinal 476
     // Iterates the player list at this+0x0C, counting entries where node[0x10] != ExcludeId.
     // The ONLY StarSystem member Server.dll exports (?count_players@StarSystem@@QBEII@Z),

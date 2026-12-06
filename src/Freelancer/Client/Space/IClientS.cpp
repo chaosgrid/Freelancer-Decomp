@@ -90,8 +90,8 @@ namespace
     // The gameobjs that are CClientEquippedObj: ships and solars (ObjDB buckets 1 and 2).
     bool IsEquippedGameobj(CClientGameobj const* go)
     {
-        return go->m_ManagerKind == ClientGameobjKind::SHIP ||
-               go->m_ManagerKind == ClientGameobjKind::SOLAR;
+        return go->GetManagerKind() == ClientGameobjKind::SHIP ||
+               go->GetManagerKind() == ClientGameobjKind::SOLAR;
     }
 
     bool IsPlayerGameobj(CClientGameobj const* go)
@@ -434,7 +434,7 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*ClientId*/, const CSolarC
     CObject* const obj = ObjectCast<CObject>(go->GetObject(), CObject::CLASS_SOLAR);
     obj->GetArchetype()->m_Companion->Load(1);
     Archetype::LoadMountedEquipmentCompanions(&equipment, 1);
-    Archetype::HookUpInstanceTreeMaterials(obj->m_EngineInstanceID);
+    Archetype::HookUpInstanceTreeMaterials(obj->GetIndex());
     go->PostCreateInit();
     go->SetWatchListed((int)GetPlayerConnectionID(), info.m_MarkedBy);
     ClientObjDB_RegisterGameobj(go, false);
@@ -614,7 +614,7 @@ void IClientImpl::SendServerCreateShip(unsigned int /*ClientId*/, const CShipCre
     CObject* const obj = ObjectCast<CObject>(go->GetObject(), CObject::CLASS_SHIP);
     obj->GetArchetype()->m_Companion->Load(1);
     Archetype::LoadMountedEquipmentCompanions(&equipment, 1);
-    Archetype::HookUpInstanceTreeMaterials(obj->m_EngineInstanceID);
+    Archetype::HookUpInstanceTreeMaterials(obj->GetIndex());
     go->PostCreateInit();
     go->SetWatchListed((int)GetPlayerConnectionID(), info.m_MarkedBy);
     ClientObjDB_RegisterGameobj(go, false);
@@ -729,7 +729,7 @@ namespace
             // No null test on the narrowed object.
             CObject* const obj = ObjectCast<CObject>(go->GetObject(), mask);
             obj->GetArchetype()->m_Companion->Load(1);
-            Archetype::HookUpInstanceTreeMaterials(obj->m_EngineInstanceID);
+            Archetype::HookUpInstanceTreeMaterials(obj->GetIndex());
             go->PostCreateInit();
             ClientObjDB_RegisterGameobj(go, false);
         }
@@ -833,7 +833,7 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const ServerCr
         return;
 
     CClientGameobj* const owner = ClientObjDB_FindObject(info.ownerID, 0);
-    if (owner != nullptr && owner->m_ManagerKind == ClientGameobjKind::SHIP)
+    if (owner != nullptr && owner->GetManagerKind() == ClientGameobjKind::SHIP)
     {
         static_cast<CClientShipGameobj*>(owner)->PlayCargoJettisonSound();
     }
@@ -960,9 +960,9 @@ void IClientImpl::SendServerExplodeAsteroidMine(unsigned int /*ClientId*/, const
     CObject* const obj = ObjectCast<CObject>(go->GetObject(), CObject::CLASS_OBJECT);
     Vector const& offset = info.offset;
     Vector pos;
-    pos.x = offset.x + obj->m_WorldPosition.x;
-    pos.y = obj->m_WorldPosition.y + offset.y;
-    pos.z = obj->m_WorldPosition.z + offset.z;
+    pos.x = offset.x + obj->GetPosition().x;
+    pos.y = obj->GetPosition().y + offset.y;
+    pos.z = obj->GetPosition().z + offset.z;
     go->Explode(&pos);
 }
 
@@ -1051,7 +1051,7 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const Ser
         return;
     }
     // A gate gameobj that is not a solar (m_ManagerKind 2) warns.
-    if (gate->m_ManagerKind != ClientGameobjKind::SOLAR)
+    if (gate->GetManagerKind() != ClientGameobjKind::SOLAR)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_IClientSCpp, 0x550,
               "SystemSwitchOut, obj is not a Solar?");
@@ -1146,7 +1146,7 @@ void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo
     }
 
     CClientGameobj* const dock = ClientObjDB_FindObject(info.dockID, 0);
-    if (dock != nullptr && dock->m_ManagerKind != ClientGameobjKind::SOLAR)
+    if (dock != nullptr && dock->GetManagerKind() != ClientGameobjKind::SOLAR)
     {
         return;
     }
@@ -1208,7 +1208,7 @@ void IClientImpl::SendServerLaunch(unsigned int /*ClientId*/, const ServerLaunch
     if (info.launchObjID != 0)
     {
         launchGo = ClientObjDB_FindObject(info.launchObjID, 0);
-        if ((launchGo == nullptr || launchGo->m_ManagerKind != ClientGameobjKind::SOLAR) &&
+        if ((launchGo == nullptr || launchGo->GetManagerKind() != ClientGameobjKind::SOLAR) &&
             ship->GetID() == GetPlayerCharacterID())
         {
             return;
@@ -1440,10 +1440,10 @@ void IClientImpl::SendServerSendNNMessage(unsigned int /*ClientId*/, unsigned in
 // it.
 void IClientImpl::SendServerLoadHint(const unsigned int& /*ClientId*/, CBaseHint* hint)
 {
-    if (hint->m_Kind == LOAD_HINT_KIND_COSTUME)
+    if (hint->GetKind() == LOAD_HINT_KIND_COSTUME)
     {
         Costume copy;
-        copy = static_cast<CCostumeHint*>(hint)->m_Cost;
+        copy = static_cast<CCostumeHint*>(hint)->GetCost();
         HUDCommPreloadCostume(&copy);
     }
 }
@@ -1527,7 +1527,7 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*ClientId*/, 
                 if (cargo != nullptr)
                 {
                     cargo->SetCount((unsigned)desc->m_Count);
-                    cargo->SetHitPoints(desc->m_Health * cargo->m_Arch->m_HitPts);
+                    cargo->SetHitPoints(desc->m_Health * cargo->EquipArch()->m_HitPts);
                 }
             }
         }

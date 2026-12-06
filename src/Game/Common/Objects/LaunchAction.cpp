@@ -192,11 +192,11 @@ void CLaunchAction::Start()
     m_LaunchPos.z += forward.z * 150.0f;
 
     Vector hpOut;
-    HardpointPosition(docked->m_EngineInstanceID, "hpmount", &hpOut, nullptr);
+    HardpointPosition(docked->GetIndex(), "hpmount", &hpOut, nullptr);
 
-    m_LaunchPos.x += docked->m_WorldPosition.x - hpOut.x;
-    m_LaunchPos.y += docked->m_WorldPosition.y - hpOut.y;
-    m_LaunchPos.z += docked->m_WorldPosition.z - hpOut.z;
+    m_LaunchPos.x += docked->GetPosition().x - hpOut.x;
+    m_LaunchPos.y += docked->GetPosition().y - hpOut.y;
+    m_LaunchPos.z += docked->GetPosition().z - hpOut.z;
 
     m_LaunchDir = Vector{m_LaunchOrient.e[0][2], m_LaunchOrient.e[1][2], m_LaunchOrient.e[2][2]};
 
@@ -244,9 +244,9 @@ bool CLaunchAction::Update(float /*Dt*/)
             CObject* docked0 = (CObject*)dock->Cobject();   // slot 84 (+0x150)
 
             float const scale = -80.0f;
-            Vector delta{ docked0->m_Orientation.e[0][2] * scale,
-                          docked0->m_Orientation.e[1][2] * scale,
-                          docked0->m_Orientation.e[2][2] * scale };
+            Vector delta{ docked0->GetOrientation().e[0][2] * scale,
+                          docked0->GetOrientation().e[1][2] * scale,
+                          docked0->GetOrientation().e[2][2] * scale };
             PhySys::AddToVelocity(docked0, delta);
         }
     }

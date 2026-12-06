@@ -390,7 +390,7 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
     if (target == nullptr || target->IsDestroyed())
         return;
 
-    CObject* const raw = target->m_Object;
+    CObject* const raw = target->GetCObject();
     if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_EQ_OBJ))
         return;
 
@@ -549,7 +549,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     wrapper->Create(arch);
     arch->Release();
 
-    CObject* const raw = wrapper->m_Object;
+    CObject* const raw = wrapper->GetCObject();
     CSolar* const cs = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
 
     // FUN_06d0a770's values: VibeId -1, the accessory ids (+0x74..+0x93) not written.
@@ -613,9 +613,9 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     ISpatialPartition* const bucket = GetBucket(0xfdff);
     if (bucket != nullptr)
     {
-        CObject* const bucketRaw = wrapper->m_Object;
+        CObject* const bucketRaw = wrapper->GetCObject();
         CSolar* const bucketSolar = ObjectCast<CSolar>(bucketRaw, CObject::CLASS_SOLAR);
-        float const radius = bucketSolar->m_Radius;
+        float const radius = bucketSolar->GetRadius();
         Vector const& position = wrapper->GetPosition();
         SpatialEntry entry;
         entry.position = position;
@@ -630,8 +630,8 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     SystemPlayerNode* const head = m_PlayerListHead;
     for (SystemPlayerNode* player = head->next; player != head; player = player->next)
     {
-        req.m_MarkedBy = wrapper->IsMarkedBy(player->view.m_PlayerID) ? 1u : 0u;
-        req.m_VibeOtherGroupID = g_Players[player->view.m_PlayerID].GetRepVibe();
+        req.m_MarkedBy = wrapper->IsMarkedBy(player->view.GetPlayerID()) ? 1u : 0u;
+        req.m_VibeOtherGroupID = g_Players[player->view.GetPlayerID()].GetRepVibe();
         player->view.CreateSolarForPlayer(&req, wrapper);
     }
 
@@ -651,7 +651,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         // Single player: the client's own ship already exists; find it by the request's id
         // (not the copy's).
         wrapper->Find(req.m_ObjID);
-        CObject* const raw = wrapper->m_Object;
+        CObject* const raw = wrapper->GetCObject();
         cs = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
     }
     else
@@ -662,7 +662,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         wrapper->Create(arch);
         arch->Release();
 
-        CObject* const raw = wrapper->m_Object;
+        CObject* const raw = wrapper->GetCObject();
         cs = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
 
         // FUN_06d0a770's values (see CreateSolar), then the CShip tail. The CEqObj tail
@@ -736,9 +736,9 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     SystemPlayerNode* const head = m_PlayerListHead;
     for (SystemPlayerNode* player = head->next; player != head; player = player->next)
     {
-        if (player->view.m_PlayerID == copy.m_OwnerPlayer)
+        if (player->view.GetPlayerID() == copy.m_OwnerPlayer)
             continue;
-        copy.m_MarkedBy = wrapper->IsMarkedBy(player->view.m_PlayerID) ? 1u : 0u;
+        copy.m_MarkedBy = wrapper->IsMarkedBy(player->view.GetPlayerID()) ? 1u : 0u;
         player->view.CreateShipForPlayer(&copy, wrapper);
     }
 
@@ -1154,7 +1154,7 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
         return;
 
     // Anything but a CEqObj was hit on its root.
-    CObject* const obj = found->m_Object;
+    CObject* const obj = found->GetCObject();
     if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
     {
         *outSubObjID = SUBOBJ_ID_ROOT;
@@ -1164,7 +1164,7 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
     // CObject::part_to_inst inlined on the PART; -1 falls back to its own engine instance.
     long inst = part->PartToInst(partID);
     if (inst == -1)
-        inst = part->m_EngineInstanceID;
+        inst = part->GetIndex();
 
     CEqObj* const eq = static_cast<CEqObj*>(obj);
     unsigned short const subObjID = eq->InstToSubobjID(inst);
@@ -1179,7 +1179,7 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
         return;
     if (!shield->IsFunctioning())
         return;
-    *outSubObjID = shield->m_ID;
+    *outSubObjID = shield->GetID();
 }
 
 // FUN_06ce34d0 (thiscall on the StarSystem; the name is the port's). The system's collision
@@ -1196,7 +1196,7 @@ void CStarSystem::ProcessCollisions()
         CSrvGameObject* const data = node->data;
         if (data != nullptr)
         {
-            CObject* const beamObject = data->m_Object;
+            CObject* const beamObject = data->GetCObject();
             if (beamObject != nullptr && IsObjectClass(beamObject, CObject::CLASS_BEAM))
                 beam = static_cast<CBeam*>(beamObject);
         }

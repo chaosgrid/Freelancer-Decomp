@@ -227,7 +227,7 @@ SERVER_API int __cdecl Attach(const unsigned int& objID, void* handle) {
     if (obj == nullptr) return -2;
     std::list<CServerPhantom*>::iterator it = FindPhantom(handle);
     if (it == g_Phantoms.end()) return -3;
-    CObject* raw = obj->m_Object;
+    CObject* raw = obj->GetCObject();
     if (raw != nullptr && !IsObjectClass(raw, CObject::CLASS_OBJECT))
         raw = nullptr;
     if (PhySys::AttachPhantom(raw, (*it)->m_PhyHandle) != 0) return -1;

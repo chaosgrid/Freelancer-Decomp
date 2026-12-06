@@ -270,7 +270,7 @@ void __cdecl Add(CVChannel* chan)
     CObject* const instObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(chan->GetID()));
     entry->sub.root = GetRoot(instObj);
 
-    if (instObj->m_EngineInstanceID == chan->GetID())
+    if (instObj->GetIndex() == chan->GetID())
     {
         // The element is the engine instance's CObject, not the channel.
         entry->sub.members.push_back(instObj);
@@ -328,7 +328,7 @@ COMMON_API void __cdecl Add(int playbackID)
             continue;
         CObject* const inst = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(header[3]));
         lastInstance = inst;
-        if (inst->m_EngineInstanceID == (int)header[3])   // no null test
+        if (inst->GetIndex() == (int)header[3])   // no null test
         {
             entry.members.push_back(inst);
         }
@@ -418,7 +418,7 @@ void __cdecl Update(float dt)
     for (PlayMap::iterator it = g_PlayMap.begin(); it != g_PlayMap.end(); ++it)
     {
         AnimSub& sub = it->second;
-        int const instanceID = sub.root->m_EngineInstanceID;
+        int const instanceID = sub.root->GetIndex();
         if (InsertUnique(seenIDs, instanceID).second)
         {
             // IAnimation2 slot 27. EngBase.h calls the parameter "PlaybackId", but retail
@@ -435,7 +435,7 @@ void __cdecl Update(float dt)
     {
         cur->channel->Tick(dt);
         // Result discarded; the insert keeps phase C from updating an instance twice.
-        InsertUnique(seenIDs, cur->sub.root->m_EngineInstanceID);
+        InsertUnique(seenIDs, (int)cur->sub.root->GetIndex());
         if (cur->sub.root->m_BodyPtr != nullptr)
             subs.push_back(&cur->sub);
     }
@@ -454,7 +454,7 @@ void __cdecl Update(float dt)
         {
             CObject* const member = *memberIt;
             InsertUnique(objs, member);
-            CollectInstanceChildren(member, member->m_EngineInstanceID, objs);
+            CollectInstanceChildren(member, member->GetIndex(), objs);
         }
     }
 
@@ -480,25 +480,25 @@ void __cdecl Update(float dt)
 
             // Same (W,X,Y,Z) -> (X,Y,Z,W) rotation as the mode-2 branch.
             Quaternion golemQuat = {0.0f, 0.0f, 0.0f, 0.0f};
-            golemMath->MatrixToQuaternion(golemQuat, obj->m_Orientation);
+            golemMath->MatrixToQuaternion(golemQuat, obj->GetOrientation());
             IVP_U_Quat const golemIvpQuat = {golemQuat.x, golemQuat.y, golemQuat.z, golemQuat.w};
 
             Vector const golemZeroSpeed = {0.0f, 0.0f, 0.0f};
 
-            golem->set_target_position(obj->m_WorldPosition, golemZeroSpeed, now);
+            golem->set_target_position(obj->GetPosition(), golemZeroSpeed, now);
             golem->set_target_quaternion(&golemIvpQuat, now, nullptr, 0.0f);
             continue;
         }
         if (mode != PhySys::ANIM_TECHNIQUE_MERGED)
             continue;
 
-        Vector const pos = obj->m_WorldPosition;  // +0x2c..+0x34
+        Vector const pos = obj->GetPosition();  // +0x2c..+0x34
 
         // Lazily cached singleton (DAT_063fc018), no null test.
         CI3DMathEngine* const math = Acquire3DMathEngine();
 
         Quaternion mathQuat = {0.0f, 0.0f, 0.0f, 0.0f};
-        math->MatrixToQuaternion(mathQuat, obj->m_Orientation);   // slot +0x50
+        math->MatrixToQuaternion(mathQuat, obj->GetOrientation());   // slot +0x50
 
         // Retail rotates the dwords by one slot: Quaternion (W,X,Y,Z) becomes IVP's (X,Y,Z,W).
         IVP_U_Quat const ivpQuat = {mathQuat.x, mathQuat.y, mathQuat.z, mathQuat.w};

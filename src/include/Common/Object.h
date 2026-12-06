@@ -119,9 +119,12 @@ public:
     float const GetRadius() const;  // retail: get_radius
     void UpdateTree() const;  // retail: update_tree
 
+protected:
     int m_EngineInstanceID; // +0x04  FEngineInstance* from initialize_instance
     Matrix m_Orientation;   // +0x08  identity — IEngine+0xa0 / +0x98
     Vector m_WorldPosition; // +0x2c
+
+private:
     float m_Radius;         // +0x38
     Vector m_RadiusCenter;  // +0x3c  get/set_centered_radius
     unsigned long m_InstanceFlags; // +0x48  get/set_instance_flags 06309a90/06309aa0
@@ -130,16 +133,22 @@ private:
     // Listing 0x1cb80. Dispatches through vtable slot +0x28
     // (set_centered_radius(EngineInstanceId, NewRadius, Center)), not a direct store.
     void SetCenteredRadius(float newRadius, Vector const& center);  // retail: set_centered_radius
+
+    struct LayoutCheck;
 };
 
 static_assert(sizeof(CEngineObject) == 0x4c, "CEngineObject sizeof 0x4c");
-static_assert(offsetof(CEngineObject, m_EngineInstanceID) == 0x04, "CEngineObject+0x04 instance");
-static_assert(offsetof(CEngineObject, m_Orientation) == 0x08, "CEngineObject+0x08 matrix");
-static_assert(offsetof(CEngineObject, m_WorldPosition) == 0x2c, "CEngineObject+0x2c position");
-static_assert(offsetof(CEngineObject, m_Radius) == 0x38, "CEngineObject+0x38 radius");
-static_assert(offsetof(CEngineObject, m_Orientation) + sizeof(Matrix) ==
-                  offsetof(CEngineObject, m_WorldPosition),
-              "Orientation+WorldPosition overlay Transform");
+
+struct CEngineObject::LayoutCheck
+{
+    static_assert(offsetof(CEngineObject, m_EngineInstanceID) == 0x04, "CEngineObject+0x04 instance");
+    static_assert(offsetof(CEngineObject, m_Orientation) == 0x08, "CEngineObject+0x08 matrix");
+    static_assert(offsetof(CEngineObject, m_WorldPosition) == 0x2c, "CEngineObject+0x2c position");
+    static_assert(offsetof(CEngineObject, m_Radius) == 0x38, "CEngineObject+0x38 radius");
+    static_assert(offsetof(CEngineObject, m_Orientation) + sizeof(Matrix) ==
+                      offsetof(CEngineObject, m_WorldPosition),
+                  "Orientation+WorldPosition overlay Transform");
+};
 
 struct COMMON_API CObject : public CEngineObject
 {

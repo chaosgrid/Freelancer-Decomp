@@ -137,7 +137,7 @@ void CChatAccountDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 				CAccount* account = g_Players.FindAccountFromName(m_AccountName);
 				// Retail builds the target id from the low word of m_ClientID (+0x34) and
 				// zeroes bytes 2 and 3.
-				const ChatID target(account != nullptr ? (unsigned short)account->m_ClientID : 0u);
+				const ChatID target(account != nullptr ? (unsigned short)account->GetClientID() : 0u);
 				g_Server.SubmitChat(CHAT_ID_CONSOLE, size, g_ChatAccountBuffer, target, -1);
 			}
 			// Retail releases the server lock before the list is destroyed.
@@ -159,7 +159,7 @@ void __cdecl CChatAccountDlg::OnPrivateChat(wchar_t* text, int clientID)
 	if (account != nullptr)
 	{
 		std::map<CaseInsensitiveWString, CChatAccountDlg*>::iterator it =
-			g_ChatAccountDialogs.find(account->m_Name);
+			g_ChatAccountDialogs.find(account->GetName());
 		if (it != g_ChatAccountDialogs.end() && it->second != nullptr)
 		{
 			AppendChatLogLine(it->second->m_LogEdit, text);

@@ -940,9 +940,9 @@ bool CEGun::ComputeTgtLeadPosition(Vector& out) const
     if (shooter == nullptr)
         shooter = m_Owner;
     Vector relPos;
-    relPos.x = tgtPos.x - shooter->m_WorldPosition.x;
-    relPos.y = tgtPos.y - shooter->m_WorldPosition.y;
-    relPos.z = tgtPos.z - shooter->m_WorldPosition.z;
+    relPos.x = tgtPos.x - shooter->GetPosition().x;
+    relPos.y = tgtPos.y - shooter->GetPosition().y;
+    relPos.z = tgtPos.z - shooter->GetPosition().z;
     Vector shootVel = shooter->GetVelocity();
     Vector relVel;
     relVel.x = tgtVel.x - shootVel.x;

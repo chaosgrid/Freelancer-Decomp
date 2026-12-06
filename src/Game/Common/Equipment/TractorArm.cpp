@@ -127,14 +127,14 @@ void TractorArm::Update(float dt)
         Vector const sourcePos = m_Owner->GetSourcePos();
         Vector const candidate{sourcePos.x + m_PullOffset.x, sourcePos.y + m_PullOffset.y,
                                 sourcePos.z + m_PullOffset.z};
-        Vector const delta{target->m_WorldPosition.x - candidate.x, target->m_WorldPosition.y - candidate.y,
-                            target->m_WorldPosition.z - candidate.z};
+        Vector const delta{target->GetPosition().x - candidate.x, target->GetPosition().y - candidate.y,
+                            target->GetPosition().z - candidate.z};
 
         // x87 precision: dx and dz are rounded to float, dy, MaxStep, the sum and Frac are not.
         // Only "greater" pulls; equal or unordered snap. dx * Frac is added unrounded, the y and
         // z steps are rounded to float first.
         double const dx = delta.x;
-        double const dy = (double)target->m_WorldPosition.y - candidate.y;
+        double const dy = (double)target->GetPosition().y - candidate.y;
         double const dz = delta.z;
         double const maxStep = (double)dt * static_cast<Archetype::CTractorArchetype const*>(m_Owner->EquipArch())->m_ReachSpeed;
         double const distSq = dz * dz + dy * dy + dx * dx;
@@ -149,9 +149,9 @@ void TractorArm::Update(float dt)
             return;
         }
 
-        m_PullOffset.x = target->m_WorldPosition.x - sourcePos.x;
-        m_PullOffset.y = target->m_WorldPosition.y - sourcePos.y;
-        m_PullOffset.z = target->m_WorldPosition.z - sourcePos.z;
+        m_PullOffset.x = target->GetPosition().x - sourcePos.x;
+        m_PullOffset.y = target->GetPosition().y - sourcePos.y;
+        m_PullOffset.z = target->GetPosition().z - sourcePos.z;
         m_Owner->Notify(INotify::TRACTOR_ARM_REACHED_TARGET, this);
         m_State = MODE_HOLDING;
         m_Timer = ACQUIRE_DELAY;
@@ -181,7 +181,7 @@ Vector TractorArm::GetTipPos() const
     {
         CLoot* target = GetTarget();
         if (target != nullptr)
-            return target->m_WorldPosition;
+            return target->GetPosition();
     }
 
     return m_Owner->GetSourcePos();

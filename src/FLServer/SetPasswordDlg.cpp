@@ -34,7 +34,7 @@ void CSetPasswordDlg::OnOK()
 	LockServer();
 	{
 		CaseInsensitiveWString password(text);
-		g_Players.SetAccountPassword(m_Account->m_Name, password);
+		g_Players.SetAccountPassword(m_Account->GetMutableName(), password);
 	}
 	UnlockServer();
 

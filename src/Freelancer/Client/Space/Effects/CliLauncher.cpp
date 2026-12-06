@@ -82,7 +82,7 @@ void CCliLauncherFX::FireProjectiles(Vector const* target)
 
         // The CBeam (class & 0x67) is initialised with the barrel's position, orientation and
         // velocity and the owner's CSimple id.
-        CProjectile* const beamObj = ObjectCast<CProjectile>(beam->m_Object, CObject::CLASS_BEAM);
+        CProjectile* const beamObj = ObjectCast<CProjectile>(beam->GetObject(), CObject::CLASS_BEAM);
         CProjectile::CreateParms parms;
         parms.id = 0;
         parms.objDB = GetClientObjDB();
@@ -90,7 +90,7 @@ void CCliLauncherFX::FireProjectiles(Vector const* target)
         parms.pos = info.pos;
         parms.orient = info.orient;
         parms.velocity = info.velocity;
-        parms.ownerID = static_cast<CSimple*>(launch->m_Owner)->m_ID;
+        parms.ownerID = static_cast<CSimple*>(launch->GetOwner())->m_ID;
         beamObj->Init(parms);
 
         // The player's own launcher looks along ComputeProjectilePosAndVelocity_OneBarrel's
@@ -202,7 +202,7 @@ void CCliGunFX::FireDirect(Vector const* target)
     // The host object's owner (class & 3: CSimple +0xb4, else DAT_00673344); a non-zero one
     // sets the gun's target point.
     unsigned owner = 0;
-    CObject* const object = m_Host->m_Object;
+    CObject* const object = m_Host->GetObject();
     if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE))
         owner = static_cast<CSimple*>(object)->m_OwnerPlayer;
     else
@@ -293,7 +293,7 @@ namespace
         CBase* const base = static_cast<IObjInspectImpl*>(playerRw);
         if (base == nullptr)
             return nullptr;
-        CObject* nested = base->m_Object;
+        CObject* nested = base->Cobject();
         if (nested == nullptr ||
             (!IsObjectClass(nested, CObject::CLASS_SHIP)))
             return nullptr;
@@ -303,9 +303,9 @@ namespace
     // The launcher's client archetype (Archetype::CliEQLauncher, the base of CliEQGun).
     Archetype::CCliLauncherArchetype* GunCompanionFX(CELauncher* launch)
     {
-        if (launch == nullptr || launch->m_Arch == nullptr)
+        if (launch == nullptr || launch->EquipArch() == nullptr)
             return nullptr;
-        Archetype::CRootArchetype* root = launch->m_Arch;
+        Archetype::CRootArchetype* root = launch->GetArch();
         if (root->m_Companion == nullptr)
             return nullptr;
         return static_cast<Archetype::CCliLauncherArchetype*>(root->m_Companion);
@@ -335,7 +335,7 @@ void CCliLauncherFX::PlayMuzzleFX()
     }
 
     // From the cockpit camera, on the player's own ship: a muzzle light instead of a particle.
-    if (IsFirstPersonCameraCurrent() && ResolvePlayerShipObject() == launch->m_Owner)
+    if (IsFirstPersonCameraCurrent() && ResolvePlayerShipObject() == launch->GetOwner())
     {
         if (companion->m_LightAnimLength == 0)
             return;
@@ -356,7 +356,7 @@ void CCliLauncherFX::PlayMuzzleFX()
         if (light == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Light creation for gun failed: %s\n",
-                  g_CliLauncherCpp, 0x13b, launch->m_Arch->m_Nickname.GetString());
+                  g_CliLauncherCpp, 0x13b, launch->EquipArch()->m_Nickname.GetString());
             return;
         }
 
@@ -468,10 +468,10 @@ namespace
         if (host->IsDead())
             return false;
         CSimple* simple = nullptr;
-        if (host != nullptr && host->m_Object != nullptr &&
-            IsObjectClass(host->m_Object, CObject::CLASS_EQ_OBJ))
+        if (host != nullptr && host->GetObject() != nullptr &&
+            IsObjectClass(host->GetObject(), CObject::CLASS_EQ_OBJ))
         {
-            simple = static_cast<CSimple*>(host->m_Object);
+            simple = static_cast<CSimple*>(host->GetObject());
         }
         return simple->GetHitPts() > 0.0f;
     }
@@ -556,7 +556,7 @@ void CCliLauncherFX::DropOnDestroying()
             (uintptr_t)(unsigned long)m_AnimJointIndex.value));
         m_AnimJointIndex.value = -1;
     }
-    m_Host->m_EffectList.Remove(&m_Companion);
+    m_Host->RemoveEffect(&m_Companion);
     if (m_MuzzleEffect == nullptr)
         return;
 
@@ -601,7 +601,7 @@ bool CCliLauncherFX::Update(float dt)
         {
             // A companion still running leaves the host's effect list.
             if (LauncherCompanionAlive(&m_Companion))
-                m_Host->m_EffectList.Remove(&m_Companion);
+                m_Host->RemoveEffect(&m_Companion);
         }
     }
     return CClientEquip::Update(dt);
@@ -633,7 +633,7 @@ void CCliCmDropperFX::Notify(Event code, void* param)
     {
         // When the host object's owner is this client, fire this one equipment (no target).
         unsigned owner = 0;
-        CObject* const object = m_Host->m_Object;
+        CObject* const object = m_Host->GetObject();
         if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE))
             owner = static_cast<CSimple*>(object)->m_OwnerPlayer;
         else
@@ -680,7 +680,7 @@ void CCliGunFX::Notify(Event code, void* param)
         if (m_TurretVoice != nullptr)
         {
             IDString const* const motionSound =
-                &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->m_Arch->m_Companion)->m_TurretSound;
+                &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->m_Companion)->m_TurretSound;
             if (!motionSound->IsEmpty())
                 UnloadClientSoundArch(motionSound);
         }
@@ -702,7 +702,7 @@ bool CCliGunFX::Update(float dt)
             if (voice != nullptr)
             {
                 IDString const* const motionSound =
-                    &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->m_Arch->m_Companion)->m_TurretSound;
+                    &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->m_Companion)->m_TurretSound;
                 voice->Start(LookupClientSoundArch(motionSound), 0);
             }
         }
@@ -755,7 +755,7 @@ void CCliLauncherFX::Fill(CEquip* equip, CClientGameobj* host)
     // Retail's companion accessor null-tests Equip and its arch, but both were already
     // dereferenced above.
     Archetype::CCliLauncherArchetype const* const launcherComp =
-        static_cast<Archetype::CCliLauncherArchetype const*>(launch->m_Arch->m_Companion);
+        static_cast<Archetype::CCliLauncherArchetype const*>(launch->EquipArch()->m_Companion);
     IDString const* const dryFireSound = &launcherComp->m_DryFireSound;
     if (!dryFireSound->IsEmpty())
     {
@@ -835,7 +835,7 @@ CCliLauncherFX* CliGunEquipFXConstruct(CEquip* equip, CClientGameobj* host)
     // The gun companion's turret sound (+0x84, companion not tested) must be non-empty and
     // DALib::g_Sound live.
     IDString const* const turretSound =
-        &static_cast<Archetype::CCliGunArchetype const*>(wrapper->m_Equip->m_Arch->m_Companion)->m_TurretSound;
+        &static_cast<Archetype::CCliGunArchetype const*>(wrapper->m_Equip->EquipArch()->m_Companion)->m_TurretSound;
     if (turretSound->IsEmpty() || DALib::g_Sound == nullptr)
         return wrapper;
 

@@ -249,7 +249,7 @@ void CNonPhysAttachment::EnableCollisions(bool enable)
 bool CNonPhysAttachment::Connect(CAttachedEquip* equip)
 {
     // FUN_062938c0
-    Archetype::CAttachedEquipmentArchetype* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->m_Arch);
+    Archetype::CAttachedEquipmentArchetype* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->GetArch());
     m_EngineInstanceID = arch->CreateInstance(nullptr);
     DALib::g_Engine->UpdateInstance(m_EngineInstanceID, 0, nullptr);
     if (m_EngineInstanceID == -1)
@@ -307,7 +307,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         InstanceIndex parentInst = DALib::g_Engine->GetInstanceParent(inst);
         DALib::g_Engine->DestroyJoint(parentInst, inst);
         debris = CObject::Alloc(CObject::CLASS_EQUIPMENT_OBJ);
-        debris->Open(equip->m_Arch);
+        debris->Open(equip->GetArch());
         IEngineInstance* const debrisInstance = debris;
         DALib::g_Engine->SetInstanceTransform(inst, debrisInstance);
 
@@ -315,7 +315,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         // BuildIVP_Real is ZERO linear and angular damping (verified in the raw bytes), radix
         // 0x18 for the name.
         PhySys::CreateParms parms;
-        parms.mass = equip->m_Arch->m_Mass;
+        parms.mass = equip->EquipArch()->m_Mass;
         parms.linearDamping = 0.0f;
         parms.angularDamping.x = 0.0f;
         parms.angularDamping.y = 0.0f;
@@ -325,17 +325,17 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         parms.physicalUnmoveable = 0;
         parms.enableCollisions = 1;
         parms.name[0] = '\0';
-        _itoa((int)equip->m_Owner->m_ID, parms.name, 0x18);
+        _itoa((int)equip->GetOwner()->m_ID, parms.name, 0x18);
         parms.hasInertia = 0;
         parms.inertia.x = 0.0f;
         parms.inertia.y = 0.0f;
         parms.inertia.z = 0.0f;
-        if (equip->m_Arch->m_HasRotationInertia)
+        if (equip->EquipArch()->m_HasRotationInertia)
         {
             parms.hasInertia = 1;
-            parms.inertia.x = equip->m_Arch->m_RotationInertiaX;
-            parms.inertia.y = equip->m_Arch->m_RotationInertiaY;
-            parms.inertia.z = equip->m_Arch->m_RotationInertiaZ;
+            parms.inertia.x = equip->EquipArch()->m_RotationInertiaX;
+            parms.inertia.y = equip->EquipArch()->m_RotationInertiaY;
+            parms.inertia.z = equip->EquipArch()->m_RotationInertiaZ;
         }
         PhySys::BuildIVPReal(debris, parms);
 
@@ -346,7 +346,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         }
         else
         {
-            Archetype::CEquipmentArchetype* arch = equip->m_Arch;
+            Archetype::CEquipmentArchetype* arch = equip->GetArch();
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: CAttachedEquip: Failed to create physics for [%s]: %s (Ignorable)",
                   g_CAttachedEquipSource, 0x224, arch->m_Nickname.GetString(), arch->m_DAArchetype.m_Value);
@@ -390,7 +390,7 @@ long CPhysAttachment::GetRootIndex() const
 {
     if (m_EquipObject == nullptr)
         return -1;
-    return m_EquipObject->m_EngineInstanceID;
+    return m_EquipObject->GetIndex();
 }
 
 CObject* CPhysAttachment::GetPhysicsOwner() const
@@ -410,14 +410,14 @@ void CPhysAttachment::EnableCollisions(bool enable)
 bool CPhysAttachment::Connect(CAttachedEquip* equip)
 {
     // FUN_06293d90
-    CEqObj* parentObj = equip->m_Owner;
-    Archetype::CAttachedEquipmentArchetype* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->m_Arch);
+    CEqObj* parentObj = equip->GetOwner();
+    Archetype::CAttachedEquipmentArchetype* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->GetArch());
 
     // create_instance writes the instance through IEngineInstance; the returned id is not stored.
     m_EquipObject = CObject::Alloc(CObject::CLASS_EQUIPMENT_OBJ);
     m_EquipObject->Open(arch);
     arch->CreateInstance(m_EquipObject);
-    DALib::g_Engine->UpdateInstance(m_EquipObject->m_EngineInstanceID, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_EquipObject->GetIndex(), 0, nullptr);
 
     if (m_EquipObject == nullptr)
     {
@@ -433,7 +433,7 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
 
     // Retail evaluation order.
     char const* childHP = arch->m_HPChild.m_Value;
-    long const inst = m_EquipObject->m_EngineInstanceID;
+    long const inst = m_EquipObject->GetIndex();
     char const* parentHP = equip->GetParentHPName().m_Value;
     long const parentInst = equip->GetParentConnector(false);
     if (ConnectAttachedHardpoints(parentInst, parentHP, inst, childHP) == nullptr)
@@ -486,7 +486,7 @@ CObject* CPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
     CObject* debris = nullptr;
     if (makeDebris)
     {
-        Archetype::CEquipmentArchetype* arch = equip->m_Arch;
+        Archetype::CEquipmentArchetype* arch = equip->GetArch();
         PhySys::DetachParms parms;
         parms.linearDamping = PhySys::g_DefaultLinearDamping;
         parms.angularDamping = PhySys::g_DefaultAngularDamping;

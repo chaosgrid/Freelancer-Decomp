@@ -132,7 +132,7 @@ void CDeathCamera::Attach(IObjRW* object)
     // masked with 0x503, and a non-null CShip::AtmosphereSolar (read before the class test).
     // Any link missing leaves the controller's 100.0f.
     CShip const* const eqObj =
-        static_cast<CShip const*>(static_cast<IObjInspectImpl*>(watchee)->m_Object);
+        static_cast<CShip const*>(static_cast<IObjInspectImpl*>(watchee)->GetCObject());
     if (eqObj != nullptr)
     {
         const unsigned typeWord = (unsigned)eqObj->m_ObjectClass;

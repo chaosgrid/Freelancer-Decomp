@@ -647,9 +647,9 @@ void CSrvMedMine::Added(CObject* obj)
         return;
 
     Vector const& minePos = GetPosition();
-    m_Direction.x = obj->m_WorldPosition.x - minePos.x;
-    m_Direction.y = obj->m_WorldPosition.y - minePos.y;
-    m_Direction.z = obj->m_WorldPosition.z - minePos.z;
+    m_Direction.x = obj->GetPosition().x - minePos.x;
+    m_Direction.y = obj->GetPosition().y - minePos.y;
+    m_Direction.z = obj->GetPosition().z - minePos.z;
 
     float const length = sqrtf((m_Direction.x * m_Direction.x + m_Direction.y * m_Direction.y) +
                                m_Direction.z * m_Direction.z);

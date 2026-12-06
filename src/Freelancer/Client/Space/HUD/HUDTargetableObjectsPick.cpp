@@ -92,7 +92,7 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* 
         // -1 (and an unmapped part) falls back to the object's own instance.
         long instance = hit.object->PartToInst(hit.partID);
         if (instance == -1)
-            instance = hit.object->m_EngineInstanceID;
+            instance = hit.object->GetIndex();
 
         // The camera position is fetched again; the distance is summed z, y, x.
         result.object = GetRoot(hit.object);
@@ -334,9 +334,9 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
         Vector center;
         float const radius = object->GetPhysicalRadiusR(center);
         Vector offset;
-        offset.x = center.x - playerShip->m_WorldPosition.x;
-        offset.y = center.y - playerShip->m_WorldPosition.y;
-        offset.z = center.z - playerShip->m_WorldPosition.z;
+        offset.x = center.x - playerShip->GetPosition().x;
+        offset.y = center.y - playerShip->GetPosition().y;
+        offset.z = center.z - playerShip->GetPosition().z;
         double const length = std::sqrt((double)offset.y * offset.y +
                                         (double)offset.z * offset.z +
                                         (double)offset.x * offset.x);
@@ -361,11 +361,11 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
                 Vector center;
                 float const radius = object->GetPhysicalRadiusR(center);
                 double const dx = (double)center.x -
-                                  (double)playerShip->m_WorldPosition.x;
+                                  (double)playerShip->GetPosition().x;
                 double const dy = (double)center.y -
-                                  (double)playerShip->m_WorldPosition.y;
+                                  (double)playerShip->GetPosition().y;
                 double const dz = (double)center.z -
-                                  (double)playerShip->m_WorldPosition.z;
+                                  (double)playerShip->GetPosition().z;
                 double const ratio =
                     std::sqrt(dz * dz + dy * dy + dx * dx) / (double)radius;
                 if (ratio < 45.0)
@@ -413,7 +413,7 @@ CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
     float bestDistance = 1.0e20f;
     int const kind = (int)ClientGameobjKind::SOLAR;
     for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(&kind); gameobj != nullptr;
-         gameobj = gameobj->m_ListNext)
+         gameobj = gameobj->GetListNext())
     {
         // A simple whose TypeBits low byte has bit 7.
         IObjRW* const object = gameobj;

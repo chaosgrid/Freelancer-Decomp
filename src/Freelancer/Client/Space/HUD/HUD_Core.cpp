@@ -410,10 +410,10 @@ void CHUD_Core::Draw()
     CBase* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(player));
     float shieldMax = 0.0f;
     float shieldCur = 0.0f;
-    if (base != nullptr && base->m_Object != nullptr &&
-        IsObjectClass(base->m_Object, CObject::CLASS_EQ_OBJ))
+    if (base != nullptr && base->Cobject() != nullptr &&
+        IsObjectClass(base->Cobject(), CObject::CLASS_EQ_OBJ))
     {
-        HUDSampleShieldHitPoints(static_cast<CEqObj*>(base->m_Object), &shieldMax, &shieldCur,
+        HUDSampleShieldHitPoints(static_cast<CEqObj*>(base->Cobject()), &shieldMax, &shieldCur,
                                  nullptr);
     }
     float shieldRatio = 0.0f;
@@ -433,7 +433,7 @@ void CHUD_Core::Draw()
     {
         return;
     }
-    CObject* const hullObject = base->m_Object;
+    CObject* const hullObject = base->Cobject();
     if (hullObject == nullptr)
     {
         return;
@@ -455,9 +455,9 @@ void CHUD_Core::Draw()
     }
     else
     {
-        float const axisX = ship->m_Orientation.e[0][2]; // +0x10
-        float const axisY = ship->m_Orientation.e[1][2]; // +0x1c
-        float const axisZ = ship->m_Orientation.e[2][2]; // +0x28
+        float const axisX = ship->GetOrientation().e[0][2]; // +0x10
+        float const axisY = ship->GetOrientation().e[1][2]; // +0x1c
+        float const axisZ = ship->GetOrientation().e[2][2]; // +0x28
         Vector const velocity = ship->GetVelocity();
         double dot = (double)axisZ * (double)velocity.z +
                      (double)axisY * (double)velocity.y;

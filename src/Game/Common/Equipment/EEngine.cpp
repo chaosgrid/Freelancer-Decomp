@@ -61,7 +61,7 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
     for (int index = 1; index <= numNozzles; ++index)
     {
         BuildNozzleHPName(index, hpName);
-        if (!FindHardpointOS(m_Owner->m_EngineInstanceID, hpName.m_Value, hpHandle, info))
+        if (!FindHardpointOS(m_Owner->GetIndex(), hpName.m_Value, hpHandle, info))
             continue;
 
         unsigned short subObjID = ownerObj->InstToSubobjID(hpHandle);
@@ -470,9 +470,9 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
         return;
 
     Vector dir;
-    dir.x = ship->m_Orientation.e[0][2];
-    dir.y = ship->m_Orientation.e[1][2];
-    dir.z = ship->m_Orientation.e[2][2];
+    dir.x = ship->GetOrientation().e[0][2];
+    dir.y = ship->GetOrientation().e[1][2];
+    dir.z = ship->GetOrientation().e[2][2];
     Push(dir, -(force * dt));
 }
 

@@ -103,7 +103,7 @@ void CSrvTractor::Notify(Event code, void* param)
         if (target != nullptr)
         {
             // The owner's CShip, not null-tested before the call.
-            CObject* const raw = (m_Owner != nullptr) ? m_Owner->m_Object : nullptr;
+            CObject* const raw = (m_Owner != nullptr) ? m_Owner->GetCObject() : nullptr;
             CShip* const shipCobj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
 
             int const space = shipCobj->GetSpaceForCargoType(target->m_ContentsArch);
@@ -114,7 +114,7 @@ void CSrvTractor::Notify(Event code, void* param)
                 if (lootObj != nullptr && !lootObj->IsDestroyed())
                 {
                     m_Owner->m_OwnerSystem->TractorLoot(static_cast<CSrvLoot*>(lootObj), m_Owner,
-                                                     (unsigned int)space, m_Equip->m_ID);
+                                                     (unsigned int)space, m_Equip->GetID());
                 }
             }
         }
@@ -155,7 +155,7 @@ bool CSrvRepairDroid::Update(float dt)
     // A failed lookup, or a target already at 1.0f or above (DAT_06d65520;
     // unordered too), drops the target.
     float relative = 0.0f;
-    if (!droid->m_Owner->GetSubObjRelativeHealth(m_TargetID, relative) || !(relative < 1.0f))
+    if (!droid->GetOwner()->GetSubObjRelativeHealth(m_TargetID, relative) || !(relative < 1.0f))
     {
         m_TargetID = SUBOBJ_ID_NONE;
         m_RepairTimer = 0.0f;
@@ -170,7 +170,7 @@ bool CSrvRepairDroid::Update(float dt)
 
     // Failing the hit-point lookup, the target is dropped.
     float current = 0.0f;
-    if (droid->m_Owner->GetSubObjHitPts(m_TargetID, current))
+    if (droid->GetOwner()->GetSubObjHitPts(m_TargetID, current))
     {
         // The droid pays for the repair out of its own hit points: Amount =
         // repair_rate (RepairDroid+0x70) * timer, floored at 0 (GetHitPoints
@@ -179,7 +179,7 @@ bool CSrvRepairDroid::Update(float dt)
         float droidHitPts = 0.0f;
         if (droid->GetHitPoints() - amount > 0.0f)
             droidHitPts = droid->GetHitPoints() - amount;
-        repair.AddDamageEntry(droid->m_ID, droidHitPts, DamageEntry::SubObjFate::NONE);
+        repair.AddDamageEntry(droid->GetID(), droidHitPts, DamageEntry::SubObjFate::NONE);
 
         // The target's max: current / relative when the relative health is
         // above 0, else get_sub_obj_max_hit_pts.
@@ -187,7 +187,7 @@ bool CSrvRepairDroid::Update(float dt)
         if (relative > 0.0f)
             maxHitPts = current / relative;
         else
-            droid->m_Owner->GetSubObjMaxHitPts(m_TargetID, maxHitPts);
+            droid->GetOwner()->GetSubObjMaxHitPts(m_TargetID, maxHitPts);
 
         // Capped at the max (>= and unordered take the max).
         double const repaired = (double)amount + current;
@@ -215,21 +215,21 @@ unsigned short CSrvRepairDroid::PickTarget() const
 
     // The equip owner's (CEquip+0x04) attached, non-shield equipment: a
     // relative health strictly below the best so far wins.
-    CEqObj* const ce = m_Equip->m_Owner;
+    CEqObj* const ce = m_Equip->GetOwner();
     EquipTraverser walk;
     EquipManager const& equipment = ce->m_EquipManager;
     for (CEquip const* item = equipment.Traverse(walk); item != nullptr; item = equipment.Traverse(walk))
     {
         if (CAttachedEquip::Cast(item) == nullptr)
             continue;
-        if (item->m_Type == EQUIP_TYPE_SHIELD)
+        if (item->GetType() == EQUIP_TYPE_SHIELD)
             continue;
         // Compared unrounded; only the winner is rounded to float.
         double const relative = item->GetRelativeHealth();
         if (relative < lowest)
         {
             lowest = (float)relative;
-            best = item->m_ID;
+            best = item->GetID();
         }
     }
 
@@ -380,7 +380,7 @@ void CSrvMineDropper::Launch(Vector const& target)
     record.ownerPlayer = m_Owner->Csimple()->m_OwnerPlayer;
     record.ownerID = m_Owner->GetID();
     record.arch = static_cast<CEMineDropper*>(m_Equip)->MineArch();
-    record.equipID = m_Equip->m_ID;
+    record.equipID = m_Equip->GetID();
 
     // StarSystem FUN_06d08ef0 per shot, the system re-read each time.
     for (std::vector<ProjLaunchInfo>::const_iterator it = shots.begin(); it != shots.end(); ++it)
@@ -406,7 +406,7 @@ void CSrvCounterMeasureDropper::Notify(Event code, void* param)
         // +0x34: count 1, no target position, client -1.
         if (m_Owner->Csimple()->m_OwnerPlayer != 0)
             return;
-        unsigned short const equipID = m_Equip->m_ID;
+        unsigned short const equipID = m_Equip->GetID();
         m_Owner->FireWeapons(&equipID, 1, nullptr, -1);
         return;
     }
@@ -458,7 +458,7 @@ void CSrvCounterMeasureDropper::Launch(Vector const& target)
     record.ownerPlayer = m_Owner->Csimple()->m_OwnerPlayer;
     record.ownerID = m_Owner->GetID();
     record.arch = static_cast<CECounterMeasureDropper*>(m_Equip)->CounterMeasureArch();
-    record.equipID = m_Equip->m_ID;
+    record.equipID = m_Equip->GetID();
 
     for (std::vector<ProjLaunchInfo>::const_iterator it = shots.begin(); it != shots.end(); ++it)
     {
@@ -533,13 +533,13 @@ bool CSrvGun::FireForward(int sourceClient)
         {
             Vector local;
             Server_MathEngine()->InverseTransform(
-                local, *reinterpret_cast<Transform const*>(&lockTarget->m_Orientation), target);
+                local, lockTarget->GetTransform(), target);
             target = local;
         }
     }
 
     std::vector<unsigned short> equipIDs;
-    equipIDs.insert(equipIDs.begin(), 1, m_Equip->m_ID);
+    equipIDs.insert(equipIDs.begin(), 1, m_Equip->GetID());
     unsigned int const ownerID = m_Owner->GetID();
     system->NotifyFireWeapon(ownerID, equipIDs, target, sourceClient);   // FUN_06d0e2e0
     return fired;
@@ -567,7 +567,7 @@ void CSrvGun::LaunchBullets(Vector const& target)
     ServerBulletRecord record = {};
     record.ownerID = m_Owner->GetID();
     record.arch = static_cast<CEGun*>(m_Equip)->MunitionArch();
-    record.equipID = m_Equip->m_ID;
+    record.equipID = m_Equip->GetID();
 
     // StarSystem FUN_06d099e0 per shot.
     for (std::vector<ProjLaunchInfo>::const_iterator it = shots.begin(); it != shots.end(); ++it)
@@ -594,7 +594,7 @@ void CSrvGun::LaunchGuided(Vector const& target)
     record.ownerPlayer = m_Owner->Csimple()->m_OwnerPlayer;
     record.ownerID = m_Owner->GetID();
     record.arch = static_cast<CEGun*>(m_Equip)->MunitionArch();
-    record.equipID = m_Equip->m_ID;
+    record.equipID = m_Equip->GetID();
 
     // Per shot: the lock target's id (CSimple+0xb0) or 0, its sub-object, and
     // StarSystem FUN_06d09640 (system re-read each time).

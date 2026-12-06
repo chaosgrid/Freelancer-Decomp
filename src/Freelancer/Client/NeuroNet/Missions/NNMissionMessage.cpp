@@ -291,7 +291,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
         if (scanner != nullptr)
         {
             CBase const* const base = scanner;
-            CObject const* const object = base->m_Object;
+            CObject const* const object = base->Cobject();
             if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE))
             {
                 // An EH-tracked local in retail: its buffer is freed on the way out and by the
@@ -373,7 +373,7 @@ void CNNMissionMessage::Update()
     if (scanner != nullptr && player != nullptr)
     {
         CBase const* const base = scanner;
-        CObject const* const object = base->m_Object;
+        CObject const* const object = base->Cobject();
         if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE) &&
             GetAttitudeClass(player, scanner) != -1)
         {

@@ -94,10 +94,10 @@ namespace
         if (go == nullptr)
             return;
 
-        go->m_ListPrev = m_Last;
+        go->SetListPrev(m_Last);
         if (m_Last != nullptr)
         {
-            m_Last->m_ListNext = go;
+            m_Last->SetListNext(go);
             m_Last = go;
         }
         else
@@ -105,7 +105,7 @@ namespace
             m_First = go;
             m_Last = go;
         }
-        go->m_ListNext = nullptr;
+        go->SetListNext(nullptr);
         ++m_Count;
     }
 
@@ -115,28 +115,28 @@ namespace
     {
         if (go != nullptr)
         {
-            CClientGameobj* const prev = go->m_ListPrev;
-            CClientGameobj* const next = go->m_ListNext;
+            CClientGameobj* const prev = go->GetListPrev();
+            CClientGameobj* const next = go->GetListNext();
             if (prev == nullptr)
             {
                 m_First = next;
                 if (next != nullptr)
-                    next->m_ListPrev = nullptr;
+                    next->SetListPrev(nullptr);
                 else
                     m_Last = nullptr;
             }
             else if (next == nullptr)
             {
                 m_Last = prev;
-                prev->m_ListNext = nullptr;
+                prev->SetListNext(nullptr);
             }
             else
             {
-                prev->m_ListNext = next;
-                next->m_ListPrev = prev;
+                prev->SetListNext(next);
+                next->SetListPrev(prev);
             }
-            go->m_ListPrev = nullptr;
-            go->m_ListNext = nullptr;
+            go->SetListPrev(nullptr);
+            go->SetListNext(nullptr);
         }
         --m_Count;
     }
@@ -150,7 +150,7 @@ namespace
             *cursorInOut = m_First;
             return m_First;
         }
-        *cursorInOut = (*cursorInOut)->m_ListNext;
+        *cursorInOut = (*cursorInOut)->GetListNext();
         return *cursorInOut;
     }
 
@@ -272,7 +272,7 @@ namespace
     // both functions dereference the Gameobj unconditionally afterwards.
     CSimple* NarrowSimple(CClientGameobj* go)
     {
-        CObject* const obj = go->m_Object;
+        CObject* const obj = go->GetObject();
         if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SIMPLE))
             return nullptr;
         return static_cast<CSimple*>(obj);
@@ -280,7 +280,7 @@ namespace
 
     CShip* NarrowShip(CClientGameobj* go)
     {
-        CObject* const obj = go->m_Object;
+        CObject* const obj = go->GetObject();
         if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SHIP))
             return nullptr;
         return static_cast<CShip*>(obj);
@@ -307,7 +307,7 @@ namespace
         while (go != nullptr)
         {
             go->Update(dt);
-            go = go->m_ListNext;
+            go = go->GetListNext();
         }
     }
 
@@ -319,7 +319,7 @@ namespace
         CClientGameobj* go = m_First;
         while (go != nullptr)
         {
-            CClientGameobj* const next = go->m_ListNext;
+            CClientGameobj* const next = go->GetListNext();
             bool keepFlag = false;
             if (keep != nullptr)
             {
@@ -349,7 +349,7 @@ namespace
         CClientGameobj* go = m_First;
         while (go != nullptr)
         {
-            CClientGameobj* const next = go->m_ListNext;
+            CClientGameobj* const next = go->GetListNext();
             if (go->IsDead())
             {
                 ClientObjDB_Unregister(go);
@@ -370,11 +370,11 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
     // FUN_00540c30
     CSimple* const simple = NarrowSimple(go);
 
-    ClientGameobjKind const kind = go->m_ManagerKind;
+    ClientGameobjKind const kind = go->GetManagerKind();
     if (kind == ClientGameobjKind::SOLAR)
     {
         // get_type's result is not tested.
-        if (go->Cobject()->m_Radius > LARGE_SOLAR_RADIUS_THRESHOLD)
+        if (go->Cobject()->GetRadius() > LARGE_SOLAR_RADIUS_THRESHOLD)
         {
             Uint type = 0;
             go->GetType(type);
@@ -391,8 +391,8 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
         {
             SpatialEntry entry;
             entry.object = static_cast<IObjRW*>(go);
-            entry.position = simple->m_WorldPosition;
-            entry.radius = simple->m_Radius;
+            entry.position = simple->GetPosition();
+            entry.radius = simple->GetRadius();
             SpatialAddObject(g_ClientObjDB.m_Spatial, &entry);
         }
     }
@@ -429,7 +429,7 @@ void ClientObjDB_Unregister(CClientGameobj* go)
         }
     }
 
-    ClientGameobjKind const kind = go->m_ManagerKind;
+    ClientGameobjKind const kind = go->GetManagerKind();
     if (kind == ClientGameobjKind::SOLAR)
     {
         g_ClientObjDB.m_Lists[2].UnlinkGameobj(go);
@@ -486,7 +486,7 @@ void ClientObjDB_UpdateAll(float dt)
         {
             IObjRW* const item = static_cast<IObjRW*>(result.items[index]);
             // A large solar is left to the vector loop below.
-            if (item->Cobject()->m_Radius > LARGE_SOLAR_RADIUS_THRESHOLD)
+            if (item->Cobject()->GetRadius() > LARGE_SOLAR_RADIUS_THRESHOLD)
             {
                 Uint type = 0;
                 item->GetType(type);
@@ -548,7 +548,7 @@ CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj)
     }
 
     CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
-    for (; go != nullptr; go = go->m_ListNext)
+    for (; go != nullptr; go = go->GetListNext())
     {
         if (go->Cobject() == obj)
             return go;
@@ -602,9 +602,9 @@ void ClientObjDB_MoveBeams(float dt)
 {
     // FUN_00540bd0 (called from the space frame): no null test on the narrowed CBeam.
     int kind = (int)ClientGameobjKind::BEAM;
-    for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->m_ListNext)
+    for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
     {
-        CObject* const obj = go->m_Object;
+        CObject* const obj = go->GetObject();
         CBeam* beam = nullptr;
         if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_BEAM))
             beam = static_cast<CBeam*>(obj);
@@ -631,7 +631,7 @@ namespace
         if (go == nullptr)
             return;
         // A non-CEqObj was hit on its root.
-        CObject* const obj = go->m_Object;
+        CObject* const obj = go->GetObject();
         if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
         {
             *outSubObjID = SUBOBJ_ID_ROOT;
@@ -639,7 +639,7 @@ namespace
         }
         // CObject::part_to_inst inlined on the PART. No entry, or an entry of -1, falls back to
         // the part's own engine instance.
-        long inst = part->m_EngineInstanceID;
+        long inst = part->GetIndex();
         if (part->m_SurfaceManager != nullptr)
         {
             for (std::vector<PartMapEntry>::const_iterator entry = part->m_PartMap.begin();
@@ -652,7 +652,7 @@ namespace
                 }
             }
             if (inst == -1)
-                inst = part->m_EngineInstanceID;
+                inst = part->GetIndex();
         }
         CEqObj* const eq = static_cast<CEqObj*>(obj);
         unsigned short const subObjID = eq->InstToSubobjID(inst);
@@ -665,7 +665,7 @@ namespace
             return;
         if (!shield->IsFunctioning())
             return;
-        *outSubObjID = shield->m_ID;
+        *outSubObjID = shield->GetID();
     }
 
     void const* SubObjArg(unsigned short subObjID)
@@ -681,9 +681,9 @@ void ClientObjDB_ProcessCollisions()
     // on the narrowed CBeam; a life below 0 or NaN skips (0.0 is DAT_005c7474).
     int count = 0;
     int kind = (int)ClientGameobjKind::BEAM;
-    for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->m_ListNext)
+    for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
     {
-        CObject* const obj = go->m_Object;
+        CObject* const obj = go->GetObject();
         CBeam* beam = nullptr;
         if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_BEAM))
             beam = static_cast<CBeam*>(obj);
@@ -761,10 +761,10 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
             g_RemotePhysMathEngine = Acquire3DMathEngine();
         Quaternion orientation;
         g_RemotePhysMathEngine->MatrixToQuaternion(orientation,
-                                                   ship->m_Orientation);
+                                                   ship->GetOrientation());
 
         // The position is passed twice.
-        if (!block->simulation.CheckForSync(ship->m_WorldPosition, ship->m_WorldPosition,
+        if (!block->simulation.CheckForSync(ship->GetPosition(), ship->GetPosition(),
                                             orientation))
             continue;
 
@@ -773,7 +773,7 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
         SPObjUpdateInfo info;
         info.objectID = ship->m_ID;
         info.orientation = orientation;
-        info.position = ship->m_WorldPosition;
+        info.position = ship->GetPosition();
         info.timestamp = block->elapsedTime;
         info.throttleBits = 0;
         info.state = (unsigned char)ship->m_BehaviorIndex;
@@ -784,7 +784,7 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
                                                GetPlayerConnectionID());
 
         // The Timestamp is re-read from the info.
-        block->simulation.RemoteUpdate(ship->m_WorldPosition, orientation, info.timestamp);
+        block->simulation.RemoteUpdate(ship->GetPosition(), orientation, info.timestamp);
     }
 }
 
@@ -795,7 +795,7 @@ namespace
     CClientGameobj* FindObjectInKind(int kind, unsigned objectID)
     {
         CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
-        for (; go != nullptr; go = go->m_ListNext)
+        for (; go != nullptr; go = go->GetListNext())
         {
             if (go->GetID() == objectID)
                 return go;
@@ -808,7 +808,7 @@ namespace
     CClientGameobj* FindEqObjInKind(int kind, unsigned vibeID)
     {
         CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
-        for (; go != nullptr; go = go->m_ListNext)
+        for (; go != nullptr; go = go->GetListNext())
         {
             CObject const* const obj = go->Cobject();
             CEqObj const* eqObj = nullptr;
@@ -948,8 +948,8 @@ void ClientObjDB_RebuildSpatial()
         if ((type & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
             continue;
         entries[added].object = static_cast<IObjRW*>(cursor);
-        entries[added].position = cursor->Cobject()->m_WorldPosition;
-        entries[added].radius = cursor->Cobject()->m_Radius;
+        entries[added].position = cursor->Cobject()->GetPosition();
+        entries[added].radius = cursor->Cobject()->GetRadius();
         ++added;
     }
     g_ClientObjDB.m_Spatial->AddArray(entries, added);

@@ -285,7 +285,7 @@ namespace
     void ShipBayDoorSound(CClientShipGameobj* go, bool open)
     {
         // The CShip narrowing (class & 0x503) is not null-tested before +0x88 is read.
-        CObject* const obj = go->m_Object;
+        CObject* const obj = go->GetObject();
         CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
         Archetype::CShipArchetype const* const shipArch =
             static_cast<Archetype::CShipArchetype const*>(ship->m_Archetype);
@@ -356,7 +356,7 @@ void CreateEffectOnGameobj(CClientGameobj* go, EffectArch* arch, long engineInde
                                            pose);
 
     if (CreateEffectStart(companion, arch))
-        go->m_EffectList.Insert(companion);
+        go->InsertEffect(companion);
 }
 
 void CClientShipGameobj::PlayCargoJettisonSound()
@@ -571,7 +571,7 @@ IObjRW* CClientShipGameobj::PickNextTarget(int connectionID)
         {
             CClientGameobj* const otherGo = ClientObjDB_FindObject(other->GetID(), 0);
             if (otherGo != nullptr)
-                listed = otherGo->m_WatchListed != 0;
+                listed = otherGo->GetWatchListed() != 0;
             if ((static_cast<CSimple const*>(otherObj)->m_TypeBits & OBJ_SHIP_MASK) == 0 && !listed)
                 continue;
         }
@@ -613,7 +613,7 @@ void CClientShipGameobj::SetTargetWithGuns(IObjRW* target, unsigned short subTar
         CEquip* const gun = ship->m_EquipManager.Traverse(walk);
         if (gun == nullptr)
             break;
-        unsigned short const gunID = gun->m_ID;
+        unsigned short const gunID = gun->GetID();
         SetGunTarget(&gunID, target, subTarget,
                      (int)GetPlayerConnectionID());
     }
@@ -627,7 +627,7 @@ bool CClientShipGameobj::RequestTractor(IObjRW* target)
     if (tractor == nullptr)
         return false;
 
-    unsigned short const tractorID = tractor->m_ID;
+    unsigned short const tractorID = tractor->GetID();
     IObjAffect* const affect = static_cast<IObjAffect*>(this);
     // Only a CLoot target is tractored; any other target nothing.
     if (target != nullptr && !tractor->IsDestroyed())
@@ -1159,7 +1159,7 @@ bool CClientShipGameobj::LightFuse(unsigned sourceID, IDString const* fuseID,
     CClientGameobj* const player = static_cast<CClientGameobj*>(GetPlayerObjRW());
     if (player == nullptr)
         return lit;
-    CObject* const playerObj = player->m_Object;
+    CObject* const playerObj = player->GetObject();
     if (playerObj == nullptr ||
         !IsObjectClass(playerObj, CObject::CLASS_SHIP))
         return lit;
@@ -1216,7 +1216,7 @@ void CClientEquippedObj::ShipPreprocessEquipUpdate(SpaceCommand* command)
             next = mgr->Traverse(trav);
         unsigned short hp = SUBOBJ_ID_NONE;
         if (next != nullptr && next != first)
-            hp = next->m_ID;
+            hp = next->GetID();
         // +0x14 = 3, the id zero-extended into the +0x10 dword.
         command->activateSubOp = ACTIVATE_SUB_OP_EXCLUSIVE;
         command->equipID = hp;
@@ -1243,7 +1243,7 @@ void CClientEquippedObj::ShipPreprocessEquipUpdate(SpaceCommand* command)
         next = mgr->ReverseTraverse(trav);
     unsigned short hp = SUBOBJ_ID_NONE;
     if (next != nullptr && next != first)
-        hp = next->m_ID;
+        hp = next->GetID();
     // +0x14 = 3, the id zero-extended into the +0x10 dword.
     command->activateSubOp = ACTIVATE_SUB_OP_EXCLUSIVE;
     command->equipID = hp;
@@ -1342,7 +1342,7 @@ unsigned char CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* comm
                 CEquip* const equip = ship->m_EquipManager.Traverse(trav);
                 if (equip == nullptr)
                     break;
-                unsigned short hpID = equip->m_ID;
+                unsigned short hpID = equip->GetID();
                 SetGunTarget(&hpID, targetRw, subID, playerID);
             }
         }
@@ -1422,7 +1422,7 @@ int CClientShipGameobj::SetStrafeDir(StrafeDir dir)
         ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE);
     if (engine != nullptr && !engine->IsActive())
     {
-        unsigned short engineID = engine->m_ID;
+        unsigned short engineID = engine->GetID();
         static_cast<IObjAffect*>(this)->ToggleItem(&engineID, true,
                                                 (int)GetPlayerConnectionID());
     }
@@ -1595,7 +1595,7 @@ int CClientShipGameobj::ToggleThrusters(bool activate, int sourceClient)
             return -5;
         if (activate && !engineActive)
         {
-            unsigned short engineID = engine->m_ID;
+            unsigned short engineID = engine->GetID();
             static_cast<IObjAffect*>(this)->ToggleItem(&engineID, true, sourceClient);
         }
     }
@@ -1826,7 +1826,7 @@ void CClientShipGameobj::RequestLand(CClientGameobj* dockGo, unsigned const* bas
     {
         // Action_Land (FUN_00542b70) with the dock's object narrowed to a CEqObj (null
         // otherwise).
-        CObject* const dockObject = dockGo->m_Object;
+        CObject* const dockObject = dockGo->GetObject();
         CEqObj* dock = nullptr;
         if (dockObject != nullptr &&
             IsObjectClass(dockObject, CObject::CLASS_SOLAR))
@@ -2070,7 +2070,7 @@ void CClientShipGameobj::BeginJumpIn(Vector const* pos, Matrix const* orient)
 void CClientShipGameobj::RequestSystemSwitch(CClientGameobj* gate)
 {
     // FUN_00543750: no null test on the narrowed gate.
-    CSolar const* const solar = ObjectCast<CSolar>(gate->m_Object, CObject::CLASS_SOLAR);
+    CSolar const* const solar = ObjectCast<CSolar>(gate->GetObject(), CObject::CLASS_SOLAR);
     unsigned const destSystem = solar->m_DestSystem;
     SetPendingJumpSystem(&destSystem, false);
 }
@@ -2095,7 +2095,7 @@ void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
     CEqObj* dockEqObj = nullptr;
     if (dockGo != nullptr)
     {
-        CObject* const dockObj = dockGo->m_Object;
+        CObject* const dockObj = dockGo->GetObject();
         if (dockObj != nullptr &&
             IsObjectClass(dockObj, CObject::CLASS_EQ_OBJ))
             dockEqObj = static_cast<CEqObj*>(dockObj);

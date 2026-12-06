@@ -102,7 +102,7 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* inSolar)
 
     // The m_JumpOutHP lookup's result is not tested, the position is copied either way. The
     // archetype read has no test (a non-solar crashes).
-    CSolar const* const solarObj = AsSolar(m_Solar != nullptr ? m_Solar->m_Object : nullptr);
+    CSolar const* const solarObj = AsSolar(m_Solar != nullptr ? m_Solar->GetObject() : nullptr);
     Archetype::CSolarArchetype const* const arch = static_cast<Archetype::CSolarArchetype const*>(solarObj->m_Archetype);
     HardpointInfo info;
     long hpHandle = 0;
@@ -125,7 +125,7 @@ JumpGateEffect::~JumpGateEffect()
     if (m_Solar != nullptr)
     {
         for (int ring = 0; ring < m_Desc->ringCount; ++ring)
-            m_Solar->m_EffectList.Remove(&m_Rings[ring].fx);
+            m_Solar->RemoveEffect(&m_Rings[ring].fx);
     }
 }
 
@@ -485,7 +485,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
     // The gate solar's CSolar is used with no test; its archetype's m_JumpOutHP is looked up on
     // its engine instance.
     CSolar const* const solarObj = AsSolar(gateSolar->Cobject());
-    long const instance = solarObj->m_EngineInstanceID;
+    long const instance = solarObj->GetIndex();
     Archetype::CSolarArchetype const* const arch = static_cast<Archetype::CSolarArchetype const*>(solarObj->m_Archetype);
     TransformSetIdentity(m_GateHardpointFrame);
     HardpointInfo info;
@@ -538,7 +538,7 @@ JumpShipEffect::~JumpShipEffect()
     m_FXA.Clear();
     CliEffectCompanionArmStop(&m_FXC);
     m_FXC.Clear();
-    m_Ship->m_EffectList.Remove(&m_FXD);
+    m_Ship->RemoveEffect(&m_FXD);
     CliEffectCompanionArmStop(&m_FXB);
     m_FXB.Clear();
 }

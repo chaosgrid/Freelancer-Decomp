@@ -255,7 +255,7 @@ namespace
 // FUN_06288970
 void __cdecl PhySys::BuildIVPReal(CObject* object, CreateParms const& parms)
 {
-    long const instance = object->m_EngineInstanceID;
+    long const instance = object->GetIndex();
 
     PhySys_SetInstanceObject(instance, object);
 
@@ -334,7 +334,7 @@ void __cdecl PhySys::BuildIVPSphere(CObject* object, float radius, CreateParms c
     if (vpRealObjectConstructionTemplate.Material == nullptr)
         vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
 
-    IVP_Ball* const body = system.CreateBallBody(object->m_WorldPosition, object->m_Orientation, radius, &vpRealObjectConstructionTemplate);
+    IVP_Ball* const body = system.CreateBallBody(object->GetPosition(), object->GetOrientation(), radius, &vpRealObjectConstructionTemplate);
     object->m_BodyPtr = body;
     object->m_PhysicsSystemID = system.m_SystemID;
     body->client_data = object;
@@ -347,7 +347,7 @@ void __cdecl PhySys::BuildIVPSphere(CObject* object, float radius, CreateParms c
         manager->EnableCollisions(true, true);
     }
 
-    PhySys_SetInstanceObject(object->m_EngineInstanceID, object);
+    PhySys_SetInstanceObject(object->GetIndex(), object);
 }
 
 // ============================================================================
@@ -449,7 +449,7 @@ namespace
     // Container.
     void PhySys_LinkAllDirectChildren(CObject* newParent, CObject* container)
     {
-        long const objID = container->m_EngineInstanceID;
+        long const objID = container->GetIndex();
         if (objID == -1)
             return;
 
@@ -534,11 +534,11 @@ namespace
 void __cdecl PhySys::Attach(CObject* parent, CObject* child)
 {
     CollisionSaveList saveList;
-    PhySys_DisableCollisionsAndDetachSubtree(child->m_EngineInstanceID, child, saveList);
+    PhySys_DisableCollisionsAndDetachSubtree(child->GetIndex(), child, saveList);
 
     PhySys_LinkBodies(parent, child);
 
-    long const childID = child->m_EngineInstanceID;
+    long const childID = child->GetIndex();
     if (childID != -1)
     {
         for (long belowID = PhySys_RelatedInstance(childID, 1, -1); belowID != -1;
@@ -568,11 +568,11 @@ void __cdecl PhySys::Detach(CObject* object, DetachParms const& parms)
     if (object->m_PhysicsControlMode == PhySys::ANIM_TECHNIQUE_MERGED)
     {
         CollisionSaveList saveList;
-        PhySys_DisableCollisionsAndDetachSubtree(object->m_EngineInstanceID, object, saveList);
+        PhySys_DisableCollisionsAndDetachSubtree(object->GetIndex(), object, saveList);
 
         PhySys_DetachBody(object, parms);
 
-        long const objID = object->m_EngineInstanceID;
+        long const objID = object->GetIndex();
         if (objID != -1)
         {
             for (long belowID = PhySys_RelatedInstance(objID, 1, -1); belowID != -1;
@@ -680,7 +680,7 @@ namespace
             if (childObject != object)
             {
                 PhySys::DeactivatePhysics(childObject);
-                PhySys_DeactivatePhysicsSelfLoop(childObject, childObject->m_EngineInstanceID);
+                PhySys_DeactivatePhysicsSelfLoop(childObject, childObject->GetIndex());
             }
             else
             {
@@ -697,7 +697,7 @@ void __cdecl PhySys::DeactivatePhysicsR(CObject* object)
 {
     DeactivatePhysics(object);
 
-    long const instance = object->m_EngineInstanceID;
+    long const instance = object->GetIndex();
     for (long child = PhySys_RelatedInstance(instance, 1, -1); child != -1;
          child = PhySys_RelatedInstance(instance, 1, child))
     {
@@ -742,13 +742,13 @@ namespace
         {
             if (vpRealObjectConstructionTemplate.Material == nullptr)
                 vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
-            IVP_Ball* const body = system.CreateBallBody(object->m_WorldPosition, object->m_Orientation, radius, &vpRealObjectConstructionTemplate);
+            IVP_Ball* const body = system.CreateBallBody(object->GetPosition(), object->GetOrientation(), radius, &vpRealObjectConstructionTemplate);
             object->m_BodyPtr = body;
             object->m_PhysicsSystemID = system.m_SystemID;
             body->client_data = object;
         }
 
-        long const instance = object->m_EngineInstanceID;
+        long const instance = object->GetIndex();
         for (long child = PhySys_RelatedInstance(instance, 1, -1); child != -1;
              child = PhySys_RelatedInstance(instance, 1, child))
         {
@@ -765,7 +765,7 @@ namespace
         if (child != nullptr && child != owner)
         {
             PhySys_ReMakeBody(child, parms, 0.0f);
-            CObject* const root = PhySys_InstanceObject(GetRoot(owner->m_EngineInstanceID));
+            CObject* const root = PhySys_InstanceObject(GetRoot(owner->GetIndex()));
             PhySys::Attach(root, child);
             // No test on the manager.
             if (parms.enableCollisions != 0)
@@ -812,10 +812,10 @@ namespace
         PhySys_ReleaseBody(owning);
 
         // Its own instance, re-read every step.
-        if (owning->m_EngineInstanceID == -1)
+        if (owning->GetIndex() == -1)
             return;
-        for (long child = PhySys_RelatedInstance(owning->m_EngineInstanceID, 1, -1); child != -1;
-             child = PhySys_RelatedInstance(owning->m_EngineInstanceID, 1, child))
+        for (long child = PhySys_RelatedInstance(owning->GetIndex(), 1, -1); child != -1;
+             child = PhySys_RelatedInstance(owning->GetIndex(), 1, child))
         {
             PhySys_UnMakePhysicalWalk(owning, child);
         }
@@ -829,10 +829,10 @@ void __cdecl PhySys::UnMakePhysicalR(CObject* object)
     PhySys_ReleaseBody(object);
 
     // The instance is re-read every step.
-    if (object->m_EngineInstanceID == -1)
+    if (object->GetIndex() == -1)
         return;
-    for (long child = PhySys_RelatedInstance(object->m_EngineInstanceID, 1, -1); child != -1;
-         child = PhySys_RelatedInstance(object->m_EngineInstanceID, 1, child))
+    for (long child = PhySys_RelatedInstance(object->GetIndex(), 1, -1); child != -1;
+         child = PhySys_RelatedInstance(object->GetIndex(), 1, child))
     {
         CObject* const owning = PhySys_InstanceObject(child);
         if (owning != nullptr && owning != object)
@@ -938,7 +938,7 @@ void __cdecl DetachInstanceInPlace(long instanceID)
     DALib::g_Engine->DestroyJoint(parentID, instanceID);
     CObject* const owner = PhySys_InstanceObject(instanceID);
 
-    if (owner->m_EngineInstanceID == instanceID)
+    if (owner->GetIndex() == instanceID)
     {
         owner->Release();
         return;
@@ -963,7 +963,7 @@ CObject* __cdecl DetachInstance(long instanceID, PhySys::DetachParms const& parm
     long const parentID = PhySys_InstanceParent(instanceID);
     DALib::g_Engine->DestroyJoint(parentID, instanceID);
     CObject* const owner = PhySys_InstanceObject(instanceID);
-    if (owner->m_EngineInstanceID == instanceID)
+    if (owner->GetIndex() == instanceID)
     {
         PhySys::Detach(owner, parms);
         return owner;

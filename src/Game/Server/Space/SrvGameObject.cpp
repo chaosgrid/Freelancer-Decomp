@@ -116,13 +116,13 @@ void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* pa
     if (!SinglePlayer() && Csimple()->m_OwnerPlayer != 0)
     {
         Quaternion orientation;
-        Server_MathEngine()->MatrixToQuaternion(orientation, m_Object->m_Orientation);
+        Server_MathEngine()->MatrixToQuaternion(orientation, m_Object->GetOrientation());
 
         // Angular velocity is fetched before velocity, both from the raw Object.
         CSimple* const simple = Csimple();
         Vector const angularVelocity = m_Object->GetAngularVelocity();
         Vector const velocity = m_Object->GetVelocity();
-        PhySys::RCBegin(simple, m_Object->m_WorldPosition, velocity, orientation, angularVelocity);
+        PhySys::RCBegin(simple, m_Object->GetPosition(), velocity, orientation, angularVelocity);
     }
 
     // connect(Sys) unless a player's object in single player. Retail's
@@ -614,7 +614,7 @@ bool CSrvGameObject::CreateOfClass(CObject::Class objectClass, Archetype::CRootA
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
     // IEngine::UpdateInstance (DALib::g_Engine vt +0x6c), as in Loot/Mine::create.
-    DALib::g_Engine->UpdateInstance(m_Object->m_EngineInstanceID, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
 
     Advise(true);
 

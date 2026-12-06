@@ -484,7 +484,7 @@ long CExternalEquip::GetParentConnector(bool search) const
     if (!search)
         return m_ConnectionIndex;
     long hitInst = -1;
-    if (FindHardpoint(m_Owner->m_EngineInstanceID, m_HardpointName.m_Value, hitInst))
+    if (FindHardpoint(m_Owner->GetIndex(), m_HardpointName.m_Value, hitInst))
         return hitInst;
 
     g_Fdump(FDUMP_WARNING,
@@ -977,12 +977,12 @@ CEquip* EquipManager::FindByID(unsigned short equipID)
     std::list<CEquip*>::iterator it = m_External->begin();
     for (; it != m_External->end(); ++it)
     {
-        if ((*it)->m_ID == equipID)
+        if ((*it)->GetID() == equipID)
             return *it;
     }
     for (it = m_Internal->begin(); it != m_Internal->end(); ++it)
     {
-        if ((*it)->m_ID == equipID)
+        if ((*it)->GetID() == equipID)
             return *it;
     }
     return nullptr;
@@ -1005,7 +1005,7 @@ unsigned short EquipManager::InstToSubObjID(long instance) const
     while (equip != nullptr)
     {
         if (static_cast<CAttachedEquip*>(equip)->IsInstOnEquip(instance))
-            return equip->m_ID;
+            return equip->GetID();
         equip = const_cast<EquipManager*>(this)->Traverse(walk);
     }
     return SUBOBJ_ID_NONE;
@@ -1020,7 +1020,7 @@ bool EquipManager::VerifyListSync(EquipDescList const& other) const
         if (equip == nullptr)
             return false;
         // No Arch null test.
-        if (desc.m_ArchID != equip->m_Arch->m_Nickname.m_ID)
+        if (desc.m_ArchID != equip->EquipArch()->m_Nickname.m_ID)
             return false;
         // Unrounded against 0.001 (DAT_0639c9f0); NaN fails.
         double const healthDiff =
@@ -1042,7 +1042,7 @@ bool EquipManager::VerifyListSync(EquipDescList const& other) const
             return true;
         EquipDesc tempDesc;
         bool hasDesc = equip->GetEquipDesc(tempDesc);
-        if (hasDesc && other.FindEquipmentItem(equip->m_ID) == nullptr)
+        if (hasDesc && other.FindEquipmentItem(equip->GetID()) == nullptr)
             return false;
     }
 }

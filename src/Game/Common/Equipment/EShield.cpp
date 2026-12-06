@@ -449,7 +449,7 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
     // The part is looked up by the CRC half of the root instance's name.
     NameKey name;
     DALib::g_Engine->GetInstanceName(&name, shield->GetRootIndex());
-    PhyArch::Part const* part = shield->m_Arch->GetPhyPart(name.crc);
+    PhyArch::Part const* part = shield->EquipArch()->GetPhyPart(name.crc);
     if (part != nullptr)
     {
         PhySys::CreatePhantom(parms, *part, m_Phantom);
@@ -475,7 +475,7 @@ void CEShield::ShieldBatteryBoost(float amount)
 void CEShield::AddGen(CEShieldGenerator* gen)
 {
     // FUN_0629c5e0. No Gen or Gen->Arch test.
-    Archetype::CShieldGeneratorArchetype* genArch = static_cast<Archetype::CShieldGeneratorArchetype*>(gen->m_Arch);
+    Archetype::CShieldGeneratorArchetype* genArch = static_cast<Archetype::CShieldGeneratorArchetype*>(gen->GetArch());
 
     // The toughest generator's archetype dominates (signed compare).
     if (m_DominantGenArch == nullptr || m_DominantGenArch->m_Toughness < genArch->m_Toughness)
@@ -520,7 +520,7 @@ void CEShield::RemGen(CEShieldGenerator* gen)
         }
 
         // Each float sum is rounded by its own store.
-        Archetype::CShieldGeneratorArchetype* remArch = static_cast<Archetype::CShieldGeneratorArchetype*>((*it)->m_Arch);
+        Archetype::CShieldGeneratorArchetype* remArch = static_cast<Archetype::CShieldGeneratorArchetype*>((*it)->GetArch());
         if (m_DominantGenArch == nullptr || m_DominantGenArch->m_Toughness < remArch->m_Toughness)
             m_DominantGenArch = remArch;
         m_OfflineThreshold = remArch->m_OfflineThreshold + m_OfflineThreshold;  // running sum; averaged below

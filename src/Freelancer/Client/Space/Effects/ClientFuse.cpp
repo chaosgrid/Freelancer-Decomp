@@ -255,7 +255,7 @@ void CStartExplosionAction::Trigger(unsigned sourceID, unsigned short subObjID)
 
                 CAction_Explode* const explode = CAction_Explode::Create(arch, m_Host, &pos);
                 if (explode != nullptr)
-                    m_Host->m_Actions.Add(explode);
+                    m_Host->AddAction(explode);
             }
         }
     }
@@ -610,7 +610,7 @@ void CStartEffectAction::UnTrigger(unsigned short subObjID)
         return;
     // The companion comes off the host's effect list; when it was not on it, it is released
     // right here (the FUN_00502d90 sequence inlined).
-    if (!m_Host->m_EffectList.Remove(&m_Companion))
+    if (!m_Host->RemoveEffect(&m_Companion))
         m_Companion.Clear();
     m_Triggered = false;
 }
@@ -710,15 +710,15 @@ void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
                 {
                     // Null unless its class has bit 0 set -- and read without a null test
                     // (retail).
-                    CObject* obj = go->m_Object;
+                    CObject* obj = go->GetObject();
                     if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_OBJECT))
                         obj = nullptr;
 
                     // The offset from the impulse point in floats; its length summed in double,
                     // rounded to float.
-                    float const dz = obj->m_WorldPosition.z - pos.z;
-                    float const dy = obj->m_WorldPosition.y - pos.y;
-                    float const dx = obj->m_WorldPosition.x - pos.x;
+                    float const dz = obj->GetPosition().z - pos.z;
+                    float const dy = obj->GetPosition().y - pos.y;
+                    float const dx = obj->GetPosition().x - pos.x;
                     Vector impulse;
                     impulse = {dx, dy, dz};
                     float const distance = (float)(
@@ -748,7 +748,7 @@ void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
                             PhySys::LinearImpulse(obj, impulse, 1.0f);
                     }
 
-                    go = go->m_ListNext;
+                    go = go->GetListNext();
                 }
             }
         }

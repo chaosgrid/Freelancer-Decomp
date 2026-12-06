@@ -72,7 +72,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
 
     // The object's CSimple must be owned by this session. Retail reads +0xb4 off the
     // (& 3) accessor's result without a null test.
-    CObject* const shipRaw = obj->m_Object;
+    CObject* const shipRaw = obj->GetCObject();
     CSimple* const shipSimple = ObjectCast<CSimple>(shipRaw, CObject::CLASS_SIMPLE);
     if (shipSimple->m_OwnerPlayer != sessionID) return;
 
@@ -82,7 +82,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     unsigned int* const gateIDField = &static_cast<CSrvShip*>(obj)->m_DockedObjID;
     CSrvGameObject* const gate = sys->FindObject(*gateIDField, OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE);
     if (gate == nullptr) return;
-    CObject* const gateRaw = gate->m_Object;
+    CObject* const gateRaw = gate->GetCObject();
     if (gateRaw == nullptr) return;
     if (!IsObjectClass(gateRaw, CObject::CLASS_SOLAR)) return;
     CSolar* const gateSolar = static_cast<CSolar*>(gateRaw);
@@ -106,7 +106,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     pub::Controller::ShipLeftSystemMessage msg25;
     msg25.shipID = shipID;
     msg25.gateID = *gateIDField;
-    msg25.systemID = sys->m_SystemInfo->m_NicknameID;
+    msg25.systemID = sys->GetSystemInfo()->m_NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &msg25);
 
     // The transit CreateParms. The bytes retail never writes (+0x1f .. +0x25, +0x27) are
@@ -156,9 +156,9 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     // test -- after the "Couldn't find arrival gate" FDUMP it faults here, and so does
     // the port.
     pub::Controller::SystemEnterMessage msg3b;
-    msg3b.systemID = destSys->m_SystemInfo->m_NicknameID;
+    msg3b.systemID = destSys->GetSystemInfo()->m_NicknameID;
     msg3b.playerID = sessionID;
-    msg3b.otherSystemID = sys->m_SystemInfo->m_NicknameID;
+    msg3b.otherSystemID = sys->GetSystemInfo()->m_NicknameID;
     msg3b.arrivalObjID = arrival->GetID();
     msg3b.position = pos;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &msg3b);
@@ -331,7 +331,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
         Server_MathEngine()->QuaternionToMatrix(launchOrient, req.m_Orientation);
         CObject* raw = nullptr;
         if (newShip != nullptr) {
-            CObject* const obj = newShip->m_Object;
+            CObject* const obj = newShip->GetCObject();
             if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_OBJECT))
                 raw = obj;
         }
@@ -342,7 +342,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
 
     // Controller event 0x36.
     pub::Controller::SpaceEnterMessage msg36;
-    msg36.systemID = sys->m_SystemInfo->m_NicknameID;
+    msg36.systemID = sys->GetSystemInfo()->m_NicknameID;
     msg36.playerID = sessionID;
     msg36.launchObjID = launchObjID;
     msg36.launchIndex = launchKind;
@@ -452,9 +452,9 @@ void IServerImpl::CommComplete(unsigned int speakerID, unsigned int listenerID, 
     CStarSystem* sys = nullptr;
     unsigned int systemRef = 0;
     if (Server_FindObject(listenerID, obj, sys) && sys != nullptr)
-        systemRef = sys->m_SystemInfo->m_NicknameID;
+        systemRef = sys->GetSystemInfo()->m_NicknameID;
     else if (Server_FindObject(speakerID, obj, sys) && sys != nullptr)
-        systemRef = sys->m_SystemInfo->m_NicknameID;
+        systemRef = sys->GetSystemInfo()->m_NicknameID;
     pub::Controller::CommCompleteMessage msgData = { listenerID, systemRef, speakerID, lastTextID,
                                                      (unsigned int)result };
     Server_ControllerDispatch(0, pub::Controller::Message::COMM_COMPLETE, &msgData);
@@ -992,7 +992,7 @@ void IServerImpl::SetManeuver(unsigned int sessionID, const SetManeuverInfo& inf
     CStarSystem* system = nullptr;
     if (!Server_FindObject(info.objectID, obj, system)) return;
     if (obj == nullptr) return;
-    CObject* const raw = obj->m_Object;
+    CObject* const raw = obj->GetCObject();
     if (raw == nullptr) return;
     if (!IsObjectClass(raw, CObject::CLASS_EQ_OBJ)) return;
     IBehaviorManager* const manager =
@@ -1042,7 +1042,7 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
     g_Players[sessionID].FlushPendingVisits();   // FUN_06d4b450
 
     pub::Controller::SystemExitMessage leaveEvent;
-    leaveEvent.systemID = system->m_SystemInfo->m_NicknameID;
+    leaveEvent.systemID = system->GetSystemInfo()->m_NicknameID;
     leaveEvent.toSystemID = base->m_SystemID;
     leaveEvent.playerID = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &leaveEvent);
@@ -1052,7 +1052,7 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
     // Value-initialised: arrivalObjID and position are zero.
     pub::Controller::SystemEnterMessage enterEvent = pub::Controller::SystemEnterMessage();
     enterEvent.systemID = leaveEvent.toSystemID;
-    enterEvent.otherSystemID = system->m_SystemInfo->m_NicknameID;
+    enterEvent.otherSystemID = system->GetSystemInfo()->m_NicknameID;
     enterEvent.playerID = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &enterEvent);
 }
@@ -1177,14 +1177,14 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
     CShip* ownShip = nullptr;
     CBase* const ownBase = ownObj;
     if (ownBase != nullptr) {
-        CObject* const cobj = ownBase->m_Object;
+        CObject* const cobj = ownBase->Cobject();
         if (cobj != nullptr && IsObjectClass(cobj, CObject::CLASS_SHIP))
             ownShip = static_cast<CShip*>(cobj);
     }
     CShip* partnerShip = nullptr;
     CBase* const partnerBase = partnerObj;
     if (partnerBase != nullptr) {
-        CObject* const cobj = partnerBase->m_Object;
+        CObject* const cobj = partnerBase->Cobject();
         if (cobj != nullptr && IsObjectClass(cobj, CObject::CLASS_SHIP))
             partnerShip = static_cast<CShip*>(cobj);
     }

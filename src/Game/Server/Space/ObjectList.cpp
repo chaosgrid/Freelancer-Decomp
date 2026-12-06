@@ -41,7 +41,7 @@ unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int max
         CSrvGameObject* const wrapper = node->data;
         if (wrapper == nullptr)
             continue;
-        CObject* const raw = wrapper->m_Object;
+        CObject* const raw = wrapper->GetCObject();
         if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_SIMPLE))
             continue;
         CSimple* const simple = static_cast<CSimple*>(raw);
@@ -57,9 +57,9 @@ unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int max
             continue;
         }
 
-        double const dx = (double)pos->x - (double)simple->m_WorldPosition.x;
-        double const dy = (double)pos->y - (double)simple->m_WorldPosition.y;
-        double const dz = (double)pos->z - (double)simple->m_WorldPosition.z;
+        double const dx = (double)pos->x - (double)simple->GetPosition().x;
+        double const dy = (double)pos->y - (double)simple->GetPosition().y;
+        double const dz = (double)pos->z - (double)simple->GetPosition().z;
         double const distSq = (dx * dx + dz * dz) + dy * dy;
         if (distSq <= (double)radiusSq)
         {

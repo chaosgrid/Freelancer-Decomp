@@ -263,7 +263,7 @@ int CELauncher::GetAmmoCount() const
     CEquip* equip = m_Owner->m_EquipManager.Traverse(walk);
     while (equip != nullptr)
     {
-        if (equip->m_Arch->m_Nickname.m_ID == m_Projectile->m_Nickname.m_ID)
+        if (equip->EquipArch()->m_Nickname.m_ID == m_Projectile->m_Nickname.m_ID)
             return (int)(static_cast<CECargo*>(equip)->m_Count);
         equip = m_Owner->m_EquipManager.Traverse(walk);
     }
@@ -338,7 +338,7 @@ void CELauncher::DrawAmmoFromCargo(int barrelCount)
     CEquip* equip = m_Owner->m_EquipManager.Traverse(walk);
     while (equip != nullptr)
     {
-        if (equip->m_Arch->m_Nickname.m_ID == m_Projectile->m_Nickname.m_ID)
+        if (equip->EquipArch()->m_Nickname.m_ID == m_Projectile->m_Nickname.m_ID)
         {
             static_cast<CECargo*>(equip)->RemoveFromStack((unsigned)(barrelCount));
             return;

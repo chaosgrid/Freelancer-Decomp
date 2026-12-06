@@ -753,7 +753,7 @@ namespace
         if (distSqRaw >= rangeSq)
         {
             // Far -- only a ManagerKind 2 object (a solar), and only outside a field's core.
-            if (go->m_ManagerKind != ClientGameobjKind::SOLAR)
+            if (go->GetManagerKind() != ClientGameobjKind::SOLAR)
                 return;
             if (g_FieldEnclosure == FIELD_ENCLOSURE_INSIDE)
                 return;
@@ -781,9 +781,9 @@ namespace
 
         // A solar whose narrowed CSolar (null read unchecked) has any of m_TypeBits 0..2 and no
         // star sphere: DistSq -= r * r, stored float.
-        if (go->m_ManagerKind == ClientGameobjKind::SOLAR)
+        if (go->GetManagerKind() == ClientGameobjKind::SOLAR)
         {
-            CObject* const obj = go->m_Object;
+            CObject* const obj = go->GetObject();
             CSolar* solar = nullptr;
             if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
                 solar = static_cast<CSolar*>(obj);
@@ -852,7 +852,7 @@ namespace
             bucket = (g_FieldEnclosure != FIELD_ENCLOSURE_NONE) ? 1u : 0u;
 
         // A CEqObj whose archetype has the nomad byte (+0x80) set goes three buckets up.
-        CObject* const obj = go->m_Object;
+        CObject* const obj = go->GetObject();
         if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
         {
             Archetype::CEqObjArchetype const* const arch =
@@ -870,7 +870,7 @@ namespace
     {
         int kind = (int)managerKind;
         CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
-        for (; go != nullptr; go = go->m_ListNext)
+        for (; go != nullptr; go = go->GetListNext())
             EnqueueObject(go, cam);
     }
 
@@ -1278,7 +1278,7 @@ namespace
     int CFZItemGameObject::GetCategory()
     {
         ClientGameobjKind const managerKind =
-            Gameobj()->m_ManagerKind;
+            Gameobj()->GetManagerKind();
         if (managerKind == ClientGameobjKind::SHIP)
             return 0;
         return (managerKind != ClientGameobjKind::SOLAR) ? 2 : 1;
@@ -1889,7 +1889,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
         {
             if (GetGameOption(GAME_OPT_PLANETS) == 0)
             {
-                CObject* const obj = go->m_Object;
+                CObject* const obj = go->GetObject();
                 CSolar* solar = nullptr;
                 if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
                     solar = static_cast<CSolar*>(obj);

@@ -49,7 +49,7 @@ ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const o
     m_BoundCenter.z = 0.0f;
 
     // The root instance of the group: the child of the owner's instance named by Arch's "obj".
-    m_RootIndex = FindChild(ownerObj->m_EngineInstanceID, groupArch.objName);
+    m_RootIndex = FindChild(ownerObj->GetIndex(), groupArch.objName);
 
     LoadDamageObjs();
 }
@@ -110,7 +110,7 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
 
         long handle = -1;
         HardpointInfo hpInfo;
-        if (!FindHardpointPS(target->m_EngineInstanceID, info.hardpoint.m_Value, handle, hpInfo))
+        if (!FindHardpointPS(target->GetIndex(), info.hardpoint.m_Value, handle, hpInfo))
             continue;
         if (m_Owner->IsDamagedObjAttached(hpName))
             continue;
@@ -132,9 +132,9 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
         parentKey.name = info.hardpoint.m_Value;
         parentKey.crc = DACOM_CRC::GetCRC32(info.hardpoint.m_Value);
         if (DALib::g_Hardpoint->ConnectHardpoints(handle, &parentKey,
-                                                obj->m_EngineInstanceID, &childKey) == 0)
+                                                obj->GetIndex(), &childKey) == 0)
         {
-            DALib::g_Engine->UpdateInstance(obj->m_EngineInstanceID, 0, nullptr);
+            DALib::g_Engine->UpdateInstance(obj->GetIndex(), 0, nullptr);
 
             PhySys::CreateParms phy;
             phy.mass = simple->m_Mass;

@@ -85,7 +85,7 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
     go->Create(outArch);
 
     // Narrowed to a CSolar, then CSolar::init with no null test.
-    CObject* const obj = go->m_Object;
+    CObject* const obj = go->GetObject();
     CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
     solar->Init(parms);
 
@@ -122,10 +122,10 @@ void SolarSpheresApplyDetail(float detail)
     // FUN_00540fc0 on bucket 2 (solars).
     int const solarKind = 2;
     for (CClientGameobj* go = ClientObjDB_GetKindHead(&solarKind); go != nullptr;
-         go = go->m_ListNext)
+         go = go->GetListNext())
     {
         // Solar buckets only hold solars, so the null is never read.
-        CObject* const obj = go->m_Object;
+        CObject* const obj = go->GetObject();
         CSolar* solar = nullptr;
         if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
             solar = static_cast<CSolar*>(obj);
@@ -138,7 +138,7 @@ void SolarSpheresApplyDetail(float detail)
             simple = obj;
         ISphereMesh* sphere = nullptr;
         Genresult const result = DALib::g_Engine->QueryInstance(
-            simple->m_EngineInstanceID,
+            simple->GetIndex(),
             Iids::g_SphereMesh, reinterpret_cast<void**>(&sphere));
         if (result < 0)
         {

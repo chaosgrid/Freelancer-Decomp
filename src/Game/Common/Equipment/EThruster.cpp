@@ -95,9 +95,9 @@ void CEThruster::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
     ship->SetThrustPower((float)(pool - cost));
 
     Vector dir;
-    dir.x = -m_Owner->m_Orientation.e[0][2];
-    dir.y = -m_Owner->m_Orientation.e[1][2];
-    dir.z = -m_Owner->m_Orientation.e[2][2];
+    dir.x = -m_Owner->GetOrientation().e[0][2];
+    dir.y = -m_Owner->GetOrientation().e[1][2];
+    dir.z = -m_Owner->GetOrientation().e[2][2];
     Push(dir, thrustArch->m_MaxThrust * eventSim->delta_time);
     m_CouldThrust = true;
 }

@@ -120,7 +120,7 @@ CEInternalFX::CEInternalFX(CEqObj* ownerObj, unsigned short equipID,
         return;
 
     m_Anim.m_Index = DALib::g_Anim->PlayScript(AsOpaqueDword(ownerObj->m_Archetype->GetScriptIndex()),
-                                         ownerObj->m_EngineInstanceID,
+                                         ownerObj->GetIndex(),
                                          animName, nullptr, nullptr);
     if (m_Anim.m_Index == -1)
         return;

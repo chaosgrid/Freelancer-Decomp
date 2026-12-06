@@ -342,7 +342,7 @@ unsigned char CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 
     // A watched gameobj of m_ManagerKind 1 or 2.
     CClientGameobj* const watched = static_cast<CClientGameobj*>(WatchedObject());
-    if (watched != nullptr && (watched->m_ManagerKind == ClientGameobjKind::SHIP || watched->m_ManagerKind == ClientGameobjKind::SOLAR))
+    if (watched != nullptr && (watched->GetManagerKind() == ClientGameobjKind::SHIP || watched->GetManagerKind() == ClientGameobjKind::SOLAR))
     {
         // A fully cloaked equipped object hides the effect (NaN does not).
         CObject const* const obj = watched->Cobject();
@@ -908,7 +908,7 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
     }
 
     if (listOwner != nullptr)
-        listOwner->m_EffectList.Insert(&localCompanion);
+        listOwner->InsertEffect(&localCompanion);
 
     if (particle != nullptr)
         particle->Release();

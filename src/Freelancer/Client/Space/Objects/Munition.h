@@ -57,6 +57,12 @@ public:
     // 112 +0x1c0 LAB_005428a0: *Out = identity rotation, zero translation.
     virtual void GetConstEffectTransform(Transform* out);
 
+protected:
+    // Mine, CounterMeasure and Guided slot 110: the nebula lookup, once the +0x34 timer is
+    // exactly zero.
+    void ProjectileLazyNebula();
+
+public:
     float m_ConstEffectDelay;     // +0xac  -1.0f = not armed
     EffectCompanion m_OneShotCompanion;  // +0xb0  {EffectArch, ISoundSource*, particle, light}
 };

@@ -241,7 +241,7 @@ void CShip::Init(CreateParms const& parms)
          power = m_EquipManager.Traverse(powerWalk))
     {
         float const capacity = power->IsDestroyed()
-            ? 0.0f : static_cast<Archetype::CPowerArchetype const*>(power->m_Arch)->m_ThrustCapacity;
+            ? 0.0f : static_cast<Archetype::CPowerArchetype const*>(power->EquipArch())->m_ThrustCapacity;
         m_MaxThrustPower = (float)((double)capacity + m_MaxThrustPower);
     }
     m_ThrustPower = m_MaxThrustPower;
@@ -449,11 +449,11 @@ double CShip::GetCargoHoldRemaining() const
     for (CEquip* equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk); equip != nullptr;
          equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk))
     {
-        if (equip->m_Type == EQUIP_TYPE_CARGO)
+        if (equip->GetType() == EQUIP_TYPE_CARGO)
             used = (float)((double)(static_cast<CECargo const*>(equip)->m_Count) *
-                                      equip->m_Arch->m_Volume + used);
+                                      equip->EquipArch()->m_Volume + used);
         else
-            used = (float)((double)(used) + equip->m_Arch->m_Volume);
+            used = (float)((double)(used) + equip->EquipArch()->m_Volume);
     }
 
     float const hold = Shiparch()->m_HoldSize;
@@ -475,7 +475,7 @@ int CShip::GetRepairKitCapacityRemaining() const
     CEquip* equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk);
     while (equip != nullptr)
     {
-        if (equip->m_Arch->GetClassType() == Archetype::A_CLASS_REPAIR_KIT)
+        if (equip->EquipArch()->GetClassType() == Archetype::A_CLASS_REPAIR_KIT)
         {
             int const count = (int)(static_cast<CECargo*>(equip))->m_Count;
             if (count > limit)
@@ -499,7 +499,7 @@ int CShip::GetShieldBatteryCapacityRemaining() const
     CEquip* equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk);
     while (equip != nullptr)
     {
-        if (equip->m_Arch->GetClassType() == Archetype::A_CLASS_SHIELD_BATTERY)
+        if (equip->EquipArch()->GetClassType() == Archetype::A_CLASS_SHIELD_BATTERY)
         {
             int const count = (int)(static_cast<CECargo*>(equip))->m_Count;
             if (count > limit)
@@ -529,10 +529,10 @@ int CShip::GetAmmoCapacityRemaining(unsigned equipArchID) const
     for (CEquip* equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk); equip != nullptr;
          equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk))
     {
-        if (equip->m_Arch->m_Nickname.m_ID != equipArchID)
+        if (equip->EquipArch()->m_Nickname.m_ID != equipArchID)
             continue;
 
-        Archetype::AClassType const classType = equip->m_Arch->GetClassType();
+        Archetype::AClassType const classType = equip->EquipArch()->GetClassType();
         if (classType != Archetype::A_CLASS_MUNITION &&
             classType != Archetype::A_CLASS_MINE &&
             classType != Archetype::A_CLASS_COUNTER_MEASURE)
@@ -560,11 +560,11 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
         for (CEquip* equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk); equip != nullptr;
              equip = const_cast<EquipManager&>(m_EquipManager).Traverse(walk))
         {
-            if (equip->m_Type == EQUIP_TYPE_CARGO)
+            if (equip->GetType() == EQUIP_TYPE_CARGO)
                 used = (float)((double)(static_cast<CECargo const*>(equip)->m_Count) *
-                                          equip->m_Arch->m_Volume + used);
+                                          equip->EquipArch()->m_Volume + used);
             else
-                used = (float)((double)(used) + equip->m_Arch->m_Volume);
+                used = (float)((double)(used) + equip->EquipArch()->m_Volume);
         }
 
         double const hold = Shiparch()->m_HoldSize;

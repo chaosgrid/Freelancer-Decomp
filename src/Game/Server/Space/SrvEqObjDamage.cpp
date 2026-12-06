@@ -55,7 +55,7 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
         if (equip->IsDestroyed()) {
             // The pushed 0 is a float bit pattern (the other arm FSTPs into the
             // same slot). SubObjFate(3) is HEALTH_PROXY.
-            out.AddDamageEntry(equip->m_ID, 0.0f,
+            out.AddDamageEntry(equip->GetID(), 0.0f,
                                  DamageEntry::SubObjFate::HEALTH_PROXY);
             continue;
         }
@@ -65,7 +65,7 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
             continue;
 
         // The id (word at CEquip+0x08) is read before the call.
-        out.AddDamageEntry(equip->m_ID, equip->GetHitPoints(),
+        out.AddDamageEntry(equip->GetID(), equip->GetHitPoints(),
                              DamageEntry::SubObjFate::NONE);
     }
 
@@ -216,7 +216,7 @@ bool CSrvEqObj::DumpCargo(char const* hardpoint, DamageList& out)
             m_OwnerSystem->CreateLoot(GetID(), 2, loot.data(), (int)loot.size());
 
         // The stack itself is destroyed.
-        out.AddDamageEntry(equip->m_ID, 0.0f, DamageEntry::SubObjFate::DESTROYED);
+        out.AddDamageEntry(equip->GetID(), 0.0f, DamageEntry::SubObjFate::DESTROYED);
 
         // The visit is recorded (FUN_06d4b270), with the owner re-read.
         CSolar* const solarAgain = AsSolar();
@@ -264,7 +264,7 @@ void CSrvEqObj::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
     CEquip* const equip = Ceqobj()->m_EquipManager.FindByID(hit.subObjID);
     if (equip == nullptr)
         return;
-    if (equip->m_Type == EQUIP_TYPE_SHIELD)
+    if (equip->GetType() == EQUIP_TYPE_SHIELD)
         DamageShield(static_cast<CEShield*>(equip), hit.damage, damage);   // vt +0x214
     else
         DamageEquip(equip, hit.damage, damage);               // vt +0x210
@@ -305,7 +305,7 @@ void CSrvEqObj::MunitionHit(MunitionImpact const& hit, DamageList& damage)
         CEquip* const equip = ce->m_EquipManager.FindByID(hit.subObjID);
         if (equip == nullptr)
             return;
-        if (equip->m_Type == EQUIP_TYPE_SHIELD)
+        if (equip->GetType() == EQUIP_TYPE_SHIELD)
         {
             // The shield takes the whole hit; no energy pass.
             MunitionHitShield(static_cast<CEShield*>(equip), munition, damage);   // vt +0x20c
@@ -550,7 +550,7 @@ void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, Damage
             }
             else
             {
-                out.AddDamageEntry(cargo->m_ID, 0.0f, DamageEntry::SubObjFate::DESTROYED);
+                out.AddDamageEntry(cargo->GetID(), 0.0f, DamageEntry::SubObjFate::DESTROYED);
             }
         }
         else
@@ -578,7 +578,7 @@ void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                     event.inflictorID = 0;
                     event.objID = 0;
                     event.cause = DamageCause::UNKNOWN;
-                    event.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;   // FUN_06d06cd0
+                    event.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;   // FUN_06d06cd0
                     event.inflictorID = out.m_InflictorID;
                     event.objID = GetID();
                     event.cause = out.m_Cause;
@@ -629,12 +629,12 @@ void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, Damage
             }
 
             // The stack is always gone.
-            out.AddDamageEntry(cargo->m_ID, 0.0f, DamageEntry::SubObjFate::DESTROYED);
+            out.AddDamageEntry(cargo->GetID(), 0.0f, DamageEntry::SubObjFate::DESTROYED);
         }
     }
 
     // The pod's own entry with the (possibly rewritten) fate.
-    out.AddDamageEntry(equip->m_ID, 0.0f, fate);
+    out.AddDamageEntry(equip->GetID(), 0.0f, fate);
 }
 
 // +0x224 -- .text:06ce9f70.
@@ -644,7 +644,7 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
         return;
 
     // A cargo pod goes through DestroyCargo.
-    if (equip->m_Type == EQUIP_TYPE_CARGO_POD)
+    if (equip->GetType() == EQUIP_TYPE_CARGO_POD)
     {
         DestroyCargo(equip, fate, out);                           // vt +0x228
         return;
@@ -684,7 +684,7 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                     event.inflictorID = 0;
                     event.objID = 0;
                     event.cause = DamageCause::UNKNOWN;
-                    event.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;   // FUN_06d06cd0
+                    event.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;   // FUN_06d06cd0
                     event.objID = GetID();
                     event.inflictorID = out.m_InflictorID;
                     event.cause = out.m_Cause;
@@ -751,7 +751,7 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
         }
     }
 
-    out.AddDamageEntry(equip->m_ID, 0.0f, fate);
+    out.AddDamageEntry(equip->GetID(), 0.0f, fate);
 }
 
 // +0x1b0 -- .text:06cea3a0.
@@ -785,7 +785,7 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
         return false;
 
     // What the list already holds for the equip, else its hit points.
-    float current = out.GetHitPtsLeft(equip->m_ID);
+    float current = out.GetHitPtsLeft(equip->GetID());
     if (current < 0.0f)
         current = equip->GetHitPoints();
     float newHitPts = current;
@@ -838,7 +838,7 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
 
     if (newHitPts > 0.0f)
     {
-        out.AddDamageEntry(equip->m_ID, newHitPts, DamageEntry::SubObjFate::NONE);
+        out.AddDamageEntry(equip->GetID(), newHitPts, DamageEntry::SubObjFate::NONE);
         return false;
     }
 
@@ -859,7 +859,7 @@ bool CSrvEqObj::DamageShield(CEShield* shield, float damage, DamageList& out)
     if (shield->IsDestroyed())
         return false;
 
-    float current = out.GetHitPtsLeft(shield->m_ID);
+    float current = out.GetHitPtsLeft(shield->GetID());
     if (current < 0.0f)
         current = shield->GetHitPoints();
     float newHitPts = current;
@@ -910,7 +910,7 @@ bool CSrvEqObj::DamageShield(CEShield* shield, float damage, DamageList& out)
     if (newHitPts == current)
         return false;
 
-    out.AddDamageEntry(shield->m_ID, newHitPts, DamageEntry::SubObjFate::NONE);
+    out.AddDamageEntry(shield->GetID(), newHitPts, DamageEntry::SubObjFate::NONE);
 
     // True when the change crosses the shield's m_OfflineThreshold (+0x74): from
     // above to strictly below, or from at/below (or unordered) to strictly
@@ -1091,7 +1091,7 @@ void CSrvEqObj::DestroyGroupContents(ArchGroup* group, DamageList& out)
         long const parent = static_cast<CExternalEquip const*>(equip)->GetParentConnector(false);
         if (!group->IsInstInGroup(parent))
             continue;
-        if (equip->m_Type == EQUIP_TYPE_LIGHT || equip->m_Type == EQUIP_TYPE_ATTACHED_FX)
+        if (equip->GetType() == EQUIP_TYPE_LIGHT || equip->GetType() == EQUIP_TYPE_ATTACHED_FX)
             continue;
         DestroyEquip(const_cast<CEquip*>(equip), DamageEntry::SubObjFate::DESTROYED, out);   // vt +0x224
     }
@@ -1310,7 +1310,7 @@ void CSrvEqObj::ApplyRootEntry(DamageList const& damage, DamageEntry const& entr
     ev.damage = 0.0f;
     ev.relativeDamage = 0.0f;
     ev.relativeHealth = 0.0f;
-    ev.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+    ev.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
     ev.inflictorID = damage.m_InflictorID;
     ev.objID = GetID();
     ev.cause = damage.m_Cause;
@@ -1372,11 +1372,11 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
     ev.damage = 0.0f;
     ev.relativeDamage = 0.0f;
     ev.relativeHealth = 0.0f;
-    ev.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+    ev.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
     ev.inflictorID = damage.m_InflictorID;
     ev.objID = GetID();
     ev.cause = damage.m_Cause;
-    ev.equipType = (EquipType)equip->m_Type;   // CEquip::Type is unsigned
+    ev.equipType = (EquipType)equip->GetType();   // CEquip::Type is unsigned
     ev.damage = equip->GetHitPoints() - entry.m_HitPts;
     float const maximum = equip->GetMaxHitPoints();
     // A zero max gives 0 for both ratios.
@@ -1403,7 +1403,7 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
 
     // A cargo stack (type 0x10000, Count +0x28 > 1 unsigned) loses one unit
     // when its entry reaches 0, otherwise takes the hit points.
-    if (equip->m_Type == EQUIP_TYPE_CARGO && static_cast<CECargo*>(equip)->m_Count > 1)
+    if (equip->GetType() == EQUIP_TYPE_CARGO && static_cast<CECargo*>(equip)->m_Count > 1)
     {
         if (entry.m_HitPts == 0.0f)
         {
@@ -1450,7 +1450,7 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
     ev.damage = 0.0f;
     ev.relativeDamage = 0.0f;
     ev.relativeHealth = 0.0f;
-    ev.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+    ev.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
     ev.inflictorID = damage.m_InflictorID;
     ev.objID = GetID();
     // The exported getter returns unsigned (?GetCollisionGroupType@CArchGroup@@QBEIXZ).
@@ -1505,7 +1505,7 @@ void CSrvEqObj::ApplyPowerEntry(DamageList const& damage, DamageEntry const& ent
     ev.damage = 0.0f;
     ev.relativeDamage = 0.0f;
     ev.relativeHealth = 0.0f;
-    ev.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+    ev.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
     ev.inflictorID = damage.m_InflictorID;
     ev.objID = GetID();
     ev.equipType = EQUIP_TYPE_POWER;

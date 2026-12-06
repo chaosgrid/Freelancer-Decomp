@@ -103,7 +103,7 @@ namespace
         CBase* const base = static_cast<IObjInspectImpl*>(objRW);
         if (base == nullptr)
             return nullptr;
-        CEqObj* const eqObj = static_cast<CEqObj*>(base->m_Object);
+        CEqObj* const eqObj = static_cast<CEqObj*>(base->Cobject());
         if (eqObj == nullptr ||
             ((unsigned)eqObj->m_ObjectClass & classMask) != classMask)
             return nullptr;

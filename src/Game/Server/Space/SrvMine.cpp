@@ -73,7 +73,7 @@ bool CSrvMine::Create(Archetype::CRootArchetype* arch)
     // nothing.
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
-    DALib::g_Engine->UpdateInstance(m_Object->m_EngineInstanceID, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
 
     // open (vt+0x4c) goes through the CSimple narrowing, not null-tested.
     CObject* narrowed = m_Object;
@@ -122,7 +122,7 @@ void CSrvMine::Arm()
 
     // The listener is the CObjectCB sub-object (+0x70).
     PhySys::PhantomParms parms;
-    parms.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+    parms.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
     parms.physicalUnmoveable = 0;
     parms.resolveCompoundMindists = 1;
     parms.name[0] = '\0';

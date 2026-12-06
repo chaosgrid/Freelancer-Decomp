@@ -84,18 +84,18 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
         slot.SetSystemID(0);
         pub::Controller::SystemExitMessage payload;
         // KNOWN CRASH site on SysMap miss (garbage m_SystemInfo) -- see System above.
-        payload.systemID = system.m_SystemInfo->m_NicknameID;
+        payload.systemID = system.GetSystemInfo()->m_NicknameID;
         payload.toSystemID = 0;
         payload.playerID = sessionID;
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
 
     // Single player: the last player out turns the system off.
-    if (!SinglePlayer() || system.m_Loaded == 0)
+    if (!SinglePlayer() || system.GetLoaded() == 0)
         return;
-    system.m_Loaded = 0;
+    system.SetLoaded(0);
     // KNOWN CRASH site on SysMap miss (garbage m_SystemInfo) -- see System above.
-    unsigned int systemNickname = system.m_SystemInfo->m_NicknameID;
+    unsigned int systemNickname = system.GetSystemInfo()->m_NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemNickname);
     system.Unload();                                           // FUN_06d072c0
 }
@@ -136,7 +136,7 @@ void Server_PhysicsUpdate(float dt) {
     for (std::list<CSrvShip*>::iterator it = g_DockExitedShips.begin(); it != g_DockExitedShips.end(); ++it) {
         CSrvShip* const exited = *it;
         pub::Controller::ShipLeftSystemMessage event;
-        event.systemID = exited->m_OwnerSystem->m_SystemInfo->m_NicknameID;
+        event.systemID = exited->m_OwnerSystem->GetSystemInfo()->m_NicknameID;
         event.shipID = exited->GetID();
         event.gateID = exited->m_DockedObjID;                       // +0x90, the dock object
         Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &event);
@@ -371,9 +371,9 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
                   g_Players[playerID].GetExitedBaseID());
 
             CSrvGameObject* const base = system->FindObject(g_Players[playerID].GetExitedBaseID());
-            CObject* const baseRaw = (base != nullptr) ? base->m_Object : nullptr;
+            CObject* const baseRaw = (base != nullptr) ? base->GetCObject() : nullptr;
             CSimple* const baseSimple = ObjectCast<CSimple>(baseRaw, CObject::CLASS_SIMPLE);
-            Vector const& basePos = baseSimple->m_WorldPosition;
+            Vector const& basePos = baseSimple->GetPosition();
 
             // x87: each component stored as a float.
             Vector dir;
@@ -429,7 +429,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
                 *outKind = (reported == -1) ? 0 : reported;
             }
 
-            CObject* const ringRaw = ring->m_Object;
+            CObject* const ringRaw = ring->GetCObject();
             CEqObj* const ringEq = ObjectCast<CEqObj>(ringRaw, CObject::CLASS_EQ_OBJ);
             Matrix launchOrient;
             ringEq->LaunchPos(*outPos, launchOrient, *outKind);
@@ -448,7 +448,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
     {
         CStarSystem* const system = SysDB_LookupSystem(g_Players[playerID].GetSystemID());
         CSrvGameObject* const found = system->FindSolar(&startingRing.m_ID);
-        CObject* const foundRaw = (found != nullptr) ? found->m_Object : nullptr;
+        CObject* const foundRaw = (found != nullptr) ? found->GetCObject() : nullptr;
         CSolar* const solar = ObjectCast<CSolar>(foundRaw, CObject::CLASS_SOLAR);
         *outObjID = solar->m_ID;
         int const kind = (int)(

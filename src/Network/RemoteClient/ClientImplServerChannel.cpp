@@ -1050,7 +1050,7 @@ void CClientImpl::SendServerLoadHint(const unsigned int& clientID, CBaseHint* hi
     unsigned char* serialized = nullptr;
     const unsigned int serializedSize = hint->Serialize(&serialized);
     packet->SetData(serialized, serializedSize);
-    packet->m_Kind = hint->m_Kind;
+    packet->m_Kind = hint->GetKind();
     hint->CleanUp(serialized);
     PushToClient(clientID, packet);
 }

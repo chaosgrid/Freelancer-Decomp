@@ -50,7 +50,7 @@ bool CSrvCounterMeasure::Create(Archetype::CRootArchetype* arch)
 
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
-    DALib::g_Engine->UpdateInstance(m_Object->m_EngineInstanceID, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
 
     // The (& 3) narrowing is not null-tested.
     CObject* narrowed = m_Object;
@@ -93,7 +93,7 @@ void CSrvCounterMeasure::DivertMissiles()
     // The archetype's Range, read through the raw CBase::Object.
     Archetype::CCounterMeasureArchetype const* const arch =
         static_cast<Archetype::CCounterMeasureArchetype const*>(m_Object->GetArchetype());
-    int const count = PhySys::FindSphereCollisions(m_OwnerSystem->m_SystemInfo->m_NicknameID,
+    int const count = PhySys::FindSphereCollisions(m_OwnerSystem->GetSystemInfo()->m_NicknameID,
                                                    GetPosition(), arch->m_Range,
                                                    g_CounterMeasureHits, 0x1e);
 

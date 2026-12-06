@@ -72,7 +72,7 @@ CETractor::CETractor(CShip* ownerObj, unsigned short equipID, Archetype::CTracto
     Archetype::CShipArchetype const* shipArch = static_cast<Archetype::CShipArchetype const*>(ownerObj->m_Archetype);
     long discardHandle = 0;
     HardpointInfo info;
-    if (FindHardpointPS(ownerObj->m_EngineInstanceID, shipArch->m_HPTractorSource.m_Value,
+    if (FindHardpointPS(ownerObj->GetIndex(), shipArch->m_HPTractorSource.m_Value,
                          discardHandle, info))
     {
         m_HPXform.rotation = info.orient;
@@ -195,8 +195,8 @@ TractorFailureCode CETractor::VerifyTarget(CLoot const* target) const
         return TRACTOR_NO_CONTENTS;
 
     Vector const sourcePos = GetSourcePos();
-    Vector const delta{target->m_WorldPosition.x - sourcePos.x, target->m_WorldPosition.y - sourcePos.y,
-                        target->m_WorldPosition.z - sourcePos.z};
+    Vector const delta{target->GetPosition().x - sourcePos.x, target->GetPosition().y - sourcePos.y,
+                        target->GetPosition().z - sourcePos.z};
     // Range 0 means unlimited. Float deltas, x87 sum order (y^2 + z^2) + x^2; out of range only
     // when Range^2 is strictly below (unordered passes).
     float const range = GetRange();
@@ -252,9 +252,9 @@ bool CETractor::CanSeeTarget(CLoot const* target) const
     // FUN_0629e660. A range check only, no line-of-sight raycast. Unlike VerifyTarget the
     // differences stay unrounded in double and the sum order is (dz^2 + dy^2) + dx^2.
     Vector const sourcePos = GetSourcePos();
-    double const dx = (double)target->m_WorldPosition.x - sourcePos.x;
-    double const dy = (double)target->m_WorldPosition.y - sourcePos.y;
-    double const dz = (double)target->m_WorldPosition.z - sourcePos.z;
+    double const dx = (double)target->GetPosition().x - sourcePos.x;
+    double const dy = (double)target->GetPosition().y - sourcePos.y;
+    double const dz = (double)target->GetPosition().z - sourcePos.z;
     float const range = GetRange();
     if (range != 0.0f && (double)range * range < dz * dz + dy * dy + dx * dx)
         return false;

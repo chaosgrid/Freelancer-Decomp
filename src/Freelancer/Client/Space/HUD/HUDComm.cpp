@@ -130,7 +130,7 @@ namespace
             return nullptr;
         }
         CBase const* const base = static_cast<IObjInspectImpl*>(gameobj);
-        CObject* const object = base->m_Object;
+        CObject* const object = base->Cobject();
         if (object == nullptr || !IsObjectClass(object, CObject::CLASS_EQ_OBJ))
         {
             return nullptr;
@@ -1198,7 +1198,7 @@ bool CommChannel::TickVoice(float dt)
             if (speakerSimple != nullptr && listener != nullptr)
             {
                 // The speaker in the listener's frame (nine rotation floats, then the position).
-                Vector const speakerPos = speakerSimple->m_WorldPosition;
+                Vector const speakerPos = speakerSimple->GetPosition();
                 Transform view;
                 memcpy(&view, listener->GetOrientation(), sizeof(view));
                 float const deltaX = speakerPos.x - view.translation.x;
@@ -1873,7 +1873,7 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
         }
         if (!IsPlayerObjRwID(msg->m_Sender)) // FUN_004ce460
         {
-            Vector const objectPos = senderObject->m_WorldPosition;
+            Vector const objectPos = senderObject->GetPosition();
             Vector const targetPos = targetRw->GetPosition(); // slot 0
             float const deltaX = objectPos.x - targetPos.x;
             float const deltaY = objectPos.y - targetPos.y;
@@ -1881,7 +1881,7 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
             double const length = sqrt((double)deltaX * deltaX +
                                        (double)deltaY * deltaY +
                                        (double)deltaZ * deltaZ); // FUN_00410190
-            float const distance = (float)(length - senderObject->m_Radius);
+            float const distance = (float)(length - senderObject->GetRadius());
             if (IsPlayerObjRwID(msg->m_Receiver)) // FUN_004ce490
             {
                 // At or beyond FAR_DIST (NaN included).

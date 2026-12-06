@@ -455,6 +455,9 @@ struct COMMON_API CBaseHint  // retail: BaseHint
     virtual void UnSerialize(unsigned char* buf, unsigned size) = 0;
     virtual void CleanUp(unsigned char* buf) = 0;
 
+    unsigned GetKind() const { return m_Kind; }
+
+protected:
     // Retail's own BaseHint ctor/copy-ctor never initialize this (copy ctor only
     // copies whatever the source has); CostumeHint::CostumeHint() (0xb1370) sets it
     // to 1 explicitly, consistent with a type-tag/kind discriminator for the
@@ -474,6 +477,11 @@ struct COMMON_API CCostumeHint : public CBaseHint  // retail: CostumeHint
     void UnSerialize(unsigned char* buf, unsigned size) override;
     void CleanUp(unsigned char* buf) override;
 
+    Costume const& GetCost() const { return m_Cost; }
+    // Copies the part ids, the accessory count and that many accessory ids from source.
+    void AssignCost(Costume const& source);
+
+private:
     // The hinted costume. Every member treats it as one: the ctor (06311370) is the inline Costume ctor (part ids and count zeroed), the
     // copy ctor (06311280) copies all thirteen dwords, operator= (063112b0) is Costume's
     // count-bounded operator=, and Serialize / UnSerialize move exactly sizeof(Costume) = 0x34
@@ -500,6 +508,10 @@ struct COMMON_API CBase
     CObject* Cobject() const;  // retail: cobject
     long GetIndex() const;  // retail ?get_index@CBase@@QBEJXZ (J = long); retail: get_index
     void NotifyOfDestruction(void* ptr);  // retail: notify_of_destruction
+    // Non-virtual read of m_Object for classes where IObjInspectImpl's virtual Cobject() hides
+    // the one above.
+    CObject* GetCObject() const { return m_Object; }
 
+protected:
     CObject* m_Object;            // +0x04
 };

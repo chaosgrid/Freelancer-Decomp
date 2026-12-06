@@ -116,13 +116,13 @@ namespace
     // unrounded.
     void PointAlongShipZ(CShip const* ship, float scale, Vector* out)
     {
-        float const cx = ship->m_Orientation.e[0][2];
-        float const cy = ship->m_Orientation.e[1][2];
-        float const cz = ship->m_Orientation.e[2][2];
+        float const cx = ship->GetOrientation().e[0][2];
+        float const cy = ship->GetOrientation().e[1][2];
+        float const cz = ship->GetOrientation().e[2][2];
         float const scaledX = cx * scale;
-        out->x = scaledX + ship->m_WorldPosition.x;
-        out->y = (float)((double)cy * scale + ship->m_WorldPosition.y);
-        out->z = (float)((double)cz * scale + ship->m_WorldPosition.z);
+        out->x = scaledX + ship->GetPosition().x;
+        out->y = (float)((double)cy * scale + ship->GetPosition().y);
+        out->z = (float)((double)cz * scale + ship->GetPosition().z);
     }
 
     // The box transform the three hover tests share: identity with a zero position; a bound instance supplies its whole transform (Engine

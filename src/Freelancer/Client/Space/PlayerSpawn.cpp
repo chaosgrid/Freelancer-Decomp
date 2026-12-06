@@ -300,7 +300,7 @@ CClientShipGameobj* SpawnPlayerShip()
     go->Create(shipArch);
     shipArch->Release();
 
-    CObject* const obj = go->m_Object;
+    CObject* const obj = go->GetObject();
     CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
 
     // FUN_0052e0a0 on the CSimple head, FUN_004cdc10 on the costume; value-initialisation

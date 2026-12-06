@@ -255,7 +255,7 @@ CEqObj* GameCameraShipOf(IObjRW* object)
     CBase* const base = static_cast<IObjInspectImpl*>(object);
     if (base == nullptr)
         return nullptr;
-    CEqObj* const eqObj = static_cast<CEqObj*>(base->m_Object);
+    CEqObj* const eqObj = static_cast<CEqObj*>(base->Cobject());
     if (eqObj == nullptr || !IsObjectClass(eqObj, CObject::CLASS_SHIP))
         return nullptr;
     return eqObj;
@@ -300,7 +300,7 @@ void CHUDCamera::Attach(IObjRW* object)
     // null. `watched - 8 == 0` also reads as null.
     IObjRW* hudTarget = nullptr;
     IObjRW* const held = WatchedObject(watched);
-    if (held != nullptr && static_cast<CClientGameobj*>(held)->m_ManagerKind == ClientGameobjKind::SHIP)
+    if (held != nullptr && static_cast<CClientGameobj*>(held)->GetManagerKind() == ClientGameobjKind::SHIP)
         hudTarget = held;
     HUDElementListSetTarget(hudTarget);
 }
@@ -417,7 +417,7 @@ bool CHUDCamera::OnEvent(unsigned msgID)
     // dereferences, as the port does.
     CClientGameobj* ship = nullptr;
     CClientGameobj* const object = static_cast<CClientGameobj*>(WatchedObject(m_Watched));
-    if (object != nullptr && object->m_ManagerKind == ClientGameobjKind::SHIP)
+    if (object != nullptr && object->GetManagerKind() == ClientGameobjKind::SHIP)
         ship = object;
 
     // Retail calls the object's slot 0x1cc, which for a ship is FUN_00544d70 (vtable 0x005dfd6c,
@@ -496,12 +496,12 @@ namespace
                         continue;
 
                     // Each component rounded to float; |d| sums y*y + z*z first.
-                    const float dx = (float)((double)solar->m_WorldPosition.x - playerPos.x);
-                    const float dy = (float)((double)solar->m_WorldPosition.y - playerPos.y);
-                    const float dz = (float)((double)solar->m_WorldPosition.z - playerPos.z);
+                    const float dx = (float)((double)solar->GetPosition().x - playerPos.x);
+                    const float dy = (float)((double)solar->GetPosition().y - playerPos.y);
+                    const float dz = (float)((double)solar->GetPosition().z - playerPos.z);
                     double sumSq = (double)dy * dy + (double)dz * dz;
                     sumSq = sumSq + (double)dx * dx;
-                    const float radius = solar->m_Radius;
+                    const float radius = solar->GetRadius();
                     const double gap = sqrt(sumSq) - radius;
 
                     // The visit range: radius * 7, at least 10000, and 7000 outright for bit 0x10.
@@ -563,7 +563,7 @@ namespace
 
         // Every ship Gameobj (m_ManagerKind 1).
         int kind = (int)ClientGameobjKind::SHIP;
-        for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->m_ListNext)
+        for (CClientGameobj* go = ClientObjDB_GetKindHead(&kind); go != nullptr; go = go->GetListNext())
         {
             // Already counted (+0xa4), or the player.
             if (go->GetFieldA4() != 0)
@@ -578,9 +578,9 @@ namespace
                 continue;
 
             // Squared distance in double, strictly inside the squared radar range.
-            const double dx = (double)ship->m_WorldPosition.x - playerPos.x;
-            const double dy = (double)ship->m_WorldPosition.y - playerPos.y;
-            const double dz = (double)ship->m_WorldPosition.z - playerPos.z;
+            const double dx = (double)ship->GetPosition().x - playerPos.x;
+            const double dy = (double)ship->GetPosition().y - playerPos.y;
+            const double dz = (double)ship->GetPosition().z - playerPos.z;
             double distSq = dz * dz + dy * dy;
             distSq = distSq + dx * dx;
             const double rangeSq = (double)radarRange * radarRange;
@@ -685,7 +685,7 @@ void CHUDCamera::Update(float deltaSeconds)
             {
                 if (gun->MunitionArch()->m_Seeker == 0 && gun->IsActive())
                 {
-                    hardpointIDs[count] = gun->m_ID;
+                    hardpointIDs[count] = gun->GetID();
                     ++count;
                 }
                 gun = CEGun::Cast(ship->m_EquipManager.Traverse(walk));

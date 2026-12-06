@@ -674,7 +674,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
         place.z = placeRadius * unit.z + centre.z;
 
         go = m_SlotPtrs[index];
-        go->m_EffectList.Remove(&go->m_Companion);
+        go->RemoveEffect(&go->m_Companion);
         if (m_SlotPtrs[index]->GetObject() != nullptr)
             PhySys::SetCollisionState(m_SlotPtrs[index]->GetObject(), false);
         m_SlotPtrs[index]->Place(&place, m_MaxVelocity, m_MaxAngularVelocity);
@@ -699,7 +699,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CliAsteroidSourceFile, 0x87c,
                   "dynamic asteroid effect already created");
-            go->m_EffectList.Remove(&go->m_Companion);
+            go->RemoveEffect(&go->m_Companion);
         }
 
         // The archetype companion's particle_effect as a one-shot on the gameobj (DAT_00674c60)
@@ -847,7 +847,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
             static_cast<CParticleEffect*>(m_SlotPtrs[index]->m_Companion.m_Effect)
                 ->SetIntensity(material.Diffuse.a);
         }
-        m_SlotPtrs[index]->m_EffectList.Sweep();
+        m_SlotPtrs[index]->SweepEffects();
     }
 
     pipe->SetRenderState(D3DRS_ALPHAREF, savedAlphaBlend);

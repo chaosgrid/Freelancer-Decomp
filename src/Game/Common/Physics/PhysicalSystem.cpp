@@ -190,18 +190,18 @@ namespace
         Acquire3DMathEngine()->QuaternionToMatrix(orientation, quat);
 
         static_assert(sizeof(Matrix) == sizeof(Matrix), "CEngineObject orientation is 9 floats");
-        object->m_WorldPosition = position;
-        object->m_Orientation = orientation;
+        object->SetPosition(position);
+        object->SetOrientation(orientation);
 
         // With an engine instance, read the instance extent (flags 1) and write the same values
         // back, then update the jointed children. Retail reuses the position copy as the vector
         // buffer for both calls.
-        if (object->m_EngineInstanceID != -1)
+        if (object->GetIndex() != -1)
         {
             float extent;
-            DALib::g_Engine->GetInstanceExtent(object->m_EngineInstanceID, 1, &extent, &position);
-            DALib::g_Engine->SetInstanceExtent(object->m_EngineInstanceID, 1, extent, &position);
-            PhySys_UpdateJointedChildren(object->m_EngineInstanceID, object);   // FUN_062883c0
+            DALib::g_Engine->GetInstanceExtent(object->GetIndex(), 1, &extent, &position);
+            DALib::g_Engine->SetInstanceExtent(object->GetIndex(), 1, extent, &position);
+            PhySys_UpdateJointedChildren(object->GetIndex(), object);   // FUN_062883c0
         }
 
         // CSimple-derived classes re-cache their physical properties.
@@ -308,7 +308,7 @@ void CPhysicalSystem::Update(float dt)
 void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, float length)
 {
     // The start is m_LastPos when the beam moved, else its m_WorldPosition.
-    Vector const& source = (beam->m_Moved != 0) ? beam->m_LastPos : beam->m_WorldPosition;
+    Vector const& source = (beam->m_Moved != 0) ? beam->m_LastPos : beam->GetPosition();
     Vector start = source;
 
     // When BULLET_LENGTH_FUDGE * 0.5f < Length (NaN skips): Length += fudge, and the start is
@@ -387,7 +387,7 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
         hitPoint.x = (float)((double)(start.x) + step.x);
         hitPoint.y = (float)((double)(start.y) + step.y);
         hitPoint.z = (float)((double)(start.z) + step.z);
-        beam->m_WorldPosition = hitPoint;
+        beam->SetPosition(hitPoint);
         event.point = hitPoint;
 
         // The object-space hit normal rotated to world space through the cache slot.
@@ -439,10 +439,10 @@ void CPhysicalSystem::CreatePolygonBody(CObject* object, IVP_RealObjectConstruct
 {
     // The fourth float of the IVP_U_Point is not written.
     IVP_U_Point position;
-    position.set(object->m_WorldPosition.x, object->m_WorldPosition.y, object->m_WorldPosition.z);
+    position.set(object->GetPosition().x, object->GetPosition().y, object->GetPosition().z);
 
     IVP_U_Quat rotation;
-    PhySys_OrientationToIvpQuat(object->m_Orientation, rotation);
+    PhySys_OrientationToIvpQuat(object->GetOrientation(), rotation);
 
     if (vpRealObjectConstructionTemplate->Material == nullptr)
         vpRealObjectConstructionTemplate->Material = g_PhySysMaterial;
@@ -603,7 +603,7 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
             normalOs.y = hit->hit_surface_direction_os.y;
             normalOs.z = hit->hit_surface_direction_os.z;
             Vector normalWs;
-            Acquire3DMathEngine()->TransformMatrix(normalWs, client->m_Orientation, normalOs);
+            Acquire3DMathEngine()->TransformMatrix(normalWs, client->GetOrientation(), normalOs);
             out->normal.x = normalWs.x;
             out->normal.y = normalWs.y;
             out->normal.z = normalWs.z;

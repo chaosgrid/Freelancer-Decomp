@@ -48,11 +48,11 @@ namespace
         g_BestPathBaseSearched = 1;
         int const solarKind = 2;
         for (CClientGameobj* go = ClientObjDB_GetKindHead(&solarKind); go != nullptr;
-             go = go->m_ListNext)
+             go = go->GetListNext())
         {
             // Narrowed to a CSolar and read unguarded, as in retail (bucket 2 only holds
             // solars).
-            CObject* const obj = go->m_Object;
+            CObject* const obj = go->GetObject();
             CEqObj* solar = nullptr;
             if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SOLAR))
                 solar = static_cast<CEqObj*>(obj);

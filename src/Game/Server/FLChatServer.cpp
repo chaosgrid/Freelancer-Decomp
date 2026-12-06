@@ -455,8 +455,8 @@ namespace
             return false;
         CaseInsensitiveWString name((*args)[2].c_str());
         CAccount* const account = g_Players.FindAccountFromCharacterName(name);
-        if (account != nullptr && account->m_ClientID != 0)       // CAccount+0x34
-            ChatGroup_Invite(ctx->sender.GetPlayerID(), account->m_ClientID, (*args)[2].c_str());
+        if (account != nullptr && account->GetClientID() != 0)       // CAccount+0x34
+            ChatGroup_Invite(ctx->sender.GetPlayerID(), account->GetClientID(), (*args)[2].c_str());
         return true;
     }
 
@@ -469,8 +469,8 @@ namespace
             return false;
         CaseInsensitiveWString name((*args)[2].c_str());
         CAccount* const account = g_Players.FindAccountFromCharacterName(name);
-        if (account != nullptr && account->m_ClientID != 0)
-            ChatGroup_Join(ctx->sender.GetPlayerID(), account->m_ClientID, (*args)[2].c_str());
+        if (account != nullptr && account->GetClientID() != 0)
+            ChatGroup_Join(ctx->sender.GetPlayerID(), account->GetClientID(), (*args)[2].c_str());
         return true;
     }
 
@@ -571,7 +571,7 @@ namespace
     void SendUniverseChat(ChatID target, PlayerData* senderSlot, unsigned int senderWord, unsigned int encodedSize)
     {
         if (senderSlot != nullptr &&
-            !senderSlot->GetAccount()->m_Admin) {   // CAccount +0x32
+            !senderSlot->GetAccount()->IsAdmin()) {   // CAccount +0x32
             ChatNotice(0x31e, "Universe chat attempted from an account without the proper rights.\n");
             return;
         }

@@ -96,7 +96,7 @@ bool CSrvGuided::Create(Archetype::CRootArchetype* arch)
     // create_instance runs before open.
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
-    DALib::g_Engine->UpdateInstance(m_Object->m_EngineInstanceID, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
 
     // The CGuided narrowing is not null-tested before open (vt+0x4c).
     CObject* narrowed = m_Object;
@@ -145,7 +145,7 @@ void CSrvGuided::Arm()
     parms.listener = nullptr;
 
     // FUN_06d06cd0, the system's nickname id.
-    parms.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+    parms.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
 
     // The group name is passed as the format string, as retail does.
     std::sprintf(parms.name, PhySys::GetCollisionGroup(m_Object));
@@ -347,7 +347,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
             negAngular.z = -angularVelocity.z;
 
             // Transpose of CObject+0x08 (FUN_06cf4a40).
-            Matrix const& orientation = m_Object->m_Orientation;
+            Matrix const& orientation = m_Object->GetOrientation();
             Matrix const transposed(orientation.e[0][0], orientation.e[1][0], orientation.e[2][0],
                                     orientation.e[0][1], orientation.e[1][1], orientation.e[2][1],
                                     orientation.e[0][2], orientation.e[1][2], orientation.e[2][2]);
@@ -619,7 +619,7 @@ bool CSrvBullet::Create(Archetype::CRootArchetype* arch)
 
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
-    DALib::g_Engine->UpdateInstance(m_Object->m_EngineInstanceID, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
 
     // The CBeam narrowing is not null-tested before open.
     CObject* narrowed = m_Object;

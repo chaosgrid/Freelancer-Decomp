@@ -166,7 +166,6 @@ private:
     void GetState(State& outState);  // retail: get_state
     void SetState(const State& inState);  // retail: set_state
 
-public:
     // Retail holds two VC6 std::lists (allocator byte, head, size): the STATE stack at +0x04
     // (head +0x08 with 0x28-byte nodes = links + a 0x20-byte State, size +0x0C) and the
     // ATTRIBUTE stack at +0x10 (head +0x14 with 0x10-byte nodes, size +0x18). Both are stacks
@@ -177,10 +176,16 @@ public:
     // later field at its retail offset.
     std::list<State> m_StateStack;                // +0x04
     std::list<TextRenderAttributes> m_AttrStack;  // +0x10
+
+protected:
     TextRenderAttributes m_CurrentAttrs; // +0x1C  current attributes
+
+private:
     unsigned long m_Unused20;     // +0x20  never written or read by any TRC function in retail
     TextRenderAttributes m_DefaultAttrs; // +0x24  default attributes
     unsigned long m_Unused28;     // +0x28  never written or read in retail
+
+protected:
     int m_PosV;                   // +0x2C  get_pos_v (0xc7580) / set_pos_v (0xc7590)
     int m_PosH;                   // +0x30  get_pos_h (0xc75a0) / set_pos_h (0xc75b0)
     int m_OriginV;                 // +0x34  get_origin_v (0xc75c0) / set_origin_v (0xc75d0)

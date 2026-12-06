@@ -589,7 +589,7 @@ bool HUDIsUnvisitedSolar(CSimple const* object)
     {
         unsigned type = 0;
         gameobj->GetType(type); // vt+0x88; the return value is not looked at
-        if ((type & (OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_SHIP_MASK | OBJ_LOOT)) != 0 && gameobj->m_WatchListed != 0)
+        if ((type & (OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_SHIP_MASK | OBJ_LOOT)) != 0 && gameobj->GetWatchListed() != 0)
             return false;
     }
     if (!IsObjectClass(object, CObject::CLASS_SOLAR))
@@ -678,7 +678,7 @@ namespace
             GetIDsStringWWithRawFallback(IDS_SYSTEM_COMMA, g_NNTextScratchA, g_NNTextScratchCapacity);
             wcscat(g_NNTextScratchB, g_NNTextScratchA);
         }
-        NavMapSectorName(&object->m_WorldPosition, g_NNTextScratchA); // FUN_0048dc10
+        NavMapSectorName(&object->GetPosition(), g_NNTextScratchA); // FUN_0048dc10
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
     }
 
@@ -877,7 +877,7 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
 
     // The ring's -z axis (its orientation, +0x08, times (0, 0, -1)), normalised, and the plane
     // offset -(n . ring position).
-    Matrix const orientation = object->m_Orientation;
+    Matrix const orientation = object->GetOrientation();
     Vector const back = {0.0f, 0.0f, -1.0f};
     if (g_HUDObjectsMath == nullptr)
     {
@@ -894,7 +894,7 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
     float const normalY = (float)(axis.y * inverse);
     double const normalZExact = inverse * axis.z;
     float const normalZ = (float)normalZExact;
-    Vector const& ringPos = object->m_WorldPosition;
+    Vector const& ringPos = object->GetPosition();
     float const planeOffset = (float)(
         -(normalZExact * ringPos.z + (double)normalY * ringPos.y +
           (double)normalX * ringPos.x));
@@ -975,7 +975,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
     CClientGameobj* const gameobj = ClientObjDB_FindObject(object->m_ID, 0); // FUN_005416c0
     if (gameobj != nullptr && (typeBits & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
     {
-        watched = gameobj->m_WatchListed;
+        watched = gameobj->GetWatchListed();
     }
 
     if (((typeBits & OBJ_MISSION_SATELLITE) != 0 || watched != 0) && name != 0)
@@ -1128,7 +1128,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
                     for (;;)
                     {
                         int kind = (int)ClientGameobjKind::SOLAR; // re-stored every pass, as retail
-                        scan = scan != nullptr ? scan->m_ListNext : ClientObjDB_GetKindHead(&kind);
+                        scan = scan != nullptr ? scan->GetListNext() : ClientObjDB_GetKindHead(&kind);
                         if (scan == nullptr)
                         {
                             break;
@@ -1715,7 +1715,7 @@ void CHUDTargetBase::ColourEquipParts()
             }
         }
 
-        if (m_SubTargetID == equip->m_ID && !HUDIsMousePickBlocked())
+        if (m_SubTargetID == equip->GetID() && !HUDIsMousePickBlocked())
         {
             unsigned long pulsed = 0;
             NNUIPulseBlendFromARGB(&pulsed, colour);
@@ -1878,8 +1878,8 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
         if (attached->IsConnected() &&
             pick.Test(attached->GetRootIndex(), SUB_TARGET_PICK_SLACK))
         {
-            *outSubID = equip->m_ID;
-            result = (unsigned)equip->m_Arch->m_IDsName;
+            *outSubID = equip->GetID();
+            result = (unsigned)equip->EquipArch()->m_IDsName;
             CELauncher* const launcher = CELauncher::Cast(equip);
             *outCount = (launcher != nullptr) ? launcher->GetAmmoCount() : 1;
         }

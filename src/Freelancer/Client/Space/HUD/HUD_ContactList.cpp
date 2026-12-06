@@ -140,7 +140,7 @@ namespace
         }
         IObjInspectImpl* const impl = static_cast<IObjInspectImpl*>(rw);
         CBase* const base = impl;
-        return base->m_Object;
+        return base->Cobject();
     }
 
     // (class & 0x503) == 0x503, else null.
@@ -273,7 +273,7 @@ namespace
     // vector: CObject radius above DAT_00613ec4 = 200 (NaN is false) and get_type bit 7 clear.
     bool IsLargeSolarCandidate(CClientGameobj* gameobj)
     {
-        if (!(gameobj->Cobject()->m_Radius > 200.0f))
+        if (!(gameobj->Cobject()->GetRadius() > 200.0f))
         {
             return false;
         }
@@ -843,7 +843,7 @@ bool CHUD_ContactList::OnEvent(unsigned msgID)
         return false;
     }
     IObjRW* const player = GetPlayerObjRW();
-    if (player == nullptr || static_cast<CClientGameobj*>(player)->m_ManagerKind != ClientGameobjKind::SHIP)
+    if (player == nullptr || static_cast<CClientGameobj*>(player)->GetManagerKind() != ClientGameobjKind::SHIP)
     {
         return false;
     }
@@ -1212,7 +1212,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
     {
         int const shipKind = (int)ClientGameobjKind::SHIP;
         for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(&shipKind); gameobj != nullptr;
-             gameobj = gameobj->m_ListNext)
+             gameobj = gameobj->GetListNext())
         {
             CShip const* const ship = AsShip(gameobj->Cobject());
             if (ship == nullptr)
@@ -1230,9 +1230,9 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
             }
             // Within scanner range (y, z, x squared, FUN_00422b80's float differences), or
             // else another player's ship at any range.
-            float const dx = (float)((double)ship->m_WorldPosition.x - playerPos.x);
-            float const dy = (float)((double)ship->m_WorldPosition.y - playerPos.y);
-            float const dz = (float)((double)ship->m_WorldPosition.z - playerPos.z);
+            float const dx = (float)((double)ship->GetPosition().x - playerPos.x);
+            float const dy = (float)((double)ship->GetPosition().y - playerPos.y);
+            float const dz = (float)((double)ship->GetPosition().z - playerPos.z);
             IObjRW* const gameobjRw = gameobj;
             bool inRange = false;
             if (gameobjRw != player)
@@ -1302,7 +1302,7 @@ void CHUD_ContactList::AddLootContacts(Vector const& playerPos, bool limited, fl
     {
         int const lootKind = (int)ClientGameobjKind::LOOT;
         for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(&lootKind); gameobj != nullptr;
-             gameobj = gameobj->m_ListNext)
+             gameobj = gameobj->GetListNext())
         {
             if (gameobj->GetID() == excludeID)
             {
@@ -1395,9 +1395,9 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
                 }
             }
             int const attitude = gameobj->GetCachedAttitude();
-            float const dx = (float)((double)eqObj->m_WorldPosition.x - playerPos.x);
-            float const dy = (float)((double)eqObj->m_WorldPosition.y - playerPos.y);
-            float const dz = (float)((double)eqObj->m_WorldPosition.z - playerPos.z);
+            float const dx = (float)((double)eqObj->GetPosition().x - playerPos.x);
+            float const dy = (float)((double)eqObj->GetPosition().y - playerPos.y);
+            float const dz = (float)((double)eqObj->GetPosition().z - playerPos.z);
             double const distSq = (double)dx * dx + (double)dy * dy +
                                   (double)dz * dz;
             // A hostile close by is shown under "important".
@@ -1532,9 +1532,9 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
                     }
                 }
                 int const attitude = gameobj->GetCachedAttitude();
-                double const dx = (double)simple->m_WorldPosition.x - playerPos.x;
-                double const dy = (double)simple->m_WorldPosition.y - playerPos.y;
-                double const dz = (double)simple->m_WorldPosition.z - playerPos.z;
+                double const dx = (double)simple->GetPosition().x - playerPos.x;
+                double const dy = (double)simple->GetPosition().y - playerPos.y;
+                double const dz = (double)simple->GetPosition().z - playerPos.z;
                 double const distSq = dx * dx + dy * dy + dz * dz;
                 unsigned char nearFlag = 0;
                 if (attitude == -1 && m_FilterMode == CONTACT_FILTER_IMPORTANT && distSq < NEAR_RANGE_SQ)

@@ -419,7 +419,7 @@ void CHUD_Status::RebuildWeaponList()
             CELauncher* launcher = CELauncher::Cast(owner->m_EquipManager.Traverse(walk));
             while (launcher != nullptr)
             {
-                Archetype::CEquipmentArchetype* const arch = launcher->m_Arch; // +0x0c, read first
+                Archetype::CEquipmentArchetype* const arch = launcher->GetArch(); // +0x0c, read first
                 EquipDesc desc;
                 // The hardpoint when GetEquipDesc succeeds, else null.
                 char const* hardpointName = nullptr;
@@ -429,7 +429,7 @@ void CHUD_Status::RebuildWeaponList()
                 }
                 HUDStatusWeapon row;
                 row.sortKey = FindHardpointRow(hardpointName);
-                row.subID = launcher->m_ID;
+                row.subID = launcher->GetID();
                 row.active = launcher->IsActive() ? 1 : 0;
                 row.idsName = arch->m_IDsName;
                 row.ammoCount = launcher->GetAmmoCount();
@@ -1299,10 +1299,10 @@ bool CHUD_Status::IsLootInReach()
             // room for its contents.
             CBase* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(loot));
             CObject* lootObject = nullptr;
-            if (base != nullptr && base->m_Object != nullptr &&
-                IsObjectClass(base->m_Object, CObject::CLASS_LOOT))
+            if (base != nullptr && base->Cobject() != nullptr &&
+                IsObjectClass(base->Cobject(), CObject::CLASS_LOOT))
             {
-                lootObject = base->m_Object;
+                lootObject = base->Cobject();
             }
             CLoot* const container = static_cast<CLoot*>(lootObject);
             if (ship->GetSpaceForCargoType(container->m_ContentsArch) > 0)
@@ -1310,7 +1310,7 @@ bool CHUD_Status::IsLootInReach()
                 return true;
             }
         }
-        loot = loot->m_ListNext;
+        loot = loot->GetListNext();
     }
     return false;
 }
@@ -1407,7 +1407,7 @@ namespace
         {
             return false;
         }
-        unsigned short tractorID = tractor->m_ID;
+        unsigned short tractorID = tractor->GetID();
         static_cast<IObjAffect*>(player)->TractorAll(&tractorID, targets,
                                                   (int)GetPlayerConnectionID());
         return true;
@@ -1501,7 +1501,7 @@ void CHUD_Status::FireSeekerGuns(int mode)
                 // port stops collecting when it is full and fires those 26.
                 if (count >= 26)
                     break;
-                ids[count] = gun->m_ID;
+                ids[count] = gun->GetID();
                 ++count;
             }
         }
@@ -1576,7 +1576,7 @@ void CHUD_Status::TractorInAllLoot()
         {
             loot.insert(loot.end(), static_cast<IObjRW*>(item));
         }
-        item = item->m_ListNext;
+        item = item->GetListNext();
     }
 
     // A value per loot -- 1e30 for contents of volume 0, 1e20 for nanobots and shield
@@ -1643,7 +1643,7 @@ void CHUD_Status::TractorInAllLoot()
     // The ship's tractor takes the list when the player is a ship gameobj.
     CClientGameobj* const playerObject =
         static_cast<CClientGameobj*>(static_cast<IObjInspectImpl*>(player));
-    if (playerObject->m_ManagerKind == ClientGameobjKind::SHIP)
+    if (playerObject->GetManagerKind() == ClientGameobjKind::SHIP)
     {
         ShipTractorInTargets(player, loot);
     }
@@ -1676,7 +1676,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     }
     CClientGameobj* const playerObject =
         static_cast<CClientGameobj*>(static_cast<IObjInspectImpl*>(player));
-    if (playerObject->m_ManagerKind != ClientGameobjKind::SHIP)
+    if (playerObject->GetManagerKind() != ClientGameobjKind::SHIP)
     {
         return false;
     }
@@ -1954,7 +1954,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         // the port stops at 24.
         while (equip != nullptr && count < 24)
         {
-            ids[count] = equip->m_ID;
+            ids[count] = equip->GetID();
             ++count;
             equip = owner->m_EquipManager.Traverse(walk);
         }

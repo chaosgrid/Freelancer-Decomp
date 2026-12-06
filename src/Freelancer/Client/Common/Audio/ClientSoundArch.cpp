@@ -2436,7 +2436,7 @@ ISoundSource* CreateClientThrusterSound(CClientEquippedObj* ship)
 
     // The interior one too when the ship is this client's: the owner (class & 3 -> +0xb4, else
     // FUN_0054bb00) against DAT_00673344.
-    CObject* const obj = ship->m_Object;
+    CObject* const obj = ship->GetObject();
     unsigned const owner =
         (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
             ? static_cast<CSimple const*>(obj)->m_OwnerPlayer
@@ -2472,7 +2472,7 @@ void TickClientThrusterSound(ISoundSource* sound, float /*Dt*/)
     for (EquipFXListNode* node = head->next; node != head; node = node->next)
     {
         CEquip* const equip = node->wrapper->m_Equip;
-        if (equip->m_Type != EQUIP_TYPE_THRUSTER)
+        if (equip->GetType() != EQUIP_TYPE_THRUSTER)
             continue;
         if (!equip->IsFunctioning())
             continue;

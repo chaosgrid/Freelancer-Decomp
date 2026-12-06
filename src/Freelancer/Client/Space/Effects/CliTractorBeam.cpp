@@ -137,7 +137,7 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
                                  (float)(toTip[1] * invTipDistance),
                                  (float)(toTip[2] * invTipDistance)};
 
-        Vector const lootPos = loot->m_WorldPosition;
+        Vector const lootPos = loot->GetPosition();
         float const toLoot[3] = {lootPos.x - source.x, lootPos.y - source.y,
                                  lootPos.z - source.z};
         float const lootDistance = (float)(
@@ -278,7 +278,7 @@ unsigned char CCliTractorBeam::Init(CClientEquip* owner)
 
     // The CliEQTractor companion's colour bytes +0x54..+0x56 (no tests), scaled by 1/255.
     unsigned char const* const comp =
-        reinterpret_cast<unsigned char const*>(owner->m_Equip->m_Arch->m_Companion);
+        reinterpret_cast<unsigned char const*>(owner->m_Equip->EquipArch()->m_Companion);
     m_Color.r = (float)comp[0x54] * BYTE_TO_UNIT;
     m_Color.g = (float)comp[0x55] * BYTE_TO_UNIT;
     m_Color.b = (float)comp[0x56] * BYTE_TO_UNIT;

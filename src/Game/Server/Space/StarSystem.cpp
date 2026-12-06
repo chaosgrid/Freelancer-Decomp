@@ -205,7 +205,7 @@ void CStarSystem::Load()
             CSrvGameObject* const obj = node->data;
             out->object = static_cast<IObjRW*>(obj);
             out->position = obj->GetPosition();
-            out->radius = obj->Cobject()->m_Radius;
+            out->radius = obj->Cobject()->GetRadius();
             ++out;
         }
         // ISpatialPartition +0x14: AddArray(entries, count).
@@ -413,7 +413,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                 // Retail never writes the two pad words.
                 SetTargetInfo msg;
                 msg.objectID = solar->m_ID;
-                msg.subObjID = equip->m_ID;
+                msg.subObjID = equip->GetID();
                 msg.Pad_0x06 = 0;
                 msg.targetObjectID = target->m_ID;
                 msg.targetSubObjID = targetSub;
@@ -541,7 +541,7 @@ void CStarSystem::RemovePlayer(unsigned int sessionID)
     // PlayerDB_LeaveSystem means `this` is SysMap's unconstructed head node -- a SysMap
     // miss (bad universe.ini system id). See PlayerDB_LeaveSystem.
     for (SystemPlayerNode* node = sentinel->next; node != sentinel; node = node->next) {
-        if (node->view.m_PlayerID != sessionID)
+        if (node->view.GetPlayerID() != sessionID)
             continue;
         node->prev->next = node->next;
         node->next->prev = node->prev;
@@ -632,7 +632,7 @@ void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionI
     for (SystemPlayerNode* player = m_PlayerListHead->next;
          player != m_PlayerListHead; player = player->next)
     {
-        if (player->view.m_PlayerID == sessionID)
+        if (player->view.GetPlayerID() == sessionID)
             continue;
         player->view.SendObjectUpdate(&rec);
     }
@@ -647,7 +647,7 @@ unsigned int CStarSystem::CountPlayers(unsigned int excludeID) const
     unsigned int count = 0;
     SystemPlayerNode const* const sentinel = m_PlayerListHead;
     for (SystemPlayerNode const* node = sentinel->next; node != sentinel; node = node->next) {
-        if (node->view.m_PlayerID != excludeID) {
+        if (node->view.GetPlayerID() != excludeID) {
             count++;
         }
     }
@@ -737,7 +737,7 @@ void CStarSystem::SendChangedAffiliations()
             for (SystemPlayerNode* node = head->next; node != head; node = node->next)
             {
                 if (node->view.IsObjectVisible(obj))
-                    g_ClientInterface->SendServerMiscObjUpdateAffiliation(node->view.m_PlayerID, ship, affiliation);
+                    g_ClientInterface->SendServerMiscObjUpdateAffiliation(node->view.GetPlayerID(), ship, affiliation);
             }
         }
         else
@@ -770,7 +770,7 @@ void CStarSystem::UpdateNearShips(float step)
          node != m_PlayerListHead;
          node = node->next)
     {
-        unsigned int const shipID = g_Players[node->view.m_PlayerID].GetShipObjectID();
+        unsigned int const shipID = g_Players[node->view.GetPlayerID()].GetShipObjectID();
         CSrvGameObject* const ship = Server_LookupGameObject(shipID);
         if (ship == nullptr)
             continue;
@@ -945,7 +945,7 @@ void CStarSystem::ProcessDockQueue()
         unsigned int targetID = 0;
         if (dockTarget != nullptr)
         {
-            CObject* const targetObject = dockTarget->m_Object;
+            CObject* const targetObject = dockTarget->GetCObject();
             CEqObj* targetEq = ObjectCast<CEqObj>(targetObject, CObject::CLASS_EQ_OBJ);
             if (targetEq->m_DockingBaseID == 0)
                 targetID = dockTarget->GetID();
@@ -1024,7 +1024,7 @@ void CStarSystem::StepPhysics(float curStep)
     {
         CSrvGameObject* const beamWrapper = beamNode->data;
         CObject* const beamObject =
-            (beamWrapper != nullptr) ? beamWrapper->m_Object : nullptr;
+            (beamWrapper != nullptr) ? beamWrapper->GetCObject() : nullptr;
         CBeam* beam = ObjectCast<CBeam>(beamObject, CObject::CLASS_BEAM);
         beam->Move(curStep);
     }
@@ -1269,7 +1269,7 @@ CStarSystem::~CStarSystem()
 void SysDB_Shutdown() {
     for (SysDB::SysMapType::iterator it = SysDB::g_SysMap.begin();
          it != SysDB::g_SysMap.end(); ++it) {
-        if (it->second.m_Loaded != 0)
+        if (it->second.GetLoaded() != 0)
             it->second.Shutdown();
     }
     SysDB::g_SysMap.clear();

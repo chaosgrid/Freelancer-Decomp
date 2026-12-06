@@ -187,7 +187,7 @@ void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
         med->Find(event->objID);
         med->PostCreateInit();
         // The instant-kill byte is stored after PostCreateInit, as retail.
-        med->m_WatchListed = event->instantKill ? 1 : 0;
+        med->SetWatchListed(event->instantKill ? 1 : 0);
         ClientObjDB_RegisterGameobj(med, false);
         return;
     }

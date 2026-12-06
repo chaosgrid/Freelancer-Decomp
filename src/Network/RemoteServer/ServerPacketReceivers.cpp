@@ -1035,7 +1035,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     break;
                 CCostumeHint* hint = new (std::nothrow) CRPCLocalCostumeHint;
                 hint->UnSerialize(typed->m_Data, typed->m_Size);
-                if (hint->m_Cost.m_AccessoryCount > RPC_COSTUME_ACCESSORY_SLOTS) {
+                if (hint->GetCost().m_AccessoryCount > RPC_COSTUME_ACCESSORY_SLOTS) {
                     delete hint;
                     break;
                 }

@@ -749,7 +749,7 @@ void RenderDisplayList::GetDimensions(CTextRenderContext& ctx, float& outWidth,
     // bytes that are then reused as the VisualSize every GetVisualSize below writes into, so
     // NodeSize starts out as the record: Ascent (+0x08) = the saved PosV. Only Ascent is read.
     VisualSize nodeSize;
-    nodeSize.width = (int)ctx.m_CurrentAttrs.packed;
+    nodeSize.width = (int)ctx.GetCurrentAttributes().packed;
     nodeSize.height = 0; // record +0x04, never written by retail; never read here
     nodeSize.ascent = ctx.GetPosV();
     nodeSize.descent = ctx.GetPosH();

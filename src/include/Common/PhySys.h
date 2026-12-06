@@ -381,7 +381,7 @@ namespace PhySys
         IVP_CONTROLLER_PRIORITY get_controller_priority() override;                    // +0x14
         void Wakeup();  // retail: wakeup
 
-    public:
+    private:
         // +0x04: the controlled cores (memsize +0x04, n_elems +0x06, elems +0x08), the vector
         // get_associated_controlled_cores hands to IVP. Register adds the object's core
         // (.text:06285cb0, grown through FUN_063441a0); the destructor, UnRegister and

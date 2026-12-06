@@ -130,7 +130,7 @@ namespace
 
     CObject* PlayerCObject(IObjRW* player)
     {
-        return static_cast<IObjInspectImpl*>(player)->m_Object;
+        return static_cast<IObjInspectImpl*>(player)->GetCObject();
     }
 
     // FUN_005416c0(id, 0) -- the client ObjDB lookup (ClientObjDB_FindObject).

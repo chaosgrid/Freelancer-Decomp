@@ -76,6 +76,25 @@ public:
     void ForceLogout();
     void InitFromFolder(const char* folderPath);
 
+    CaseInsensitiveWString const& GetName() const { return m_Name; }
+    // For PlayerDB's account functions, which take the name by non-const reference.
+    CaseInsensitiveWString& GetMutableName() { return m_Name; }
+    std::string const& GetDirectoryPath() const { return m_DirectoryPath; }
+    void SetDirectoryPath(char const* value) { m_DirectoryPath = value; }
+    std::list<CaseInsensitiveWString> const& GetCharacters() const { return m_Characters; }
+    // Appends a character name to the account's list.
+    void AddCharacter(CaseInsensitiveWString const& name) { m_Characters.push_back(name); }
+    void AddCharacter(CaseInsensitiveWString&& name) { m_Characters.push_back(std::move(name)); }
+    bool IsLocked() const { return m_Locked; }
+    void SetLocked(bool value) { m_Locked = value; }
+    bool IsNotBanned() const { return m_NotBanned; }
+    void SetNotBanned(bool value) { m_NotBanned = value; }
+    bool IsAdmin() const { return m_Admin; }
+    void SetAdmin(bool value) { m_Admin = value; }
+    unsigned int GetClientID() const { return m_ClientID; }
+    void SetClientID(unsigned int value) { m_ClientID = value; }
+
+private:
     // Member order is retail's 0x38-byte layout, from the default ctor (.text:06d567d0):
     //   +0x00  vftable
     //   +0x04  basic_string<G, ci_wchar_traits>  the account name (same type as the
@@ -178,6 +197,8 @@ public:
     bool SetAccountAdminRights(CaseInsensitiveWString& name, bool admin);
     void LockAccountAccess(CaseInsensitiveWString& name);
 
+    std::map<CaseInsensitiveWString, CAccount*> const& GetAccountNameMap() const { return m_AccountNameMap; }
+
 private:
     // Retail marks these three `private:` (?create_account@PlayerDB@@AAE...,
     // ?load_user_data@PlayerDB@@AAE..., ?to_index@PlayerDB@@AAE...).
@@ -186,7 +207,6 @@ private:
     unsigned char LoadUserData(const LoginInfo& info, unsigned int sessionID);
     unsigned int ToIndex(unsigned int sessionID);  // retail: to_index
 
-protected:
     // Member order follows retail's, from the ctor (0x06d50b10) and init (0x06d510c0):
     //   +0x00  PlayerData*  slot array base
     //   +0x04  unsigned int MaxPlayers
@@ -211,9 +231,8 @@ protected:
     // Values are bare CAccount* as in retail (node+0x1c); the name map owns
     // them (PlayerDB::~PlayerDB deletes through it).
     std::map<CaseInsensitiveString, CAccount*> m_CharacterIDMap;
-public:
-    // Public: FLServer.exe walks this map inline (Players+0x48 head, node value CAccount*,
-    // accounts dialog .text:00412de6); PlayerDB exports no accessor for it.
+    // FLServer.exe walks this map inline (Players+0x48 head, node value CAccount*, accounts
+    // dialog .text:00412de6); PlayerDB exports no accessor for it.
     std::map<CaseInsensitiveWString, CAccount*> m_AccountNameMap;
 };
 

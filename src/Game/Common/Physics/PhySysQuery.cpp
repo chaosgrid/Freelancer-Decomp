@@ -99,7 +99,7 @@ Vector __cdecl PhySys::GetVelocity(CObject const* object)
         {
             CRemotePhysicsController* const remote = dynamic_cast<CRemotePhysicsController*>(rc);
             if (remote != nullptr)
-                return remote->m_Velocity;                                 // this+0x348
+                return remote->GetVelocity();                                 // this+0x348
         }
     }
 
@@ -368,7 +368,7 @@ namespace
         if (!includeChildren && (uint8_t)objectSlot == 0)
             return radius;
 
-        float const childRadius = PhySys_GetChildrenRadius(outCenter, object, object->m_EngineInstanceID,
+        float const childRadius = PhySys_GetChildrenRadius(outCenter, object, object->GetIndex(),
                                                            includeChildren, objectSlot);
         if (childRadius > radius)
             return childRadius;
@@ -422,15 +422,6 @@ float __cdecl PhySys::GetRadiusR(CObject const* object, bool includeChildren, Ve
 // Helpers local to this file.
 namespace
 {
-    // The object's Orientation (+0x08) and m_WorldPosition (+0x2c) as one 12-float transform,
-    // as retail copies it.
-    Transform& PhySys_ObjectTransform(CObject* object)
-    {
-        static_assert(offsetof(CObject, m_WorldPosition) == offsetof(CObject, m_Orientation) + sizeof(Matrix),
-                      "CObject: Orientation and WorldPosition are one Transform");
-        return *reinterpret_cast<Transform*>(&object->m_Orientation);
-    }
-
     // FUN_06284f70, called with the nine elements pushed in column order: the transpose.
     Matrix PhySys_Transpose(Matrix const& m)
     {
@@ -469,15 +460,15 @@ namespace
         // (PhantomPos - old m_WorldPosition), NewPos = NewXform * Local.
         if (!object->m_Phantoms.empty())
         {
-            Matrix const invRotation = PhySys_Transpose(object->m_Orientation);
+            Matrix const invRotation = PhySys_Transpose(object->GetOrientation());
             for (std::list<void*>::iterator it = object->m_Phantoms.begin(); it != object->m_Phantoms.end(); ++it)
             {
                 Vector phantomPosition;
                 PhySys_GetPhantomPosition(*it, &phantomPosition);
                 Vector offset;
-                offset.x = (float)((double)(phantomPosition.x) - object->m_WorldPosition.x);
-                offset.y = (float)((double)(phantomPosition.y) - object->m_WorldPosition.y);
-                offset.z = (float)((double)(phantomPosition.z) - object->m_WorldPosition.z);
+                offset.x = (float)((double)(phantomPosition.x) - object->GetPosition().x);
+                offset.y = (float)((double)(phantomPosition.y) - object->GetPosition().y);
+                offset.z = (float)((double)(phantomPosition.z) - object->GetPosition().z);
 
                 Vector local;
                 math->TransformMatrix(local, invRotation, offset);
@@ -492,8 +483,8 @@ namespace
             }
         }
 
-        PhySys_ObjectTransform(object) = *newXform;
-        PhySys_UpdateJointedChildren(object->m_EngineInstanceID, object);
+        object->SetTransform(*newXform);
+        PhySys_UpdateJointedChildren(object->GetIndex(), object);
     }
 
     // FUN_06285190 (cdecl; PhySys::_BeamR_Children in PhyObj.cpp): a child whose user data is
@@ -515,7 +506,7 @@ namespace
             }
 
             CI3DMathEngine* const math = Acquire3DMathEngine();
-            Transform const childOld = PhySys_ObjectTransform(childObject);
+            Transform const childOld = childObject->GetTransform();
             Transform relative;
             math->MulTransform(relative, *invXform, childOld);
             Transform childNew;
@@ -527,7 +518,7 @@ namespace
             }
             else if (childObject->m_PhysicsControlMode == PhySys::ANIM_TECHNIQUE_MERGED)
             {
-                PhySys_ObjectTransform(childObject) = childNew;
+                childObject->SetTransform(childNew);
                 PhySys_UpdateJointedChildren(childInstance, childObject);
             }
             else
@@ -552,15 +543,15 @@ void __cdecl PhySys::BeamR(CObject* object, Vector const& pos, Matrix const& ori
 
     // The inverse of Object's current transform. Object is not tested.
     Vector rotated;
-    Acquire3DMathEngine()->TransposeTransform(rotated, object->m_Orientation, object->m_WorldPosition);
+    Acquire3DMathEngine()->TransposeTransform(rotated, object->GetOrientation(), object->GetPosition());
     Transform invXform;
-    invXform.rotation = PhySys_Transpose(object->m_Orientation);
+    invXform.rotation = PhySys_Transpose(object->GetOrientation());
     invXform.translation.x = -rotated.x;
     invXform.translation.y = -rotated.y;
     invXform.translation.z = -rotated.z;
 
     PhySys_BeamObject(object, &newXform, flag);
-    PhySys_BeamR_Children(object, object->m_EngineInstanceID, &newXform, &invXform, flag);
+    PhySys_BeamR_Children(object, object->GetIndex(), &newXform, &invXform, flag);
 }
 
 // Helpers local to this file.
@@ -668,11 +659,11 @@ int __cdecl PhySys::FindSphereCollisions(unsigned systemID, Vector const& center
 void __cdecl PhySys::GenerateCollisions(CBeam* beam)
 {
     // FUN_06289b20. x87: z is stored but stays unrounded on the stack.
-    Vector const& source = (beam->m_Moved != 0) ? beam->m_LastPos : beam->m_WorldPosition;
+    Vector const& source = (beam->m_Moved != 0) ? beam->m_LastPos : beam->GetPosition();
     Vector delta;
-    delta.x = (float)((double)(beam->m_WorldPosition.x) - source.x);
-    delta.y = (float)((double)(beam->m_WorldPosition.y) - source.y);
-    double const deltaZExact = (double)(beam->m_WorldPosition.z) - source.z;
+    delta.x = (float)((double)(beam->GetPosition().x) - source.x);
+    delta.y = (float)((double)(beam->GetPosition().y) - source.y);
+    double const deltaZExact = (double)(beam->GetPosition().z) - source.z;
     delta.z = (float)(deltaZExact);
 
     // The length is compared unrounded; the stored float is what is used afterwards. Returns

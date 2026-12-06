@@ -51,7 +51,7 @@ bool CSrvSolar::Create(Archetype::CRootArchetype* arch)
     // retail.
     m_Object = CObject::Alloc(CObject::CLASS_SOLAR);
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
-    DALib::g_Engine->UpdateInstance(m_Object->m_EngineInstanceID, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
     m_Object->Open(arch);
     Advise(true);
     return m_Object != nullptr;
@@ -117,7 +117,7 @@ void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
     }
 
     ObjectDamagedMessage event = {};
-    event.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+    event.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
     event.inflictorID = damage.m_InflictorID;
     event.objID = GetID();
     event.cause = damage.m_Cause;
@@ -159,7 +159,7 @@ void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
     }
 
     ObjectDamagedMessage event = {};
-    event.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+    event.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
     event.inflictorID = out.m_InflictorID;
     event.objID = GetID();
     event.cause = out.m_Cause;

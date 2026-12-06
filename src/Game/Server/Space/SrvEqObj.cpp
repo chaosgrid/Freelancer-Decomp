@@ -214,7 +214,7 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
         if (gun->MunitionArch()->m_Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
             continue;
 
-        fired.insert(fired.end(), 1, gun->m_ID);
+        fired.insert(fired.end(), 1, gun->GetID());
 
         // The first gun with a target supplies it.
         if (lockTarget == nullptr)
@@ -231,7 +231,7 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
     // target's frame (InverseTransform).
     if (!SinglePlayer() && lockTarget != nullptr)
     {
-        Transform const targetXform = *reinterpret_cast<Transform const*>(&lockTarget->m_Orientation);
+        Transform const targetXform = lockTarget->GetTransform();
         Vector local;
         Server_MathEngine()->InverseTransform(local, targetXform, *targetPos);
         aim = local;
@@ -437,7 +437,7 @@ int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, int sour
             // Switching an engine (type 0x20000) off is refused (-5) while the
             // ship strafes or has a thruster on; the CShip narrowing is used
             // without a null test.
-            if (!activate && found->m_Type == EQUIP_TYPE_ENGINE)
+            if (!activate && found->GetType() == EQUIP_TYPE_ENGINE)
             {
                 CObject* const raw = Cobj();
                 CShip* ship = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
@@ -492,17 +492,17 @@ int CSrvEqObj::UseItem(unsigned short equipID, unsigned count, int sourceClient)
 
     // Repair kits and shield batteries each answer how many they used; only a
     // positive number is success.
-    int const classType = (int)cargo->m_Arch->GetClassType();
+    int const classType = (int)cargo->EquipArch()->GetClassType();
     int taken;
     if (classType == Archetype::A_CLASS_REPAIR_KIT)
     {
-        taken = UseRepairKits(equipID, static_cast<Archetype::CRepairKitArchetype const*>(cargo->m_Arch),
+        taken = UseRepairKits(equipID, static_cast<Archetype::CRepairKitArchetype const*>(cargo->EquipArch()),
                                 (int)used);
     }
     else if (classType == Archetype::A_CLASS_SHIELD_BATTERY)
     {
         taken = UseShieldBatteries(equipID,
-                                     static_cast<Archetype::CShieldBatteryArchetype const*>(cargo->m_Arch),
+                                     static_cast<Archetype::CShieldBatteryArchetype const*>(cargo->EquipArch()),
                                      (int)used);
     }
     else
@@ -654,7 +654,7 @@ int CSrvEqObj::UseShieldBatteries(unsigned short equipID, Archetype::CShieldBatt
         newHitPts = (float)charged;
     else
         newHitPts = maxHitPts;
-    damage.AddDamageEntry(weakest->m_ID, newHitPts, DamageEntry::SubObjFate::NONE);
+    damage.AddDamageEntry(weakest->GetID(), newHitPts, DamageEntry::SubObjFate::NONE);
     ApplyDamageList(damage);
 
     return taken;
@@ -880,7 +880,7 @@ bool CSrvEqObj::Update(float dt)
             double const since = now - static_cast<CSrvLauncher*>(*it)->m_LastDamageTime;
             if (!(since > 60.0))
                 continue;
-            repair.AddDamageEntry(equip->m_ID, equip->GetMaxHitPoints(), DamageEntry::SubObjFate::NONE);
+            repair.AddDamageEntry(equip->GetID(), equip->GetMaxHitPoints(), DamageEntry::SubObjFate::NONE);
         }
 
         if (repair.m_Count != 0)
@@ -927,7 +927,7 @@ bool CSrvEqObj::Destroy(int kind, unsigned int objID)
                 ev.objID = 0;
                 ev.objType = 0;
                 ev.lifetime = 0.0f;
-                ev.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;     // FUN_06d06cd0
+                ev.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;     // FUN_06d06cd0
                 ev.objID = GetID();                                    // vt +0x20
                 GetType(ev.objType);                                   // vt +0x88
                 Server_ControllerDispatch(0, pub::Controller::Message::DEATH_FUSE_LIT, &ev);
@@ -973,7 +973,7 @@ bool CSrvEqObj::Destroy(int kind, unsigned int objID)
     ObjectDestroyedMessage ev;
     ev.objID = GetID();
     ev.killerID = objID;
-    ev.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+    ev.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
     ev.ownerPlayer = Csimple()->m_OwnerPlayer;
     ev.kind = kind;
     ev.position = GetPosition();                                  // vt +0x00
@@ -1050,7 +1050,7 @@ void CSrvEqObj::CollectDroppableEquip(std::vector<EquipDesc>& out)
             break;
         if (equip->IsDestroyed())
             continue;
-        if (equip->m_Type == EQUIP_TYPE_CARGO_POD)                                  // cargo pods stay
+        if (equip->GetType() == EQUIP_TYPE_CARGO_POD)                                  // cargo pods stay
             continue;
         if (!equip->IsLootable())
             continue;
@@ -1093,7 +1093,7 @@ void CSrvEqObj::RebuildServerEquip()
         CEquip* const equip = Ceqobj()->m_EquipManager.Traverse(walk);
         if (equip == nullptr)
             break;
-        CreateServerEquip(equip->m_ID);                            // FUN_06ce8990
+        CreateServerEquip(equip->GetID());                            // FUN_06ce8990
     }
 }
 
@@ -1117,7 +1117,7 @@ void CSrvEqObj::CreateServerEquip(unsigned short equipID)
 
     // One wrapper per type, pushed at the end of +0x70 (retail inlines the
     // constructors here).
-    switch (equip->m_Type)
+    switch (equip->GetType())
     {
     case EQUIP_TYPE_GUN:       // new(0x18), vt .rdata:06d655ac
         m_ServerEquips.push_back(new CSrvGun(equip, this));
@@ -1183,7 +1183,7 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
         if (equip != nullptr)
         {
             CExternalEquip const* mounted = nullptr;
-            if (equip->m_Type == EQUIP_TYPE_CARGO)
+            if (equip->GetType() == EQUIP_TYPE_CARGO)
                 mounted = static_cast<CExternalEquip const*>(static_cast<CECargo*>(equip)->m_CargoPod);
             else
                 mounted = CExternalEquip::Cast(equip);
@@ -1264,15 +1264,15 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
 bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
 {
     out.id = FLIDMaker::GetInstance()->AllocateObjectID();
-    out.arch = equip->m_Arch;
+    out.arch = equip->EquipArch();
     float const hitPts = equip->GetHitPoints();
     out.hitPts = hitPts;
 
-    if (equip->m_Type == EQUIP_TYPE_CARGO_POD)
+    if (equip->GetType() == EQUIP_TYPE_CARGO_POD)
     {
         // A cargo pod carries its stack.
         CECargo* const cargo = CECargoPod::Cast(equip)->m_Cargo;
-        out.contentsArch = cargo->m_Arch;
+        out.contentsArch = cargo->EquipArch();
         out.contentsHitPts = cargo->GetHitPoints();
         out.count = (int)cargo->m_Count;
     }
@@ -1398,7 +1398,7 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
                 ev.objID = 0;
                 ev.objType = 0;
                 ev.lifetime = 0.0f;
-                ev.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+                ev.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
                 ev.objID = GetID();
                 GetType(ev.objType);
                 Server_ControllerDispatch(0, pub::Controller::Message::DEATH_FUSE_LIT, &ev);
@@ -1525,16 +1525,16 @@ void CSrvEqObj::DecayCargo(float elapsed)
             newHitPts = cargo->GetHitPoints() - amount;
             if (newHitPts != 0.0f)
             {
-                decay.AddDamageEntry(cargo->m_ID, newHitPts, DamageEntry::SubObjFate::NONE);
+                decay.AddDamageEntry(cargo->GetID(), newHitPts, DamageEntry::SubObjFate::NONE);
                 continue;
             }
         }
 
         // A spent single item is destroyed; a spent stack only records 0.
         if (cargo->m_Count == 1)
-            decay.AddDamageEntry(cargo->m_ID, newHitPts, DamageEntry::SubObjFate::DESTROYED);
+            decay.AddDamageEntry(cargo->GetID(), newHitPts, DamageEntry::SubObjFate::DESTROYED);
         else
-            decay.AddDamageEntry(cargo->m_ID, newHitPts, DamageEntry::SubObjFate::NONE);
+            decay.AddDamageEntry(cargo->GetID(), newHitPts, DamageEntry::SubObjFate::NONE);
     }
 
     if (decay.m_Count != 0)

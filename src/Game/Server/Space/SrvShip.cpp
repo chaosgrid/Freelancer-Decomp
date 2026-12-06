@@ -366,8 +366,8 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
     else
     {
         // The raw object's position and orientation; minus column 1.
-        *outPos = m_Object->m_WorldPosition;
-        *outOrient = m_Object->m_Orientation;
+        *outPos = m_Object->GetPosition();
+        *outOrient = m_Object->GetOrientation();
         dir = {-outOrient->e[0][1], -outOrient->e[1][1], -outOrient->e[2][1]};
     }
 
@@ -793,7 +793,7 @@ int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned c
         pub::Controller::DockRequestMessage msg = pub::Controller::DockRequestMessage();
         msg.shipID = GetID();
         msg.dockTargetID = *targetID;
-        msg.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+        msg.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
         msg.noTimeout = (flag == 1);
         Server_ControllerDispatch(0, pub::Controller::Message::DOCK_REQUEST, &msg);
         return 0;
@@ -801,7 +801,7 @@ int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned c
     if (requestType == REQUEST_EVENT_FORMATION)
     {
         pub::Controller::ShipRequestMessage msg;
-        msg.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+        msg.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
         msg.shipID = GetID();
         msg.targetID = *targetID;
         Server_ControllerDispatch(0, pub::Controller::Message::FORMATION_REQUEST, &msg);
@@ -813,7 +813,7 @@ int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned c
         msg.shipID = GetID();
         msg.ringID = *targetID;
         msg.endRingID = *secondID;
-        msg.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+        msg.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
         Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_REQUEST, &msg);
         return 0;
     }
@@ -841,7 +841,7 @@ int CSrvShip::RequestCancel(int requestType, unsigned const* targetID, int arg3)
         pub::Controller::ShipRequestMessage msg;
         msg.shipID = GetID();
         msg.targetID = *targetID;
-        msg.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+        msg.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
         Server_ControllerDispatch(0, pub::Controller::Message::FORMATION_LEAVE, &msg);
     }
     else if (requestType == REQUEST_EVENT_TRADELANE)
@@ -849,7 +849,7 @@ int CSrvShip::RequestCancel(int requestType, unsigned const* targetID, int arg3)
         pub::Controller::ShipRequestMessage msg;
         msg.shipID = GetID();
         msg.targetID = *targetID;
-        msg.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+        msg.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
         Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_RELEASE, &msg);
     }
 

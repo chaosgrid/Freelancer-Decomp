@@ -451,7 +451,7 @@ void CStrafeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     }
     m_OwnerShip->SetThrustPower((float)(pool - cost));
 
-    Matrix const& ori = m_OwnerShip->m_Orientation;
+    Matrix const& ori = m_OwnerShip->GetOrientation();
     Vector dir;
     switch (m_CurrentStrafe)
     {

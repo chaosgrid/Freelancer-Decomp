@@ -58,7 +58,7 @@ void CHUDTargetableObjects::CollectLeadMarkers()
     // Every gameobj of ObjDB bucket 9 (FUN_00540fc0).
     int const kind = (int)ClientGameobjKind::DYNAMIC_ASTEROID;
     for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(&kind); gameobj != nullptr;
-         gameobj = gameobj->m_ListNext)
+         gameobj = gameobj->GetListNext())
     {
         // Not being reaped, with a collision state (the object is passed only when its class
         // has bit 0).

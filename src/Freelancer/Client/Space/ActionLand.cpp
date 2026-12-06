@@ -55,7 +55,7 @@ CAction_Land::CAction_Land(CClientShipGameobj* inShip, CEqObj* dock)
         return;
 
     // None of the calls below tests the narrowed CShip.
-    CObject* const object = m_Gameobj->m_Object;
+    CObject* const object = m_Gameobj->GetObject();
     CShip* ship = nullptr;
     if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP))
         ship = static_cast<CShip*>(object);
@@ -153,7 +153,7 @@ void CAction_Land::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
     newPosition.z = stepZ + position.z;
     newPosition.y = stepY + position.y;
     newPosition.x = stepX + position.x;
-    object->BeamObject(newPosition, object->m_Orientation, false);
+    object->BeamObject(newPosition, object->GetOrientation(), false);
 }
 
 CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* inShip, float inDuration, unsigned inGateType)

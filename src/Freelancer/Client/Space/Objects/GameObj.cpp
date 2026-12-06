@@ -94,7 +94,7 @@ void CClientGameobj::CreateOfClass(CObject::Class objectClass, Archetype::CRootA
     // of it -- the caller does that afterwards.
     m_Object = CObject::Alloc(objectClass);
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
-    DALib::g_Engine->UpdateInstance(m_Object->m_EngineInstanceID, 0,
+    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0,
                                   nullptr);
     Advise(true);
 }
@@ -105,18 +105,18 @@ void CreateOpenConnect(CClientEquippedObj* self, CObject::Class objectClass,
                        Archetype::CRootArchetype* arch)
 {
     self->CreateOfClass(objectClass, arch);
-    ObjectCast<CObject>(self->m_Object, objectClass)->Open(arch);
-    ObjectCast<CEqObj>(self->m_Object, objectClass)->Connect(static_cast<INotify*>(self));
+    ObjectCast<CObject>(self->GetObject(), objectClass)->Open(arch);
+    ObjectCast<CEqObj>(self->GetObject(), objectClass)->Connect(static_cast<INotify*>(self));
 }
 
 bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, unsigned const& id)
 {
     // The reference overload ?Find@CObject@@SAPAU1@ABIW4Class@1@@Z, as the exe imports.
-    self->m_Object = CObject::Find(id, objectClass);
+    self->CBase::Cobject(CObject::Find(id, objectClass));
     self->Advise(true);
-    ObjectCast<CEqObj>(self->m_Object, objectClass)
+    ObjectCast<CEqObj>(self->GetObject(), objectClass)
         ->Connect(static_cast<INotify*>(self));
-    return self->m_Object != nullptr;
+    return self->GetObject() != nullptr;
 }
 
 // Helpers local to this file.
@@ -147,7 +147,7 @@ namespace
                                  Vector const& localPos)
     {
         Transform basis;
-        basis.rotation = obj->m_Orientation;
+        basis.rotation = obj->GetOrientation();
         basis.translation = {0.0f, 0.0f, 0.0f};
         Vector target;
         target = direction;

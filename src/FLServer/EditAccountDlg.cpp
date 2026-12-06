@@ -41,14 +41,14 @@ BOOL CEditAccountDlg::OnInitDialog()
 {
 	CDialog::OnInitDialog();
 	LockServer();
-	SetRichEditText(m_AccountNameEdit.m_hWnd, m_Account->m_Name.c_str());
-	std::list<CaseInsensitiveWString>::iterator character = m_Account->m_Characters.begin();
-	while (character != m_Account->m_Characters.end())
+	SetRichEditText(m_AccountNameEdit.m_hWnd, m_Account->GetName().c_str());
+	std::list<CaseInsensitiveWString>::const_iterator character = m_Account->GetCharacters().begin();
+	while (character != m_Account->GetCharacters().end())
 	{
 		m_CharacterList.AddItem(character->c_str(), 0);
 		++character;
 	}
-	::SendMessageA(m_BannedCheck.m_hWnd, BM_SETCHECK, !m_Account->m_NotBanned, 0);
+	::SendMessageA(m_BannedCheck.m_hWnd, BM_SETCHECK, !m_Account->IsNotBanned(), 0);
 	UnlockServer();
 	return TRUE;
 }
@@ -111,11 +111,11 @@ void CEditAccountDlg::OnOK()
 {
 	const bool banned = ::SendMessageA(m_BannedCheck.m_hWnd, BM_GETCHECK, 0, 0) != 0;
 	LockServer();
-	if (m_Account->m_NotBanned == banned)
+	if (m_Account->IsNotBanned() == banned)
 	{
-		g_Players.LockAccountAccess(m_Account->m_Name);
-		g_Players.BanAccount(m_Account->m_Name, banned);
-		g_Players.UnlockAccountAccess(m_Account->m_Name);
+		g_Players.LockAccountAccess(m_Account->GetMutableName());
+		g_Players.BanAccount(m_Account->GetMutableName(), banned);
+		g_Players.UnlockAccountAccess(m_Account->GetMutableName());
 	}
 	UnlockServer();
 	CDialog::OnOK();
@@ -127,13 +127,13 @@ void CEditAccountDlg::OnOK()
 void CEditAccountDlg::OnKickAccount()
 {
 	LockServer();
-	g_Players.LockAccountAccess(m_Account->m_Name);
+	g_Players.LockAccountAccess(m_Account->GetMutableName());
 	const bool banned = ::SendMessageA(m_BannedCheck.m_hWnd, BM_GETCHECK, 0, 0) != 0;
-	if (m_Account->m_NotBanned == banned)
+	if (m_Account->IsNotBanned() == banned)
 	{
-		g_Players.BanAccount(m_Account->m_Name, banned);
+		g_Players.BanAccount(m_Account->GetMutableName(), banned);
 	}
-	g_Players.UnlockAccountAccess(m_Account->m_Name);
+	g_Players.UnlockAccountAccess(m_Account->GetMutableName());
 	UnlockServer();
 	EndDialog(IDCANCEL);
 }

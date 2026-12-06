@@ -63,9 +63,9 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
     info->m_ArchetypeNickname = arch->GetID();
 
     // Position and orientation read as FIELDS, not through get_position().
-    info->m_Position = ship->m_WorldPosition;
+    info->m_Position = ship->GetPosition();
 
-    Server_MatrixToQuat(info->m_Orientation, ship->m_Orientation);
+    Server_MatrixToQuat(info->m_Orientation, ship->GetOrientation());
 
     info->m_Velocity = ship->GetVelocity();
 
@@ -124,7 +124,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
                 break;
             // Retail passes the id as a word with stale high bits; the callee reads only
             // the low word.
-            discarded.AddDamageEntry(equip->m_ID, equip->GetHitPoints(),
+            discarded.AddDamageEntry(equip->GetID(), equip->GetHitPoints(),
                                        DamageEntry::SubObjFate::NONE);
         }
     }
@@ -137,9 +137,9 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
 {
     info->m_ArchetypeNickname = solar->GetArchetype()->GetID();
 
-    info->m_Position = solar->m_WorldPosition;
+    info->m_Position = solar->GetPosition();
 
-    Server_MatrixToQuat(info->m_Orientation, solar->m_Orientation);
+    Server_MatrixToQuat(info->m_Orientation, solar->GetOrientation());
 
     info->m_ObjID = solar->m_ID;
     info->m_LoadoutID = 0;
@@ -175,7 +175,7 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
             CEquip* const equip = solar->m_EquipManager.Traverse(walk);
             if (equip == nullptr)
                 break;
-            discarded.AddDamageEntry(equip->m_ID, equip->GetHitPoints(),
+            discarded.AddDamageEntry(equip->GetID(), equip->GetHitPoints(),
                                        DamageEntry::SubObjFate::NONE);
         }
     }
@@ -205,8 +205,8 @@ void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
     if (name != (unsigned int)contents->m_IDsName)
         desc->m_NameOverride = name;
 
-    desc->m_Position = loot->m_WorldPosition;
-    Server_MatrixToQuat(desc->m_Orientation, loot->m_Orientation);
+    desc->m_Position = loot->GetPosition();
+    Server_MatrixToQuat(desc->m_Orientation, loot->GetOrientation());
     desc->m_Velocity = loot->GetVelocity();
     desc->m_Temporary = (unsigned char)(loot->m_Temporary ? 1 : 0);
 }
@@ -223,9 +223,9 @@ void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
 
     info->subObjID = SUBOBJ_ID_NONE;
 
-    Server_MatrixToQuat(info->orientation, projectile->m_Orientation);
+    Server_MatrixToQuat(info->orientation, projectile->GetOrientation());
     info->ownerID = projectile->m_OwnerID;
-    info->position = projectile->m_WorldPosition;
+    info->position = projectile->GetPosition();
     info->ownerPlayer = 0;
     info->velocity = projectile->GetVelocity();
 }
@@ -237,8 +237,8 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* g
     info->archetypeNickname = arch->GetID();
     info->ownerPlayer = 0;
     info->objID = guided->m_ID;
-    info->position = guided->m_WorldPosition;
-    Server_MatrixToQuat(info->orientation, guided->m_Orientation);
+    info->position = guided->GetPosition();
+    Server_MatrixToQuat(info->orientation, guided->GetOrientation());
     info->ownerID = guided->m_OwnerID;
 
     // get_target() inlined. Retail re-loads the watcher for the call and has an arm that

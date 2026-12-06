@@ -1414,13 +1414,7 @@ void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spac
     for (; it != m_DialogCostumes.end(); ++it)
     {
         CCostumeHint hint;
-        hint.m_Cost.m_PartIDs[0] = it->m_PartIDs[0];
-        hint.m_Cost.m_PartIDs[1] = it->m_PartIDs[1];
-        hint.m_Cost.m_PartIDs[2] = it->m_PartIDs[2];
-        hint.m_Cost.m_PartIDs[3] = it->m_PartIDs[3];
-        hint.m_Cost.m_AccessoryCount = it->m_AccessoryCount;
-        for (int index = 0; index < (int)it->m_AccessoryCount; ++index)
-            hint.m_Cost.m_AccessoryIDs[index] = it->m_AccessoryIDs[index];
+        hint.AssignCost(*it);
         pub::Player::LoadHint(m_PlayerID, &hint);
     }
     Message eventID = Message::SPACE_ENTER;

@@ -52,7 +52,7 @@ bool CSrvLoot::Create(Archetype::CRootArchetype* arch)
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
     // No null test on the engine.
-    DALib::g_Engine->UpdateInstance(m_Object->m_EngineInstanceID, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
 
     return GetIndex() != -1;
 }
@@ -159,7 +159,7 @@ bool CSrvLoot::Destroy(int kind, unsigned int objID)
     ObjectDestroyedMessage event;
     event.objID = GetID();
     event.killerID = objID;
-    event.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+    event.systemID = m_OwnerSystem->GetSystemInfo()->m_NicknameID;
     event.ownerPlayer = 0;
     event.kind = kind;
     event.position = GetPosition();

@@ -316,7 +316,7 @@ COMMON_API long __cdecl GetRoot(long inst)
 
 COMMON_API CObject* __cdecl GetRoot(CObject const* obj)
 {
-    long inst = obj->m_EngineInstanceID;
+    long inst = obj->GetIndex();
     if (inst == -1)
         return const_cast<CObject*>(obj);
 

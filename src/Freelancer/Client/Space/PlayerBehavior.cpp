@@ -74,7 +74,7 @@ namespace
         if (base == nullptr)
             return nullptr;
 
-        CEqObj* const eqObj = static_cast<CEqObj*>(base->m_Object);
+        CEqObj* const eqObj = static_cast<CEqObj*>(base->Cobject());
         if (eqObj == nullptr)
             return nullptr;
 

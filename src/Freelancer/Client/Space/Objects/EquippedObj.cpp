@@ -250,7 +250,7 @@ void CClientEquippedObj::SpawnPartDebris(CObject* partObject, IDString const* de
 
     // The part's effects move to the debris.
     CClientDebrisGameobj* const debris = CreateDebrisGameobjForObject(partObject, debrisArch);
-    m_EffectList.DetachPart(partObject->m_EngineInstanceID, debris);
+    m_EffectList.DetachPart(partObject->GetIndex(), debris);
 
     // A named explosion starts on the Debris gameobj at this Gameobj's position; an unknown
     // one warns.
@@ -259,7 +259,7 @@ void CClientEquippedObj::SpawnPartDebris(CObject* partObject, IDString const* de
     Archetype::Explosion* const expl = Archetype::GetExplosion(*explosion);
     if (expl != nullptr)
     {
-        debris->m_Actions.Add(CAction_Explode::Create(expl, debris, &GetPosition()));
+        debris->AddAction(CAction_Explode::Create(expl, debris, &GetPosition()));
         return;
     }
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Couldn't find separation_explosion[%s], skipping.",
@@ -321,7 +321,7 @@ namespace
     // The CEqObj fetch inlined twice in FUN_00533780.
     CEqObj* EquippedObjEqObj(CClientEquippedObj* self)
     {
-        CObject* const obj = self->m_Object;
+        CObject* const obj = self->GetObject();
         if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
             return nullptr;
         return static_cast<CEqObj*>(obj);
@@ -407,7 +407,7 @@ void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
                         continue;
                     shield->ShieldBatteryBoost(entry.m_HitPts);
                 }
-                else if (equip->m_Type == EQUIP_TYPE_CARGO &&
+                else if (equip->GetType() == EQUIP_TYPE_CARGO &&
                          static_cast<CECargo*>(equip)->m_Count > 1 && entry.m_HitPts == 0.0f)
                 {
                     // Stacked cargo whose entry is exactly 0 loses one unit.
@@ -442,7 +442,7 @@ void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* cont
         // FUN_00533100 inlined.
         CClientEquip* const wrapper = FindEquipFX(subObj);
         // A shield wrapper (equipment type 0x100; the equipment is not null-tested).
-        if (wrapper != nullptr && wrapper->m_Equip->m_Type == EQUIP_TYPE_SHIELD)
+        if (wrapper != nullptr && wrapper->m_Equip->GetType() == EQUIP_TYPE_SHIELD)
         {
             // Fetched and dropped -- leftovers of the inlined body.
             (void)GetVelocity();
@@ -463,7 +463,7 @@ void CClientEquippedObj::OnMunitionHit(ClientCollisionRecord const* a, void cons
     {
         // FUN_00533100 inlined, as in slot 104.
         CClientEquip* const wrapper = FindEquipFX(subObj);
-        if (wrapper != nullptr && wrapper->m_Equip->m_Type == EQUIP_TYPE_SHIELD)
+        if (wrapper != nullptr && wrapper->m_Equip->GetType() == EQUIP_TYPE_SHIELD)
         {
             CliShieldEquipFXMunitionHit(wrapper, a, munition);
             return;
@@ -548,7 +548,7 @@ void CClientEquippedObj::Explode(Vector const* pos)
         if (equip == nullptr)
             break;
         CAttachedEquip* const attached = CAttachedEquip::Cast(equip);
-        if (attached != nullptr && equip->m_Type != EQUIP_TYPE_SHIELD)
+        if (attached != nullptr && equip->GetType() != EQUIP_TYPE_SHIELD)
             attached->SetFate(DamageEntry::SubObjFate::SEPARATED);
         equip->Destroy();
     }
@@ -687,7 +687,7 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
         return 0;
 
     int const playerID = (int)GetPlayerConnectionID();
-    unsigned short hpID = equip->m_ID;
+    unsigned short hpID = equip->GetID();
     int const sub = command->activateSubOp;
 
     switch (sub)
@@ -707,11 +707,11 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
     case ACTIVATE_SUB_OP_EXCLUSIVE:
     {
         // Mute group: activate this, deactivate others of same Type mask.
-        EquipTraverser trav((int)equip->m_Type);
+        EquipTraverser trav((int)equip->GetType());
         CEquip* walk = ship->m_EquipManager.Traverse(trav);
         while (walk != nullptr)
         {
-            unsigned short walkID = walk->m_ID;
+            unsigned short walkID = walk->GetID();
             if (walk == equip)
             {
                 if (!walk->IsActive())
@@ -729,14 +729,14 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
     {
         // Sync all of Type to this equip's IsActive state.
         bool const want = equip->IsActive();
-        EquipTraverser trav((int)equip->m_Type);
+        EquipTraverser trav((int)equip->GetType());
         CEquip* walk = ship->m_EquipManager.Traverse(trav);
         while (walk != nullptr)
         {
             bool const cur = walk->IsActive();
             if (cur != want)
             {
-                unsigned short walkID = walk->m_ID;
+                unsigned short walkID = walk->GetID();
                 ToggleItem(&walkID, want, playerID);
             }
             walk = ship->m_EquipManager.Traverse(trav);
@@ -1120,7 +1120,7 @@ int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate,
 
     // Switching an engine off is refused while the ship strafes or has a thruster on (the
     // object narrowed by 0x503, no null test).
-    if (!activate && equip->m_Type == (unsigned)EQUIP_TYPE_ENGINE)
+    if (!activate && equip->GetType() == (unsigned)EQUIP_TYPE_ENGINE)
     {
         CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
         if (ship->GetStrafeDir() != 0)
@@ -1170,7 +1170,7 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
 
     const unsigned useCount = (cargo->m_Count < count) ? cargo->m_Count : count;
 
-    const Archetype::AClassType classType = cargo->m_Arch->GetClassType();
+    const Archetype::AClassType classType = cargo->EquipArch()->GetClassType();
     if (classType == Archetype::A_CLASS_REPAIR_KIT)
     {
         // Only while the hull is below full (equal, above or unordered skip).

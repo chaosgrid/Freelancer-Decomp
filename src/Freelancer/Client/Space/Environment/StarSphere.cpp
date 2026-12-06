@@ -384,7 +384,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     {
         if (record == nullptr)
             return nullptr;
-        return static_cast<IObjInspectImpl*>(record)->m_Object;
+        return static_cast<IObjInspectImpl*>(record)->GetCObject();
     }
 
     // FUN_0050c750 — is the ray From -> To blocked by something big enough on screen?
@@ -438,14 +438,14 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
             // The object's centre into view space through the lazily acquired math engine
             // DAT_00675194.
-            float const radius = obj->m_Radius;
+            float const radius = obj->GetRadius();
             ICamera* const camera = cam;
             Transform const* const view = camera->GetViewTransform();
             if (g_SunRayMath == nullptr)
                 g_SunRayMath = Acquire3DMathEngine();
             Vector viewPos;
             g_SunRayMath->TransformXform(viewPos, *view,
-                                         obj->m_WorldPosition);
+                                         obj->GetPosition());
 
             // z <= -0.1f (DAT_005db538), or unordered, is kept.
             float z = viewPos.z;

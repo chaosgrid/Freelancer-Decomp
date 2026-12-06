@@ -76,12 +76,12 @@ void CAccountsDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 void CAccountsDlg::UpdateAccountStyle(CAccount* account)
 {
 	bool bold;
-	if (!account->m_NotBanned)
+	if (!account->IsNotBanned())
 	{
 		m_AccountList.SetItemColor((DWORD_PTR)account, RGB(0xff, 0, 0));
 		bold = true;
 	}
-	else if (account->m_Admin)
+	else if (account->IsAdmin())
 	{
 		m_AccountList.SetItemColor((DWORD_PTR)account, RGB(0, 0x80, 0));
 		bold = true;
@@ -92,7 +92,7 @@ void CAccountsDlg::UpdateAccountStyle(CAccount* account)
 		bold = false;
 	}
 	m_AccountList.SetItemBold((DWORD_PTR)account, bold);
-	m_AccountList.SetItemItalic((DWORD_PTR)account, account->m_ClientID != 0);
+	m_AccountList.SetItemItalic((DWORD_PTR)account, account->GetClientID() != 0);
 	::InvalidateRect(m_hWnd, nullptr, TRUE);
 }
 
@@ -104,14 +104,14 @@ void CAccountsDlg::RefreshAccountList()
 	::SendMessageA(list, LB_GETTOPINDEX, 0, 0); // result unused in retail
 	::SendMessageA(list, LB_RESETCONTENT, 0, 0);
 	LockServer();
-	std::map<CaseInsensitiveWString, CAccount*>::iterator it = g_Players.m_AccountNameMap.begin();
-	while (it != g_Players.m_AccountNameMap.end())
+	std::map<CaseInsensitiveWString, CAccount*>::const_iterator it = g_Players.GetAccountNameMap().begin();
+	while (it != g_Players.GetAccountNameMap().end())
 	{
 		CAccount* account = it->second;
-		m_AccountList.AddItem(account->m_Name.c_str(), (DWORD_PTR)account);
+		m_AccountList.AddItem(account->GetName().c_str(), (DWORD_PTR)account);
 		DWORD_PTR row = 1;
-		std::list<CaseInsensitiveWString>::iterator character = account->m_Characters.begin();
-		while (character != account->m_Characters.end())
+		std::list<CaseInsensitiveWString>::const_iterator character = account->GetCharacters().begin();
+		while (character != account->GetCharacters().end())
 		{
 			wchar_t line[0x400] = L"    ";
 			wcscat_s(line, character->c_str());
@@ -235,9 +235,9 @@ void CAccountsDlg::OnDeleteCharacter()
 
 	LockServer();
 	CAccount* account = g_Players.FindAccountFromCharacterName(characterName);
-	g_Players.LockAccountAccess(account->m_Name);
+	g_Players.LockAccountAccess(account->GetMutableName());
 	g_Players.DeleteCharacterFromName(characterName);
-	g_Players.UnlockAccountAccess(account->m_Name);
+	g_Players.UnlockAccountAccess(account->GetMutableName());
 	UnlockServer();
 
 	::SendMessageA(m_AccountList.m_hWnd, LB_DELETESTRING, selection, 0);
@@ -261,7 +261,7 @@ void CAccountsDlg::OnDeleteAccount()
 	}
 	LockServer();
 	CAccount* account = reinterpret_cast<CAccount*>(::SendMessageA(m_AccountList.m_hWnd, LB_GETITEMDATA, selection, 0));
-	g_Players.DeleteAccount(account->m_Name);
+	g_Players.DeleteAccount(account->GetMutableName());
 	UnlockServer();
 	RefreshAccountList();
 	OnSelChangeList();

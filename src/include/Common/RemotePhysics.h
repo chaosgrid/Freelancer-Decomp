@@ -166,10 +166,10 @@ public:
 
     void Tracef(char const* format, ...);  // retail: tracef
 
-public:
-    // Data members are public: PhySys::GetVelocity (.text:06285823) reads m_Velocity
-    // of a CRemotePhysicsController's simulation base directly.
-    //
+    // PhySys::GetVelocity reads m_Velocity of a CRemotePhysicsController's simulation base.
+    Vector const& GetVelocity() const { return m_Velocity; }
+
+private:
     // No explicit padding after the vptr: the class is 8-aligned (doubles), so MSVC
     // already starts the first DRV at +0x08.
     // Three CDeadReckonedVector sub-objects (Common/DeadReckonedVector.h, 0xD0 each); every method the
@@ -180,21 +180,29 @@ public:
     CDeadReckonedVector m_PositionDRV;        // +0x08   position
     CDeadReckonedVector m_OrientAxisXDRV;     // +0xD8   orientation basis column 0
     CDeadReckonedVector m_OrientAxisYDRV;     // +0x1A8  orientation basis column 1
+
+protected:
     // The velocity Doit() publishes this tick: a lerp from m_BlendFromVelocity to
     // m_BlendToVelocity inside the blend window, the position DRV's ProjectVelocity after
     // it. Read by PhySys::GetVelocity, copied into the golem's TargetSpeed by
     // do_simulation_controller, seeded by the controller's ctor.
     Vector m_Velocity;                        // +0x278
+
+private:
     // m_Velocity as of the last RemoteUpdate: the lerp's "from".
     Vector m_BlendFromVelocity;               // +0x284
     // Velocity + 0.5*Acceleration*Window^2 of the new fit (RemoteUpdate): the lerp's "to".
     Vector m_BlendToVelocity;                 // +0x290
+
+protected:
     // The orthonormal basis Doit() rebuilds each tick, written by
     // CI3DMathEngine::MatrixToQuaternion in (W,X,Y,Z) order.
     Quaternion m_Orientation;                 // +0x29C
     // Mirror of m_PositionDRV.m_ProjectedPosition.
     Vector m_ProjectedPosition;               // +0x2AC
     unsigned long m_SampleCount;              // +0x2B8
+
+private:
     // (+0x2BC: alignment padding, not copied by the copy ctor / operator=)
     double m_SimulationTime;                  // +0x2C0
     // The blend window: RemoteUpdate copies m_PositionDRV.m_ConvergeWindow here, Reset
@@ -254,6 +262,6 @@ public:
     virtual void RemoteUpdate(Vector const& position, Quaternion const& orientation,
                               double timestamp) override;
 
-public:
+private:
     IVP_Real_Object* m_RealObject;  // +0x3b8
 };

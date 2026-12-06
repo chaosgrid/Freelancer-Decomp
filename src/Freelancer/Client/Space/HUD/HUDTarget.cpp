@@ -119,12 +119,12 @@ namespace
     // getter); +0xa8 -- bWatchListed, a byte FUN_004d4c70 and HUD_Target::Update read.
     bool GameobjFlag44(CClientGameobj const* gameobj)
     {
-        return (gameobj->m_Flags & 1) != 0;
+        return (gameobj->GetFlags() & 1) != 0;
     }
 
     unsigned char GameobjByteA8(CClientGameobj const* gameobj)
     {
-        return gameobj->m_WatchListed;
+        return gameobj->GetWatchListed();
     }
 
     void SetPos(CWinControl* control, float x, float y, float z)
@@ -1486,7 +1486,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
     }
     CClientGameobj* const playerGameobj =
         static_cast<CClientGameobj*>(static_cast<IObjInspectImpl*>(player));
-    if (playerGameobj->m_ManagerKind != ClientGameobjKind::SHIP)
+    if (playerGameobj->GetManagerKind() != ClientGameobjKind::SHIP)
     {
         return false;
     }
@@ -2059,9 +2059,9 @@ int CHUDTarget::RebuildSubTargets(std::map<unsigned short, long>* map)
         while (equip != nullptr)
         {
             CAttachedEquip* const attached = static_cast<CAttachedEquip*>(equip);
-            if (attached->IsConnected() && equip->m_Arch->m_IDsName != 0)
+            if (attached->IsConnected() && equip->EquipArch()->m_IDsName != 0)
             {
-                (*map)[equip->m_ID] = attached->GetRootIndex();
+                (*map)[equip->GetID()] = attached->GetRootIndex();
             }
             equip = eqObj->m_EquipManager.Traverse(equipWalk);
         }
@@ -2100,7 +2100,7 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
             return;
         }
         length = GetIDsStringWWithRawFallback(
-            (unsigned)attached->m_Arch->m_IDsName, name, 0x80);
+            (unsigned)attached->EquipArch()->m_IDsName, name, 0x80);
     }
     if (length == 0)
     {

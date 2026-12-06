@@ -580,7 +580,7 @@ bool SpaceSendCommand(SpaceCommand* command)
     CClientGameobj* const object = static_cast<CClientGameobj*>(WatchedObject(camera->m_Watched));
     // m_ManagerKind 1 is the ship bucket: the object is an CClientShipGameobj, whose
     // slot 115 is CClientEquippedObj::HandleEquipMsg (overridden by the ship).
-    if (object != nullptr && object->m_ManagerKind == ClientGameobjKind::SHIP)
+    if (object != nullptr && object->GetManagerKind() == ClientGameobjKind::SHIP)
         static_cast<CClientShipGameobj*>(object)->HandleEquipMsg(command);
 
     // Every path past the id test answers true.

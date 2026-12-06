@@ -634,14 +634,14 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
         CI3DMathEngine* const math = Acquire3DMathEngine();
 
         Quaternion mathQuat = {0.0f, 0.0f, 0.0f, 0.0f};
-        math->MatrixToQuaternion(mathQuat, object->m_Orientation);
+        math->MatrixToQuaternion(mathQuat, object->GetOrientation());
 
         // Quaternion is (W,X,Y,Z); retail rotates it into IVP's (X,Y,Z,W).
         IVP_U_Quat const ivpQuat = {mathQuat.x, mathQuat.y, mathQuat.z, mathQuat.w};
 
         Vector const zeroSpeed = {0.0f, 0.0f, 0.0f};
 
-        golem->set_target_position(object->m_WorldPosition, zeroSpeed, now);
+        golem->set_target_position(object->GetPosition(), zeroSpeed, now);
         golem->set_target_quaternion(&ivpQuat, now, nullptr, 0.0f);
         return;
     }

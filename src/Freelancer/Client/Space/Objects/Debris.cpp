@@ -50,7 +50,7 @@ namespace
     {
         if (gameobj == nullptr)
             return nullptr;
-        CObject* const obj = gameobj->m_Object;
+        CObject* const obj = gameobj->GetObject();
         if (obj == nullptr || ((unsigned)obj->m_ObjectClass & mask) != mask)
             return nullptr;
         return obj;
@@ -399,7 +399,7 @@ CClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* object, DebrisArch c
 {
     // FUN_00530620
     CClientDebrisGameobj* const debris = new CClientDebrisGameobj();
-    debris->m_Object = object;
+    debris->CBase::Cobject(object);
     debris->Advise(true);
     debris->Init(arch);
     ClientObjDB_RegisterGameobj(debris, false);
@@ -419,7 +419,7 @@ CClientDebrisGameobj* CreateDebrisGameobjFromArch(Archetype::CRootArchetype* arc
 
     // No null test on the narrowed object.
     CObject* const simple = NarrowDebrisObject(debris, CObject::CLASS_OBJECT);
-    simple->m_WorldPosition = *pos;
+    simple->SetPosition(*pos);
 
     // The current system (FUN_00554e90) is read last.
     PhySys::CreateParms parms;

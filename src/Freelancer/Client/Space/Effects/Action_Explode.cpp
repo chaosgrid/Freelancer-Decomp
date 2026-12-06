@@ -51,7 +51,7 @@ namespace
     {
         if (gameobj == nullptr)
             return nullptr;
-        CObject* const obj = gameobj->m_Object;
+        CObject* const obj = gameobj->GetObject();
         if (obj == nullptr || ((unsigned)obj->m_ObjectClass & mask) != mask)
             return nullptr;
         return obj;
@@ -107,14 +107,14 @@ CAction_Explode* CAction_Explode::Create(Archetype::Explosion* arch, CClientGame
         while (go != nullptr)
         {
             action->ApplyImpulse(go);
-            go = go->m_ListNext;
+            go = go->GetListNext();
         }
         kind = (int)ClientGameobjKind::DYNAMIC_ASTEROID;
         go = ClientObjDB_GetKindHead(&kind);
         while (go != nullptr)
         {
             action->ApplyImpulse(go);
-            go = go->m_ListNext;
+            go = go->GetListNext();
         }
     }
 
@@ -511,7 +511,7 @@ void CAction_Explode::SpawnInnardsDebris()
             CObject* const debrisObject = NarrowGameobjObject(debris, CObject::CLASS_OBJECT);
             CObject* const source = NarrowGameobjObject(m_Gameobj, CObject::CLASS_OBJECT);
             PhySys::SetCollisionGroup(debrisObject, PhySys::GetCollisionGroup(source));
-            Archetype::HookUpInstanceTreeMaterials(debrisObject->m_EngineInstanceID);
+            Archetype::HookUpInstanceTreeMaterials(debrisObject->GetIndex());
 
             // Flung along the spawn offset at rand()/32768 * 2 * debris_impulse, plus the
             // Gameobj's velocity.

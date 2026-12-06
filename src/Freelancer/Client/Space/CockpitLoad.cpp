@@ -51,7 +51,7 @@ namespace
         CBase* const base = static_cast<IObjInspectImpl*>(objRW);
         if (base != nullptr)
         {
-            CEqObj* const candidate = static_cast<CEqObj*>(base->m_Object);
+            CEqObj* const candidate = static_cast<CEqObj*>(base->Cobject());
             if (candidate != nullptr && IsObjectClass(candidate, CObject::CLASS_SHIP))
                 eqObj = candidate;
         }

@@ -236,6 +236,8 @@ public:
     unsigned short GetID() const;
     // Listing 0x3fb90 (ICF-shared by every leaf *Arch accessor): return [this+0xc].
     Archetype::CEquipmentArchetype const* EquipArch() const;
+    // The stored non-const pointer, for callers that pass the archetype on as non-const.
+    Archetype::CEquipmentArchetype* GetArch() const { return m_Arch; }
     // Listing 0x71ad0 (ICF-shared): return [this+0x4].
     CEqObj* GetOwner() const;
     char const* IdentifyEquipment() const;
@@ -244,12 +246,15 @@ public:
     void NotifyDisconnecting(INotify* notifyParam); // 0x3afe0
     void Notify(INotify::Event code, void* param);  // 0x3b010
 
+protected:
     CEqObj* m_Owner;                    // +0x04
     unsigned short m_ID;                // +0x08 (+0x0a: alignment, the ctor 0629ad70 leaves it)
     Archetype::CEquipmentArchetype* m_Arch;       // +0x0c
     unsigned char m_Active;            // +0x10
     unsigned char m_Destroyed;         // +0x11
     unsigned char m_Mission;           // +0x12 (+0x13: alignment, the ctor leaves it)
+
+private:
     unsigned m_Type;                    // +0x14
     INotify* m_NotifyA;                 // +0x18
     INotify* m_NotifyB;                 // +0x1c

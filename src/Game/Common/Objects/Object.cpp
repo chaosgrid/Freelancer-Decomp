@@ -526,7 +526,7 @@ namespace
             else
             {
                 set.Insert(obj);
-                CollectHierarchyObjects(obj, obj->m_EngineInstanceID, set);
+                CollectHierarchyObjects(obj, obj->GetIndex(), set);
             }
             child = DALib::g_Engine->GetRelatedInstance(instHandle, 1, child);
         }

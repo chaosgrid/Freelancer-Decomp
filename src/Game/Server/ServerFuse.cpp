@@ -935,7 +935,7 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
                     // a zero-extended dword local.
                     if (m_EngineKill)
                     {
-                        unsigned int engineID = cq->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE)->m_ID;
+                        unsigned int engineID = cq->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE)->GetID();
                         unsigned short const* engineIDPtr =
                             reinterpret_cast<unsigned short const*>(&engineID);
                         static_cast<IObjAffect*>(m_Owner)->ToggleItem(engineIDPtr, false, 0);

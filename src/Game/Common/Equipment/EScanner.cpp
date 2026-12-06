@@ -279,7 +279,7 @@ void CEScanner::ScanForTypes(unsigned typeMask)
     double const interference = m_Owner->GetScannerInterference();
     float const range = (float)((SCANNER_ONE - interference) * ScannerArch()->m_RadarRange);
 
-    Vector const& ownerPos = m_Owner->m_WorldPosition;
+    Vector const& ownerPos = m_Owner->GetPosition();
 
     m_Scans.AddInRange(ownerPos, range, m_Owner->m_ObjectDB, newTypes, this);
 
@@ -324,7 +324,7 @@ bool CEScanner::Update(float dt, unsigned flags)
         double const interference = m_Owner->GetScannerInterference();
         float const range = (float)((SCANNER_ONE - interference) * ScannerArch()->m_RadarRange);
 
-        Vector const& ownerPos = m_Owner->m_WorldPosition;
+        Vector const& ownerPos = m_Owner->GetPosition();
 
         m_Scans.AddInRange(ownerPos, range, m_Owner->m_ObjectDB, newTypes, this);
 
@@ -353,7 +353,7 @@ bool CEScanner::AddObj(IObjRW* obj)
     float const range = (float)(((double)(SCANNER_ONE) - targetInterference) *
                                           ScannerArch()->m_RadarRange);
     Vector const& objPos = obj->GetPosition();
-    Vector const& ownerPos = m_Owner->m_WorldPosition;
+    Vector const& ownerPos = m_Owner->GetPosition();
     double const dx = (double)(objPos.x) - ownerPos.x;
     double const dy = (double)(objPos.y) - ownerPos.y;
     double const dz = (double)(objPos.z) - ownerPos.z;
@@ -392,8 +392,8 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
 
     Archetype::CScannerArchetype const* const scanner = ScannerArch();
     double const range = (SCANNER_ONE - interference) * scanner->m_CargoScanRange;
-    Vector const& targetPos = target->m_WorldPosition;
-    Vector const& ownerPos = m_Owner->m_WorldPosition;
+    Vector const& targetPos = target->GetPosition();
+    Vector const& ownerPos = m_Owner->GetPosition();
     double const dx = (double)(targetPos.x) - ownerPos.x;
     double const dy = (double)(targetPos.y) - ownerPos.y;
     double const dz = (double)(targetPos.z) - ownerPos.z;

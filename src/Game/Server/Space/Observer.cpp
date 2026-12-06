@@ -220,7 +220,7 @@ namespace
             // Retail reads the CREATESHIP record's +0x04, which FUN_06d07690 fills from
             // CShip+0xb0 -- the same ship id.
             msg.objectID = ship->m_ID;
-            msg.subObjID = gun->m_ID;                  // CEquip+0x08
+            msg.subObjID = gun->GetID();                  // CEquip+0x08
             msg.Pad_0x06 = 0;
             msg.targetObjectID = gunTarget->m_ID;
             msg.targetSubObjID = gunSub;

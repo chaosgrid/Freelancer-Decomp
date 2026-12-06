@@ -308,6 +308,24 @@ public:
 
     CObject* GetObject() const { return m_Object; }
 
+    CClientGameobj* GetListNext() const { return m_ListNext; }
+    void SetListNext(CClientGameobj* value) { m_ListNext = value; }
+    CClientGameobj* GetListPrev() const { return m_ListPrev; }
+    void SetListPrev(CClientGameobj* value) { m_ListPrev = value; }
+    ClientGameobjKind GetManagerKind() const { return m_ManagerKind; }
+    void SetExplosionArch(Archetype::Explosion* value) { m_ExplosionArch = value; }
+    unsigned char GetFlags() const { return m_Flags; }
+    unsigned char GetWatchListed() const { return m_WatchListed; }
+    void SetWatchListed(unsigned char value) { m_WatchListed = value; }
+    // Appends Action to the object's action list.
+    void AddAction(IAction* action) { m_Actions.Add(action); }
+    // Effect list operations: append a copy of the companion, drop the node holding it (1 when
+    // found), clear the nodes of one effect type (0: all), sweep out dead companions.
+    void InsertEffect(void const* payload) { m_EffectList.Insert(payload); }
+    unsigned char RemoveEffect(EffectCompanion* payload) { return m_EffectList.Remove(payload); }
+    void ClearEffects(int effectType) { m_EffectList.Clear(effectType); }
+    void SweepEffects() { m_EffectList.Sweep(); }
+
     // FUN_005397f0 -- the object narrowed to a CSimple ((class & 3) == 3, else null, used with
     // no test), then CSimple::SetOwnerPlayer(PlayerId). Callers: the IClient system-switch-out
     // and land handlers.
@@ -353,9 +371,12 @@ public:
     int JumpInComplete(unsigned systemID) override;
 
     // ---- data (IObjInspectImpl ends at +0x14) ---------------------------------------
+private:
     CClientGameobj* m_ListNext;          // +0x14  ObjDB bucket link (FUN_00542350 / 00542390)
     CClientGameobj* m_ListPrev;          // +0x18
     ClientGameobjKind m_ManagerKind;    // +0x1c  ObjDB bucket (1 ship, 2 solar, 3 beam, ...)
+
+protected:
     ActionDB m_Actions;                  // +0x20  update(Dt) by slot 93, add by slot 108
     GameobjEffectList m_EffectList;     // +0x28
     float m_NebulaUpdateTimer;                  // +0x34  ctor 0; slot 100 sets 10.0f; Ship ctor rand()/32768
@@ -363,6 +384,8 @@ public:
     float m_NebulaFogFactor;             // +0x3c  its fog factor; both feed FUN_005554d0
     Archetype::Explosion* m_ExplosionArch; // +0x40 slot 92 resolves; the dtor releases
     unsigned char m_Flags;               // +0x44  bit0 slot 86/87, bit1 slot 88/89, bit2 slot 85
+
+private:
     FontString m_HUDLabel;            // +0x48  FUN_004144b0; FUN_0053a9e0 returns its address
     int m_HUDLabelSurfaceWidth;                    // +0x7c  surface width DAT_00610850 (FUN_0053aa10 / 0053a9f0)
     unsigned char m_SoundAllocatorByte;  // +0x80  the ctor copies the kind's low byte here
@@ -373,6 +396,8 @@ public:
     int m_CachedAttitude;                // +0x9c  FUN_0053a960
     int m_AttitudeCountdown;             // +0xa0  ctor -1
     unsigned char m_FactionDiscovered;          // +0xa4  FUN_0053a9c0 get / FUN_0053a9d0 set
+
+protected:
     // +0xa8 -- Port layout: in retail sizeof(GameObject) is 0xa8 and +0xa8 is the first derived
     // field of Simple (bWatchListed), MedAsteroid (bInstantKill), DynamicAsteroid (Owner) and
     // Debris (DeathMethod). PostCreateInit (FUN_00539740) tests type & 0x107ffdff before reading
@@ -388,6 +413,7 @@ public:
         CliDynamicAsteroid* m_DynamicAsteroidOwner;
     };
 
+public:
     // FUN_00533100 (on the EquippedObj) -- the equipment EquipId of the host's
     // CEqObj (narrowed by 0x103, CEquipManager::FindByID with no test of the object), then the
     // first wrapper on the +0xb8 list whose Equip is it; null when none is.
@@ -413,27 +439,36 @@ public:
     // object afterwards. Callers: GameObject create (LAB_005396f0 inlines it), the ship / solar
     // create tails, Beam FUN_0053f2f0, Debris FUN_005304b0.
     void CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch);
+
+private:
+    // DetachPart moves a live node into the new owner's list.
+    friend struct GameobjEffectListStorage;
+
+    struct LayoutCheck;
 };
 
-static_assert(offsetof(CClientGameobj, m_ListNext) == 0x14, "Gameobj ListNext +0x14");
-static_assert(offsetof(CClientGameobj, m_ListPrev) == 0x18, "Gameobj ListPrev +0x18");
-static_assert(offsetof(CClientGameobj, m_ManagerKind) == 0x1c, "Gameobj ManagerKind +0x1c");
-static_assert(offsetof(CClientGameobj, m_Actions) == 0x20, "Gameobj ActionDB +0x20");
-static_assert(offsetof(CClientGameobj, m_EffectList) == 0x28, "Gameobj effect list +0x28");
-static_assert(offsetof(CClientGameobj, m_NebulaUpdateTimer) == 0x34, "Gameobj +0x34");
-static_assert(offsetof(CClientGameobj, m_CurrentNebula) == 0x38, "Gameobj +0x38");
-static_assert(offsetof(CClientGameobj, m_NebulaFogFactor) == 0x3c, "Gameobj +0x3c");
-static_assert(offsetof(CClientGameobj, m_ExplosionArch) == 0x40, "Gameobj explosion +0x40");
-static_assert(offsetof(CClientGameobj, m_Flags) == 0x44, "Gameobj flags +0x44");
-static_assert(offsetof(CClientGameobj, m_HUDLabel) == 0x48, "Gameobj font string +0x48");
-static_assert(offsetof(CClientGameobj, m_HUDLabelSurfaceWidth) == 0x7c, "Gameobj +0x7c");
-static_assert(offsetof(CClientGameobj, m_SoundsBegin) == 0x84, "Gameobj sounds +0x84");
-static_assert(offsetof(CClientGameobj, m_HitEffects) == 0x90, "Gameobj hit effects +0x90");
-static_assert(offsetof(CClientGameobj, m_CachedAttitude) == 0x9c, "Gameobj attitude +0x9c");
-static_assert(offsetof(CClientGameobj, m_AttitudeCountdown) == 0xa0, "Gameobj countdown +0xa0");
-static_assert(offsetof(CClientGameobj, m_FactionDiscovered) == 0xa4, "Gameobj +0xa4");
-static_assert(offsetof(CClientGameobj, m_WatchListed) == 0xa8, "Gameobj +0xa8");
-static_assert(offsetof(CClientGameobj, m_DynamicAsteroidOwner) == 0xa8, "Gameobj +0xa8 owner");
+struct CClientGameobj::LayoutCheck
+{
+    static_assert(offsetof(CClientGameobj, m_ListNext) == 0x14, "Gameobj ListNext +0x14");
+    static_assert(offsetof(CClientGameobj, m_ListPrev) == 0x18, "Gameobj ListPrev +0x18");
+    static_assert(offsetof(CClientGameobj, m_ManagerKind) == 0x1c, "Gameobj ManagerKind +0x1c");
+    static_assert(offsetof(CClientGameobj, m_Actions) == 0x20, "Gameobj ActionDB +0x20");
+    static_assert(offsetof(CClientGameobj, m_EffectList) == 0x28, "Gameobj effect list +0x28");
+    static_assert(offsetof(CClientGameobj, m_NebulaUpdateTimer) == 0x34, "Gameobj +0x34");
+    static_assert(offsetof(CClientGameobj, m_CurrentNebula) == 0x38, "Gameobj +0x38");
+    static_assert(offsetof(CClientGameobj, m_NebulaFogFactor) == 0x3c, "Gameobj +0x3c");
+    static_assert(offsetof(CClientGameobj, m_ExplosionArch) == 0x40, "Gameobj explosion +0x40");
+    static_assert(offsetof(CClientGameobj, m_Flags) == 0x44, "Gameobj flags +0x44");
+    static_assert(offsetof(CClientGameobj, m_HUDLabel) == 0x48, "Gameobj font string +0x48");
+    static_assert(offsetof(CClientGameobj, m_HUDLabelSurfaceWidth) == 0x7c, "Gameobj +0x7c");
+    static_assert(offsetof(CClientGameobj, m_SoundsBegin) == 0x84, "Gameobj sounds +0x84");
+    static_assert(offsetof(CClientGameobj, m_HitEffects) == 0x90, "Gameobj hit effects +0x90");
+    static_assert(offsetof(CClientGameobj, m_CachedAttitude) == 0x9c, "Gameobj attitude +0x9c");
+    static_assert(offsetof(CClientGameobj, m_AttitudeCountdown) == 0xa0, "Gameobj countdown +0xa0");
+    static_assert(offsetof(CClientGameobj, m_FactionDiscovered) == 0xa4, "Gameobj +0xa4");
+    static_assert(offsetof(CClientGameobj, m_WatchListed) == 0xa8, "Gameobj +0xa8");
+    static_assert(offsetof(CClientGameobj, m_DynamicAsteroidOwner) == 0xa8, "Gameobj +0xa8 owner");
+};
 static_assert(sizeof(CClientGameobj) == 0xac, "CSrvGameObject sizeof 0xac");
 
 // Simple : GameObject -- FUN_00547440. Adds no data; its ctor zeroes bWatchListed.

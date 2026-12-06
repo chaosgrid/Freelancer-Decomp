@@ -322,12 +322,12 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
     IObjRW* const obj = WatchedObject(m_Waypoint);
     if (obj == nullptr)
         return;
-    CObject* const object = static_cast<CBase*>(static_cast<IObjInspectImpl*>(obj))->m_Object;
+    CObject* const object = static_cast<CBase*>(static_cast<IObjInspectImpl*>(obj))->Cobject();
     if (object == nullptr)
         return;
     if (!IsObjectClass(object, CObject::CLASS_SIMPLE))
         return;
-    object->m_Orientation = rotation;
+    object->SetOrientation(rotation);
 }
 
 void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, int newID)
@@ -414,7 +414,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     // (retail calls init on whatever that yields, null included), then registered.
     CClientSolarGameobj* const solar = new CClientSolarGameobj();
     solar->Create(arch);
-    CObject* const solarObject = static_cast<CBase*>(solar)->m_Object;
+    CObject* const solarObject = static_cast<CBase*>(solar)->Cobject();
     CSolar* solarCObject = nullptr;
     if (solarObject != nullptr && IsObjectClass(solarObject, CObject::CLASS_SOLAR))
         solarCObject = static_cast<CSolar*>(solarObject);

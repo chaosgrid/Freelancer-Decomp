@@ -350,7 +350,7 @@ namespace
 
     void CopyOwnerOrientation(Matrix* out, CObject* ownerObj)
     {
-        *out = ownerObj->m_Orientation;
+        *out = ownerObj->GetOrientation();
     }
 
     float OwnerVelocityLength(CObject* ownerObj)
@@ -465,28 +465,17 @@ namespace
     // is used with no null test.
     void GameobjOwnerUpdate(CClientGameobj* self, CObject::Class mask, float dt)
     {
-        CObject* const owned = ObjectCast<CObject>(self->m_Object, CObject::CLASS_SIMPLE);
+        CObject* const owned = ObjectCast<CObject>(self->GetObject(), CObject::CLASS_SIMPLE);
         unsigned const owner = (owned != nullptr) ? static_cast<CSimple const*>(owned)->m_OwnerPlayer
                                                   : GetPlayerConnectionID();
         if (owner == GetPlayerConnectionID())
         {
-            ObjectCast<CObject>(self->m_Object, mask)->Update(dt, CObject::UPDATE_DEFAULT);
+            ObjectCast<CObject>(self->GetObject(), mask)->Update(dt, CObject::UPDATE_DEFAULT);
             return;
         }
         if (SinglePlayer())
             return;
-        ObjectCast<CObject>(self->m_Object, mask)->Update(dt, CObject::UPDATE_DUMB);
-    }
-
-    // FUN_0053ea60 (Dt unread) -- Mine, CounterMeasure and Guided slot 110. Only an
-    // exactly-zero +0x34 goes on (NaN does not).
-    void ProjectileLazyNebula(CClientGameobj* self)
-    {
-        if (!(self->m_NebulaUpdateTimer == 0.0f))
-            return;
-        CNebulaEffect* const nebula = StarSysFindNebula(&self->GetPosition(), &self->m_NebulaFogFactor, nullptr);
-        self->m_CurrentNebula = nebula;
-        self->m_NebulaUpdateTimer = 1.0f;
+        ObjectCast<CObject>(self->GetObject(), mask)->Update(dt, CObject::UPDATE_DUMB);
     }
 
     // LAB_0053eaa0 -- Mine and Guided slot 105: only a munition whose object is a CBeam goes on
@@ -495,9 +484,20 @@ namespace
     {
         if (munition == nullptr)
             return false;
-        return ObjectCast<CObject>(munition->m_Object, CObject::CLASS_BEAM) != nullptr;
+        return ObjectCast<CObject>(munition->GetObject(), CObject::CLASS_BEAM) != nullptr;
     }
 } // namespace
+
+// FUN_0053ea60 (Dt unread) -- Mine, CounterMeasure and Guided slot 110. Only an
+// exactly-zero +0x34 goes on (NaN does not).
+void CClientProjectileGameobj::ProjectileLazyNebula()
+{
+    if (!(m_NebulaUpdateTimer == 0.0f))
+        return;
+    CNebulaEffect* const nebula = StarSysFindNebula(&GetPosition(), &m_NebulaFogFactor, nullptr);
+    m_CurrentNebula = nebula;
+    m_NebulaUpdateTimer = 1.0f;
+}
 
 // ---- Mine ------------------------------------------------------------------
 
@@ -558,7 +558,7 @@ void CClientMineGameobj::UpdateNebula(float dt)
 {
     // FUN_0053ea60
     (void)dt;
-    ProjectileLazyNebula(this);
+    ProjectileLazyNebula();
 }
 
 // ---- CounterMeasure ----------------------------------------------------------
@@ -608,7 +608,7 @@ void CClientCounterMeasureGameobj::UpdateNebula(float dt)
 {
     // FUN_0053ea60
     (void)dt;
-    ProjectileLazyNebula(this);
+    ProjectileLazyNebula();
 }
 
 // ---- Guided ----------------------------------------------------------------
@@ -663,7 +663,7 @@ void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* 
     // In multiplayer only a collision with an object this connection owns reports.
     if (!SinglePlayer())
     {
-        CObject* const otherObj = ObjectCast<CObject>(other->m_Object, CObject::CLASS_SIMPLE);
+        CObject* const otherObj = ObjectCast<CObject>(other->GetObject(), CObject::CLASS_SIMPLE);
         unsigned const owner = (otherObj != nullptr)
                                    ? static_cast<CSimple const*>(otherObj)->m_OwnerPlayer
                                    : GetPlayerConnectionID();
@@ -703,7 +703,7 @@ void CClientGuidedGameobj::UpdateNebula(float dt)
 {
     // FUN_0053ea60
     (void)dt;
-    ProjectileLazyNebula(this);
+    ProjectileLazyNebula();
 }
 
 unsigned CClientGuidedGameobj::GetTypeBits() const

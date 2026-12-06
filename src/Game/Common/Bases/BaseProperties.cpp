@@ -686,6 +686,17 @@ CCostumeHint& CCostumeHint::operator=(CCostumeHint const& other)
     return *this;
 }
 
+void CCostumeHint::AssignCost(Costume const& source)
+{
+    m_Cost.m_PartIDs[0] = source.m_PartIDs[0];
+    m_Cost.m_PartIDs[1] = source.m_PartIDs[1];
+    m_Cost.m_PartIDs[2] = source.m_PartIDs[2];
+    m_Cost.m_PartIDs[3] = source.m_PartIDs[3];
+    m_Cost.m_AccessoryCount = source.m_AccessoryCount;
+    for (int index = 0; index < (int)source.m_AccessoryCount; ++index)
+        m_Cost.m_AccessoryIDs[index] = source.m_AccessoryIDs[index];
+}
+
 // 063113a0. Neither pointer is tested. CleanUp frees the block.
 unsigned CCostumeHint::Serialize(unsigned char** outBuf)
 {
@@ -778,7 +789,7 @@ long CBase::GetIndex() const
 {
     // .text:062a82e0: Object's EngineInstanceId (EngineObject+0x04), not a field of CBase
     // itself; no null test.
-    return m_Object->m_EngineInstanceID;
+    return m_Object->GetIndex();
 }
 
 void CBase::NotifyOfDestruction(void* ptr)

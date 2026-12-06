@@ -55,14 +55,14 @@ unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& 
     }
     CAccount* account = m_Account;
     if (account != nullptr) {
-        if (account->m_Locked)
+        if (account->IsLocked())
             return LOGIN_ACCOUNT_LOCKED;
-        if (!account->m_NotBanned)
+        if (!account->IsNotBanned())
             return LOGIN_BANNED;
     }
     m_ClientID = sessionID;
     if (account != nullptr)
-        account->m_ClientID = sessionID;
+        account->SetClientID(sessionID);
     wcscpy(m_AccountName, info.accountName);
 
     unsigned char result = 6;
@@ -98,7 +98,7 @@ unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& 
                 g_Fdump(FDUMP_NOTICE, "LOG: Login on account %S (\"%s\")\n",
                       info.accountName, accountDir);
             }
-            m_Account->m_DirectoryPath = accountDir;
+            m_Account->SetDirectoryPath(accountDir);
         }
     }
 
@@ -192,7 +192,7 @@ void PlayerData::Teardown() {
     // (d) m_Account itself is NOT cleared.
     CAccount* account = m_Account;
     if (account != nullptr) {
-        account->m_ClientID = 0;
+        account->SetClientID(0);
     }
 
     // (e) Reset stores 0x21.

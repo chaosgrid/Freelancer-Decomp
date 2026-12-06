@@ -383,7 +383,7 @@ namespace
     void SolarDoorSound(CClientSolarGameobj* go, bool open)
     {
         // The archetype is read through the 0x303 narrowing without a null test.
-        CObject* const obj = go->m_Object;
+        CObject* const obj = go->GetObject();
         CObject* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
         ScopedEffectArch scoped; // FUN_0040e250; FUN_0040e2a0 at scope exit
         EffectArch& arch = scoped.arch;

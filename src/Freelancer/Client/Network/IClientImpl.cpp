@@ -499,7 +499,7 @@ void IClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int /*ClientId*/,
             CClientGameobj* const found = ClientObjDB_FindObject(GetPlayerCharacterID(), 1);
             if (found != nullptr)
             {
-                CClientGameobj* const ship = (found->m_ManagerKind == ClientGameobjKind::SHIP) ? found : nullptr;
+                CClientGameobj* const ship = (found->GetManagerKind() == ClientGameobjKind::SHIP) ? found : nullptr;
                 CObject* const obj = ship->GetObject();
                 CEqObj* const eq = ObjectCast<CEqObj>(obj, CObject::CLASS_SHIP);
                 eq->SyncCargo(GetPlayerEquipDescListRetail());
@@ -581,7 +581,7 @@ void IClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int /*ClientId*/, 
 void IClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int /*ClientId*/, unsigned int shipID)
 {
     CClientGameobj* const found = ClientObjDB_FindObject(shipID, 1);
-    if (found != nullptr && found->m_ManagerKind == ClientGameobjKind::SHIP)
+    if (found != nullptr && found->GetManagerKind() == ClientGameobjKind::SHIP)
     {
         CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(found);
         ship->m_ShipFlags = (unsigned char)(ship->m_ShipFlags | SHIP_FLAG_TRADE_REQUEST);
@@ -594,7 +594,7 @@ void IClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int /*ClientId*/, u
 void IClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int /*ClientId*/, unsigned int shipID)
 {
     CClientGameobj* const found = ClientObjDB_FindObject(shipID, 1);
-    if (found != nullptr && found->m_ManagerKind == ClientGameobjKind::SHIP)
+    if (found != nullptr && found->GetManagerKind() == ClientGameobjKind::SHIP)
     {
         CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(found);
         ship->m_ShipFlags = (unsigned char)(ship->m_ShipFlags & ~SHIP_FLAG_TRADE_REQUEST);

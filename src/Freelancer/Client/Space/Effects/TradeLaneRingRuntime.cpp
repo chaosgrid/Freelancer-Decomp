@@ -397,7 +397,7 @@ void TradeLaneRingRuntime::ShipLeaveRingEffects(CClientGameobj* ship)
     }
     EffectCompanion* const lane = &shipGameobj->m_TradeLaneShipCompanion;
     if (CreateEffectCompanionAlive(lane) != 0)
-        ship->m_EffectList.Remove(lane);
+        ship->RemoveEffect(lane);
     shipGameobj->m_TradeLaneFlags = 0;
     shipGameobj->m_TradeLaneRing = nullptr;
 }
@@ -530,7 +530,7 @@ void TradeLaneRingRuntime::Oneshot14Bf0(CClientGameobj* ship, bool announce)
     }
     EffectCompanion* const lane = &shipGameobj->m_TradeLaneShipCompanion;
     if (CreateEffectCompanionAlive(lane) != 0)
-        ship->m_EffectList.Remove(lane);
+        ship->RemoveEffect(lane);
     if (player && !companion->m_PlayerExit.IsEmpty())
     {
         TlPlayerCameraOneShot(ship, &companion->m_PlayerExit);
@@ -572,7 +572,7 @@ void TradeLaneRingRuntime::LeaveOneshot14F20(CClientGameobj* ship)
     }
     EffectCompanion* const lane = &shipGameobj->m_TradeLaneShipCompanion;
     if (CreateEffectCompanionAlive(lane) != 0)
-        ship->m_EffectList.Remove(lane);
+        ship->RemoveEffect(lane);
     CClientSolarGameobj const* const shipRingGo =
         static_cast<CClientSolarGameobj const*>(TlWatchedGameobj(shipGameobj->m_TradeLaneRing));
     if (shipRingGo->m_TradeLaneIdle != 0)
@@ -1336,7 +1336,7 @@ unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char sh
     // Ships still on it: the host's effect list is cleared of the effects of type 0x28 (EFT_LANE_TUBE);
     // none left: the lane one-shots again (FUN_00516d10).
     if (*shipCount != 0)
-        wrapper->m_Host->m_EffectList.Clear(0x28);
+        wrapper->m_Host->ClearEffects(0x28);
     else
         CliTradeLaneEquipFXAttachLaneEffects(wrapper);
 
@@ -1370,12 +1370,12 @@ void TradeLaneSPObjActivate(unsigned objectID, bool activate, unsigned shipID)
               "SPObjActivate failed... probably jump-gate in old system closing?\n");
         return;
     }
-    if (go->m_ManagerKind == ClientGameobjKind::SOLAR)
+    if (go->GetManagerKind() == ClientGameobjKind::SOLAR)
     {
         go->TradeLaneSolarActivate(activate, shipID);
         return;
     }
-    if (go->m_ManagerKind == ClientGameobjKind::SHIP)
+    if (go->GetManagerKind() == ClientGameobjKind::SHIP)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_IClientSCpp, 0x5e8,
               "Combat mode no longer supported! (Ignorable)");

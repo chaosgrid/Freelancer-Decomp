@@ -622,7 +622,7 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers) {
             // the insert, so a second directory with the same account name REPLACES the
             // first entry (the first CAccount is orphaned) and its *.fl files are still
             // registered below.
-            m_AccountNameMap[account->m_Name] = account;
+            m_AccountNameMap[account->GetName()] = account;
 
             // Every "<dir>\*.fl" save file.
             char fileSearch[260];
@@ -648,7 +648,7 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers) {
                 if (!characterName.empty()) {
                     // The NAME, not the file name (CAccount::DeleteCharacterFromID,
                     // 0x06d56bd0, hashes each entry back into "<hash>.fl").
-                    account->m_Characters.push_back(characterName);
+                    account->AddCharacter(characterName);
                 }
             } while (_findnext(fileHandle, &fileFind) == 0);
             _findclose(fileHandle);
@@ -796,7 +796,7 @@ bool PlayerDB::BanAccount(CaseInsensitiveWString& accountName, bool ban) {
     }
 
     // CAccount+0x31 is the "not banned" byte.
-    account->m_NotBanned = !ban;
+    account->SetNotBanned(!ban);
     return true;
 }
 
@@ -807,7 +807,7 @@ bool PlayerDB::GetAccountBanned(CaseInsensitiveWString& accountName) {
         return false;
     }
     CAccount* account = it->second;
-    return account->m_NotBanned == false;
+    return account->IsNotBanned() == false;
 }
 
 // PlayerDB::DeleteAccount -- retail 0x72040 (ordinal 98).
@@ -821,9 +821,9 @@ void PlayerDB::DeleteAccount(CaseInsensitiveWString& accountName) {
     }
 
     // Retail drops the account's live client (IClient slot 17) before touching the disk.
-    if (account != nullptr && account->m_ClientID != 0) {
+    if (account != nullptr && account->GetClientID() != 0) {
         extern IClient* g_ClientInterface;
-        g_ClientInterface->DisconnectClient(account->m_ClientID);
+        g_ClientInterface->DisconnectClient(account->GetClientID());
     }
 
     char accountDir[260];
@@ -935,7 +935,7 @@ bool PlayerDB::CreateAccount(CaseInsensitiveWString& accountName) {
     newAccount->InitFromFolder(accountDir);
 
     // Keyed by the ACCOUNT's own name.
-    m_AccountNameMap[newAccount->m_Name] = newAccount;
+    m_AccountNameMap[newAccount->GetName()] = newAccount;
 
     return true;
 }
@@ -945,7 +945,7 @@ bool PlayerDB::GetAccountAdminRights(CaseInsensitiveWString& name) {
     std::map<CaseInsensitiveWString, CAccount*>::iterator it =
         m_AccountNameMap.find(name);
     if (it != m_AccountNameMap.end() && it->second != nullptr) {
-        return it->second->m_Admin;
+        return it->second->IsAdmin();
     }
     return false;
 }
@@ -1010,13 +1010,13 @@ bool PlayerDB::SetAccountAdminRights(CaseInsensitiveWString& name, bool admin) {
         FILE* file = fopen(adminFilePath, "wb");
         if (file != nullptr) {
             fclose(file);
-            account->m_Admin = admin;                                     // account+0x32
+            account->SetAdmin(admin);                                     // account+0x32
             return true;
         }
     } else {
         _unlink(adminFilePath);
     }
-    account->m_Admin = admin;
+    account->SetAdmin(admin);
     return true;
 }
 
@@ -1031,12 +1031,12 @@ void PlayerDB::LockAccountAccess(CaseInsensitiveWString& name) {
 
     CAccount* account = it->second;
 
-    if (account->m_ClientID != 0) {
+    if (account->GetClientID() != 0) {
         extern IClient* g_ClientInterface;
-        g_ClientInterface->DisconnectClient(account->m_ClientID);
+        g_ClientInterface->DisconnectClient(account->GetClientID());
     }
 
-    account->m_Locked = true;
+    account->SetLocked(true);
 }
 
 // PlayerDB::UnlockAccountAccess -- retail RVA 0x72A80, ordinal 469: CAccount+0x30 = 0.
@@ -1050,7 +1050,7 @@ void PlayerDB::UnlockAccountAccess(CaseInsensitiveWString& charName) {
 
     CAccount* account = it->second;
     if (account != nullptr) {
-        account->m_Locked = false;
+        account->SetLocked(false);
     }
 }
 
@@ -1461,7 +1461,7 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
     PlayerData* player = &m_PlayerArray[sessionID - 1];
     CAccount* account = player->GetAccount();
 
-    if (account->m_Characters.size() >= 5) {
+    if (account->GetCharacters().size() >= 5) {
         return true;
     }
 
@@ -1470,7 +1470,7 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
     }
 
     // The NAME, onto the account's list.
-    account->m_Characters.push_back(CaseInsensitiveWString(info.name));
+    account->AddCharacter(CaseInsensitiveWString(info.name));
 
     m_CharacterIDMap[charKey] = account;
 
@@ -1558,7 +1558,7 @@ void PlayerDB::Logout(unsigned int sessionID) {
     CAccount* account = FindAccountFromName(logoutName);
     if (account != nullptr && !SinglePlayer()) {
         g_Fdump(FDUMP_NOTICE, "LOG: Logout on account %S (\"%s\")\n",
-              slot.GetAccountName(), account->m_DirectoryPath.c_str());
+              slot.GetAccountName(), account->GetDirectoryPath().c_str());
     }
 
     // (10) The slot teardown; clearing m_ClientID is what frees the slot for reuse.

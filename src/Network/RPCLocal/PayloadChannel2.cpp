@@ -2192,7 +2192,7 @@ bool MarshalLoadHint(CServerLoadHintPacket& packet, const unsigned int* args,
         wire->buffer = block;
         wire->size = size;
     }
-    wire->kind = source->m_Kind;
+    wire->kind = source->GetKind();
 
     source->CleanUp(serialized);
     return true;

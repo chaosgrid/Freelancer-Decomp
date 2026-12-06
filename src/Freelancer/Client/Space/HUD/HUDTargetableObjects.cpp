@@ -567,8 +567,8 @@ void CHUDTargetableObjects::RebuildContacts()
                 {
                     m_WaypointRecord.objectID = waypoint->objectID;
                     CObject const* const object = CObjectOfGameobj(gameobj);
-                    radius = object->m_Radius;
-                    pos = object->m_WorldPosition;
+                    radius = object->GetRadius();
+                    pos = object->GetPosition();
                 }
             }
             m_WaypointRecord.world = pos;
@@ -685,7 +685,7 @@ void CHUDTargetableObjects::RebuildContacts()
         {
             CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), kind);
             if (gameobj != nullptr)
-                record.watchListed = gameobj->m_WatchListed;
+                record.watchListed = gameobj->GetWatchListed();
         }
 
         Vector const center = object->GetCenterOfMass();
@@ -994,7 +994,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
                 // FUN_0045a490: the object's attitude towards the player, the player passed only
                 // when its gameobj sits in ObjDB bucket 1.
                 IObjRW* const playerOrNull =
-                    (static_cast<CClientGameobj*>(player)->m_ManagerKind == ClientGameobjKind::SHIP) ? player : nullptr;
+                    (static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP) ? player : nullptr;
                 attitude = GetAttitudeClass(playerOrNull, rayGameobj);
                 noAttitude = false;
             }
@@ -1044,7 +1044,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
             }
             // As above, the player only from ObjDB bucket 1.
             IObjRW* const playerOrNull =
-                (static_cast<CClientGameobj*>(player)->m_ManagerKind == ClientGameobjKind::SHIP) ? player : nullptr;
+                (static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP) ? player : nullptr;
             attitude = GetAttitudeClass(playerOrNull, contact);   // FUN_0045a490
             CObject const* const target = contact->Cobject();
             bool const fullyCloaked =
@@ -1440,7 +1440,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
         // and whether the contact is hostile (FUN_0045a490 == -1).
         unsigned long color = g_NNPaletteCyan;
         bool hostile = false;
-        if (static_cast<CClientGameobj*>(player)->m_ManagerKind == ClientGameobjKind::SHIP)
+        if (static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP)
         {
             unsigned long reputation = 0;
             HUDReputationColor(&reputation, player, contact);
@@ -1804,7 +1804,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
     {
         CClientGameobj* const gameobj = ClientObjDB_FindObject(shipTarget->GetID(), 0);   // FUN_005416c0
         if (gameobj != nullptr)
-            targetRecord.watchListed = gameobj->m_WatchListed;
+            targetRecord.watchListed = gameobj->GetWatchListed();
     }
     CObject const* const targetObject = shipTarget->Cobject();
     if (targetObject != nullptr &&
@@ -2555,7 +2555,7 @@ unsigned long* HUDTargetMarkerColor(unsigned long* outARGB, IObjRW* object)
         {
             // The player in ObjDB bucket 1 -- its reputation colour of Object (FUN_0045a4e0).
             IObjRW* const player = GetPlayerObjRW();
-            if (player != nullptr && static_cast<CClientGameobj*>(player)->m_ManagerKind == ClientGameobjKind::SHIP)
+            if (player != nullptr && static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP)
             {
                 unsigned long reputation = 0;
                 HUDReputationColor(&reputation, player, object);

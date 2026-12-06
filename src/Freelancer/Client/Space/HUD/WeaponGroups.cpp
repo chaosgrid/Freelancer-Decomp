@@ -84,7 +84,7 @@ CObject* WeaponGroups::GetShipObject() const
     {
         return nullptr;
     }
-    return base->m_Object;
+    return base->Cobject();
 }
 
 void WeaponGroups::SetShip(IObjRW* newShip)
@@ -190,7 +190,7 @@ int WeaponGroups::GetGroupEquipIDs(int id, unsigned short* outIDs, int maxIDs)
                 // mismatch tests it, 0x004f58c8); the port stores at most MaxIds.
                 if (found < maxIDs)
                 {
-                    outIDs[found] = equip->m_ID;
+                    outIDs[found] = equip->GetID();
                     ++found;
                 }
                 break;
@@ -227,7 +227,7 @@ void WeaponGroups::Activate(int id)
             static_cast<CExternalEquip*>(equip)->GetParentHPName();
             if (equip->IsActive())
             {
-                SpaceSendActivateItem(equip->m_ID, ACTIVATE_SUB_OP_TOGGLE);
+                SpaceSendActivateItem(equip->GetID(), ACTIVATE_SUB_OP_TOGGLE);
             }
             equip = eqObj->m_EquipManager.Traverse(walk);
         }
@@ -253,7 +253,7 @@ void WeaponGroups::Activate(int id)
         }
         if (wasActive != inGroup)
         {
-            SpaceSendActivateItem(equip->m_ID, ACTIVATE_SUB_OP_TOGGLE);
+            SpaceSendActivateItem(equip->GetID(), ACTIVATE_SUB_OP_TOGGLE);
 
             // The watched ship, not tested for null before use; a launcher that is active now
             // and is a gun is aimed at the ship's target (IObjAffect slot 17).
@@ -269,7 +269,7 @@ void WeaponGroups::Activate(int id)
                 IObjRW* const rw = WatchedObject(m_Ship);
                 if (rw != nullptr)
                 {
-                    unsigned short const equipID = equip->m_ID;
+                    unsigned short const equipID = equip->GetID();
                     IObjAffect* const affect = static_cast<IObjAffect*>(rw);
                     unsigned short const subTarget = shipObject->GetSubTarget();
                     IObjRW* const target = shipObject->GetTarget();

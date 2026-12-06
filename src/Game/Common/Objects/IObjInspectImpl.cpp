@@ -141,7 +141,7 @@ int IObjInspectImpl::GetToughness() const
 Vector const& IObjInspectImpl::GetPosition() const
 {
     // FUN_062bf1a0. Object (+0x10) is not null-tested, here or in the accessors below.
-    return m_Object->m_WorldPosition;
+    return m_Object->GetPosition();
 }
 
 Vector IObjInspectImpl::GetVelocity() const
@@ -166,13 +166,13 @@ Transform const& IObjInspectImpl::GetTransform() const
 Matrix const& IObjInspectImpl::GetOrientation() const
 {
     // FUN_062bf1f0 (shared with get_transform)
-    return m_Object->m_Orientation;
+    return m_Object->GetOrientation();
 }
 
 long IObjInspectImpl::GetIndex() const
 {
     // FUN_062bf200
-    return m_Object->m_EngineInstanceID;
+    return m_Object->GetIndex();
 }
 
 unsigned int const IObjInspectImpl::GetID() const
@@ -733,7 +733,7 @@ bool IObjInspectImpl::IsPlayer() const
 int IObjInspectImpl::GetHardpoint(char const* name, Vector* pos, Matrix* orient) const
 {
     // FUN_062bfe90. No null test on Object.
-    bool success = HardpointPosition(m_Object->m_EngineInstanceID, name, pos, orient);
+    bool success = HardpointPosition(m_Object->GetIndex(), name, pos, orient);
     return success ? 0 : -2;
 }
 
@@ -770,7 +770,7 @@ int IObjInspectImpl::FindEquipment(unsigned short* const buf, Uint maxCount,
         if (index >= maxCount)
             continue;
 
-        buf[index] = eqItem->m_ID;
+        buf[index] = eqItem->GetID();
         ++index;
         if (maxCount == index)
             return 0;
@@ -818,12 +818,12 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
 
     float floatVal;
     int intVal;
-    switch (found->m_Type)
+    switch (found->GetType())
     {
     case EQUIP_TYPE_POWER:                                                       // 0x40000
     {
         // Type 0 -> m_ChargeRate (+0x74), type 4 -> Capacity (+0x70); 0.0f once destroyed.
-        Archetype::CPowerArchetype const* const arch = static_cast<Archetype::CPowerArchetype const*>(found->m_Arch);
+        Archetype::CPowerArchetype const* const arch = static_cast<Archetype::CPowerArchetype const*>(found->EquipArch());
         if (kind == EQUIP_VAL_POWER_DRAW)
             floatVal = found->IsDestroyed() ? 0.0f : arch->m_ChargeRate;
         else if (kind == EQUIP_VAL_CAPACITY)
@@ -862,7 +862,7 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
         CEGun* const gun = static_cast<CEGun*>(found);
         // FUN_062969c0 (+0x4c) is the munition archetype, FUN_0629fb90 (+0x0c) the gun's.
         Archetype::CMunitionArchetype const* const ammo = static_cast<Archetype::CMunitionArchetype const*>(gun->ProjectileArch());
-        Archetype::CGunArchetype const* const gunArch = static_cast<Archetype::CGunArchetype const*>(found->m_Arch);
+        Archetype::CGunArchetype const* const gunArch = static_cast<Archetype::CGunArchetype const*>(found->EquipArch());
         switch (kind)
         {
         case EQUIP_VAL_POWER_DRAW:                                                // vtable +0x9c
@@ -930,7 +930,7 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
         }
         if (kind == EQUIP_VAL_CARGO_SCAN_RANGE)
         {
-            std::memcpy(out, &static_cast<Archetype::CScannerArchetype const*>(found->m_Arch)->m_CargoScanRange, sizeof(float));
+            std::memcpy(out, &static_cast<Archetype::CScannerArchetype const*>(found->EquipArch())->m_CargoScanRange, sizeof(float));
             return 0;
         }
         return -3;
@@ -1177,7 +1177,7 @@ int IObjInspectImpl::EnumerateSubtargets(CSubtargetEnumerator* subtargetEnumerat
     CEquip* eqItem = eq->m_EquipManager.Traverse(walk);
     while (eqItem != nullptr)
     {
-        if (!subtargetEnumerator->EnumerateEquip(eqItem->m_ID, eqItem->m_Type))
+        if (!subtargetEnumerator->EnumerateEquip(eqItem->GetID(), eqItem->GetType()))
             break;
         eqItem = eq->m_EquipManager.Traverse(walk);
     }
@@ -1206,8 +1206,8 @@ int IObjInspectImpl::EnumerateCargo(CCargoEnumerator* cargoEnumerator) const
     CEquip* e = eq->m_EquipManager.Traverse(walk);
     while (e != nullptr)
     {
-        unsigned short const id = e->m_ID;
-        if (!cargoEnumerator->Enumerate(id, e->m_Arch, (int)static_cast<CECargo*>(e)->m_Count))
+        unsigned short const id = e->GetID();
+        if (!cargoEnumerator->Enumerate(id, e->EquipArch(), (int)static_cast<CECargo*>(e)->m_Count))
             break;
         e = eq->m_EquipManager.Traverse(walk);
     }

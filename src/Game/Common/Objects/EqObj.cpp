@@ -214,7 +214,7 @@ bool CEqObj::SyncCargo(EquipDescList const& list)
     CEquip* item = m_EquipManager.Traverse(trav);
     while (item != nullptr)
     {
-        EquipDesc const* const desc = list.FindEquipmentItem(item->m_ID);
+        EquipDesc const* const desc = list.FindEquipmentItem(item->GetID());
         CECargo* const cargo = static_cast<CECargo*>(item);
         if (desc != nullptr)
         {
@@ -503,7 +503,7 @@ void CEqObj::Init(CreateParms const& parms)
     {
         float const add = powerEquip->IsDestroyed()
                               ? 0.0f
-                              : static_cast<Archetype::CPowerArchetype const*>(powerEquip->m_Arch)->m_Capacity;
+                              : static_cast<Archetype::CPowerArchetype const*>(powerEquip->EquipArch())->m_Capacity;
         m_MaxPower = add + m_MaxPower;
     }
     m_Power = m_MaxPower;
@@ -1336,7 +1336,7 @@ void CEqObj::DestroyEquipment(DamageList const& damage, bool param2)
 
             // Cause 0x14. Event 4 for cargo, else 3, with the SubObjId as the context.
             if (damage.m_Cause == DamageCause::LOOT_DECAY)
-                Notify((equip->m_Type == EQUIP_TYPE_CARGO ? INotify::CARGO_EXPIRED : INotify::EQUIP_EXPIRED), (void*)(unsigned)entry.m_SubObjID);
+                Notify((equip->GetType() == EQUIP_TYPE_CARGO ? INotify::CARGO_EXPIRED : INotify::EQUIP_EXPIRED), (void*)(unsigned)entry.m_SubObjID);
 
 
             CAttachedEquip* attached = CAttachedEquip::Cast(equip);
