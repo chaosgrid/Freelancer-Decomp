@@ -82,31 +82,6 @@ namespace
         v->z = (float)(inv * v->z);
     }
 
-    // The X frustum plane and m_XScale, as all six rebuilds inline them. m_XScale is skipped unless
-    // TanX > 0.0f (DAT_005c7474; less, equal and unordered skip). TanX is the unrounded tangent
-    // in five of them and the float the "fovy" property stored in the sixth.
-    void RebuildPlaneX(CSpaceCamera* cam, double tanX)
-    {
-        cam->m_PlaneX.x = 1.0f;
-        cam->m_PlaneX.y = 0.0f;
-        cam->m_PlaneX.z = (float)tanX;
-        NormalizePlane(&cam->m_PlaneX);
-        if (tanX > 0.0)
-            cam->m_XScale = (float)((double)cam->m_HalfWidth / tanX);
-    }
-
-    // The Y plane and YScale, the same guard. FUN_0040fa10 divides by the unrounded tangent;
-    // every other rebuild by the float it stored.
-    void RebuildPlaneY(CSpaceCamera* cam, double tanY)
-    {
-        cam->m_PlaneY.x = 0.0f;
-        cam->m_PlaneY.y = 1.0f;
-        cam->m_PlaneY.z = (float)tanY;
-        NormalizePlane(&cam->m_PlaneY);
-        if (tanY > 0.0)
-            cam->m_YScale = (float)(-((double)cam->m_HalfHeight / tanY));
-    }
-
     // atan times DAT_005c8928 (180 / PI).
     float TangentToDegrees(double tangent)
     {
@@ -141,10 +116,35 @@ namespace
     }
 } // namespace
 
+// The X frustum plane and m_XScale, as all six rebuilds inline them. m_XScale is skipped unless
+// TanX > 0.0f (DAT_005c7474; less, equal and unordered skip). TanX is the unrounded tangent
+// in five of them and the float the "fovy" property stored in the sixth.
+void CSpaceCamera::RebuildPlaneX(double tanX)
+{
+    m_PlaneX.x = 1.0f;
+    m_PlaneX.y = 0.0f;
+    m_PlaneX.z = (float)tanX;
+    NormalizePlane(&m_PlaneX);
+    if (tanX > 0.0)
+        m_XScale = (float)((double)m_HalfWidth / tanX);
+}
+
+// The Y plane and YScale, the same guard. FUN_0040fa10 divides by the unrounded tangent;
+// every other rebuild by the float it stored.
+void CSpaceCamera::RebuildPlaneY(double tanY)
+{
+    m_PlaneY.x = 0.0f;
+    m_PlaneY.y = 1.0f;
+    m_PlaneY.z = (float)tanY;
+    NormalizePlane(&m_PlaneY);
+    if (tanY > 0.0)
+        m_YScale = (float)(-((double)m_HalfHeight / tanY));
+}
+
 double SpaceCameraHorPlusScale(const CSpaceCamera* cam)
 {
     // Inclusive edges, as FUN_0040fd60 counts them.
-    return WidescreenHorPlusScale((long long)cam->m_Viewport[2] - cam->m_Viewport[0] + 1);
+    return WidescreenHorPlusScale((long long)cam->GetStoredViewport()[2] - cam->GetStoredViewport()[0] + 1);
 }
 
 void CSpaceCamera::SetHalfFovX(float halfFovXDeg)
@@ -162,8 +162,8 @@ void CSpaceCamera::SetHalfFovX(float halfFovXDeg)
     const float tanYStored = (float)tanY;
     m_FovYDeg = TangentToDegrees(tanY);
 
-    RebuildPlaneX(this, tanX);
-    RebuildPlaneY(this, tanYStored);
+    RebuildPlaneX(tanX);
+    RebuildPlaneY(tanYStored);
 }
 
 void CSpaceCamera::SetFovY(float fovYDeg)
@@ -175,8 +175,8 @@ void CSpaceCamera::SetFovY(float fovYDeg)
     // Port-only Hor+: +0x98 is the 4:3 angle the widened tangent came from (retail: the angle
     // of that tangent itself).
     m_HalfFovXDeg = TangentToDegrees(tanX / SpaceCameraHorPlusScale(this));
-    RebuildPlaneX(this, tanX);
-    RebuildPlaneY(this, tanY);
+    RebuildPlaneX(tanX);
+    RebuildPlaneY(tanY);
 }
 
 void CSpaceCamera::SetNearFar(float zNear, float zFar)
@@ -218,8 +218,8 @@ bool CSpaceCamera::SetViewport(const int* viewRect4)
     const float tanYStored = (float)tanY;
     m_FovYDeg = TangentToDegrees(tanY);
 
-    RebuildPlaneX(this, tanX);
-    RebuildPlaneY(this, tanYStored);
+    RebuildPlaneX(tanX);
+    RebuildPlaneY(tanYStored);
     return true;
 }
 
@@ -265,8 +265,8 @@ void CSpaceCamera::Construct()
     const double skew = (double)INVERSE_ASPECT * tanX;
     const float skewStored = (float)skew;
     m_FovYDeg = TangentToDegrees(skew);
-    RebuildPlaneX(this, tanX);
-    RebuildPlaneY(this, skewStored);
+    RebuildPlaneX(tanX);
+    RebuildPlaneY(skewStored);
 }
 
 const float SPACE_CAMERA_CUT_COSINE = 0.95f;      // .data 0x0061402c
@@ -355,10 +355,8 @@ void InstallSpaceCamera(CGameCamera* newCam, bool force)
         unsigned char fog[4];
         StarSysGetFogColor(AsCamera(newCam)->GetPosition(), fog);
         CGameCamera* const game = newCam;
-        game->m_ClearColor[0] = fog[0];
-        game->m_ClearColor[1] = fog[1];
-        game->m_ClearColor[2] = fog[2];
-        game->m_Flags = (unsigned char)(game->m_Flags | GAME_CAMERA_CLEAR_COLOUR | GAME_CAMERA_CLEAR_DEPTH);
+        game->SetClearColor(fog);
+        game->SetFlags(GAME_CAMERA_CLEAR_COLOUR | GAME_CAMERA_CLEAR_DEPTH);
         game->Clear();
     }
 
@@ -384,7 +382,7 @@ void InstallSpaceCamera(CGameCamera* newCam, bool force)
     // A cut raises +0xbc on the active camera, re-read from the controller -- null after a
     // switch to nothing, so no flag then.
     if (SpaceCameraIsHardCut(saved, current, wasNone) && g_SpaceApp.m_ActiveCamera != nullptr)
-        g_SpaceApp.m_ActiveCamera->m_Cut = 1;
+        g_SpaceApp.m_ActiveCamera->RaiseCut();
 }
 
 bool SpaceCameraLoadCockpit(const char* cockpitINIPath)
@@ -534,7 +532,7 @@ void RaiseActiveSpaceCameraCut()
 {
     // FUN_0054bd50.
     if (g_SpaceApp.m_ActiveCamera != nullptr)
-        g_SpaceApp.m_ActiveCamera->m_Cut = 1;
+        g_SpaceApp.m_ActiveCamera->RaiseCut();
 }
 
 bool IsSpaceCameraControllerReady()
@@ -577,7 +575,7 @@ bool SpaceSendCommand(SpaceCommand* command)
     // The camera's watched object, when it is a ship (m_ManagerKind 1), gets the record through
     // its slot 115 (+0x1cc; the ship's FUN_00544d70 over EquippedObj's FUN_00534460), result
     // ignored.
-    CClientGameobj* const object = static_cast<CClientGameobj*>(WatchedObject(camera->m_Watched));
+    CClientGameobj* const object = static_cast<CClientGameobj*>(WatchedObject(camera->GetWatched()));
     // m_ManagerKind 1 is the ship bucket: the object is an CClientShipGameobj, whose
     // slot 115 is CClientEquippedObj::HandleEquipMsg (overridden by the ship).
     if (object != nullptr && object->GetManagerKind() == ClientGameobjKind::SHIP)
@@ -666,9 +664,9 @@ void SetDockingCameraTransform(const Transform* csys)
     // FUN_0054bb90 (cdecl). The docking camera's Csys and view-dirty byte are written BEFORE
     // the guard, so they land even when no controller exists.
     CSpaceCamera* const docking = &g_SpaceApp.m_Docking;
-    docking->m_World = csys->rotation;
-    docking->m_WorldPos = csys->translation;
-    docking->m_ViewDirty = 1;
+    docking->SetWorld(csys->rotation);
+    docking->SetWorldPos(csys->translation);
+    docking->MarkViewDirty();
 
     // DAT_00678ba0, the "controller exists" byte.
     if (g_SpaceApp.m_CameraReady)
@@ -917,8 +915,8 @@ int CSpaceCamera::SetProperty(char const* key, char const* value)
         const double tanY = tanX / (double)m_Aspect;
         const float tanYStored = (float)tanY;
         m_FovYDeg = TangentToDegrees(tanY);
-        RebuildPlaneX(this, tanX);
-        RebuildPlaneY(this, tanYStored);
+        RebuildPlaneX(tanX);
+        RebuildPlaneY(tanYStored);
         // Retail does NOT raise +0x34 here: changing the projection does not invalidate
         // the cached VIEW matrix.
         return 1;
@@ -937,8 +935,8 @@ int CSpaceCamera::SetProperty(char const* key, char const* value)
         // Port-only Hor+: +0x98 is the 4:3 angle the widened tangent came from (retail: the
         // angle of that tangent itself).
         m_HalfFovXDeg = TangentToDegrees(tanX / SpaceCameraHorPlusScale(this));
-        RebuildPlaneX(this, tanXStored);
-        RebuildPlaneY(this, tanYStored);
+        RebuildPlaneX(tanXStored);
+        RebuildPlaneY(tanYStored);
         return 1;
     }
 
@@ -964,4 +962,15 @@ void CSpaceCamera::ScreenToNearPlane(Vector& out, float screenX, float screenY) 
     out.x = (float)(((double)screenX - m_ScreenCenterX) * (nearValue / m_XScale));
     out.y = (float)(((double)screenY - m_ScreenCenterY) * (nearValue / m_YScale));
     out.z = (float)(-nearValue);
+}
+
+void CSpaceCamera::ShearView(double shear)
+{
+    // Port-only (the widescreen HUD shift).
+    for (int column = 0; column < 3; ++column)
+    {
+        m_View.e[0][column] = (float)((double)m_View.e[0][column] -
+                                      shear * (double)m_View.e[2][column]);
+    }
+    m_ViewPos.x = (float)((double)m_ViewPos.x - shear * (double)m_ViewPos.z);
 }

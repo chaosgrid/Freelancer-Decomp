@@ -104,8 +104,10 @@ namespace
     // Retail size 0x18.
     struct CFLFXMeshComponent : CFLFXMesh
     {
+    private:
         unsigned long m_RefCount; // +0x14 DAComponent<FLFxMesh>
 
+    public:
         CFLFXMeshComponent() : m_RefCount(1) {}
 
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;

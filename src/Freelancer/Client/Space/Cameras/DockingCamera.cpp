@@ -116,9 +116,9 @@ void CDockingCamera::Update(float deltaSeconds)
         // turns, never moves.
         const Vector* const holdPosition = AsCamera(base)->GetPosition();
 
-        base->m_World = look;
-        base->m_WorldPos = *holdPosition;
-        base->m_ViewDirty = 1;
+        base->SetWorld(look);
+        base->SetWorldPos(*holdPosition);
+        base->MarkViewDirty();
     }
 
     // The docking fade, once armed.

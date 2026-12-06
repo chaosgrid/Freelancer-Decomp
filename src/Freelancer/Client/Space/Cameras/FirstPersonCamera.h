@@ -35,6 +35,7 @@ struct CFirstPersonCamera : CHUDCamera
     bool OnEvent(unsigned msgID) override;
 
 
+private:
     Vector m_CockpitHPPosition;        // +0xfc (retail +0x100)  zeroed; the attach writes the "HpCockpit" hardpoint
     Matrix m_CockpitHPOrientation;     // +0x108 (retail +0x10c)  identity; likewise
     Vector m_HeadPosition;             // +0x12c (retail +0x130)  zeroed; loader fills it from IEngine slot 0x90
@@ -51,6 +52,7 @@ struct CFirstPersonCamera : CHUDCamera
 
     unsigned char m_JustAttached;     // +0x19c (retail +0x1a0)  ctor and attach set 1, the update clears it
 
+public:
     // FUN_00517180. Chains to the HUDCamera ctor, builds the mesh helper, then plants three
     // identity transforms and clears the two HUDCamera flag bytes (retail +0xfc and +0xfd).
     void Construct();

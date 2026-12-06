@@ -94,12 +94,12 @@ namespace
 
     void RestoreCamera(CSpaceCamera* cam)
     {
-        cam->m_View = g_BaseView;
-        cam->m_ViewPos = g_BaseViewPos;
-        cam->m_ScreenCenterX = g_BaseScreenCenterX;
+        cam->SetView(g_BaseView);
+        cam->SetViewPos(g_BaseViewPos);
+        cam->SetScreenCenterX(g_BaseScreenCenterX);
         // Rebuilt from the untouched world transform on the next read, in case the camera
         // moved while it was shifted.
-        cam->m_ViewDirty = 1;
+        cam->MarkViewDirty();
     }
 
     void SetShift(float shiftPx)
@@ -116,20 +116,14 @@ namespace
         // row 2. A point at depth d = -z moves s*d sideways, which m_XScale (pixels per unit at
         // depth 1) turns into ShiftPx on screen at every depth.
         cam->GetViewTransform();
-        g_BaseView = cam->m_View;
-        g_BaseViewPos = cam->m_ViewPos;
-        g_BaseScreenCenterX = cam->m_ScreenCenterX;
+        g_BaseView = cam->GetView();
+        g_BaseViewPos = cam->GetViewPos();
+        g_BaseScreenCenterX = cam->GetScreenCenterX();
 
-        double const s = (double)shiftPx / (double)cam->m_XScale;
-        for (int column = 0; column < 3; ++column)
-        {
-            cam->m_View.e[0][column] = (float)((double)cam->m_View.e[0][column] -
-                                                        s * (double)cam->m_View.e[2][column]);
-        }
-        cam->m_ViewPos.x = (float)((double)cam->m_ViewPos.x -
-                                             s * (double)cam->m_ViewPos.z);
+        double const s = (double)shiftPx / (double)cam->GetXScale();
+        cam->ShearView(s);
         // Project and Unproject go through the world transform and the screen centre.
-        cam->m_ScreenCenterX = (float)((double)cam->m_ScreenCenterX + shiftPx);
+        cam->SetScreenCenterX((float)((double)cam->GetScreenCenterX() + shiftPx));
     }
 
     // The world-space immediate batch and the montage buttons are flushed at the end of the
@@ -176,7 +170,7 @@ bool WidescreenHUDShearModelview(Transform const* in, Transform* out)
     if (g_HUDShift == 0.0f)
         return false;
     CSpaceCamera const* const cam = Win3DGetCamera();
-    double const s = (double)g_HUDShift / (double)cam->m_XScale;
+    double const s = (double)g_HUDShift / (double)cam->GetXScale();
     *out = *in;
     for (int column = 0; column < 3; ++column)
     {
@@ -199,7 +193,7 @@ void WidescreenHUDCursorRay(Vector* outRay)
     Vector local;
     cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
     Matrix orientation;
-    orientation = cam->m_World;
+    orientation = cam->GetWorld();
     Vector world;
     Win3DTransformByMatrix(world, orientation, local);
     double const length = sqrt((double)world.x * world.x +

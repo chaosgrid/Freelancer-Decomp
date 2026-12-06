@@ -67,6 +67,44 @@ struct CSpaceCamera : ICamera
     void GetVelocity(Vector* out3) override;
     int SetProperty(char const* key, char const* value) override;
 
+    // The virtual slots above of the same names hand these members out; the getters named
+    // GetStored... read them without a virtual call.
+    const Matrix& GetWorld() const { return m_World; }
+    void SetWorld(const Matrix& value) { m_World = value; }
+    void SetWorldPos(const Vector& value) { m_WorldPos = value; }
+    // The third-person camera and the death camera's hand-over copy floats into the world
+    // block with memcpy and per component.
+    Matrix& GetMutableWorld() { return m_World; }
+    Vector& GetMutableWorldPos() { return m_WorldPos; }
+    const Transform& GetWorldXform() const { return m_WorldXform; }
+    void MarkViewDirty() { m_ViewDirty = 1; }
+    const Matrix& GetView() const { return m_View; }
+    void SetView(const Matrix& value) { m_View = value; }
+    const Vector& GetViewPos() const { return m_ViewPos; }
+    void SetViewPos(const Vector& value) { m_ViewPos = value; }
+    // Row 0 of the cached view minus Shear times row 2, and the view position's x likewise:
+    // x' = x - Shear * z.
+    void ShearView(double shear);
+    float GetScreenCenterX() const { return m_ScreenCenterX; }
+    void SetScreenCenterX(float value) { m_ScreenCenterX = value; }
+    float GetScreenCenterY() const { return m_ScreenCenterY; }
+    float GetXScale() const { return m_XScale; }
+    float GetYScale() const { return m_YScale; }
+    const Vector& GetPlaneX() const { return m_PlaneX; }
+    const Vector& GetPlaneY() const { return m_PlaneY; }
+    float GetStoredHalfFovXDeg() const { return m_HalfFovXDeg; }
+    float GetStoredFovYDeg() const { return m_FovYDeg; }
+    float GetStoredAspect() const { return m_Aspect; }
+    float GetStoredZNear() const { return m_ZNear; }
+    void SetZNear(float value) { m_ZNear = value; }
+    float GetStoredZFar() const { return m_ZFar; }
+    void SetZFar(float value) { m_ZFar = value; }
+    const int* GetStoredViewport() const { return m_Viewport; }
+    unsigned char GetCut() const { return m_Cut; }
+    void RaiseCut() { m_Cut = 1; }
+    void ClearCut() { m_Cut = 0; }
+
+protected:
     union
     {
         struct
@@ -106,6 +144,7 @@ struct CSpaceCamera : ICamera
     int    m_Viewport[4];
     unsigned char m_Cut;         // +0x0bc  the view jumped this frame: set on a hard cut, cleared after the scene draw
 
+public:
     // FUN_0040f150: explicit field initialization; the C++ object already owns its vptr.
     void Construct();
 
@@ -151,6 +190,12 @@ struct CSpaceCamera : ICamera
     // FUN_004bdd40 (thiscall on the camera) -- the camera-space point on the near plane under a
     // screen pixel: ((x - cx) * (znear / xscale), (y - cy) * (znear / yscale), -znear).
     void ScreenToNearPlane(Vector& out, float screenX, float screenY) const;
+
+private:
+    // The X frustum plane and m_XScale, and the Y plane and m_YScale, as every projection
+    // rebuild inlines them.
+    void RebuildPlaneX(double tanX);
+    void RebuildPlaneY(double tanY);
 };
 
 // The base ctor's highest write is the byte at +0xbc, and the third-person camera derived from

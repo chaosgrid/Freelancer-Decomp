@@ -154,7 +154,7 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*Reader*/)
         &m_NonselectedWaypoint,
     };
     for (int index = 0; index < 19; ++index)
-        ClientMeshHolderConstruct(holders[index]);
+        holders[index]->Construct();
 
     // Create's body inlined; Win3D::Create(0, 0) is a direct (non-virtual) call.
     g_HUDTargetableObjects = this;
@@ -1544,12 +1544,12 @@ namespace
     {
         CSpaceCamera const* const ui = Win3DGetCamera();
         float const x = (float)(
-            (screenX - (double)ui->m_ScreenCenterX) *
-            ((double)ui->m_ZNear / (double)ui->m_XScale));
+            (screenX - (double)ui->GetScreenCenterX()) *
+            ((double)ui->GetStoredZNear() / (double)ui->GetXScale()));
         float const y = (float)(
-            (screenY - (double)ui->m_ScreenCenterY) *
-            ((double)ui->m_ZNear / (double)ui->m_YScale));
-        float const z = -ui->m_ZNear;
+            (screenY - (double)ui->GetScreenCenterY()) *
+            ((double)ui->GetStoredZNear() / (double)ui->GetYScale()));
+        float const z = -ui->GetStoredZNear();
         double const scale = -1.0 / (double)z;
         Vector out;
         out.x = (float)((double)x * scale);
@@ -1885,12 +1885,12 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     CSpaceCamera const* const ui = Win3DGetCamera();
     double const absX = std::fabs((double)local.x);
     double const absYAspect =
-        std::fabs((double)local.y) * (double)ui->m_Aspect;   // DAT_0067dc98
+        std::fabs((double)local.y) * (double)ui->GetStoredAspect();   // DAT_0067dc98
     Vector arrowPos;
     arrowPos.z = -1.3f;
     if (absYAspect < absX)
     {
-        double edge = std::tan((double)ui->m_HalfFovXDeg *
+        double edge = std::tan((double)ui->GetStoredHalfFovXDeg() *
                                (double)0.0174533f) *   // DAT_0067dc90
                       (double)(-(-1.3f)) * (double)0.945f;
         // Port-only Hor+: +0x98 is the 4:3 angle; the screen edge is the widened one.
@@ -1903,7 +1903,7 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     }
     else
     {
-        double edge = std::tan((double)ui->m_FovYDeg *
+        double edge = std::tan((double)ui->GetStoredFovYDeg() *
                                (double)0.0174533f) *   // DAT_0067dc94
                       (double)(-(-1.3f)) * (double)0.945f;
         if (!(local.y > 0.0f))
@@ -1944,8 +1944,8 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
         std::sqrt(deltaZ * deltaZ + deltaY * deltaY +
                   (double)deltaX * (double)deltaX);
     double const pickRadius = (double)(-1.0f) / (double)(-1.3f) *
-                              (double)0.02733f / (double)ui->m_ZNear *
-                              (double)ui->m_ZNear * (double)ui->m_XScale;
+                              (double)0.02733f / (double)ui->GetStoredZNear() *
+                              (double)ui->GetStoredZNear() * (double)ui->GetXScale();
     if (!(pickRadius >= cursorDistance))
         return;
     g_HUDHoverRecord = record;
@@ -2312,7 +2312,7 @@ void CHUDTargetableObjects::DrawReticleBars(Transform const& reticle, bool healt
         g_HUDObjectsMath = Acquire3DMathEngine();
     Transform combined;
     g_HUDObjectsMath->MulTransform(
-        combined, reticle, Win3DGetCamera()->m_WorldXform);
+        combined, reticle, Win3DGetCamera()->GetWorldXform());
     Transform const modelView = combined;
     Win3DBindModelview(nullptr, &modelView);
     Win3DBegin(WIN3D_QUADS);          // FUN_00421670

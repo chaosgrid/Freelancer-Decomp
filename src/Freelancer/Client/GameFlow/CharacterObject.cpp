@@ -657,7 +657,7 @@ void CCharacterObject::Update(double deltaSeconds)
     cam->ScreenToNearPlane(local, (float)m_Hotspot->m_ScreenRect.m_Left,
                            (float)(m_Hotspot->m_ScreenRect.m_Top + -0x1e));
     Matrix camOrientation;
-    camOrientation = cam->m_World;
+    camOrientation = cam->GetWorld();
     Vector world;
     Win3DTransformByMatrix(world, camOrientation, local);
 

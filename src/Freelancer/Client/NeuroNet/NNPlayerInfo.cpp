@@ -514,7 +514,7 @@ void CNNPlayerInfo::Draw()
         }
 
         pipe->SetRenderState(D3DRS_ZFUNC, 4);
-        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->m_MeshHolder.m_EngineInstance, 1.0f, 0,
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->m_MeshHolder.GetEngineInstance(), 1.0f, 0,
                                nullptr, nullptr); // IRenderer2 +0x1c, &DAT_0067dbf8
     }
 

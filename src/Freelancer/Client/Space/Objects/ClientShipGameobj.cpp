@@ -519,7 +519,7 @@ void CClientShipGameobj::AttachPilotMesh(IDString const* pilotMesh)
     long const instance = m_PilotMeshArch->CreateInstance(nullptr);
     if (instance == -1)
         return;
-    m_PilotMeshHolder.m_EngineInstance = instance;
+    m_PilotMeshHolder.SetEngineInstance(instance);
 
     // The result is not tested. Port deviation: retail reads its stack HardpointInfo whether
     // or not the lookup filled it; the port starts it zeroed so a miss reads zeros instead of
@@ -938,7 +938,7 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
             // Retail leaves this local unwritten when the QI fails; zeroed here.
             void* value = nullptr;
             GetAppearanceInstanceValue((int)GetIndex(), &value);
-            SetAppearanceInstanceValue(m_PilotMeshHolder.m_EngineInstance, value);
+            SetAppearanceInstanceValue(m_PilotMeshHolder.GetEngineInstance(), value);
         }
 
         UpdateDrawLighting(camera);
@@ -950,7 +950,7 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
         Transform copy;
         CopyTransform12(&copy, &pilotXform);
         m_PilotMeshHolder.SetMatrix(&copy);
-        DALib::g_Renderer->RenderInstance(camera, m_PilotMeshHolder.m_EngineInstance, 1.0f, DRAW_PICK_SWITCH, nullptr, extra);
+        DALib::g_Renderer->RenderInstance(camera, m_PilotMeshHolder.GetEngineInstance(), 1.0f, DRAW_PICK_SWITCH, nullptr, extra);
     }
 
     SetAppearanceDirectionalLightEnabled(0);

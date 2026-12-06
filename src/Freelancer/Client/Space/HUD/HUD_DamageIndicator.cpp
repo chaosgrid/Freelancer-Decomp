@@ -130,7 +130,7 @@ namespace
     void DrawPart(HUDDamageIndicatorPart& part, unsigned char const* colour)
     {
         part.holder.SetColor(colour);
-        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), part.holder.m_EngineInstance, 1.0f, 0, nullptr,
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), part.holder.GetEngineInstance(), 1.0f, 0, nullptr,
                                nullptr);
     }
 
@@ -201,13 +201,13 @@ HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
     : flash(0.0f)
 {
     // FUN_004d72a0.
-    ClientMeshHolderConstruct(&holder);
-    holder.m_UserFloats[3] = 1.0f;          // +0x20
-    holder.m_UserFloats[2] = 1.0f;          // +0x1c
-    holder.m_UserFloats[1] = 1.0f;          // +0x18
-    holder.m_UserFloats[0] = 1.0f;          // +0x14
-    holder.m_UserFloats[4] = 1.0f;          // +0x24
-    holder.m_AnimOrArchIndex = -1;          // +0x10
+    holder.Construct();
+    holder.SetUserFloat(3, 1.0f);          // +0x20
+    holder.SetUserFloat(2, 1.0f);          // +0x1c
+    holder.SetUserFloat(1, 1.0f);          // +0x18
+    holder.SetUserFloat(0, 1.0f);          // +0x14
+    holder.SetUserFloat(4, 1.0f);          // +0x24
+    holder.SetAnimOrArchIndex(-1);          // +0x10
     holder.LoadFromPath(path, 0, true); // FUN_0059ec80
     if (!holder.HasInstance())
     {
@@ -232,8 +232,8 @@ HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
     xform.rotation.e[2][2] = 1.0f;
     xform.translation = {0.0f, 0.0f, -1.0f};
     // The instance is used as it is, -1 included, as in retail.
-    DALib::g_Engine->SetInstanceMatrix(holder.m_EngineInstance, &xform);   // +0x9c
-    DALib::g_Engine->UpdateInstance(holder.m_EngineInstance, 0, nullptr);  // +0x6c
+    DALib::g_Engine->SetInstanceMatrix(holder.GetEngineInstance(), &xform);   // +0x9c
+    DALib::g_Engine->UpdateInstance(holder.GetEngineInstance(), 0, nullptr);  // +0x6c
 }
 
 HUDDamageIndicatorPart::~HUDDamageIndicatorPart()

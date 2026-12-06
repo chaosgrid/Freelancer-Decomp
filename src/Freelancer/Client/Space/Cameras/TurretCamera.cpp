@@ -56,8 +56,8 @@ namespace
     void StoreWorldView(CTurretCamera* cam, const Transform* view)
     {
         CSpaceCamera* const space = SpaceCameraOf(cam);
-        space->m_World = view->rotation;
-        space->m_WorldPos = view->translation;
+        space->SetWorld(view->rotation);
+        space->SetWorldPos(view->translation);
     }
 } // namespace
 
@@ -263,7 +263,7 @@ void CTurretCamera::Attach(IObjRW* object)
     Transform view;
     MakeIdentityView(&view);
     ComputeView(&view, 0.0f, true);
-    SpaceCameraOf(this)->m_ViewDirty = 1;
+    SpaceCameraOf(this)->MarkViewDirty();
     StoreWorldView(this, &view);
 }
 
@@ -274,7 +274,7 @@ void CTurretCamera::Update(float deltaSeconds)
     MakeIdentityView(&view);
     ComputeView(&view, deltaSeconds, false);
     StoreWorldView(this, &view);
-    SpaceCameraOf(this)->m_ViewDirty = 1;
+    SpaceCameraOf(this)->MarkViewDirty();
     CHUDCamera::Update(deltaSeconds);
 }
 

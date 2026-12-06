@@ -167,11 +167,11 @@ void TextWinProjectExtent(float width, float height, float z, float* outWidth,
     double depth = fabs(static_cast<double>(z));
     if (depth < 0.001)
         depth = 1.0;
-    double const nearOverDepth = static_cast<double>(cam->m_ZNear) / depth;
-    double const invNear = 1.0 / static_cast<double>(cam->m_ZNear);
-    *outWidth = static_cast<float>(static_cast<double>(cam->m_XScale) * invNear * nearOverDepth *
+    double const nearOverDepth = static_cast<double>(cam->GetStoredZNear()) / depth;
+    double const invNear = 1.0 / static_cast<double>(cam->GetStoredZNear());
+    *outWidth = static_cast<float>(static_cast<double>(cam->GetXScale()) * invNear * nearOverDepth *
                                    width);
-    *outHeight = static_cast<float>(-(invNear * cam->m_YScale * nearOverDepth * height));
+    *outHeight = static_cast<float>(-(invNear * cam->GetYScale() * nearOverDepth * height));
 }
 
 void TextWinProjectPoint(Vector const* world, float* outX, float* outY)

@@ -815,8 +815,8 @@ void FontString::SetScale(float worldSize, float viewDepth)
         depth = 1.0f;
     }
     double const term =
-        ((double)cam->m_XScale / (double)cam->m_ZNear) *
-        ((double)cam->m_ZNear / (double)depth) *
+        ((double)cam->GetXScale() / (double)cam->GetStoredZNear()) *
+        ((double)cam->GetStoredZNear() / (double)depth) *
         (double)worldSize +
         0.5;
     int const key = (int)std::floor(term);

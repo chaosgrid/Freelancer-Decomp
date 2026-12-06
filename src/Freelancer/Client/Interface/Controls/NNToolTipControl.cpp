@@ -140,12 +140,12 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
 
     // The viewport's top-left corner on the near plane (FUN_004bdd40).
     Vector topLeftLocal;
-    cam->ScreenToNearPlane(topLeftLocal, (float)cam->m_Viewport[0],
-                           (float)cam->m_Viewport[1]);
+    cam->ScreenToNearPlane(topLeftLocal, (float)cam->GetStoredViewport()[0],
+                           (float)cam->GetStoredViewport()[1]);
 
     // Through this file's own engine (DAT_00672448).
     Matrix orientation;
-    orientation = cam->m_World;
+    orientation = cam->GetWorld();
     if (g_ToolTipMath == nullptr)
         g_ToolTipMath = Acquire3DMathEngine();
     Vector topLeft;
@@ -154,11 +154,11 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     // The bottom-right corner, inlined with the other operation order, then FUN_00423b90.
     Vector bottomRightLocal;
     bottomRightLocal.x = (float)(
-        ((double)cam->m_Viewport[2] - cam->m_ScreenCenterX) / cam->m_XScale * cam->m_ZNear);
+        ((double)cam->GetStoredViewport()[2] - cam->GetScreenCenterX()) / cam->GetXScale() * cam->GetStoredZNear());
     bottomRightLocal.y = (float)(
-        ((double)cam->m_Viewport[3] - cam->m_ScreenCenterY) / cam->m_YScale * cam->m_ZNear);
-    bottomRightLocal.z = -cam->m_ZNear;
-    orientation = cam->m_World;
+        ((double)cam->GetStoredViewport()[3] - cam->GetScreenCenterY()) / cam->GetYScale() * cam->GetStoredZNear());
+    bottomRightLocal.z = -cam->GetStoredZNear();
+    orientation = cam->GetWorld();
     Vector bottomRight;
     Win3DTransformByMatrix(bottomRight, orientation, bottomRightLocal);
 
@@ -199,7 +199,7 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
 
     // (width + 4), widened as unsigned, over (near/near)*xscale.
     double const extentW = (unsigned)extent[0] + 4;
-    double const width = extentW / (((double)cam->m_ZNear / cam->m_ZNear) * cam->m_XScale);
+    double const width = extentW / (((double)cam->GetStoredZNear() / cam->GetStoredZNear()) * cam->GetXScale());
     // The clamps are ordered compares: unordered values pass.
     if (posX + width > boundRight)
         posX = (float)(boundRight - width);

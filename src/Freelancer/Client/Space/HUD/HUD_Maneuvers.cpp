@@ -134,7 +134,7 @@ namespace
         if (control->m_MeshHolder.HasInstance())
         {
             const Transform* const source =
-                DALib::g_Engine->GetInstanceTransform(control->m_MeshHolder.m_EngineInstance);
+                DALib::g_Engine->GetInstanceTransform(control->m_MeshHolder.GetEngineInstance());
             *outXform = *source;
         }
         else

@@ -77,11 +77,11 @@ void NavMapScaleMeshRotation(CMeshHolder* holder, float factor)
     // Inlined in retail. No test of the instance handle.
     IEngine* const engine = DALib::g_Engine;
     Transform xform;
-    xform = *engine->GetInstanceTransform(holder->m_EngineInstance);
+    xform = *engine->GetInstanceTransform(holder->GetEngineInstance());
     if (g_NavMapMath == nullptr)
         g_NavMapMath = Acquire3DMathEngine();
     g_NavMapMath->Scale(xform.rotation, xform.rotation, factor);
-    engine->SetInstanceMatrix(holder->m_EngineInstance, &xform);
+    engine->SetInstanceMatrix(holder->GetEngineInstance(), &xform);
 }
 
 // Helpers local to this file.
@@ -165,9 +165,9 @@ CNNNavMap::CNNNavMap()
     MatrixSetIdentity(m_MapRotation);
 
     // Retail re-stores the holders' instance slot (already -1).
-    m_ZoomedMapMesh.m_EngineInstance = INVALID_INSTANCE_INDEX;
-    m_ZoomedMapMesh2.m_EngineInstance = -1;
-    m_PrettyMapMesh.m_EngineInstance = (intptr_t)(-1);
+    m_ZoomedMapMesh.SetEngineInstance(INVALID_INSTANCE_INDEX);
+    m_ZoomedMapMesh2.SetEngineInstance(-1);
+    m_PrettyMapMesh.SetEngineInstance((intptr_t)(-1));
     m_CachedObjectID = 0xffffffff;
     m_HoveredObjective = -1;
 
@@ -213,7 +213,7 @@ CNNNavMap::CNNNavMap()
     // Retail stores 0 (0x0048e337); the port stores freelancer.ini [Developer]
     // nav_map_zone_outlines (0 when absent).
     m_DrawZoneOutlines = g_DevNavMapZoneOutlines;
-    m_GroupMarkerMesh.m_EngineInstance = INVALID_INSTANCE_INDEX;
+    m_GroupMarkerMesh.SetEngineInstance(INVALID_INSTANCE_INDEX);
     Field_0x8c4 = 0;
     m_ViewSwitch = 0;
     m_OutlineObjectOrNebulaZonesOnly = 0;
@@ -222,7 +222,7 @@ CNNNavMap::CNNNavMap()
     m_PulseIndex = -1;
     m_ZoomDistance = 1.0f;
     m_BestPathObjectives = 1;
-    m_LegendMesh.m_EngineInstance = INVALID_INSTANCE_INDEX;
+    m_LegendMesh.SetEngineInstance(INVALID_INSTANCE_INDEX);
     m_ItemClamped = 0;
 
     g_NavMapNoBestPath = 0;
@@ -315,15 +315,15 @@ CNNNavMap::~CNNNavMap()
     operator delete(m_TradeLaneIndices);
     m_TradeLaneIndices = nullptr;
 
-    if (m_ZoomedMapMesh.m_EngineInstance != INVALID_INSTANCE_INDEX)
+    if (m_ZoomedMapMesh.GetEngineInstance() != INVALID_INSTANCE_INDEX)
         m_ZoomedMapMesh.ReleaseWithAnim();
-    if (m_ZoomedMapMesh2.m_EngineInstance != INVALID_INSTANCE_INDEX)
+    if (m_ZoomedMapMesh2.GetEngineInstance() != INVALID_INSTANCE_INDEX)
         m_ZoomedMapMesh2.ReleaseWithAnim();
-    if (m_PrettyMapMesh.m_EngineInstance != INVALID_INSTANCE_INDEX)
+    if (m_PrettyMapMesh.GetEngineInstance() != INVALID_INSTANCE_INDEX)
         m_PrettyMapMesh.ReleaseWithAnim();
-    if (m_GroupMarkerMesh.m_EngineInstance != INVALID_INSTANCE_INDEX)
+    if (m_GroupMarkerMesh.GetEngineInstance() != INVALID_INSTANCE_INDEX)
         m_GroupMarkerMesh.ReleaseWithAnim();
-    if (m_LegendMesh.m_EngineInstance != INVALID_INSTANCE_INDEX)
+    if (m_LegendMesh.GetEngineInstance() != INVALID_INSTANCE_INDEX)
         m_LegendMesh.ReleaseWithAnim();
 
     // The digit holders are released unconditionally.
@@ -393,7 +393,7 @@ bool CNNNavMap::HitTest(Vector const* ray)
 
     Transform xform = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f), {0.0f, 0.0f, 0.0f}};
     if (m_MeshHolder.HasInstance())
-        xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.m_EngineInstance);
+        xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.GetEngineInstance());
 
     // The side panels' boxes.
     Vector const halfExtents = {0.19f, 0.28f, 0.0f};
@@ -997,28 +997,28 @@ void CNNNavMap::LoadMapResources()
     ::Transform transform;
 
     // The first zoomed map at m_MeshPosition, its rotation scaled by 1.5.
-    engine->SetInstancePosition(m_ZoomedMapMesh.m_EngineInstance, &m_MeshPosition);
-    transform = *engine->GetInstanceTransform(m_ZoomedMapMesh.m_EngineInstance);
+    engine->SetInstancePosition(m_ZoomedMapMesh.GetEngineInstance(), &m_MeshPosition);
+    transform = *engine->GetInstanceTransform(m_ZoomedMapMesh.GetEngineInstance());
     for (int row = 0; row < 3; ++row)
         for (int column = 0; column < 3; ++column)
             transform.rotation.e[row][column] = transform.rotation.e[row][column] * 1.5f; // DAT_005ca220
-    engine->SetInstanceMatrix(m_ZoomedMapMesh.m_EngineInstance, &transform);
-    engine->UpdateInstance(m_ZoomedMapMesh.m_EngineInstance, 0, nullptr);
+    engine->SetInstanceMatrix(m_ZoomedMapMesh.GetEngineInstance(), &transform);
+    engine->UpdateInstance(m_ZoomedMapMesh.GetEngineInstance(), 0, nullptr);
 
     // The second one only positioned.
-    engine->SetInstancePosition(m_ZoomedMapMesh2.m_EngineInstance, &m_MeshPosition);
-    engine->UpdateInstance(m_ZoomedMapMesh2.m_EngineInstance, 0, nullptr);
+    engine->SetInstancePosition(m_ZoomedMapMesh2.GetEngineInstance(), &m_MeshPosition);
+    engine->UpdateInstance(m_ZoomedMapMesh2.GetEngineInstance(), 0, nullptr);
 
     // The pretty map, E[0][0] * 1.175 and E[1][1] * 1.5 (double constants
     // DAT_005d3c50 / DAT_005d3c48).
-    engine->SetInstancePosition(m_PrettyMapMesh.m_EngineInstance, &m_MeshPosition);
-    transform = *engine->GetInstanceTransform(m_PrettyMapMesh.m_EngineInstance);
+    engine->SetInstancePosition(m_PrettyMapMesh.GetEngineInstance(), &m_MeshPosition);
+    transform = *engine->GetInstanceTransform(m_PrettyMapMesh.GetEngineInstance());
     transform.rotation.e[0][0] =
         (float)((double)transform.rotation.e[0][0] * 1.175);
     transform.rotation.e[1][1] =
         (float)((double)transform.rotation.e[1][1] * 1.5);
-    engine->SetInstanceMatrix(m_PrettyMapMesh.m_EngineInstance, &transform);
-    engine->UpdateInstance(m_PrettyMapMesh.m_EngineInstance, 0, nullptr);
+    engine->SetInstanceMatrix(m_PrettyMapMesh.GetEngineInstance(), &transform);
+    engine->UpdateInstance(m_PrettyMapMesh.GetEngineInstance(), 0, nullptr);
 
     // The shapes (the inline ShapeDB.h:0xf2 find, "cmn\shapedb.h").
     m_Shapes.Load("Interface\\NeuroNet\\NavMap\\NewNavMap\\NavMapTextures.ini", DALib::g_Data);

@@ -666,7 +666,7 @@ namespace
         // Retail calls slot 5 on the wrapper of whatever equipment the id names (the CREATEMINE /
         // CREATECOUNTER / CREATEGUIDED tails); the port answers launchers only.
         CClientEquip* const wrapper = owner->FindEquipFX(subObjID);
-        if (wrapper == nullptr || CELauncher::Cast(wrapper->m_Equip) == nullptr)
+        if (wrapper == nullptr || CELauncher::Cast(wrapper->GetEquip()) == nullptr)
         {
             return nullptr;
         }

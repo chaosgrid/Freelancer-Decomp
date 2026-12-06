@@ -831,23 +831,23 @@ CCliLauncherFX* CliGunEquipFXConstruct(CEquip* equip, CClientGameobj* host)
     // FUN_0052d880: FUN_0052c830, +0x40 = 0, the gun vtable PTR_LAB_005dd5d8.
     CCliGunFX* const wrapper = new CCliGunFX();
     wrapper->Fill(equip, host);
-    wrapper->m_TurretVoice = nullptr;
+    wrapper->SetTurretVoice(nullptr);
     // The gun companion's turret sound (+0x84, companion not tested) must be non-empty and
     // DALib::g_Sound live.
     IDString const* const turretSound =
-        &static_cast<Archetype::CCliGunArchetype const*>(wrapper->m_Equip->EquipArch()->m_Companion)->m_TurretSound;
+        &static_cast<Archetype::CCliGunArchetype const*>(wrapper->GetEquip()->EquipArch()->m_Companion)->m_TurretSound;
     if (turretSound->IsEmpty() || DALib::g_Sound == nullptr)
         return wrapper;
 
     // Look up and Acquire; the result is not read.
     PreloadClientSoundArch(turretSound);
     // A Source3D (operator new(0x64), vtable 005c9efc), not tested afterwards.
-    wrapper->m_TurretVoice = CreateClientSoundSource3D();
+    wrapper->SetTurretVoice(CreateClientSoundSource3D());
     // Looping, posed on the equipment's root with an identity frame.
-    wrapper->m_TurretVoice->SetLooping(1);
+    wrapper->GetTurretVoice()->SetLooping(1);
     long const rootIndex = wrapper->LaunchEquip()->GetRootIndex();
     Transform const identity = IdentityTransform();
-    wrapper->m_TurretVoice->SetPose((int)rootIndex,
+    wrapper->GetTurretVoice()->SetPose((int)rootIndex,
                                   &identity);
     return wrapper;
 }

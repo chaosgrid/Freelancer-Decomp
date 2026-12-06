@@ -208,7 +208,7 @@ void CButtonScaler::Update()
 
         // Identity rotation, translation copied from the instance's current transform (+0x24),
         // the rotation scaled by the math engine, then SetInstanceMatrix + UpdateInstance.
-        const InstanceIndex instance = entry.control->m_MeshHolder.m_EngineInstance;
+        const InstanceIndex instance = entry.control->m_MeshHolder.GetEngineInstance();
         Transform xform;
         MatrixSetIdentity(xform.rotation);
         const Transform* const current = DALib::g_Engine->GetInstanceTransform(instance);

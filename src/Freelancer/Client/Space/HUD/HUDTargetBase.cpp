@@ -1308,7 +1308,7 @@ CHUDTargetBase::~CHUDTargetBase()
     // base destructors. Retail inlines `if (watched != 0) set_pointer(0)`; set_pointer is
     // protected in Common, and the same test-and-call is the body of Common's public
     // BaseWatcher::set, which the port calls.
-    m_ViewCamera.m_Watched.Set(nullptr);
+    m_ViewCamera.ClearWatched();
     m_PartCache.Clear();
 }
 
@@ -1506,7 +1506,7 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
     // left and the right, its height at the top -- and its WIDTH again at the bottom (retail
     // quirk: it subtracts the width term still on the FPU stack). The products and sums stay in
     // double, as on the x87 stack.
-    int const* const screen = Win3DGetCamera()->m_Viewport;
+    int const* const screen = Win3DGetCamera()->GetStoredViewport();
     double const screenWidth = (double)(screen[2] - screen[0] + 1);
     double const widthInset = (double)(right - left) * 0.125;
     double const heightInset = (double)(bottom - top) * 0.125;
@@ -1602,9 +1602,9 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
         xform.translation.z = center.z + offsetZ;
     }
 
-    m_ViewCamera.m_ViewDirty = 1;
-    m_ViewCamera.m_World = xform.rotation;
-    m_ViewCamera.m_WorldPos = xform.translation;
+    m_ViewCamera.MarkViewDirty();
+    m_ViewCamera.SetWorld(xform.rotation);
+    m_ViewCamera.SetWorldPos(xform.translation);
     Win3DSetViewport(AsCamera(&m_ViewCamera),
                      "E:\\FL\\Scratch\\Source\\Client\\Space\\HUD_Target_Base.cpp", 0x16b);
     Win3DApplyCameraPerspective(AsCamera(&m_ViewCamera));
@@ -1850,13 +1850,13 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
     // direction the WinControl face's HitTest (slot 4) takes.
     CSpaceCamera const* const uiCamera = Win3DGetCamera();
     Vector nearObject;
-    nearObject.x = (float)(((double)screenX - uiCamera->m_ScreenCenterX) *
-                                ((double)uiCamera->m_ZNear / uiCamera->m_XScale));
-    nearObject.y = (float)(((double)screenY - uiCamera->m_ScreenCenterY) *
-                                ((double)uiCamera->m_ZNear / uiCamera->m_YScale));
-    nearObject.z = -uiCamera->m_ZNear;
+    nearObject.x = (float)(((double)screenX - uiCamera->GetScreenCenterX()) *
+                                ((double)uiCamera->GetStoredZNear() / uiCamera->GetXScale()));
+    nearObject.y = (float)(((double)screenY - uiCamera->GetScreenCenterY()) *
+                                ((double)uiCamera->GetStoredZNear() / uiCamera->GetYScale()));
+    nearObject.z = -uiCamera->GetStoredZNear();
     Matrix orientation;
-    orientation = uiCamera->m_World;
+    orientation = uiCamera->GetWorld();
     Vector direction;
     HUDTargetMath()->TransformMatrix(direction, orientation, nearObject);
     if (!HitTest(&direction))

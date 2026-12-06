@@ -32,7 +32,7 @@ namespace
     // then UpdateInstance(+0x04, 0, 0).
     void HolderSetMatrixAndUpdate(CClientMeshHolder* holder, Transform const* transform)
     {
-        DALib::g_Engine->SetInstanceMatrix(holder->m_EngineInstance, transform);
+        DALib::g_Engine->SetInstanceMatrix(holder->GetEngineInstance(), transform);
         holder->Update();
     }
 } // namespace
@@ -61,8 +61,8 @@ bool WinButtonProjectedRect(CClientMeshHolder* holder, float* outRect4)
 
     float radius = 0.0f;
     Vector center;
-    DALib::g_Engine->GetInstanceExtent(holder->m_EngineInstance, 0, &radius, &center);
-    const Vector* const pos = DALib::g_Engine->GetInstancePosition(holder->m_EngineInstance);
+    DALib::g_Engine->GetInstanceExtent(holder->GetEngineInstance(), 0, &radius, &center);
+    const Vector* const pos = DALib::g_Engine->GetInstancePosition(holder->GetEngineInstance());
     Vector world;
     world.x = center.x + pos->x;
     world.y = center.y + pos->y;
@@ -217,7 +217,7 @@ void CWinButton::Draw()
         // With bit 0 of +0xa4 the tinted pass (FUN_00434630).
         if ((m_DrawFlags & 1) != 0)
         {
-            SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.m_EngineInstance, 1,
+            SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.GetEngineInstance(), 1,
                                                    m_TintRGBA, 1, 1.0f, 0);
         }
     }

@@ -427,13 +427,13 @@ unsigned char CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     }
 
     // The two side planes against the radius; inside only when the distance is below or equal.
-    double const distX = std::fabs((double)viewPos.x) * cam->m_PlaneX.x +
-                         (double)viewPos.z * cam->m_PlaneX.z;
+    double const distX = std::fabs((double)viewPos.x) * cam->GetPlaneX().x +
+                         (double)viewPos.z * cam->GetPlaneX().z;
     unsigned char inside = 0;
     if (distX <= radius)
     {
-        double const distY = std::fabs((double)viewPos.y) * cam->m_PlaneY.y +
-                             (double)viewPos.z * cam->m_PlaneY.z;
+        double const distY = std::fabs((double)viewPos.y) * cam->GetPlaneY().y +
+                             (double)viewPos.z * cam->GetPlaneY().z;
         if (distY <= radius)
             inside = 1;
     }

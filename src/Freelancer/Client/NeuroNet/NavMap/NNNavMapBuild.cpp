@@ -140,7 +140,7 @@ void CNNNavMap::BuildSystemItems()
 
         // The item is used without a null test, as in retail.
         if ((type & OBJ_SUN) != 0)
-            item->mesh.m_UserFloats[4] = NAV_MAP_SUN_ALPHA;
+            item->mesh.SetUserFloat(4, NAV_MAP_SUN_ALPHA);
         if (object.gotoValue != 0)
             item->system = Universe::GetSystem(object.gotoValue);
     }

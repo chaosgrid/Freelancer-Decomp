@@ -1612,8 +1612,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         ICamera* const camera = AsCamera(spaceCam);
         float const savedNear = camera->GetZNear();
         float const savedFar = camera->GetZFar();
-        spaceCam->m_ZNear = savedNear;
-        spaceCam->m_ZFar = 250000.0f;
+        spaceCam->SetZNear(savedNear);
+        spaceCam->SetZFar(250000.0f);
         Win3DApplyCamera(camera);
 
         // The owner's position.
@@ -1674,8 +1674,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         }
 
         // Near / far back, the camera applied, then the states back.
-        spaceCam->m_ZNear = savedNear;
-        spaceCam->m_ZFar = savedFar;
+        spaceCam->SetZNear(savedNear);
+        spaceCam->SetZFar(savedFar);
         Win3DApplyCamera(camera);
         Win3DSetDepthWrite(1);        // FUN_00422190(1)
         Win3DEnable(WIN3D_DEPTH_TEST); // FUN_00421dd0(0xb71)

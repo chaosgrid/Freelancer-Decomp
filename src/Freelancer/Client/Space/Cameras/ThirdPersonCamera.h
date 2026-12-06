@@ -44,6 +44,7 @@ struct CThirdPersonCamera : CHUDCamera
     void DrawScene(unsigned layerFlags, unsigned param2) override;
     bool OnEvent(unsigned msgID) override;
 
+private:
     // Written from the "HpCockpit" hardpoint, or the fallback (0, 0, -4.0f) and identity. The
     // solver adds the position to the look offset; the orientation is never read back.
     Vector m_HardpointPos;              // +0xfc (retail +0x100)
@@ -91,6 +92,8 @@ struct CThirdPersonCamera : CHUDCamera
     Vector m_UpAxis;                    // +0x200 (retail +0x204)  the up the camera levels towards
     float m_Unused210;                    // +0x20c (retail +0x210)  zeroed by the ctor, never read
     unsigned char m_Initialised;         // +0x210 (retail +0x214)  set on every exit from the attach; the next
+
+public:
                                         //         update skips its own solve and clears it
 
     // FUN_005187d0. Opens the cockpit ini and validates it; returns false when the file is missing

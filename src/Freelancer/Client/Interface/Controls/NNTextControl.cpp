@@ -713,16 +713,16 @@ void CNNTextControl::Draw()
             GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
             Vector nearObject;
             nearObject.x = (float)(
-                ((double)cursorX - (double)cam->m_ScreenCenterX) /
-                (double)cam->m_XScale * (double)cam->m_ZNear);
+                ((double)cursorX - (double)cam->GetScreenCenterX()) /
+                (double)cam->GetXScale() * (double)cam->GetStoredZNear());
             nearObject.y = (float)(
-                ((double)cursorY - (double)cam->m_ScreenCenterY) /
-                (double)cam->m_YScale * (double)cam->m_ZNear);
-            nearObject.z = -cam->m_ZNear;
+                ((double)cursorY - (double)cam->GetScreenCenterY()) /
+                (double)cam->GetYScale() * (double)cam->GetStoredZNear());
+            nearObject.z = -cam->GetStoredZNear();
             // Through a copy of the camera orientation (DAT_0067dbfc, FUN_00423b90), then
             // normalised inline.
             Matrix camOrientation;
-            camOrientation = cam->m_World;
+            camOrientation = cam->GetWorld();
             Vector dir;
             Win3DTransformByMatrix(dir, camOrientation, nearObject);
             double const inv = 1.0 / sqrt((double)dir.x * dir.x +
@@ -798,7 +798,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         float const* const newOffset = reinterpret_cast<float const*>(a);
         m_Offset = {newOffset[0], newOffset[1], newOffset[2]};
-        if (m_MeshHolder.m_EngineInstance == INVALID_INSTANCE_INDEX)
+        if (m_MeshHolder.GetEngineInstance() == INVALID_INSTANCE_INDEX)
             return 0;
         Vector local;
         GetAttachPosition(&local);   // vt+0xa4

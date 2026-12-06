@@ -919,7 +919,7 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
     // The exclusion timer (+0xd8): above 0.5 (DAT_00613848) or on a camera cut (the camera's
     // +0xbc byte), the exclusion manager is re-sorted around the camera.
     m_ExclusionSortTimer += dt;
-    if (m_ExclusionSortTimer > 0.5f || cam->m_Cut != 0)
+    if (m_ExclusionSortTimer > 0.5f || cam->GetCut() != 0)
     {
         m_ExclusionSortTimer = 0.0f;
         if (m_ExclusionMgr != nullptr)
@@ -1078,8 +1078,8 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
     ICamera* const camera = AsCamera(cam);
     float const savedNear = camera->GetZNear();
     float const savedFar = camera->GetZFar();
-    cam->m_ZNear = savedNear;
-    cam->m_ZFar = 250000.0f;
+    cam->SetZNear(savedNear);
+    cam->SetZFar(250000.0f);
 
     // DAT_00613850: .data 1, read here only, no writer.
     static unsigned long bandDrawEnable = 1;
@@ -1126,8 +1126,8 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
         DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedRs18);
     }
 
-    cam->m_ZNear = savedNear;
-    cam->m_ZFar = savedFar;
+    cam->SetZNear(savedNear);
+    cam->SetZFar(savedFar);
     Win3DApplyCamera(camera);
 }
 

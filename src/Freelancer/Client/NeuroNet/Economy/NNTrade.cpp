@@ -184,7 +184,7 @@ namespace
         pipe->SetRenderState(D3DRS_ZFUNC, 8);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
         Transform transform;
-        transform = *DALib::g_Engine->GetInstanceTransform(bar->m_MeshHolder.m_EngineInstance); // IEngine +0xa0
+        transform = *DALib::g_Engine->GetInstanceTransform(bar->m_MeshHolder.GetEngineInstance()); // IEngine +0xa0
         Win3DBindModelview(nullptr, &transform); // FUN_00422690(0, &Transform)
         Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
         Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
@@ -199,7 +199,7 @@ namespace
         Win3DVertex3f(x, halfY, 0.0f);
         Win3DEnd();                             // FUN_00421690
         pipe->SetRenderState(D3DRS_ZFUNC, 4);
-        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->m_MeshHolder.m_EngineInstance, 1.0f, 0, nullptr,
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->m_MeshHolder.GetEngineInstance(), 1.0f, 0, nullptr,
                                nullptr); // IRenderer2 +0x1c, &DAT_0067dbf8
         Win3DDisable(WIN3D_BLEND);               // FUN_00421ed0(0xbe2)
     }
@@ -334,7 +334,7 @@ bool CNNTrade::GetHardpointTransform(char const* name, Transform* outXform)
     // LAB_004bfe00 (RET 8).
     if (m_MeshHolder.HasInstance()) // FUN_00420d60
     {
-        const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.m_EngineInstance);
+        const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.GetEngineInstance());
         DALib::g_Engine->ReleaseHandle(archetype);
         NameKey key;
         key.name = name;

@@ -36,10 +36,12 @@ struct CDockingCamera : CGameCamera
     void Deactivate() override;
     void Update(float deltaSeconds) override;
 
+private:
     unsigned char m_FadePending;      // +0x0f4 (retail +0x0f8)  ctor writes 0
     float         m_TotalSeconds;      // +0x0f8 (retail +0x0fc)  ctor writes 0
     float         m_ElapsedSeconds;    // +0xfc (retail +0x100)  ctor writes 0
 
+public:
     // FUN_0051ea20.
     void Construct();
 

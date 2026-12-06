@@ -335,11 +335,11 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         CSpaceCamera* const space = SpaceCameraOf(this);
         const float* const xform =
             reinterpret_cast<const float*>(&WatchedObject(this)->GetOrientation());
-        space->m_ViewDirty = 1;
-        memcpy(&space->m_World, xform, 9 * sizeof(float));
-        space->m_WorldPos.x = xform[9];
-        space->m_WorldPos.y = xform[10];
-        space->m_WorldPos.z = xform[11];
+        space->MarkViewDirty();
+        memcpy(&space->GetMutableWorld(), xform, 9 * sizeof(float));
+        space->GetMutableWorldPos().x = xform[9];
+        space->GetMutableWorldPos().y = xform[10];
+        space->GetMutableWorldPos().z = xform[11];
 
         // The "HpCockpit" hardpoint in parent space; the fallback is (0, 0, -4) and identity.
         long hardpointHandle = 0;
@@ -383,14 +383,12 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     MakeIdentityView(&view);
     Solve(&view, 0.0f, true);
     CSpaceCamera* const space = SpaceCameraOf(this);
-    space->m_World = view.rotation;
-    space->m_WorldPos.x = view.translation.x;
-    space->m_WorldPos.y = view.translation.y;
-    space->m_WorldPos.z = view.translation.z;
+    space->SetWorld(view.rotation);
+    space->SetWorldPos(view.translation);
     m_TranslationCache.x = view.translation.x;
     m_TranslationCache.y = view.translation.y;
     m_TranslationCache.z = view.translation.z;
-    space->m_ViewDirty = 1;
+    space->MarkViewDirty();
     m_Initialised = 1;
 }
 
@@ -406,11 +404,9 @@ void CThirdPersonCamera::Update(float deltaSeconds)
         if (Solve(&view, deltaSeconds, false))
         {
             CSpaceCamera* const space = SpaceCameraOf(this);
-            space->m_World = view.rotation;
-            space->m_WorldPos.x = view.translation.x;
-            space->m_WorldPos.y = view.translation.y;
-            space->m_WorldPos.z = view.translation.z;
-            space->m_ViewDirty = 1;
+            space->SetWorld(view.rotation);
+            space->SetWorldPos(view.translation);
+            space->MarkViewDirty();
         }
         else
         {

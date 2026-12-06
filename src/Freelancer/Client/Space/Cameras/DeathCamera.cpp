@@ -95,16 +95,16 @@ namespace
     // Slot 0x54 stays GameCamera's own name (LAB_0051b3b0).
 } // namespace
 
-void DeathCameraConstruct(CDeathCamera* cam)
+void CDeathCamera::Construct()
 {
     // Inlined into the controller ctor on retail ESI + 0x60c (0x00549364): no null test in retail.
-    cam->Construct();
+    CGameCamera::Construct();
 
     // Four floats and nothing else; the header says what stays uninitialised.
-    cam->m_DriftSpeed = DEATH_DRIFT_SPEED;
-    cam->m_ShakeDuration = DEATH_SHAKE_DURATION;
-    cam->m_DriftDamping = DEATH_DRIFT_DAMPING;
-    cam->m_MaxDriftSpeed = DEATH_MAX_DRIFT_SPEED;
+    m_DriftSpeed = DEATH_DRIFT_SPEED;
+    m_ShakeDuration = DEATH_SHAKE_DURATION;
+    m_DriftDamping = DEATH_DRIFT_DAMPING;
+    m_MaxDriftSpeed = DEATH_MAX_DRIFT_SPEED;
 
     // Retail then sets the vptr to PTR_LAB_005e061c.
 }
@@ -214,13 +214,13 @@ void CDeathCamera::Update(float deltaSeconds)
 
     CSpaceCamera* const base = this;
 
-    base->m_World = m_ShakeOrientation;
+    base->SetWorld(m_ShakeOrientation);
 
     // The drift decays; the UNROUNDED result is compared with zero.
     const double speed = (double)m_DriftSpeed -
                          (double)deltaSeconds * (double)m_DriftDamping;
     m_DriftSpeed = (float)speed;
-    base->m_ViewDirty = 1;
+    base->MarkViewDirty();
     if (speed < 0.0)
         m_DriftSpeed = 0.0f;
 
@@ -237,6 +237,6 @@ void CDeathCamera::Update(float deltaSeconds)
     m_DriftPosition.z = (float)((double)stepZ +
                                                (double)m_DriftPosition.z);
 
-    base->m_WorldPos = m_DriftPosition;
-    base->m_ViewDirty = 1;
+    base->SetWorldPos(m_DriftPosition);
+    base->MarkViewDirty();
 }

@@ -1313,7 +1313,7 @@ unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char sh
     CClientEquip* wrapper = nullptr;
     for (EquipFXListNode* node = head->next; node != head; node = node->next)
     {
-        if (CETradeLaneEquip::Cast(node->wrapper->m_Equip) != nullptr)
+        if (CETradeLaneEquip::Cast(node->wrapper->GetEquip()) != nullptr)
         {
             wrapper = node->wrapper;
             break;
@@ -1336,7 +1336,7 @@ unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char sh
     // Ships still on it: the host's effect list is cleared of the effects of type 0x28 (EFT_LANE_TUBE);
     // none left: the lane one-shots again (FUN_00516d10).
     if (*shipCount != 0)
-        wrapper->m_Host->ClearEffects(0x28);
+        wrapper->GetHost()->ClearEffects(0x28);
     else
         CliTradeLaneEquipFXAttachLaneEffects(wrapper);
 

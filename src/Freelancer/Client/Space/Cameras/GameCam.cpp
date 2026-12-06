@@ -244,9 +244,16 @@ bool CHUDCamera::IsFinished()
     return WatchedObject(m_Watched) == nullptr;
 }
 
+void CGameCamera::SetClearColor(const unsigned char* rgb)
+{
+    m_ClearColor[0] = rgb[0];
+    m_ClearColor[1] = rgb[1];
+    m_ClearColor[2] = rgb[2];
+}
+
 IObjRW* GameCameraGetTarget(const CGameCamera* cam)
 {
-    return WatchedObject(cam->m_Watched);
+    return WatchedObject(cam->GetWatched());
 }
 
 CEqObj* GameCameraShipOf(IObjRW* object)

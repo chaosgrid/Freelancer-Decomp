@@ -27,6 +27,7 @@ struct CTurretCamera : CHUDCamera
     bool OnEvent(unsigned msgID) override;
 
 
+private:
     Vector m_Tether;               // +0xfc (retail +0x100)  [TurretCamera] tether, default (0, 5, 25)
     float m_Yaw;              // +0x108 (retail +0x10c)  zeroed by the ctor; the current yaw FUN_0051a7d0 turns by
     float m_TargetYaw;              // +0x10c (retail +0x110)  zeroed; the yaw it eases towards (wrapped by 2*pi)
@@ -39,6 +40,8 @@ struct CTurretCamera : CHUDCamera
     float m_PitchRotateSpeed;      // +0x128 (retail +0x12c)  [TurretCamera] pitch_rotate_speed, default 1.5
     float m_AccelSpeed;            // +0x12c (retail +0x130)  [TurretCamera] accel_speed,        default 5.0
     float m_MouseAimTime;          // +0x130 (retail +0x134)  FUN_0051a7d0's mouse-aim clock
+
+public:
                                  //         (frame time summed while mouse flight steers; zeroed
                                  //         when it does not). The retail ctor never touches it.
 

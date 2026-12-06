@@ -296,9 +296,9 @@ void CNNPreferences::Update()
             Vector angles;
             angles = {(float)angle, 0.0f, 0.0f};
             Matrix rotation = RotateMatrix(angles);
-            DALib::g_Engine->SetInstanceOrientation(m_BigBox->m_MeshHolder.m_EngineInstance,
+            DALib::g_Engine->SetInstanceOrientation(m_BigBox->m_MeshHolder.GetEngineInstance(),
                                                   &rotation);
-            DALib::g_Engine->UpdateInstance(m_BigBox->m_MeshHolder.m_EngineInstance, 0, nullptr);
+            DALib::g_Engine->UpdateInstance(m_BigBox->m_MeshHolder.GetEngineInstance(), 0, nullptr);
         }
     }
     else

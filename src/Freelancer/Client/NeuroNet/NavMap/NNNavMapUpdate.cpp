@@ -109,10 +109,10 @@ namespace
     void NavMapTintFromPalette(NavMapItem* item, unsigned long rgba)
     {
         unsigned char const* const bytes = reinterpret_cast<unsigned char const*>(&rgba);
-        item->mesh.m_UserFloats[0] = NavMapByteToUnit(bytes[0]);
-        item->mesh.m_UserFloats[1] = NavMapByteToUnit(bytes[1]);
-        item->mesh.m_UserFloats[2] = NavMapByteToUnit(bytes[2]);
-        item->mesh.m_UserFloats[4] = NavMapByteToUnit(bytes[3]);
+        item->mesh.SetUserFloat(0, NavMapByteToUnit(bytes[0]));
+        item->mesh.SetUserFloat(1, NavMapByteToUnit(bytes[1]));
+        item->mesh.SetUserFloat(2, NavMapByteToUnit(bytes[2]));
+        item->mesh.SetUserFloat(4, NavMapByteToUnit(bytes[3]));
     }
 
     // FUN_00496600: a Kind 2 item's mesh swapped for Name (the holder
@@ -444,7 +444,7 @@ void CNNNavMap::AnimateItems()
         unsigned char const tintByte = (unsigned char)tint;
         unsigned char const alphaByte = (unsigned char)alpha;
 
-        float* const colour = item->mesh.m_UserFloats;
+        float* const colour = item->mesh.GetMutableUserFloats();
         switch (item->variant)
         {
         case NAV_MAP_STAR_TINT_RED:
@@ -751,16 +751,16 @@ bool CNNNavMap::CursorRayPoint(Vector* outPoint)
     CSpaceCamera const* const cam = Win3DGetCamera(); // DAT_0067dbf8
     Vector local;
     local.x = (float)(((double)screenX -
-                                  (double)cam->m_ScreenCenterX) /
-                                 (double)cam->m_XScale *
-                                 (double)cam->m_ZNear);
+                                  (double)cam->GetScreenCenterX()) /
+                                 (double)cam->GetXScale() *
+                                 (double)cam->GetStoredZNear());
     local.y = (float)(((double)screenY -
-                                  (double)cam->m_ScreenCenterY) /
-                                 (double)cam->m_YScale *
-                                 (double)cam->m_ZNear);
-    local.z = -cam->m_ZNear;
+                                  (double)cam->GetScreenCenterY()) /
+                                 (double)cam->GetYScale() *
+                                 (double)cam->GetStoredZNear());
+    local.z = -cam->GetStoredZNear();
     Matrix orientation;
-    orientation = cam->m_World;
+    orientation = cam->GetWorld();
     Vector turned;
     Win3DTransformByMatrix(turned, orientation, local);
 
@@ -1230,7 +1230,7 @@ void CNNNavMap::PlaceItems()
                                (double)NAV_MAP_DEG_TO_RAD;
         float const radiansF = (float)radians;
         Transform xform;
-        xform = *engine->GetInstanceTransform(item->mesh.m_EngineInstance);
+        xform = *engine->GetInstanceTransform(item->mesh.GetEngineInstance());
         double const cosValue = cos(radians);
         double const sinValue = sin((double)radiansF);
         xform.rotation.e[0][2] = 0.0f;
@@ -1245,9 +1245,9 @@ void CNNNavMap::PlaceItems()
         if (g_NavMapMath == nullptr)
             g_NavMapMath = Acquire3DMathEngine(); // FUN_005b73e0
         g_NavMapMath->Scale(xform.rotation, xform.rotation, meshScale);
-        engine->SetInstanceMatrix(item->mesh.m_EngineInstance, &xform);
-        engine->SetInstancePosition(item->mesh.m_EngineInstance, &place);
-        engine->UpdateInstance(item->mesh.m_EngineInstance, 0, nullptr);
+        engine->SetInstanceMatrix(item->mesh.GetEngineInstance(), &xform);
+        engine->SetInstancePosition(item->mesh.GetEngineInstance(), &place);
+        engine->UpdateInstance(item->mesh.GetEngineInstance(), 0, nullptr);
 
         // An object with an id takes the visit map's flags; bit 0 shows it
         // (or m_DebugShowAll every one).
@@ -1685,9 +1685,9 @@ void CNNNavMap::UpdateScreenRect()
                                    (double)m_ScreenRectMin.x);
     viewport[3] = (int)((double)m_ScreenRectSize.y +
                                    (double)m_ScreenRectMin.y);
-    m_Camera.m_ZNear = sceneCamera->m_ZNear; // FUN_0040fb60: the two stores
-    m_Camera.m_ZFar = sceneCamera->m_ZFar;
-    m_Camera.SetHalfFovX(sceneCamera->m_HalfFovXDeg); // FUN_0040f8c0
+    m_Camera.SetZNear(sceneCamera->GetStoredZNear()); // FUN_0040fb60: the two stores
+    m_Camera.SetZFar(sceneCamera->GetStoredZFar());
+    m_Camera.SetHalfFovX(sceneCamera->GetStoredHalfFovXDeg()); // FUN_0040f8c0
     m_Camera.SetViewportEx(viewport, 1);           // FUN_0040fb80
 }
 
@@ -1780,14 +1780,14 @@ bool CNNNavMap::UpdateTransition(float frameTime, unsigned char* rebuild)
         // A zoom ended -- the view is the target one; both zoomed map
         // meshes opaque.
         m_ViewMode = view;
-        m_ZoomedMapMesh.m_UserFloats[0] = 1.0f;
-        m_ZoomedMapMesh.m_UserFloats[1] = 1.0f;
-        m_ZoomedMapMesh.m_UserFloats[2] = 1.0f;
-        m_ZoomedMapMesh.m_UserFloats[4] = 1.0f;
-        m_ZoomedMapMesh2.m_UserFloats[0] = 1.0f;
-        m_ZoomedMapMesh2.m_UserFloats[1] = 1.0f;
-        m_ZoomedMapMesh2.m_UserFloats[2] = 1.0f;
-        m_ZoomedMapMesh2.m_UserFloats[4] = 1.0f;
+        m_ZoomedMapMesh.SetUserFloat(0, 1.0f);
+        m_ZoomedMapMesh.SetUserFloat(1, 1.0f);
+        m_ZoomedMapMesh.SetUserFloat(2, 1.0f);
+        m_ZoomedMapMesh.SetUserFloat(4, 1.0f);
+        m_ZoomedMapMesh2.SetUserFloat(0, 1.0f);
+        m_ZoomedMapMesh2.SetUserFloat(1, 1.0f);
+        m_ZoomedMapMesh2.SetUserFloat(2, 1.0f);
+        m_ZoomedMapMesh2.SetUserFloat(4, 1.0f);
     }
 
     // Ease = 1 - (cos(pi t / T) + 1) / 2.

@@ -1533,8 +1533,8 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     CHUDItem::m_Name = "RadioReceiver"; // FUN_00417c50(+0x84, 0x20, ...)
     m_Light = nullptr;
     // FUN_0040fb60: the two stores, nothing else.
-    m_Camera.m_ZNear = 1.4f;
-    m_Camera.m_ZFar = 50.0f;
+    m_Camera.SetZNear(1.4f);
+    m_Camera.SetZFar(50.0f);
 
     while (reader.ReadValue())
     {
@@ -1647,7 +1647,7 @@ CHUD_Receiver::~CHUD_Receiver()
     m_Light = nullptr;
     g_EngineCharacterCache.DeleteAll();
     SetHUDCommInstance(nullptr);
-    m_Camera.m_Watched.Set(nullptr);        // FUN_004ceb50, inlined
+    m_Camera.ClearWatched();        // FUN_004ceb50, inlined
     // The members follow: Backdrop (nothing left to release), channel B (FUN_004cabd0,
     // FUN_004cab70, FUN_004cbb40, the vector, the watcher), channel A, then HUDItem's watcher and
     // Win3D's destructor.

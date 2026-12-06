@@ -442,7 +442,7 @@ void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* cont
         // FUN_00533100 inlined.
         CClientEquip* const wrapper = FindEquipFX(subObj);
         // A shield wrapper (equipment type 0x100; the equipment is not null-tested).
-        if (wrapper != nullptr && wrapper->m_Equip->GetType() == EQUIP_TYPE_SHIELD)
+        if (wrapper != nullptr && wrapper->GetEquip()->GetType() == EQUIP_TYPE_SHIELD)
         {
             // Fetched and dropped -- leftovers of the inlined body.
             (void)GetVelocity();
@@ -463,7 +463,7 @@ void CClientEquippedObj::OnMunitionHit(ClientCollisionRecord const* a, void cons
     {
         // FUN_00533100 inlined, as in slot 104.
         CClientEquip* const wrapper = FindEquipFX(subObj);
-        if (wrapper != nullptr && wrapper->m_Equip->GetType() == EQUIP_TYPE_SHIELD)
+        if (wrapper != nullptr && wrapper->GetEquip()->GetType() == EQUIP_TYPE_SHIELD)
         {
             CliShieldEquipFXMunitionHit(wrapper, a, munition);
             return;
@@ -779,14 +779,14 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
             {
                 CEquip* const equip = ship->m_EquipManager.FindByID(equipIDs[i]);
                 EquipFXListNode* node = head->next;
-                while (node != head && node->wrapper->m_Equip != equip)
+                while (node != head && node->wrapper->GetEquip() != equip)
                     node = node->next;
                 if (node == head)
                     continue;
                 CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->wrapper);
-                if (launcher == nullptr || launcher->m_Equip == nullptr)
+                if (launcher == nullptr || launcher->GetEquip() == nullptr)
                     continue;
-                CELauncher* const launch = CELauncher::Cast(launcher->m_Equip);
+                CELauncher* const launch = CELauncher::Cast(launcher->GetEquip());
                 // Retail reads the cast's result untested (005349b7, 005349cb) and calls slot 3 /
                 // 4 on any wrapper; a FIREWEAPON from the server takes this branch while the
                 // connection id is 0. The port fires launchers only.
@@ -817,7 +817,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
             // slot 4 choice, the launcher's own id recorded.
             for (EquipFXListNode* node = head->next; node != head; node = node->next)
             {
-                CELauncher* const launch = CELauncher::Cast(node->wrapper->m_Equip);
+                CELauncher* const launch = CELauncher::Cast(node->wrapper->GetEquip());
                 if (launch == nullptr || !launch->IsActive())
                     continue;
                 CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->wrapper);
@@ -858,16 +858,16 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
         {
             CEquip* const equip = ship->m_EquipManager.FindByID(equipIDs[i]);
             EquipFXListNode* node = head->next;
-            while (node != head && node->wrapper->m_Equip != equip)
+            while (node != head && node->wrapper->GetEquip() != equip)
                 node = node->next;
             if (node == head)
                 continue;
             CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->wrapper);
-            if (launcher == nullptr || launcher->m_Equip == nullptr)
+            if (launcher == nullptr || launcher->GetEquip() == nullptr)
                 continue;
             // Retail calls slot 5 (FireDirect) on the wrapper of whatever equipment the id names
             // (00534c9c..00534cd1); the port fires launchers only.
-            if (CELauncher::Cast(launcher->m_Equip) == nullptr)
+            if (CELauncher::Cast(launcher->GetEquip()) == nullptr)
                 continue;
             if (SinglePlayer())
             {
@@ -877,8 +877,8 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
             else
             {
                 // FUN_005357f0: re-aim at the target the host's sub-target map holds.
-                static_cast<CClientEquippedObj*>(launcher->m_Host)
-                    ->ApplySubTarget(launcher->m_Equip->GetID());
+                static_cast<CClientEquippedObj*>(launcher->GetHost())
+                    ->ApplySubTarget(launcher->GetEquip()->GetID());
                 if (leadAimed)
                 {
                     launcher->FireDirect(&aim);
@@ -888,7 +888,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                     // An unguided gun turns the sent point into world space through its
                     // target's transform (math engine DAT_00675540); every later launcher
                     // reuses it.
-                    CEGun* const gun = CEGun::Cast(launcher->m_Equip);
+                    CEGun* const gun = CEGun::Cast(launcher->GetEquip());
                     if (gun != nullptr && gun->MunitionArch()->m_Seeker == 0)
                     {
                         CSimple* target = nullptr;

@@ -161,9 +161,9 @@ void CFirstPersonCamera::Attach(IObjRW* object)
         // Retail calls slot 4 (get_orientation), whose body is folded with slot 3 and returns
         // the whole transform: twelve dwords into the world rotation + position.
         Transform const& objectXform = inspect->GetTransform();
-        space->m_ViewDirty = 1;
-        space->m_World = objectXform.rotation;
-        space->m_WorldPos = objectXform.translation;
+        space->MarkViewDirty();
+        space->SetWorld(objectXform.rotation);
+        space->SetWorldPos(objectXform.translation);
 
         long handle = 0;
         HardpointInfo info;
@@ -192,7 +192,7 @@ void CFirstPersonCamera::Attach(IObjRW* object)
 
         // The head's base orientation in world space; kept in a second stack copy.
         Matrix product;
-        math->MulMatrix(product, space->m_World, m_CockpitHPOrientation);
+        math->MulMatrix(product, space->GetWorld(), m_CockpitHPOrientation);
         Matrix const head = product;
 
         Vector const& objectPosition = static_cast<IObjInspect*>(again)->GetPosition();
@@ -200,7 +200,7 @@ void CFirstPersonCamera::Attach(IObjRW* object)
 
         // + world rotation x hardpoint position.
         Vector offset;
-        FirstPersonMathEngine()->TransformMatrix(offset, space->m_World,
+        FirstPersonMathEngine()->TransformMatrix(offset, space->GetWorld(),
                                                  m_CockpitHPPosition);
         position.x = offset.x + position.x;
         position.y = offset.y + position.y;
@@ -214,9 +214,9 @@ void CFirstPersonCamera::Attach(IObjRW* object)
 
         // retail +0x160 keeps the eye point; world = {head orientation, eye point}.
         m_EyePosition = position;
-        space->m_ViewDirty = 1;
-        space->m_World = head;
-        space->m_WorldPos = position;
+        space->MarkViewDirty();
+        space->SetWorld(head);
+        space->SetWorldPos(position);
     }
 
     m_JustAttached = 1;
@@ -393,9 +393,9 @@ void CFirstPersonCamera::Update(float deltaSeconds)
 
         ApplyShake(&final);
 
-        space->m_World = final;
-        space->m_WorldPos = m_EyePosition;
-        space->m_ViewDirty = 1;
+        space->SetWorld(final);
+        space->SetWorldPos(m_EyePosition);
+        space->MarkViewDirty();
     }
 
     // HUDCamera's update, then the attach flag drops.
@@ -564,7 +564,7 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
     // The head transform comes from the part whose name contains "cam", if any: IEngine slot
     // 0x98 into retail +0x13c and slot 0x90 into retail +0x130.
     long cameraPart = -1;
-    CompoundInstanceAnalyze(reinterpret_cast<long>(m_Mesh.m_EngineInstance),
+    CompoundInstanceAnalyze(reinterpret_cast<long>(m_Mesh.GetEngineInstance()),
                             &FindCockpitCameraPart, &cameraPart);
     if (cameraPart != -1)
     {

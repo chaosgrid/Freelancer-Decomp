@@ -82,8 +82,8 @@ void CUITextMsgButton::SetOrientation(Matrix const* newOrientation)
         return;
     Matrix identity;
     MatrixSetIdentity(identity);
-    DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.m_EngineInstance, &identity);
-    DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
+    DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.GetEngineInstance(), &identity);
+    DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
 }
 
 void CUITextMsgButton::ApplyCaptionLayout()

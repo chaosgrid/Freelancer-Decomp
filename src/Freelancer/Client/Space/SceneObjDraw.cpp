@@ -239,7 +239,7 @@ namespace
         // FUN_0051b250's head: the watcher at +0xc0 set, and the object it yields (watcher - 8)
         // non-null. There is no test of `this`; the caller test lives in SpaceApp::Update.
         CGameCamera* gc = static_cast<CGameCamera*>(cam);
-        return IsWatcherLive(gc->m_Watched);
+        return IsWatcherLive(gc->GetWatched());
     }
 
     // FUN_0051ed20 (thiscall on the queue DAT_00675360) -- for each of the five bucket vectors:
@@ -1794,7 +1794,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
                 gc->m_ClearColor[1] = b1;
                 gc->m_ClearColor[2] = b2;
             }
-            cam->m_Cut = 0;
+            cam->ClearCut();
             return;
         }
     }
@@ -1984,7 +1984,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
     gc->m_ClearColor[0] = clearR;
     gc->m_ClearColor[1] = clearG;
     gc->m_ClearColor[2] = clearB;
-    cam->m_Cut = 0;
+    cam->ClearCut();
 }
 
 void CHUDCamera::DrawSceneAndHUD(unsigned layerFlags, unsigned param2)

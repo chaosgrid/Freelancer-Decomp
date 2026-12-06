@@ -74,7 +74,7 @@ namespace
     bool HasInstance(CWinControl const* control)
     {
         // The `CMP [ESI+0x84],-1` every slot below inlines.
-        return control->m_MeshHolder.m_EngineInstance !=
+        return control->m_MeshHolder.GetEngineInstance() !=
                INVALID_INSTANCE_INDEX;
     }
 
@@ -118,13 +118,13 @@ namespace
         int cursorY = 0;
         GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
         Vector local;
-        local.x = (float)(((double)cursorX - cam->m_ScreenCenterX) /
-                                     cam->m_XScale * cam->m_ZNear);
-        local.y = (float)(((double)cursorY - cam->m_ScreenCenterY) /
-                                     cam->m_YScale * cam->m_ZNear);
-        local.z = -cam->m_ZNear;
+        local.x = (float)(((double)cursorX - cam->GetScreenCenterX()) /
+                                     cam->GetXScale() * cam->GetStoredZNear());
+        local.y = (float)(((double)cursorY - cam->GetScreenCenterY()) /
+                                     cam->GetYScale() * cam->GetStoredZNear());
+        local.z = -cam->GetStoredZNear();
         Matrix camOrientation;
-        camOrientation = cam->m_World; // DAT_0067dbfc
+        camOrientation = cam->GetWorld(); // DAT_0067dbfc
         Vector world;
         Win3DTransformByMatrix(world, camOrientation, local); // FUN_00423b90
         double const inv =
@@ -149,7 +149,7 @@ namespace
         cam->ScreenToNearPlane(local, (float)cursorX,
                                (float)cursorY);
         Matrix camOrientation;
-        camOrientation = cam->m_World;
+        camOrientation = cam->GetWorld();
         Vector world;
         ButtonMathEngine()->TransformMatrix(world, camOrientation, local);
         double const inv =
@@ -165,10 +165,10 @@ namespace
     // each times 1/255.
     void SetHolderTint(CClientMeshHolder* holder, unsigned char const* rgba)
     {
-        holder->m_UserFloats[0] = (float)((double)rgba[0] * INV255);
-        holder->m_UserFloats[1] = (float)((double)rgba[1] * INV255);
-        holder->m_UserFloats[2] = (float)((double)rgba[2] * INV255);
-        holder->m_UserFloats[4] = (float)((double)rgba[3] * INV255);
+        holder->SetUserFloat(0, (float)((double)rgba[0] * INV255));
+        holder->SetUserFloat(1, (float)((double)rgba[1] * INV255));
+        holder->SetUserFloat(2, (float)((double)rgba[2] * INV255));
+        holder->SetUserFloat(4, (float)((double)rgba[3] * INV255));
     }
 
     // FUN_00559aa0 (cdecl Button, Rgba; Draw pushes +0x335 as a third argument that the
@@ -187,7 +187,7 @@ namespace
             {
                 // GetInstanceExtent(+0x84, 1, &Size, &Centre) -- no instance test.
                 Vector centre;
-                DALib::g_Engine->GetInstanceExtent(button->m_MeshHolder.m_EngineInstance, 1, &size,
+                DALib::g_Engine->GetInstanceExtent(button->m_MeshHolder.GetEngineInstance(), 1, &size,
                                                  &centre);
             }
         }
@@ -334,8 +334,8 @@ void CNNButtonControl::SetPosition(Vector const* newPosition)
     {
         instance = m_Position;
     }
-    DALib::g_Engine->SetInstancePosition(m_MeshHolder.m_EngineInstance, &instance);
-    DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
+    DALib::g_Engine->SetInstancePosition(m_MeshHolder.GetEngineInstance(), &instance);
+    DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
 }
 
 void CNNButtonControl::SetOrientation(Matrix const* newOrientation)
@@ -352,8 +352,8 @@ void CNNButtonControl::SetOrientation(Matrix const* newOrientation)
     m_Orientation = result;
     if (!HasInstance(this))
         return;
-    DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.m_EngineInstance, &m_Orientation);
-    DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
+    DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.GetEngineInstance(), &m_Orientation);
+    DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
 }
 
 bool CNNButtonControl::Create(CWin3D* newParent, void* data)
@@ -413,8 +413,8 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
                 placed.z = m_Offset.z + m_Position.z;
                 placed.y = m_Offset.y + m_Position.y;
                 placed.x = m_Position.x + m_Offset.x;
-                DALib::g_Engine->SetInstancePosition(m_MeshHolder.m_EngineInstance, &placed);
-                DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
+                DALib::g_Engine->SetInstancePosition(m_MeshHolder.GetEngineInstance(), &placed);
+                DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
                 continue;
             }
             if (ini->IsValue("hardpoint"))
@@ -593,8 +593,8 @@ void CNNButtonControl::Draw()
         Vector angles;
         angles = {0.0f, m_SpinAngle, 0.0f};
         Matrix spun = RotateMatrix(angles);
-        DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.m_EngineInstance, &spun);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.GetEngineInstance(), &spun);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
     }
 
     // The colours. Glow starts black; both +0x330 bit-3 arms in retail produce the same pair,
@@ -661,7 +661,7 @@ void CNNButtonControl::Draw()
                    ((unsigned long)glow[0] << 16) |
                    ((unsigned long)glow[1] << 8) |
                    (unsigned long)glow[2];
-        SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.m_EngineInstance,
+        SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.GetEngineInstance(),
                                               1, glow, 1, 1.0f, 0); // FUN_00434630
     }
     Win3DDisable(WIN3D_DEPTH_TEST); // FUN_00421ed0(0xb71)
@@ -788,7 +788,7 @@ void CNNButtonControl::ShowToolTip()
     if (HasInstance(this))
     {
         Transform xform;
-        xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.m_EngineInstance);
+        xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.GetEngineInstance());
         info.m_WorldPos[0] = xform.translation.x;
         info.m_WorldPos[1] = xform.translation.y;
         info.m_WorldPos[2] = xform.translation.z;
@@ -897,8 +897,8 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
         placed.x = m_Offset.x + m_Position.x;
         placed.y = m_Offset.y + m_Position.y;
         placed.z = m_Offset.z + m_Position.z;
-        DALib::g_Engine->SetInstancePosition(m_MeshHolder.m_EngineInstance, &placed);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstancePosition(m_MeshHolder.GetEngineInstance(), &placed);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
     }
 
     if (hardpoint != nullptr)
@@ -940,7 +940,7 @@ namespace
     bool HasToggleInstance(CNNToggleButtonControl const* control)
     {
         // The `CMP [reg+0x37c],-1` the slots inline.
-        return control->m_ToggleMesh.m_EngineInstance !=
+        return control->m_ToggleMesh.GetEngineInstance() !=
                INVALID_INSTANCE_INDEX;
     }
 
@@ -972,7 +972,7 @@ namespace
         info.m_IDs = ids;
         info.m_IDsAlt = ids;
         Transform xform;
-        xform = *DALib::g_Engine->GetInstanceTransform(control->m_MeshHolder.m_EngineInstance);
+        xform = *DALib::g_Engine->GetInstanceTransform(control->m_MeshHolder.GetEngineInstance());
         info.m_WorldPos[0] = xform.translation.x;
         info.m_WorldPos[1] = xform.translation.y;
         info.m_WorldPos[2] = xform.translation.z;
@@ -1010,14 +1010,14 @@ void CNNToggleButtonControl::PlaceToggleMesh()
         placed.x = m_Offset.x + m_Position.x;
         placed.y = m_Offset.y + m_Position.y;
         placed.z = m_Offset.z + m_Position.z;
-        DALib::g_Engine->SetInstancePosition(m_ToggleMesh.m_EngineInstance, &placed);
-        DALib::g_Engine->UpdateInstance(m_ToggleMesh.m_EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstancePosition(m_ToggleMesh.GetEngineInstance(), &placed);
+        DALib::g_Engine->UpdateInstance(m_ToggleMesh.GetEngineInstance(), 0, nullptr);
         if (HasInstance(this))
         {
             Transform xform;
-            xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.m_EngineInstance);
-            DALib::g_Engine->SetInstanceOrientation(m_ToggleMesh.m_EngineInstance, &xform.rotation);
-            DALib::g_Engine->UpdateInstance(m_ToggleMesh.m_EngineInstance, 0, nullptr);
+            xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.GetEngineInstance());
+            DALib::g_Engine->SetInstanceOrientation(m_ToggleMesh.GetEngineInstance(), &xform.rotation);
+            DALib::g_Engine->UpdateInstance(m_ToggleMesh.GetEngineInstance(), 0, nullptr);
         }
     }
     RefreshAttachment(); // slot 35
@@ -1034,7 +1034,7 @@ bool CNNToggleButtonControl::Create(CWin3D* newParent, void* data)
     if (m_Mesh2.c_str()[0] != '\0')
     {
         m_ToggleMesh.LoadFromPath(m_Mesh2.c_str(), 0, false);
-        DALib::g_Engine->SetInstanceUserData(m_ToggleMesh.m_EngineInstance, &m_MeshHolder.m_UserFloats[0]);
+        DALib::g_Engine->SetInstanceUserData(m_ToggleMesh.GetEngineInstance(), m_MeshHolder.GetMutableUserFloats());
         PlaceToggleMesh();
     }
 
@@ -1066,7 +1066,7 @@ void CNNToggleButtonControl::Init(char const* newMeshPath, char const* newMesh2,
     if (newMesh2 != nullptr)
     {
         m_ToggleMesh.LoadFromPath(newMesh2, 0, false); // FUN_0059ec80(path, 0, 0)
-        DALib::g_Engine->SetInstanceUserData(m_ToggleMesh.m_EngineInstance, &m_MeshHolder.m_UserFloats[0]);
+        DALib::g_Engine->SetInstanceUserData(m_ToggleMesh.GetEngineInstance(), m_MeshHolder.GetMutableUserFloats());
         PlaceToggleMesh();
     }
 
@@ -1088,9 +1088,9 @@ void CNNToggleButtonControl::SetPosition(Vector const* newPosition)
     if (!HasInstance(this))
         return;
     Transform xform;
-    xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.m_EngineInstance);
-    DALib::g_Engine->SetInstanceMatrix(m_ToggleMesh.m_EngineInstance, &xform);
-    DALib::g_Engine->UpdateInstance(m_ToggleMesh.m_EngineInstance, 0, nullptr);
+    xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.GetEngineInstance());
+    DALib::g_Engine->SetInstanceMatrix(m_ToggleMesh.GetEngineInstance(), &xform);
+    DALib::g_Engine->UpdateInstance(m_ToggleMesh.GetEngineInstance(), 0, nullptr);
 }
 
 void CNNToggleButtonControl::SetOrientation(Matrix const* newOrientation)
@@ -1106,17 +1106,17 @@ void CNNToggleButtonControl::SetOrientation(Matrix const* newOrientation)
     m_Orientation = result;
     if (HasInstance(this))
     {
-        DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.m_EngineInstance, &m_Orientation);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.GetEngineInstance(), &m_Orientation);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
     }
     if (!HasToggleInstance(this))
         return;
     if (!HasInstance(this))
         return;
     Transform xform;
-    xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.m_EngineInstance);
-    DALib::g_Engine->SetInstanceOrientation(m_ToggleMesh.m_EngineInstance, &xform.rotation);
-    DALib::g_Engine->UpdateInstance(m_ToggleMesh.m_EngineInstance, 0, nullptr);
+    xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.GetEngineInstance());
+    DALib::g_Engine->SetInstanceOrientation(m_ToggleMesh.GetEngineInstance(), &xform.rotation);
+    DALib::g_Engine->UpdateInstance(m_ToggleMesh.GetEngineInstance(), 0, nullptr);
 }
 
 void CNNToggleButtonControl::Update()
@@ -1202,15 +1202,15 @@ void CNNToggleButtonControl::Draw()
     InstanceIndex instance = 0;
     if (m_ToggleState == 1)
     {
-        instance = m_ToggleMesh.m_EngineInstance;
-        const InstanceIndex saved = m_MeshHolder.m_EngineInstance;
-        m_MeshHolder.m_EngineInstance = instance;
+        instance = m_ToggleMesh.GetEngineInstance();
+        const InstanceIndex saved = m_MeshHolder.GetEngineInstance();
+        m_MeshHolder.SetEngineInstance(instance);
         CNNButtonControl::Draw(); // FUN_0055af90
-        m_MeshHolder.m_EngineInstance = saved;
+        m_MeshHolder.SetEngineInstance(saved);
     }
     else
     {
-        instance = m_MeshHolder.m_EngineInstance;
+        instance = m_MeshHolder.GetEngineInstance();
         CNNButtonControl::Draw(); // FUN_0055af90
     }
 
@@ -1290,8 +1290,8 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
             {
                 placed = m_Position;
             }
-            DALib::g_Engine->SetInstancePosition(m_ToggleMesh.m_EngineInstance, &placed);
-            DALib::g_Engine->UpdateInstance(m_ToggleMesh.m_EngineInstance, 0, nullptr);
+            DALib::g_Engine->SetInstancePosition(m_ToggleMesh.GetEngineInstance(), &placed);
+            DALib::g_Engine->UpdateInstance(m_ToggleMesh.GetEngineInstance(), 0, nullptr);
         }
         return CNNButtonControl::SetProperty(msg, a, b); // FUN_0055bc30
     }

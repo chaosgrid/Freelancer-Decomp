@@ -539,7 +539,7 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
             }
 
             // The first three floats are set to 1.0f again after the user-data hand-off.
-            DALib::g_Engine->SetInstanceUserData(newShell->handle.m_EngineInstance,
+            DALib::g_Engine->SetInstanceUserData(newShell->handle.GetEngineInstance(),
                                                &newShell->userData[0]);
             newShell->userData[0] = 1.0f;
             newShell->userData[1] = 1.0f;
@@ -910,11 +910,11 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
     Transform const& zoneXf = zone.GetTransform();
     Transform scaled;
     AcquireNebulaMath()->MulTransform(scaled, zoneXf, scaleXf);
-    DALib::g_Engine->SetInstanceMatrix(shell->handle.m_EngineInstance, &scaled);
+    DALib::g_Engine->SetInstanceMatrix(shell->handle.GetEngineInstance(), &scaled);
 
-    if (shell->handle.m_EngineInstance != INVALID_INSTANCE_INDEX)
+    if (shell->handle.GetEngineInstance() != INVALID_INSTANCE_INDEX)
     {
-        DALib::g_Renderer->RenderInstance(camera, shell->handle.m_EngineInstance, 1.0f, DRAW_NO_CULL | DRAW_PICK_SWITCH, nullptr,
+        DALib::g_Renderer->RenderInstance(camera, shell->handle.GetEngineInstance(), 1.0f, DRAW_NO_CULL | DRAW_PICK_SWITCH, nullptr,
                               nullptr);
     }
 
@@ -1593,7 +1593,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
     camPos = *camPosPtr;
     // The camera's cut flag, byte +0xbc of the camera object (CSpaceCamera::m_Cut, raised by
     // FUN_0054bd50 when the view jumps); retail reads it raw.
-    unsigned char const cameraCut = camera->m_Cut;
+    unsigned char const cameraCut = camera->GetCut();
 
     // Not yet fully inside (>= and unordered skip): re-orient the exterior bits when the +0x58
     // timer is above 1.0 or the camera cut, then restart that timer.

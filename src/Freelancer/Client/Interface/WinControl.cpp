@@ -43,7 +43,7 @@ namespace
     bool HasInstance(CWinControl const* control)
     {
         // Several slots inline this test instead of calling FUN_00420d60.
-        return control->m_MeshHolder.m_EngineInstance !=
+        return control->m_MeshHolder.GetEngineInstance() !=
                INVALID_INSTANCE_INDEX;
     }
 } // namespace
@@ -52,13 +52,13 @@ CWinControl::CWinControl()
 {
     // FUN_0059f860 (Win3D base ctor FUN_004b6790; holder ctor FUN_00420d40). Retail interleaves
     // the field stores.
-    ClientMeshHolderConstruct(&m_MeshHolder);
-    m_MeshHolder.m_UserFloats[3] = 1.0f;
-    m_MeshHolder.m_UserFloats[2] = 1.0f;
-    m_MeshHolder.m_UserFloats[1] = 1.0f;
-    m_MeshHolder.m_UserFloats[0] = 1.0f;
-    m_MeshHolder.m_UserFloats[4] = 1.0f;
-    m_MeshHolder.m_AnimOrArchIndex = -1;
+    m_MeshHolder.Construct();
+    m_MeshHolder.SetUserFloat(3, 1.0f);
+    m_MeshHolder.SetUserFloat(2, 1.0f);
+    m_MeshHolder.SetUserFloat(1, 1.0f);
+    m_MeshHolder.SetUserFloat(0, 1.0f);
+    m_MeshHolder.SetUserFloat(4, 1.0f);
+    m_MeshHolder.SetAnimOrArchIndex(-1);
 
     SetIdentity3X3(&m_AttachOrientation);
     m_AttachPosition.z = 0.0f;
@@ -126,7 +126,7 @@ bool CWinControl::HitTest(Vector const* ray)
     xform.translation = {0.0f, 0.0f, 0.0f};
     if (m_MeshHolder.HasInstance())
     {
-        xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.m_EngineInstance);
+        xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.GetEngineInstance());
     }
     else
     {
@@ -182,7 +182,7 @@ void CWinControl::SetPosition(Vector const* newPosition)
         {
             placed = m_Position;
         }
-        SetInstancePositionAndUpdate(m_MeshHolder.m_EngineInstance, &placed);
+        SetInstancePositionAndUpdate(m_MeshHolder.GetEngineInstance(), &placed);
     }
 
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
@@ -195,9 +195,9 @@ void CWinControl::SetOrientation(Matrix const* newOrientation)
     m_Orientation = *newOrientation;
     if (m_MeshHolder.HasInstance())
     {
-        DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.m_EngineInstance,
+        DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.GetEngineInstance(),
                                               const_cast<Matrix*>(newOrientation));
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
     }
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->SetOrientation(newOrientation);
@@ -238,14 +238,14 @@ void CWinControl::DrawStaticMesh()
         return;
 
     Win3DDisable(WIN3D_DEPTH_TEST);
-    m_MeshHolder.m_UserFloats[0] =
-        (float)((double)g_HUDChromeColorRGBA[0] * INV255);
-    m_MeshHolder.m_UserFloats[1] =
-        (float)((double)g_HUDChromeColorRGBA[1] * INV255);
-    m_MeshHolder.m_UserFloats[2] =
-        (float)((double)g_HUDChromeColorRGBA[2] * INV255);
-    m_MeshHolder.m_UserFloats[4] =
-        (float)((double)g_HUDChromeColorRGBA[3] * INV255);
+    m_MeshHolder.SetUserFloat(0,
+        (float)((double)g_HUDChromeColorRGBA[0] * INV255));
+    m_MeshHolder.SetUserFloat(1,
+        (float)((double)g_HUDChromeColorRGBA[1] * INV255));
+    m_MeshHolder.SetUserFloat(2,
+        (float)((double)g_HUDChromeColorRGBA[2] * INV255));
+    m_MeshHolder.SetUserFloat(4,
+        (float)((double)g_HUDChromeColorRGBA[3] * INV255));
     m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
     Win3DDisable(WIN3D_DEPTH_TEST);
 }
@@ -334,7 +334,7 @@ void CWinControl::LoadINI(char const* path)
             placed.z = m_Offset.z + m_Position.z;
             placed.y = m_Offset.y + m_Position.y;
             placed.x = m_Offset.x + m_Position.x;
-            SetInstancePositionAndUpdate(m_MeshHolder.m_EngineInstance, &placed);
+            SetInstancePositionAndUpdate(m_MeshHolder.GetEngineInstance(), &placed);
             continue;
         }
         if (ini.IsValue("subcontrol"))
@@ -470,7 +470,7 @@ bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
     // +0xa8 added.
     if (m_MeshHolder.HasInstance())
     {
-        const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.m_EngineInstance);
+        const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.GetEngineInstance());
         DALib::g_Engine->ReleaseHandle(archetype);
         NameKey key;
         key.name = name;
@@ -525,8 +525,8 @@ void CWinControl::SetMesh(char const* path, char const* materialPath)
         xform.translation.x = m_Offset.x + m_Position.x;
         xform.translation.y = m_Offset.y + m_Position.y;
         xform.translation.z = m_Offset.z + m_Position.z;
-        DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.m_EngineInstance, &xform);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.GetEngineInstance(), &xform);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
     }
     RefreshAttachment();
 }
@@ -601,7 +601,7 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             placed = m_Position;
         }
-        SetInstancePositionAndUpdate(m_MeshHolder.m_EngineInstance, &placed);
+        SetInstancePositionAndUpdate(m_MeshHolder.GetEngineInstance(), &placed);
         return 0;
     }
     case WIN_PROP_GET_OFFSET:
@@ -620,15 +620,15 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
             xform.translation.x = m_Position.x + m_Offset.x;
             xform.translation.y = m_Position.y + m_Offset.y;
             xform.translation.z = m_Position.z + m_Offset.z;
-            DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.m_EngineInstance, &xform);
-            DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
+            DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.GetEngineInstance(), &xform);
+            DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
         }
         return 1;
     case WIN_PROP_FLAG2D2:
         m_Field2d2 = (a != 0) ? 1 : 0;
         return 1;
     case WIN_PROP_GET_INSTANCE:
-        return (intptr_t)m_MeshHolder.m_EngineInstance;
+        return (intptr_t)m_MeshHolder.GetEngineInstance();
     case WIN_PROP_GET_MESH_PATH:
         strncpy(reinterpret_cast<char*>(a), m_MeshPath, (size_t)b);
         return 0;

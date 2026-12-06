@@ -142,7 +142,7 @@ void CSpaceApp::UpdateSpaceDocking()
         // The object the active camera (not tested again after the frame's own test)
         // watches through its +0xc0 BaseWatcher; null when nothing is watched.
         CGameCamera* const cam = GetActiveSpaceCamera();
-        IObjRW* const watchedObjRW = WatchedObject(cam->m_Watched);
+        IObjRW* const watchedObjRW = WatchedObject(cam->GetWatched());
         // The camera must be watching exactly the player's ship.
         CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
         if (eqObj != nullptr && watchedObjRW == GetPlayerObjRW())
@@ -223,7 +223,7 @@ CSpaceApp::CSpaceApp()
     m_ThirdPerson.Construct();                  // FUN_00518600 on retail +0x1b0
     m_Turret.Construct();                       // FUN_0051a210 on retail +0x3c8
     m_RearView.Construct();                     // FUN_0051ad30 on retail +0x500
-    DeathCameraConstruct(&m_Death);             // FUN_0051b2f0, 4 floats, vt 0x005e061c (retail +0x60c)
+    m_Death.Construct();                        // FUN_0051b2f0, 4 floats, vt 0x005e061c (retail +0x60c)
     m_Script.Construct();                       // FUN_0051e100 on retail +0x760
     StaticCameraConstruct(&m_Static);           // FUN_0051b2f0, vt 0x005e0594 (retail +0x9a4)
     m_Docking.Construct();                      // FUN_0051ea20 on retail +0xa9c
@@ -577,7 +577,7 @@ void SpaceAppArmDeathCamera()
                 HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
             if (GetHUDStatus()->m_TurretView == 1)
                 HUDPostCommand(USER_AUTO_TURRET, 0);
-            death->m_MaxDriftSpeed = 100.0f;
+            death->SetMaxDriftSpeed(100.0f);
             crowded = true;
         }
         else
@@ -588,10 +588,10 @@ void SpaceAppArmDeathCamera()
         }
     }
     if (!crowded)
-        death->m_MaxDriftSpeed = 200.0f;
+        death->SetMaxDriftSpeed(200.0f);
 
     // A first-person view goes to "third_person" on the player's object first.
-    death->m_DriftDamping = 0.5f;
+    death->SetDriftDamping(0.5f);
     if (g_SpaceApp.m_ActiveCamera == &g_SpaceApp.m_FirstPerson)
         SwitchSpaceCameraMode("third_person", GetPlayerObjRW());
 
@@ -600,13 +600,13 @@ void SpaceAppArmDeathCamera()
     CSpaceCamera* const listener = static_cast<CSpaceCamera*>(GetClientSoundListenerObject());
     const float* const src = (const float*)AsCamera(listener)->GetOrientation();
     CSpaceCamera* const deathBase = death;
-    deathBase->m_ViewDirty = 1;
-    memcpy(&deathBase->m_World, src, 9 * sizeof(float));
-    memcpy(&deathBase->m_WorldPos, src + 9, 3 * sizeof(float));
-    death->m_ShakeOrientation = *reinterpret_cast<const Matrix*>(src);
-    death->m_DriftPosition = {src[9], src[10], src[11]};
-    death->m_ShakeTimer = death->m_ShakeDuration;
-    death->m_DriftSpeed = 1.0f;
+    deathBase->MarkViewDirty();
+    memcpy(&deathBase->GetMutableWorld(), src, 9 * sizeof(float));
+    memcpy(&deathBase->GetMutableWorldPos(), src + 9, 3 * sizeof(float));
+    death->SetShakeOrientation(*reinterpret_cast<const Matrix*>(src));
+    death->SetDriftPosition({src[9], src[10], src[11]});
+    death->RestartShake();
+    death->SetDriftSpeed(1.0f);
 
     // The player's object narrowed with mask 0x103 (a CEqObj); control exclusion 3 set unless
     // it already is.
@@ -622,9 +622,9 @@ void SetStaticCameraTransform(const Transform* csys)
 {
     // FUN_0054bb50. The Csys and the view-dirty byte are written before the guard.
     CSpaceCamera* const staticObject = &g_SpaceApp.m_Static;
-    staticObject->m_ViewDirty = 1;
-    staticObject->m_World = csys->rotation;
-    staticObject->m_WorldPos = csys->translation;
+    staticObject->MarkViewDirty();
+    staticObject->SetWorld(csys->rotation);
+    staticObject->SetWorldPos(csys->translation);
 
     if (g_SpaceApp.m_CameraReady != 0)
         SwitchSpaceCameraMode("static", nullptr);

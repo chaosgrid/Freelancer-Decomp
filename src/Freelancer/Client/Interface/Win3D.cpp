@@ -1387,7 +1387,7 @@ namespace
             Vector local;
             cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
             Matrix orientation;
-            orientation = cam->m_World;
+            orientation = cam->GetWorld();
             Vector world;
             Win3DTransformByMatrix(world, orientation, local);
             NormalizeInPlace(world);

@@ -99,6 +99,7 @@ struct CScriptCamera : CGameCamera
     void Update(float deltaSeconds) override;
 
 
+private:
     // +0x0f4 (retail +0x0f8)  the live IScriptEngine, or null when no script is loaded. Released through its own
     // slot 8; the two entity handles below are handed back through its slot 0x34 first.
     IScriptEngine*             m_Script;
@@ -117,6 +118,7 @@ struct CScriptCamera : CGameCamera
     Matrix                     m_Orientation;
     Vector                      m_Position;     // +0x234 .. +0x240 (retail +0x238 .. +0x244)
 
+public:
     // 0x0051e100. Runs the CGameCamera ctor, then allocates the two transform sinks. Either
     // allocation may fail and retail simply stores the null -- so may this.
     void Construct();
@@ -130,19 +132,30 @@ struct CScriptCamera : CGameCamera
     //   * a null ScriptName clears the name;
     //   * a null Transform leaves the stored transform alone.
     void Setup(const char* scriptName, IObjRW* object, const Transform* transform);
+
+private:
+    // The shared head of the setup and the deactivate: hand both entity handles back to the
+    // script engine, release it, and forget the name and the driven object.
+    void TearDownScript();
+
+    struct LayoutCheck;
 };
 
-static_assert(offsetof(CScriptCamera, m_Script) == 0x0f4, "SC +0x0f4");
-static_assert(offsetof(CScriptCamera, m_CameraTransform) == 0x0f8, "SC +0x0f8");
-static_assert(offsetof(CScriptCamera, m_ObjectTransform) == 0xfc, "SC +0xfc");
-static_assert(offsetof(CScriptCamera, m_CameraEntity) == 0x100, "SC +0x100");
-static_assert(offsetof(CScriptCamera, m_ObjectEntity) == 0x104, "SC +0x104");
-static_assert(offsetof(CScriptCamera, m_NameLength) == 0x108, "SC +0x108");
-static_assert(offsetof(CScriptCamera, m_Name) == 0x10c, "SC +0x10c");
+struct CScriptCamera::LayoutCheck
+{
+    static_assert(offsetof(CScriptCamera, m_Script) == 0x0f4, "SC +0x0f4");
+    static_assert(offsetof(CScriptCamera, m_CameraTransform) == 0x0f8, "SC +0x0f8");
+    static_assert(offsetof(CScriptCamera, m_ObjectTransform) == 0xfc, "SC +0xfc");
+    static_assert(offsetof(CScriptCamera, m_CameraEntity) == 0x100, "SC +0x100");
+    static_assert(offsetof(CScriptCamera, m_ObjectEntity) == 0x104, "SC +0x104");
+    static_assert(offsetof(CScriptCamera, m_NameLength) == 0x108, "SC +0x108");
+    static_assert(offsetof(CScriptCamera, m_Name) == 0x10c, "SC +0x10c");
 
-// The name buffer runs right up against the transform: 0x10c + 0x104 == 0x210.
-static_assert(offsetof(CScriptCamera, m_Orientation) == 0x210, "SC +0x210");
-static_assert(offsetof(CScriptCamera, m_Position) == 0x234, "SC +0x234");
+    // The name buffer runs right up against the transform: 0x10c + 0x104 == 0x210.
+    static_assert(offsetof(CScriptCamera, m_Orientation) == 0x210, "SC +0x210");
+    static_assert(offsetof(CScriptCamera, m_Position) == 0x234, "SC +0x234");
+};
+
 static_assert(sizeof(CScriptCamera) == 0x240, "ScriptCamera is 0x240 (retail 0x244)");
 
 

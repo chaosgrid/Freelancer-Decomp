@@ -1909,7 +1909,7 @@ void CNavBar::MakeScaledBackground(float scale, char const* mesh, Vector const* 
 
     // The instance's rotation reset to identity scaled by Scale (its
     // translation kept), SetInstanceMatrix, UpdateInstance. No null or -1 test.
-    const InstanceIndex instance = m_ScaledBackground->m_MeshHolder.m_EngineInstance;
+    const InstanceIndex instance = m_ScaledBackground->m_MeshHolder.GetEngineInstance();
     Transform xform;
     MatrixSetIdentity(xform.rotation);
     const Transform* const currentTransform = DALib::g_Engine->GetInstanceTransform(instance);

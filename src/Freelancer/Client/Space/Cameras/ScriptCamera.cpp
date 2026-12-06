@@ -87,42 +87,42 @@ namespace
         MatrixSetIdentity(orientation9);
         position3->x = 0.0f; position3->y = 0.0f; position3->z = 0.0f;
     }
-
-    // The shared head of the setup (0x0051e3b0) and the deactivate (0x0051e660): hand both
-    // entity handles back to the script engine, release it, and forget the name and the driven
-    // object.
-    void TearDownScript(CScriptCamera* cam)
-    {
-        if (cam->m_Script == nullptr)
-            return;
-
-        IScriptEngine* const script = cam->m_Script;
-
-        // Each handle is returned only if bound, and reset to -1.
-        if (cam->m_CameraEntity != -1)
-        {
-            script->DetachEntity(cam->m_CameraEntity);
-            cam->m_CameraEntity = -1;
-        }
-        if (cam->m_ObjectEntity != -1)
-        {
-            // Retail re-reads Script from the object here rather than reusing the register.
-            cam->m_Script->DetachEntity(cam->m_ObjectEntity);
-            cam->m_ObjectEntity = -1;
-        }
-
-        cam->m_Script->Release();
-
-        cam->m_Script = nullptr;
-        cam->m_NameLength = 0;
-        cam->m_Name[0] = '\0';
-
-        // Retail tests the watcher's stored pointer, so an empty watcher is left alone. The sink
-        // pointer at retail +0x100 itself is NOT tested.
-        if (cam->m_ObjectTransform->m_Watched.Target() != nullptr)
-            cam->m_ObjectTransform->m_Watched.Set(nullptr);
-    }
 } // namespace
+
+// The shared head of the setup (0x0051e3b0) and the deactivate (0x0051e660): hand both
+// entity handles back to the script engine, release it, and forget the name and the driven
+// object.
+void CScriptCamera::TearDownScript()
+{
+    if (m_Script == nullptr)
+        return;
+
+    IScriptEngine* const script = m_Script;
+
+    // Each handle is returned only if bound, and reset to -1.
+    if (m_CameraEntity != -1)
+    {
+        script->DetachEntity(m_CameraEntity);
+        m_CameraEntity = -1;
+    }
+    if (m_ObjectEntity != -1)
+    {
+        // Retail re-reads Script from the object here rather than reusing the register.
+        m_Script->DetachEntity(m_ObjectEntity);
+        m_ObjectEntity = -1;
+    }
+
+    m_Script->Release();
+
+    m_Script = nullptr;
+    m_NameLength = 0;
+    m_Name[0] = '\0';
+
+    // Retail tests the watcher's stored pointer, so an empty watcher is left alone. The sink
+    // pointer at retail +0x100 itself is NOT tested.
+    if (m_ObjectTransform->m_Watched.Target() != nullptr)
+        m_ObjectTransform->m_Watched.Set(nullptr);
+}
 
 // ---------------------------------------------------------------- the two transform sinks
 
@@ -329,7 +329,7 @@ void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const Transfor
     // FUN_0051e3b0. No null test on `this` or on the retail +0x100 sink.
 
     // An already-loaded script is torn down first, so this doubles as the reset.
-    TearDownScript(this);
+    TearDownScript();
 
     // The object sink watches the new object's Watchable (null for none; same short-circuit as
     // CGameCamera::Attach).
@@ -466,7 +466,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
 void CScriptCamera::Deactivate()
 {
     // 0x0051e660. The rest runs whether or not there was a script.
-    TearDownScript(this);
+    TearDownScript();
 
     // The base deactivate is the empty IDPMsgHandler::OnDisconnect.
 
@@ -500,9 +500,9 @@ void CScriptCamera::Update(float deltaSeconds)
     ScriptCameraMathEngine()->MulTransform(world, AsTransform(m_Orientation), local);
 
     CSpaceCamera* const base = this;
-    base->m_World = world.rotation;
-    base->m_WorldPos = world.translation;
-    base->m_ViewDirty = 1;
+    base->SetWorld(world.rotation);
+    base->SetWorldPos(world.translation);
+    base->MarkViewDirty();
 }
 
 char const* CScriptCamera::GetName()

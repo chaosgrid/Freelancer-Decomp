@@ -14,13 +14,13 @@
 CWinObject::CWinObject()
 {
     // FUN_004c9060 (Win3D base ctor inlined; holder ctor FUN_00420d40).
-    ClientMeshHolderConstruct(&m_MeshHolder);
-    m_MeshHolder.m_UserFloats[4] = 1.0f;
-    m_MeshHolder.m_UserFloats[3] = 1.0f;
-    m_MeshHolder.m_UserFloats[2] = 1.0f;
-    m_MeshHolder.m_UserFloats[1] = 1.0f;
-    m_MeshHolder.m_UserFloats[0] = 1.0f;
-    m_MeshHolder.m_AnimOrArchIndex = -1;
+    m_MeshHolder.Construct();
+    m_MeshHolder.SetUserFloat(4, 1.0f);
+    m_MeshHolder.SetUserFloat(3, 1.0f);
+    m_MeshHolder.SetUserFloat(2, 1.0f);
+    m_MeshHolder.SetUserFloat(1, 1.0f);
+    m_MeshHolder.SetUserFloat(0, 1.0f);
+    m_MeshHolder.SetAnimOrArchIndex(-1);
     m_TintRGBA[3] = 0;
     m_TintRGBA[2] = 0;
     m_TintRGBA[1] = 0;
@@ -66,7 +66,7 @@ void CWinObject::Update()
             child->UpdateInactive();
         child = next;
     }
-    DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.m_EngineInstance, &m_Placement);
+    DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.GetEngineInstance(), &m_Placement);
 }
 
 bool CWinObject::LoadMeshAndCreate(CWin3D* parent, char const* meshPath,
@@ -97,7 +97,7 @@ void CWinObject::Draw()
     if ((m_DrawFlags & 1) != 0)
     {
         unsigned char const lighting = (unsigned char)((~m_DrawFlags >> 1) & 1);
-        SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.m_EngineInstance, 1,
+        SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.GetEngineInstance(), 1,
                                                m_TintRGBA, lighting, 1.0f, 0);
     }
 }

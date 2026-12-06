@@ -540,13 +540,13 @@ float HUDVectorAngle(float x, float y)
 CHUD_Steer::CHUD_Steer(INIReader& reader)
 {
     // Inlined in FUN_004c84a0 after operator new(0x74).
-    ClientMeshHolderConstruct(&m_MeshHolder);
-    m_MeshHolder.m_UserFloats[4] = 1.0f;
-    m_MeshHolder.m_UserFloats[3] = 1.0f;
-    m_MeshHolder.m_UserFloats[2] = 1.0f;
-    m_MeshHolder.m_UserFloats[1] = 1.0f;
-    m_MeshHolder.m_UserFloats[0] = 1.0f;
-    m_MeshHolder.m_AnimOrArchIndex = -1;
+    m_MeshHolder.Construct();
+    m_MeshHolder.SetUserFloat(4, 1.0f);
+    m_MeshHolder.SetUserFloat(3, 1.0f);
+    m_MeshHolder.SetUserFloat(2, 1.0f);
+    m_MeshHolder.SetUserFloat(1, 1.0f);
+    m_MeshHolder.SetUserFloat(0, 1.0f);
+    m_MeshHolder.SetAnimOrArchIndex(-1);
     m_Name = "Steer";
     m_Byte38 = 0;
     m_Target.Set(nullptr);
@@ -569,7 +569,7 @@ CHUD_Steer::~CHUD_Steer()
 {
     // FUN_004c8c20; the holder's own destructor then runs the same release again and finds
     // nothing.
-    if (m_MeshHolder.m_EngineInstance != INVALID_INSTANCE_INDEX)
+    if (m_MeshHolder.GetEngineInstance() != INVALID_INSTANCE_INDEX)
         m_MeshHolder.ReleaseWithAnim();
 }
 
@@ -655,10 +655,10 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
 
     // The HUD chrome colour into the holder's user floats.
     double const inv255 = 0.003921568859368563; // DAT_005c7f68
-    m_MeshHolder.m_UserFloats[0] = (float)(g_HUDChromeColorRGBA[0] * inv255);
-    m_MeshHolder.m_UserFloats[1] = (float)(g_HUDChromeColorRGBA[1] * inv255);
-    m_MeshHolder.m_UserFloats[2] = (float)(g_HUDChromeColorRGBA[2] * inv255);
-    m_MeshHolder.m_UserFloats[4] = (float)(g_HUDChromeColorRGBA[3] * inv255);
+    m_MeshHolder.SetUserFloat(0, (float)(g_HUDChromeColorRGBA[0] * inv255));
+    m_MeshHolder.SetUserFloat(1, (float)(g_HUDChromeColorRGBA[1] * inv255));
+    m_MeshHolder.SetUserFloat(2, (float)(g_HUDChromeColorRGBA[2] * inv255));
+    m_MeshHolder.SetUserFloat(4, (float)(g_HUDChromeColorRGBA[3] * inv255));
 
     // The roll is multiplied by -0.99999994f (DAT_005d6ee0), not negated.
     Matrix rotation;
@@ -695,9 +695,9 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
                                                    0.10000000149011612);
             g_HUDSteerMath->Scale(xform.rotation, xform.rotation, scale);
 
-            DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.m_EngineInstance, &xform);
-            DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
-            DALib::g_Renderer->RenderInstance(Win3DGetCamera(), m_MeshHolder.m_EngineInstance, 1.0f, 0, nullptr,
+            DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.GetEngineInstance(), &xform);
+            DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
+            DALib::g_Renderer->RenderInstance(Win3DGetCamera(), m_MeshHolder.GetEngineInstance(), 1.0f, 0, nullptr,
                                    nullptr);
 
             // The unrounded sum is compared against the length.

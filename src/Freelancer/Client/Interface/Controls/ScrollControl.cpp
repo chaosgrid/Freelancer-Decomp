@@ -51,8 +51,8 @@ namespace
     {
         if (!holder->HasInstance())
             return;
-        DALib::g_Engine->SetInstanceMatrix(holder->m_EngineInstance, xform);
-        DALib::g_Engine->UpdateInstance(holder->m_EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstanceMatrix(holder->GetEngineInstance(), xform);
+        DALib::g_Engine->UpdateInstance(holder->GetEngineInstance(), 0, nullptr);
     }
 
     // The same with SetInstancePosition (the "<part>_offset" keys).
@@ -60,8 +60,8 @@ namespace
     {
         if (!holder->HasInstance())
             return;
-        DALib::g_Engine->SetInstancePosition(holder->m_EngineInstance, position);
-        DALib::g_Engine->UpdateInstance(holder->m_EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstancePosition(holder->GetEngineInstance(), position);
+        DALib::g_Engine->UpdateInstance(holder->GetEngineInstance(), 0, nullptr);
     }
 
     // The "<part>_mesh" sequence.
@@ -199,16 +199,16 @@ CScrollControl::CScrollControl()
 {
     // FUN_0057fd50. Retail sets the working transforms to identity a second time; same values,
     // not repeated here.
-    ClientMeshHolderConstruct(&m_Back.holder);
+    m_Back.holder.Construct();
     TransformSetIdentity(m_Back.xform);
     TransformSetIdentity(m_Back.hp);
-    ClientMeshHolderConstruct(&m_Next.holder);
+    m_Next.holder.Construct();
     TransformSetIdentity(m_Next.xform);
     TransformSetIdentity(m_Next.hp);
-    ClientMeshHolderConstruct(&m_Prev.holder);
+    m_Prev.holder.Construct();
     TransformSetIdentity(m_Prev.xform);
     TransformSetIdentity(m_Prev.hp);
-    ClientMeshHolderConstruct(&m_ThumbHolder);
+    m_ThumbHolder.Construct();
     TransformSetIdentity(m_ThumbStart);
     TransformSetIdentity(m_ThumbEnd);
     TransformSetIdentity(m_ThumbXform);
@@ -935,7 +935,7 @@ void CScrollControl::Draw()
             DrawPartMesh(&m_Back.holder, &idle);
         Win3DDisable(WIN3D_DEPTH_TEST);
         unsigned long tint = idle;
-        SubmitWin3DTintedEngineInstanceWrapped(camera, m_Back.holder.m_EngineInstance, 1,
+        SubmitWin3DTintedEngineInstanceWrapped(camera, m_Back.holder.GetEngineInstance(), 1,
                                                reinterpret_cast<unsigned char const*>(&tint), 1,
                                                1.0f, 0);
     }
@@ -968,7 +968,7 @@ void CScrollControl::Draw()
     if (m_ThumbNoMeshRender == 0)
         DrawPartMesh(&m_ThumbHolder, &idle);
     unsigned long tint = (m_Dragging != 0 || m_ThumbHover != 0) ? hot : idle;
-    SubmitWin3DTintedEngineInstanceWrapped(camera, m_ThumbHolder.m_EngineInstance, 1,
+    SubmitWin3DTintedEngineInstanceWrapped(camera, m_ThumbHolder.GetEngineInstance(), 1,
                                            reinterpret_cast<unsigned char const*>(&tint), 1, 1.0f,
                                            0);
     Win3DDisable(WIN3D_DEPTH_TEST);
@@ -1059,13 +1059,13 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     int const cursorX = CursorPixelX();
     int const cursorY = CursorPixelY();
     Vector local;
-    local.x = (float)(((double)cursorX - cam->m_ScreenCenterX) /
-                                 cam->m_XScale * cam->m_ZNear);
-    local.y = (float)(((double)cursorY - cam->m_ScreenCenterY) /
-                                 cam->m_YScale * cam->m_ZNear);
-    local.z = -cam->m_ZNear;
+    local.x = (float)(((double)cursorX - cam->GetScreenCenterX()) /
+                                 cam->GetXScale() * cam->GetStoredZNear());
+    local.y = (float)(((double)cursorY - cam->GetScreenCenterY()) /
+                                 cam->GetYScale() * cam->GetStoredZNear());
+    local.z = -cam->GetStoredZNear();
     Matrix camOrientation;
-    camOrientation = cam->m_World;
+    camOrientation = cam->GetWorld();
     Vector world;
     ScrollControlMath()->TransformMatrix(world, camOrientation, local);
     double const inv = 1.0 / sqrt(((double)world.x * world.x +

@@ -33,9 +33,14 @@ struct CClientEquip : INotify
     CClientEquip(CClientEquip const&) = delete;
     CClientEquip& operator=(CClientEquip const&) = delete;
 
+protected:
     CEquip* m_Equip;                              // +0x04
     CClientGameobj* m_Host;                       // +0x08
     Archetype::Explosion* m_SeparationExplosion;  // +0x0c
+
+public:
+    CEquip* GetEquip() const { return m_Equip; }
+    CClientGameobj* GetHost() const { return m_Host; }
 
     // FUN_00531a30 -- the ClientEquip constructor body every type constructor runs first (called by
     // FUN_0052c830, inlined into most others): the fields, CEquip::ConnectClientEquip, the attached

@@ -228,6 +228,7 @@ namespace
         // host's effect list.
         unsigned char Activate();
 
+    private:
         // +0x10 the 0x10-byte effect companion {arch, ISoundSource*, effect, CGameLight*}; only
         // the effect slot is ever filled here (the CliEquipLight).
         EffectCompanion m_Companion;
@@ -1732,32 +1733,13 @@ namespace
     // CliTradeLaneAddEffectRef in CliArch.cpp; its release FUN_0040c7d0 is
     // Archetype::CliTradeLaneReleaseEffectRef.
 
-    void CliEquipFXBaseFill(CCliEquipFXBase* wrapper, CEquip* equip, CClientGameobj* host)
-    {
-        // FUN_00531a30 (inlined into most type constructors). No test of Equip; an attached
-        // equipment's separation_explosion is resolved and referenced when found.
-        wrapper->m_Equip = equip;
-        wrapper->m_Host = host;
-        wrapper->m_SeparationExplosion = nullptr;
-        equip->ConnectClientEquip(wrapper);
-        CAttachedEquip* const attached = CAttachedEquip::Cast(equip);
-        if (attached == nullptr ||
-            attached->AttachedEquipArch()->m_SeparationExplosion.IsEmpty())
-            return;
-
-        wrapper->m_SeparationExplosion =
-            Archetype::GetExplosion(attached->AttachedEquipArch()->m_SeparationExplosion);
-        if (wrapper->m_SeparationExplosion != nullptr)
-            ExplosionArchAddRef(wrapper->m_SeparationExplosion);
-    }
-
     CCliShieldGenEquipFX* CliShieldGenEquipFXConstruct(CEquip* equip, CClientGameobj* host)
     {
         // Factory arm: operator new(0x10), null-tested; FUN_0052eb10.
         CCliShieldGenEquipFX* wrapper = new (std::nothrow) CCliShieldGenEquipFX();
         if (wrapper == nullptr)
             return nullptr;
-        CliEquipFXBaseFill(wrapper, equip, host);
+        wrapper->BaseFill(equip, host);
         return wrapper;
     }
 
@@ -1767,7 +1749,7 @@ namespace
         CCliCloakEquipFX* wrapper = new (std::nothrow) CCliCloakEquipFX();
         if (wrapper == nullptr)
             return nullptr;
-        CliEquipFXBaseFill(wrapper, equip, host);
+        wrapper->BaseFill(equip, host);
         return wrapper;
     }
 
@@ -1777,7 +1759,7 @@ namespace
         CCliRepairDroidEquipFX* wrapper = new (std::nothrow) CCliRepairDroidEquipFX();
         if (wrapper == nullptr)
             return nullptr;
-        CliEquipFXBaseFill(wrapper, equip, host);
+        wrapper->BaseFill(equip, host);
         wrapper->m_Companion.m_EffectArch = nullptr;
         wrapper->m_Companion.m_Sound = nullptr;
         wrapper->m_Companion.m_Effect = nullptr;
@@ -1849,7 +1831,7 @@ namespace
         CCliShieldEquipFX* wrapper = new (std::nothrow) CCliShieldEquipFX();
         if (wrapper == nullptr)
             return nullptr;
-        CliEquipFXBaseFill(wrapper, equip, host);
+        wrapper->BaseFill(equip, host);
         wrapper->m_CollapseSound = nullptr;
         wrapper->m_RebuiltSound = nullptr;
         wrapper->LoadSounds();
@@ -1862,7 +1844,7 @@ namespace
         CCliTractorEquipFX* wrapper = new (std::nothrow) CCliTractorEquipFX();
         if (wrapper == nullptr)
             return nullptr;
-        CliEquipFXBaseFill(wrapper, equip, host);
+        wrapper->BaseFill(equip, host);
         wrapper->m_BeamCompanion.m_EffectArch = nullptr;
         wrapper->m_OperatingCompanion.m_EffectArch = nullptr;
         wrapper->m_BeamCompanion.m_Sound = nullptr;
@@ -1877,7 +1859,7 @@ namespace
         // Each use re-reads the companion archetype (null without an equipment), and the
         // +0x58 / +0x5c address is taken either way.
         Archetype::CCliTractorArchetype const* const comp = static_cast<Archetype::CCliTractorArchetype const*>(
-            wrapper->m_Equip != nullptr ? wrapper->m_Equip->EquipArch()->m_Companion : nullptr);
+            wrapper->GetEquip() != nullptr ? wrapper->GetEquip()->EquipArch()->m_Companion : nullptr);
         IDString const* const operating = &comp->m_OperatingEffect;
         if (!operating->IsEmpty())
         {
@@ -2044,7 +2026,7 @@ namespace
         CCliThrusterEquipFX* wrapper = new (std::nothrow) CCliThrusterEquipFX();
         if (wrapper == nullptr)
             return nullptr;
-        CliEquipFXBaseFill(wrapper, equip, host);
+        wrapper->BaseFill(equip, host);
         wrapper->m_Companion.m_EffectArch = nullptr;
         wrapper->m_Companion.m_Sound = nullptr;
         wrapper->m_Companion.m_Effect = nullptr;
@@ -2134,7 +2116,7 @@ namespace
     CCliAttachedFXEquipFX::CCliAttachedFXEquipFX(CEquip* equipParam, CClientGameobj* hostParam)
     {
         // FUN_00532210, with the base (FUN_00531a30) inlined.
-        CliEquipFXBaseFill(this, equipParam, hostParam);
+        BaseFill(equipParam, hostParam);
 
         m_Companion.m_EffectArch = nullptr;
         m_Companion.m_Sound = nullptr;
@@ -2215,12 +2197,12 @@ namespace
         CCliInternalFXEquipFX* wrapper = new (std::nothrow) CCliInternalFXEquipFX();
         if (wrapper == nullptr)
             return nullptr;
-        CliEquipFXBaseFill(wrapper, equip, host);
+        wrapper->BaseFill(equip, host);
         wrapper->m_Voice = nullptr;
 
         // A null equipment gives a null companion, read anyway.
         Archetype::CCliInternalFXArchetype const* const comp = static_cast<Archetype::CCliInternalFXArchetype const*>(
-            wrapper->m_Equip != nullptr ? wrapper->m_Equip->EquipArch()->m_Companion : nullptr);
+            wrapper->GetEquip() != nullptr ? wrapper->GetEquip()->EquipArch()->m_Companion : nullptr);
         IDString const* const soundID = &comp->m_UseSound;
         if (soundID->IsEmpty())
             return wrapper;
@@ -2245,7 +2227,7 @@ namespace
         // FUN_00527b80. Its EH states unwind the nozzle vector and then the base, as a real
         // constructor does.
         CCliEngineEquipFX* const wrapper = this;
-        CliEquipFXBaseFill(wrapper, inEquip, inHost);
+        wrapper->BaseFill(inEquip, inHost);
         // Retail copies a stray stack byte into the nozzle vector's allocator byte (+0x10);
         // nothing reads it.
         wrapper->m_FXThrottle = 0.0f;
@@ -2305,7 +2287,7 @@ namespace
         CCliTradeLaneEquipFX* wrapper = new (std::nothrow) CCliTradeLaneEquipFX();
         if (wrapper == nullptr)
             return nullptr;
-        CliEquipFXBaseFill(wrapper, equip, host);
+        wrapper->BaseFill(equip, host);
         // The speed starts at CliEQTradeLane +0xac (spin_max), read with no test. The channels'
         // owners are left for FUN_00516af0.
         wrapper->m_TlrLeft.m_Owner = nullptr;
@@ -3136,7 +3118,7 @@ void CClientGameobj::RebuildEquipFX()
 
 // Retail has no out-of-line default constructor: FUN_00531a30 (the base constructor proper, with
 // its CEquip::ConnectClientEquip and separation-explosion reference) is what the wrappers run;
-// the port's derived constructors still do that part themselves (CliEquipFXBaseFill,
+// the port's derived constructors still do that part themselves (BaseFill,
 // CCliLauncherFX::Fill, CCliLightEquipFX's constructor), so this one only nulls the fields.
 CClientEquip::CClientEquip()
     : m_Equip(nullptr)
@@ -3186,8 +3168,21 @@ void CliTradeLaneEquipFXAttachLaneEffects(CClientEquip* wrapper)
 
 void CClientEquip::BaseFill(CEquip* equip, CClientGameobj* host)
 {
-    // FUN_00531a30 for the constructors outside this file (the launcher family).
-    CliEquipFXBaseFill(this, equip, host);
+    // FUN_00531a30 (inlined into most type constructors). No test of Equip; an attached
+    // equipment's separation_explosion is resolved and referenced when found.
+    m_Equip = equip;
+    m_Host = host;
+    m_SeparationExplosion = nullptr;
+    equip->ConnectClientEquip(this);
+    CAttachedEquip* const attached = CAttachedEquip::Cast(equip);
+    if (attached == nullptr ||
+        attached->AttachedEquipArch()->m_SeparationExplosion.IsEmpty())
+        return;
+
+    m_SeparationExplosion =
+        Archetype::GetExplosion(attached->AttachedEquipArch()->m_SeparationExplosion);
+    if (m_SeparationExplosion != nullptr)
+        ExplosionArchAddRef(m_SeparationExplosion);
 }
 
 bool RemoveAppearanceInstanceValue(int key)
@@ -3220,7 +3215,7 @@ CClientEquip* CClientGameobj::FindEquipFX(unsigned short equipID)
     CliEquipFXListNode* const sentinel = EquipFXSentinelRef(this);
     for (CliEquipFXListNode* node = sentinel->next; node != sentinel; node = node->next)
     {
-        if (node->wrapper->m_Equip == equip)
+        if (node->wrapper->GetEquip() == equip)
             return node->wrapper;
     }
     return nullptr;
@@ -3232,7 +3227,7 @@ void CliTractorEquipFXDropLoot(CClientEquip* wrapper, unsigned lootID, int units
     // FUN_00533100 by the tractor's equipment id. Retail runs it on the wrapper of whatever
     // equipment the id names (0052f9bf: CETractor::GetTractorArm with no type test); the port
     // drops a loot only for a tractor.
-    if (CETractor::Cast(wrapper->m_Equip) == nullptr)
+    if (CETractor::Cast(wrapper->GetEquip()) == nullptr)
         return;
     static_cast<CCliTractorEquipFX*>(wrapper)->DropLoot(lootID, units);
 }

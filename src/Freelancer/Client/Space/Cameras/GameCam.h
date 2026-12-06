@@ -96,7 +96,13 @@ struct CGameCamera : CSpaceCamera
     virtual void DrawScene(unsigned layerFlags, unsigned param2); // formerly slot +0x78
     virtual int GetSoundMode();                          // formerly slot +0x7c
 
+    const BaseWatcher& GetWatched() const { return m_Watched; }
+    void ClearWatched() { m_Watched.Set(nullptr); }
+    void SetFlags(unsigned char flags) { m_Flags = (unsigned char)(m_Flags | flags); }
+    // The three bytes R, G, B at Rgb become the clear colour.
+    void SetClearColor(const unsigned char* rgb);
 
+protected:
     BaseWatcher    m_Watched;          // +0x0c0  Common.dll BaseWatcher (sizeof 8)
     float          m_BaseHalfFovXDeg;  // +0x0c8  35.0f; re-cached whenever fovx/fovy is set
     // Retail has a dword at +0x0cc that nothing reads or writes; the port leaves it out, so every
@@ -115,6 +121,7 @@ struct CGameCamera : CSpaceCamera
     unsigned char  m_FlagF5;          // +0x0f1 (retail +0x0f5)
     unsigned char  m_FlagF6;          // +0x0f2 (retail +0x0f6)
 
+public:
     // Field initialisation only; C++ construction owns the vptrs.
     void Construct();
 
@@ -166,10 +173,12 @@ struct CHUDCamera : CGameCamera, CEventHandler
     int GetSoundMode() override;
     bool OnEvent(unsigned msgID) override;
 
+protected:
     unsigned char m_FlagFC;          // +0x0f8 (retail +0x0fc)  ctor sets 0
     unsigned char m_FlagFD;          // +0x0f9 (retail +0x0fd)  only the m_FirstPerson ctor clears it
     unsigned char m_FlagFE;          // +0x0fa (retail +0x0fe)  ctor sets 1
 
+public:
     void Construct();
 
     // FUN_0051b0b0 -- slot 0x68 of all four HUDCamera subclasses (m_FirstPerson .rdata 0x005db9ac,

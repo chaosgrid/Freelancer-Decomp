@@ -739,7 +739,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
 
     // All doubles. The camera byte +0xbc re-scatters every rock.
     double const radiusSq = static_cast<double>(m_SphereRadius) * m_SphereRadius;
-    unsigned char const scatterAll = camera->m_Cut;
+    unsigned char const scatterAll = camera->GetCut();
     double const fadeSq = static_cast<double>(m_SphereFadeWidth) * m_SphereFadeWidth;
     double const invFadeSq = 1.0 / fadeSq;
     double const innerSq = radiusSq - fadeSq;

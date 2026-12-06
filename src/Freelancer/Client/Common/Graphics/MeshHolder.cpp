@@ -36,13 +36,6 @@ namespace
         DALib::g_Engine->SetInstanceUserData(instance, context);
     }
 
-    // Inlined three times in FUN_0059ec80: the holder's floats +0x14 are the context.
-    void AnalyzeBoundInstance(CClientMeshHolder* holder)
-    {
-        long const inst = holder->m_EngineInstance;
-        CompoundInstanceAnalyze(inst, MeshAnalyzeSetUserData, holder->m_UserFloats);
-    }
-
     // DAT_0067dcf4 -- the Win3D model cache. Constructed empty by the static initializer
     // LAB_0059ec10 (FUN_0059ec40), freed at exit by LAB_0059ec30 (FUN_004de730) without
     // releasing anything; FUN_0059e8d0 is what releases the entries.
@@ -76,19 +69,25 @@ CMeshHolder::~CMeshHolder()
     // ObjectHandle only changes its vptr; instance/material ownership is released explicitly.
 }
 
-void ClientMeshHolderConstruct(CClientMeshHolder* holder)
+void CClientMeshHolder::AnalyzeBoundInstance()
+{
+    long const inst = m_EngineInstance;
+    CompoundInstanceAnalyze(inst, MeshAnalyzeSetUserData, m_UserFloats);
+}
+
+void CClientMeshHolder::Construct()
 {
     // FUN_00420d40 + FUN_00492250 on +0x14 + the Object3D vptr + +0x10 = -1: the inlined
     // Object3D constructor sequence. None of the retail sites tests the holder for null.
-    holder->m_EngineInstance = INVALID_INSTANCE_INDEX;
-    holder->m_MaterialEntry = nullptr;
-    holder->m_AuxMaterialEntry = nullptr;
-    holder->m_AnimOrArchIndex = -1;
-    holder->m_UserFloats[0] = 1.0f;
-    holder->m_UserFloats[1] = 1.0f;
-    holder->m_UserFloats[2] = 1.0f;
-    holder->m_UserFloats[3] = 1.0f;
-    holder->m_UserFloats[4] = 1.0f;
+    m_EngineInstance = INVALID_INSTANCE_INDEX;
+    m_MaterialEntry = nullptr;
+    m_AuxMaterialEntry = nullptr;
+    m_AnimOrArchIndex = -1;
+    m_UserFloats[0] = 1.0f;
+    m_UserFloats[1] = 1.0f;
+    m_UserFloats[2] = 1.0f;
+    m_UserFloats[3] = 1.0f;
+    m_UserFloats[4] = 1.0f;
 }
 
 void CMeshHolder::Construct()
@@ -289,7 +288,7 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
     {
         // Already loaded: no FileSystem, no material entries.
         if (BindInstance(found))
-            AnalyzeBoundInstance(this);
+            AnalyzeBoundInstance();
         DALib::g_Engine->ReleaseHandle(found);
         return HasInstance();
     }
@@ -318,7 +317,7 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
                 if (FindModelCacheEntry(loaded) == nullptr)
                     AppendModelCacheEntry(loaded);
                 if (BindInstance(loaded))
-                    AnalyzeBoundInstance(this);
+                    AnalyzeBoundInstance();
             }
         }
         else
@@ -327,7 +326,7 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
             {
                 const ArchetypeIndex loaded = loadedHandle;
                 if (BindInstance(loaded))
-                    AnalyzeBoundInstance(this);
+                    AnalyzeBoundInstance();
                 DALib::g_Engine->ReleaseHandle(loaded);
             }
         }

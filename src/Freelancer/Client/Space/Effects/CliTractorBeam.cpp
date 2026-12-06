@@ -61,7 +61,7 @@ namespace
     // [[this+0x6c]+4]: the wrapper's equipment, used as the CETractor without a cast.
     CETractor* BeamTractor(CCliTractorBeam const* self)
     {
-        return static_cast<CETractor*>(self->m_Owner->m_Equip);
+        return static_cast<CETractor*>(self->m_Owner->GetEquip());
     }
 } // namespace
 
@@ -278,7 +278,7 @@ unsigned char CCliTractorBeam::Init(CClientEquip* owner)
 
     // The CliEQTractor companion's colour bytes +0x54..+0x56 (no tests), scaled by 1/255.
     unsigned char const* const comp =
-        reinterpret_cast<unsigned char const*>(owner->m_Equip->EquipArch()->m_Companion);
+        reinterpret_cast<unsigned char const*>(owner->GetEquip()->EquipArch()->m_Companion);
     m_Color.r = (float)comp[0x54] * BYTE_TO_UNIT;
     m_Color.g = (float)comp[0x55] * BYTE_TO_UNIT;
     m_Color.b = (float)comp[0x56] * BYTE_TO_UNIT;

@@ -2471,7 +2471,7 @@ void TickClientThrusterSound(ISoundSource* sound, float /*Dt*/)
     int count = 0;
     for (EquipFXListNode* node = head->next; node != head; node = node->next)
     {
-        CEquip* const equip = node->wrapper->m_Equip;
+        CEquip* const equip = node->wrapper->GetEquip();
         if (equip->GetType() != EQUIP_TYPE_THRUSTER)
             continue;
         if (!equip->IsFunctioning())

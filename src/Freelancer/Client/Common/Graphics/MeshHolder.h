@@ -30,10 +30,16 @@ struct CMeshHolder
 {
     CMeshHolder() = default;
     virtual ~CMeshHolder(); // FUN_00420d10; scalar deleting wrapper LAB_00420d20
+
+    InstanceIndex GetEngineInstance() const { return m_EngineInstance; }
+    void SetEngineInstance(InstanceIndex value) { m_EngineInstance = value; }
+
+protected:
     InstanceIndex m_EngineInstance = INVALID_INSTANCE_INDEX;   // +0x04
     Archetype::CliMaterialEntry* m_MaterialEntry = nullptr;    // +0x08
     Archetype::CliMaterialEntry* m_AuxMaterialEntry = nullptr; // +0x0c
 
+public:
     // FUN_00420d40 itself: the four stores and nothing else.
     void Construct();
 
@@ -106,8 +112,23 @@ struct CClientMeshHolder : CMeshHolder
     CClientMeshHolder(CClientMeshHolder const&) = delete;
     CClientMeshHolder& operator=(CClientMeshHolder const&) = delete;
 
+    void SetAnimOrArchIndex(int value) { m_AnimOrArchIndex = value; }
+    void SetUserFloat(int index, float value) { m_UserFloats[index] = value; }
+    // The engine keeps the address as the instance's user data; the nav map writes the colour
+    // through it.
+    float* GetMutableUserFloats() { return m_UserFloats; }
+
+private:
+    // Inlined three times in FUN_0059ec80: the floats +0x14 are the context.
+    void AnalyzeBoundInstance();
+
+
     int m_AnimOrArchIndex = -1;                             // +0x10
     float m_UserFloats[5] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f}; // +0x14..+0x24 (FUN_00492250)
+
+public:
+    // FUN_00420d40 + the inlined Object3D part — construct an empty holder.
+    void Construct();
 
     // FUN_0059eee0 — close the animation script, then release a bound mesh holder.
     void ReleaseWithAnim();
@@ -142,8 +163,6 @@ struct ClientMeshAABB
     float values[6] = {};
 };
 
-// FUN_00420d40 + the inlined Object3D part — construct an empty holder.
-void ClientMeshHolderConstruct(CClientMeshHolder* holder);
 
 // The Win3D model cache DAT_0067dcf4 (a vector, element stride 0xc; FUN_0059ebf0 builds
 // {handle, 0, 0}). It keeps an archetype handle -- and for a preloaded model its two

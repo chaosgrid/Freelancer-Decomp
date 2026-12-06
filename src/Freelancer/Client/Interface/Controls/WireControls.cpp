@@ -454,13 +454,13 @@ void CWireButtonControl::Update()
     int cursorY = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, nullptr); // DAT_00616840 / DAT_00616844
     Vector local;
-    local.x = (float)(((double)cursorX - cam->m_ScreenCenterX) /
-                                 cam->m_XScale * cam->m_ZNear);
-    local.y = (float)(((double)cursorY - cam->m_ScreenCenterY) /
-                                 cam->m_YScale * cam->m_ZNear);
-    local.z = -cam->m_ZNear;
+    local.x = (float)(((double)cursorX - cam->GetScreenCenterX()) /
+                                 cam->GetXScale() * cam->GetStoredZNear());
+    local.y = (float)(((double)cursorY - cam->GetScreenCenterY()) /
+                                 cam->GetYScale() * cam->GetStoredZNear());
+    local.z = -cam->GetStoredZNear();
     Matrix camOrientation;
-    camOrientation = cam->m_World; // DAT_0067dbfc
+    camOrientation = cam->GetWorld(); // DAT_0067dbfc
     Vector world;
     Win3DTransformByMatrix(world, camOrientation, local); // FUN_00423b90
     double const inv =
@@ -545,7 +545,7 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
         cam->ScreenToNearPlane(local, (float)cursorX,
                                (float)cursorY);
         Matrix camOrientation;
-        camOrientation = cam->m_World;
+        camOrientation = cam->GetWorld();
         Vector world;
         WireMathEngine()->TransformMatrix(world, camOrientation, local);
         double const inv =

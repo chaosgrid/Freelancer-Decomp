@@ -75,6 +75,7 @@ struct CCliLauncherFX : CClientEquip
     // The +0x04 equipment as the launcher it always is here (FUN_0052c830's argument).
     CELauncher* LaunchEquip() const { return static_cast<CELauncher*>(m_Equip); }
 
+private:
     // Fields as FUN_0052c830 fills them and FUN_0052caa0 releases them.
     FLauncherAnimHandle m_AnimJointIndex;        // +0x10  use_animation PlayScript handle, -1 none
     Archetype::ISound* m_DryFireSoundArch;       // +0x14  launcher companion +0x80, Acquired
@@ -88,6 +89,7 @@ struct CCliLauncherFX : CClientEquip
     // Update fills with "multi_sparks02" (FUN_00503070).
     FLauncherEffectCompanion m_Companion;
 
+public:
     CCliLauncherFX();
     // FUN_0052caa0 (the body of the scalar deleting FUN_0052ca80 / FUN_0052d590).
     ~CCliLauncherFX() override;
@@ -167,6 +169,10 @@ struct CCliGunFX : CCliLauncherFX
     // host and the projectiles of an unguided munition.
     void FireDirect(Vector const* target) override;
 
+    ISoundSource* GetTurretVoice() const { return m_TurretVoice; }
+    void SetTurretVoice(ISoundSource* value) { m_TurretVoice = value; }
+
+private:
     // +0x40 the looping turret-motion voice (FUN_0052d880). No destructor of the gun releases
     // it: the gun's scalar deleting destructor FUN_0052d590 runs only FUN_0052caa0.
     ISoundSource* m_TurretVoice;

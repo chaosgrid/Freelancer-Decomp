@@ -90,9 +90,9 @@ void CRearViewCamera::Update(float deltaSeconds)
         position.y = offset.y + shipPos.y;
         position.z = offset.z + shipPos.z;
 
-        space->m_World = orientation;
-        space->m_WorldPos = position;
-        space->m_ViewDirty = 1;
+        space->SetWorld(orientation);
+        space->SetWorldPos(position);
+        space->MarkViewDirty();
     }
 
     CHUDCamera::Update(deltaSeconds);

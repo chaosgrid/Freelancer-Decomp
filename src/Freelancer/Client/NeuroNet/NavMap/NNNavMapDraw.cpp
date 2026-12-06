@@ -426,7 +426,7 @@ void CNNNavMap::Draw()
                     else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
                     {
                         const float* const pos = (const float*)engine->GetInstancePosition(
-                            item->mesh.m_EngineInstance); // IEngine slot 36
+                            item->mesh.GetEngineInstance()); // IEngine slot 36
                         double const dx = (double)pos[0] -
                                           (double)m_PanOffset.x;
                         double const dy = (double)pos[1] -
@@ -455,7 +455,7 @@ void CNNNavMap::Draw()
                 if (m_DrawnOnce == 0 || (item->kind != NAV_MAP_ITEM_WAYPOINT && item->kind != NAV_MAP_ITEM_BEST_PATH))
                 {
                     // The transform is read (unused), then the draw.
-                    engine->GetInstanceTransform(item->mesh.m_EngineInstance); // IEngine slot 40
+                    engine->GetInstanceTransform(item->mesh.GetEngineInstance()); // IEngine slot 40
                     DrawHolder(&item->mesh, &m_Camera, 0x308);
                     continue;
                 }
@@ -465,15 +465,15 @@ void CNNNavMap::Draw()
                     // No number -- drawn at 0.4 of its size, the
                     // transform put back after.
                     Transform saved;
-                    saved = *engine->GetInstanceTransform(item->mesh.m_EngineInstance);
+                    saved = *engine->GetInstanceTransform(item->mesh.GetEngineInstance());
                     Transform scaled = saved;
                     NavMapMath()->Scale(scaled.rotation, scaled.rotation,
                                         NAV_MAP_PLAIN_MARKER_SCALE); // slot 4
-                    engine->SetInstanceMatrix(item->mesh.m_EngineInstance, &scaled); // slot 39
-                    engine->UpdateInstance(item->mesh.m_EngineInstance, 0, nullptr); // slot 27
+                    engine->SetInstanceMatrix(item->mesh.GetEngineInstance(), &scaled); // slot 39
+                    engine->UpdateInstance(item->mesh.GetEngineInstance(), 0, nullptr); // slot 27
                     DrawHolder(&item->mesh, &m_Camera, 0x308);
-                    engine->SetInstanceMatrix(item->mesh.m_EngineInstance, &saved);
-                    engine->UpdateInstance(item->mesh.m_EngineInstance, 0, nullptr);
+                    engine->SetInstanceMatrix(item->mesh.GetEngineInstance(), &saved);
+                    engine->UpdateInstance(item->mesh.GetEngineInstance(), 0, nullptr);
                     continue;
                 }
 
@@ -481,12 +481,12 @@ void CNNNavMap::Draw()
                 // at the marker's position -- one digit, or two either side.
                 DrawHolder(&item->mesh, &m_Camera, 0x308);
                 Vector pos;
-                pos = *engine->GetInstancePosition(item->mesh.m_EngineInstance);
+                pos = *engine->GetInstancePosition(item->mesh.GetEngineInstance());
                 if (number < 10)
                 {
                     CClientMeshHolder* const digit = &m_DigitMeshes[number];
-                    engine->SetInstancePosition(digit->m_EngineInstance, &pos);       // slot 35
-                    engine->UpdateInstance(digit->m_EngineInstance, 0, nullptr);
+                    engine->SetInstancePosition(digit->GetEngineInstance(), &pos);       // slot 35
+                    engine->UpdateInstance(digit->GetEngineInstance(), 0, nullptr);
                     DrawHolder(digit, &m_Camera, 0x308);
                     continue;
                 }
@@ -498,8 +498,8 @@ void CNNNavMap::Draw()
                 left3.y = pos.y;
                 left3.z = pos.z;
                 CClientMeshHolder* const tensDigit = &m_DigitMeshes[tens];
-                engine->SetInstancePosition(tensDigit->m_EngineInstance, &left3);
-                engine->UpdateInstance(tensDigit->m_EngineInstance, 0, nullptr);
+                engine->SetInstancePosition(tensDigit->GetEngineInstance(), &left3);
+                engine->UpdateInstance(tensDigit->GetEngineInstance(), 0, nullptr);
                 DrawHolder(tensDigit, &m_Camera, 0x308);
                 Vector right3;
                 right3.x = (float)((double)pos.x +
@@ -507,8 +507,8 @@ void CNNNavMap::Draw()
                 right3.y = pos.y;
                 right3.z = pos.z;
                 CClientMeshHolder* const onesDigit = &m_DigitMeshes[ones];
-                engine->SetInstancePosition(onesDigit->m_EngineInstance, &right3);
-                engine->UpdateInstance(onesDigit->m_EngineInstance, 0, nullptr);
+                engine->SetInstancePosition(onesDigit->GetEngineInstance(), &right3);
+                engine->UpdateInstance(onesDigit->GetEngineInstance(), 0, nullptr);
                 DrawHolder(onesDigit, &m_Camera, 0x308);
             }
         }
@@ -520,31 +520,31 @@ void CNNNavMap::Draw()
         // flat at depth -0.71 (identity rotation), its transform put back after.
         IEngine* const engine = DALib::g_Engine;
         Transform saved;
-        saved = *engine->GetInstanceTransform(m_ZoomedMapMesh.m_EngineInstance);
+        saved = *engine->GetInstanceTransform(m_ZoomedMapMesh.GetEngineInstance());
         Transform flat;
         MatrixSetIdentity(flat.rotation);
         flat.translation = {0.0f, 0.0f, NAV_MAP_FLAT_DEPTH};
-        engine->SetInstanceMatrix(m_ZoomedMapMesh.m_EngineInstance, &flat);
-        engine->UpdateInstance(m_ZoomedMapMesh.m_EngineInstance, 0, nullptr);
+        engine->SetInstanceMatrix(m_ZoomedMapMesh.GetEngineInstance(), &flat);
+        engine->UpdateInstance(m_ZoomedMapMesh.GetEngineInstance(), 0, nullptr);
         DrawHolder(&m_ZoomedMapMesh, &m_Camera, 0x300);
-        engine->SetInstanceMatrix(m_ZoomedMapMesh.m_EngineInstance, &saved);
-        engine->UpdateInstance(m_ZoomedMapMesh.m_EngineInstance, 0, nullptr);
+        engine->SetInstanceMatrix(m_ZoomedMapMesh.GetEngineInstance(), &saved);
+        engine->UpdateInstance(m_ZoomedMapMesh.GetEngineInstance(), 0, nullptr);
 
         // The legend (mode 4), loaded on first use and stretched.
         if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND)
         {
-            if (m_LegendMesh.m_EngineInstance == INVALID_INSTANCE_INDEX)
+            if (m_LegendMesh.GetEngineInstance() == INVALID_INSTANCE_INDEX)
             {
                 m_LegendMesh.LoadFromPath(g_NavMapLegendMesh, 0, false); // FUN_0059ec80
-                engine->SetInstancePosition(m_LegendMesh.m_EngineInstance, &m_MeshPosition);
+                engine->SetInstancePosition(m_LegendMesh.GetEngineInstance(), &m_MeshPosition);
                 Transform legend;
-                legend = *engine->GetInstanceTransform(m_LegendMesh.m_EngineInstance);
+                legend = *engine->GetInstanceTransform(m_LegendMesh.GetEngineInstance());
                 legend.rotation.e[0][0] = (float)(
                     (double)legend.rotation.e[0][0] * NAV_MAP_LEGEND_SCALE_X);
                 legend.rotation.e[1][1] = (float)(
                     (double)legend.rotation.e[1][1] * NAV_MAP_LEGEND_SCALE_Y);
-                engine->SetInstanceMatrix(m_LegendMesh.m_EngineInstance, &legend);
-                engine->UpdateInstance(m_LegendMesh.m_EngineInstance, 0, nullptr);
+                engine->SetInstanceMatrix(m_LegendMesh.GetEngineInstance(), &legend);
+                engine->UpdateInstance(m_LegendMesh.GetEngineInstance(), 0, nullptr);
             }
             DrawHolder(&m_LegendMesh, &m_Camera, 0x300);
         }
@@ -557,16 +557,16 @@ void CNNNavMap::Draw()
         int const whole = (int)((double)m_TransitionEase *
                                            (double)NAV_MAP255); // ftol
         unsigned char const alpha = (unsigned char)whole;
-        m_ZoomedMapMesh.m_UserFloats[0] = 1.0f;
-        m_ZoomedMapMesh.m_UserFloats[1] = 1.0f;
-        m_ZoomedMapMesh.m_UserFloats[2] = 1.0f;
-        m_ZoomedMapMesh.m_UserFloats[4] = (float)((double)alpha *
-                                                         (double)NAV_MAP_INV255);
+        m_ZoomedMapMesh.SetUserFloat(0, 1.0f);
+        m_ZoomedMapMesh.SetUserFloat(1, 1.0f);
+        m_ZoomedMapMesh.SetUserFloat(2, 1.0f);
+        m_ZoomedMapMesh.SetUserFloat(4, (float)((double)alpha *
+                                                         (double)NAV_MAP_INV255));
         DrawHolder(&m_ZoomedMapMesh, &m_Camera, 0x300);
-        m_ZoomedMapMesh.m_UserFloats[0] = 1.0f;
-        m_ZoomedMapMesh.m_UserFloats[1] = 1.0f;
-        m_ZoomedMapMesh.m_UserFloats[2] = 1.0f;
-        m_ZoomedMapMesh.m_UserFloats[4] = 1.0f;
+        m_ZoomedMapMesh.SetUserFloat(0, 1.0f);
+        m_ZoomedMapMesh.SetUserFloat(1, 1.0f);
+        m_ZoomedMapMesh.SetUserFloat(2, 1.0f);
+        m_ZoomedMapMesh.SetUserFloat(4, 1.0f);
     }
 
     // The old viewport and the Win3D camera back.
@@ -615,16 +615,16 @@ void CNNNavMap::Draw()
         GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ); // DAT_00616840 / 44
         Vector nearObject;
         nearObject.x = (float)(((double)cursorX -
-                                     (double)winCamera->m_ScreenCenterX) /
-                                    (double)winCamera->m_XScale *
-                                    (double)winCamera->m_ZNear);
+                                     (double)winCamera->GetScreenCenterX()) /
+                                    (double)winCamera->GetXScale() *
+                                    (double)winCamera->GetStoredZNear());
         nearObject.y = (float)(((double)cursorY -
-                                     (double)winCamera->m_ScreenCenterY) /
-                                    (double)winCamera->m_YScale *
-                                    (double)winCamera->m_ZNear);
-        nearObject.z = -winCamera->m_ZNear;
+                                     (double)winCamera->GetScreenCenterY()) /
+                                    (double)winCamera->GetYScale() *
+                                    (double)winCamera->GetStoredZNear());
+        nearObject.z = -winCamera->GetStoredZNear();
         Matrix cameraRotation;
-        cameraRotation = winCamera->m_World; // DAT_0067dbfc
+        cameraRotation = winCamera->GetWorld(); // DAT_0067dbfc
         Vector rotated;
         NavMapMath()->TransformMatrix(rotated, cameraRotation, nearObject); // slot 11 (+0x2c)
         double const length = sqrt((double)rotated.x * (double)rotated.x +
@@ -1231,14 +1231,14 @@ void CNNNavMap::DrawGroupMarkers()
 
     // The marker mesh on first use, tinted with the palette's
     // DAT_00679bac bytes / 255.
-    if (m_GroupMarkerMesh.m_EngineInstance == INVALID_INSTANCE_INDEX)
+    if (m_GroupMarkerMesh.GetEngineInstance() == INVALID_INSTANCE_INDEX)
     {
         m_GroupMarkerMesh.LoadFromPath(g_NavMapGroupMarkerMesh, 0, false); // FUN_0059ec80
         unsigned char const* const tint = reinterpret_cast<unsigned char const*>(&g_NNPaletteGreen);
-        m_GroupMarkerMesh.m_UserFloats[0] = (float)((double)tint[0] * (double)NAV_MAP_INV255);
-        m_GroupMarkerMesh.m_UserFloats[1] = (float)((double)tint[1] * (double)NAV_MAP_INV255);
-        m_GroupMarkerMesh.m_UserFloats[2] = (float)((double)tint[2] * (double)NAV_MAP_INV255);
-        m_GroupMarkerMesh.m_UserFloats[4] = (float)((double)tint[3] * (double)NAV_MAP_INV255);
+        m_GroupMarkerMesh.SetUserFloat(0, (float)((double)tint[0] * (double)NAV_MAP_INV255));
+        m_GroupMarkerMesh.SetUserFloat(1, (float)((double)tint[1] * (double)NAV_MAP_INV255));
+        m_GroupMarkerMesh.SetUserFloat(2, (float)((double)tint[2] * (double)NAV_MAP_INV255));
+        m_GroupMarkerMesh.SetUserFloat(4, (float)((double)tint[3] * (double)NAV_MAP_INV255));
     }
 
     // The map's origin -- every Zoom - 1 term with the rounded value,
@@ -1328,8 +1328,8 @@ void CNNNavMap::DrawGroupMarkers()
         marker.rotation.e[2][2] = 1.0f;
         NavMapMath()->Scale(marker.rotation, marker.rotation, markerScale); // slot 4 (+0x10)
         marker.translation = {pointX, pointY, NAV_MAP_ZONE_DEPTH};
-        engine->SetInstanceMatrix(m_GroupMarkerMesh.m_EngineInstance, &marker); // +0x9c
-        engine->UpdateInstance(m_GroupMarkerMesh.m_EngineInstance, 0, nullptr); // +0x6c
+        engine->SetInstanceMatrix(m_GroupMarkerMesh.GetEngineInstance(), &marker); // +0x9c
+        engine->UpdateInstance(m_GroupMarkerMesh.GetEngineInstance(), 0, nullptr); // +0x6c
         DrawHolder(&m_GroupMarkerMesh, &m_Camera, 0x308);
     }
 }

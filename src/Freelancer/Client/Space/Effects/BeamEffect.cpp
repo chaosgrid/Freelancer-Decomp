@@ -237,8 +237,8 @@ unsigned char CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 
     // The two side planes (camera +0x80/+0x88 and +0x90/+0x94): outside when the plane distance
     // is greater than the radius or NaN.
-    float const distX = fabsf(viewPos.x) * cam->m_PlaneX.x + viewPos.z * cam->m_PlaneX.z;
-    float const distY = fabsf(viewPos.y) * cam->m_PlaneY.y + viewPos.z * cam->m_PlaneY.z;
+    float const distX = fabsf(viewPos.x) * cam->GetPlaneX().x + viewPos.z * cam->GetPlaneX().z;
+    float const distY = fabsf(viewPos.y) * cam->GetPlaneY().y + viewPos.z * cam->GetPlaneY().z;
     if (!(distX <= radius) || !(distY <= radius))
     {
         m_BeamFlags = (unsigned char)(m_BeamFlags & ~BEAM_FLAG_VISIBLE);

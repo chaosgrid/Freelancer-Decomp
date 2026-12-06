@@ -62,7 +62,7 @@ namespace
 
     bool HasInstance(CWinControl const* control)
     {
-        return control->m_MeshHolder.m_EngineInstance !=
+        return control->m_MeshHolder.GetEngineInstance() !=
                INVALID_INSTANCE_INDEX;
     }
 
@@ -75,8 +75,8 @@ namespace
         transform.translation.x = self->m_Offset.x + self->GetPosition().x;
         transform.translation.y = self->m_Offset.y + self->GetPosition().y;
         transform.translation.z = self->m_Offset.z + self->GetPosition().z;
-        DALib::g_Engine->SetInstanceMatrix(self->m_MeshHolder.m_EngineInstance, &transform);
-        DALib::g_Engine->UpdateInstance(self->m_MeshHolder.m_EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstanceMatrix(self->m_MeshHolder.GetEngineInstance(), &transform);
+        DALib::g_Engine->UpdateInstance(self->m_MeshHolder.GetEngineInstance(), 0, nullptr);
     }
 
     // One plane rotation of the three rows of a 3x3, as SetOrientation and the angle
@@ -96,10 +96,10 @@ namespace
     // The holder tint Draw writes before FUN_0059efa0 (0x00588aab).
     void SetHolderTint(CClientMeshHolder* holder, unsigned char const* rgba)
     {
-        holder->m_UserFloats[0] = (float)((double)rgba[0] * INV255);
-        holder->m_UserFloats[1] = (float)((double)rgba[1] * INV255);
-        holder->m_UserFloats[2] = (float)((double)rgba[2] * INV255);
-        holder->m_UserFloats[4] = (float)((double)rgba[3] * INV255);
+        holder->SetUserFloat(0, (float)((double)rgba[0] * INV255));
+        holder->SetUserFloat(1, (float)((double)rgba[1] * INV255));
+        holder->SetUserFloat(2, (float)((double)rgba[2] * INV255));
+        holder->SetUserFloat(4, (float)((double)rgba[3] * INV255));
     }
 
     // SetProperty 0xd / 0xf / 0x11 (0x00589261, 0x00589379, 0x0058948b): the instance turned
@@ -108,13 +108,13 @@ namespace
                            float newAngle)
     {
         Transform xform;
-        xform = *DALib::g_Engine->GetInstanceTransform(self->m_MeshHolder.m_EngineInstance);
+        xform = *DALib::g_Engine->GetInstanceTransform(self->m_MeshHolder.GetEngineInstance());
         double const back = -(double)oldAngle;
         RotateColumns(&xform.rotation, colA, colB, (float)cos(back), sin(back));
         double const forward = (double)newAngle;
         RotateColumns(&xform.rotation, colA, colB, cos(forward), sin(forward));
-        DALib::g_Engine->SetInstanceMatrix(self->m_MeshHolder.m_EngineInstance, &xform);
-        DALib::g_Engine->UpdateInstance(self->m_MeshHolder.m_EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstanceMatrix(self->m_MeshHolder.GetEngineInstance(), &xform);
+        DALib::g_Engine->UpdateInstance(self->m_MeshHolder.GetEngineInstance(), 0, nullptr);
     }
 
     // The "boolean" INI keys: only a value equal to 0.0 (DAT_005c8ba8) gives 0.
@@ -185,8 +185,8 @@ void CNNStaticControl::SetPosition(Vector const* newPosition)
         {
             instance = m_Position;
         }
-        DALib::g_Engine->SetInstancePosition(m_MeshHolder.m_EngineInstance, &instance);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstancePosition(m_MeshHolder.GetEngineInstance(), &instance);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
     }
 
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
@@ -213,8 +213,8 @@ void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
     RotateColumns(&turned, 2, 0, (float)cos(yaw), sin(yaw));
     double const roll = (double)m_CurRoll;
     RotateColumns(&turned, 0, 1, (float)cos(roll), sin(roll));
-    DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.m_EngineInstance, &turned); // +0x94
-    DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
+    DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.GetEngineInstance(), &turned); // +0x94
+    DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
 }
 
 bool CNNStaticControl::Create(CWin3D* newParent, void* data)
@@ -425,7 +425,7 @@ void CNNStaticControl::Draw()
     // The draw scale: "force_radius" over the instance's radius (Engine +0x88); 0 keeps 1.0.
     float radius = 0.0f;
     Vector centre;
-    DALib::g_Engine->GetInstanceExtent(m_MeshHolder.m_EngineInstance, 0, &radius, &centre);
+    DALib::g_Engine->GetInstanceExtent(m_MeshHolder.GetEngineInstance(), 0, &radius, &centre);
     float scale = 1.0f;
     if (m_ForceRadius != 0.0f)
         scale = m_ForceRadius / radius;
@@ -482,11 +482,11 @@ void CNNStaticControl::Draw()
         // camera's near / far (FUN_0040fb60).
         Vector const behind = {0.0f, 0.0f, WINDOW_DEPTH};
         m_MeshHolder.SetPosition(&behind); // FUN_00420fd0
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(m_MeshHolder.GetEngineInstance(), 0, nullptr);
         m_Camera.SetViewportEx(rect, 1); // FUN_0040fb80
         CSpaceCamera const* const sceneCamera = Win3DGetCamera();
-        m_Camera.m_ZNear = sceneCamera->m_ZNear; // DAT_0067dc9c
-        m_Camera.m_ZFar = sceneCamera->m_ZFar;   // DAT_0067dca0
+        m_Camera.SetZNear(sceneCamera->GetStoredZNear()); // DAT_0067dc9c
+        m_Camera.SetZFar(sceneCamera->GetStoredZFar());   // DAT_0067dca0
         m_Camera.SetFovY(WINDOW_FOV_Y);                  // FUN_0040fa10
         Win3DSetViewport(AsCamera(&m_Camera), g_StaticControlCpp, 0x13d); // FUN_00422610
         Win3DApplyCameraPerspective(AsCamera(&m_Camera));             // FUN_00422910
@@ -509,7 +509,7 @@ void CNNStaticControl::Draw()
                 Transform scaled;
                 TransformSetIdentity(scaled);
                 StaticMathEngine()->Scale(scaled.rotation, scaled.rotation, scale);
-                DALib::g_Renderer->RenderInstance(viewCamera, m_MeshHolder.m_EngineInstance, 1.0f, DRAW_ROTATE_OFFSET | DRAW_CONJUGATE,
+                DALib::g_Renderer->RenderInstance(viewCamera, m_MeshHolder.GetEngineInstance(), 1.0f, DRAW_ROTATE_OFFSET | DRAW_CONJUGATE,
                                        &scaled, nullptr);
             }
             else
@@ -530,12 +530,12 @@ void CNNStaticControl::Draw()
     {
         if (m_NoZEnable != 0)
         {
-            SubmitWin3DTintedEngineInstanceWrapped(viewCamera, m_MeshHolder.m_EngineInstance, 1, wire,
+            SubmitWin3DTintedEngineInstanceWrapped(viewCamera, m_MeshHolder.GetEngineInstance(), 1, wire,
                                                    0, scale, 0); // FUN_00434630
         }
         else
         {
-            SubmitWin3DOutlinedEngineInstance(viewCamera, m_MeshHolder.m_EngineInstance, 1, wire,
+            SubmitWin3DOutlinedEngineInstance(viewCamera, m_MeshHolder.GetEngineInstance(), 1, wire,
                                               scale, 0); // FUN_00434670
         }
     }
@@ -582,7 +582,7 @@ void CNNStaticControl::ShowToolTip()
     if (HasInstance(this))
     {
         Transform xform;
-        xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.m_EngineInstance);
+        xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.GetEngineInstance());
         info.m_WorldPos[0] = xform.translation.x;
         info.m_WorldPos[1] = xform.translation.y;
         info.m_WorldPos[2] = xform.translation.z;
@@ -640,7 +640,7 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // A new engine instance handed in.
         m_MeshHolder.ReleaseWithAnim();
-        m_MeshHolder.m_EngineInstance = a;
+        m_MeshHolder.SetEngineInstance(a);
         m_StartYpr = {0.0f, 0.0f, 0.0f};
         m_CurRoll = 0.0f;
         m_CurPitch = 0.0f;
