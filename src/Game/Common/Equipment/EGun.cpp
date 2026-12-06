@@ -207,7 +207,7 @@ void CEGun::CJointChannel::Tick(float dt)
     float next = m_Current;
     // The step is compared unrounded but added as a float.
     float const rate =
-        (m_Owner != nullptr) ? m_Owner->GunArch()->GetTurnRate() : 0.0f;
+        (m_Owner != nullptr) ? m_Owner->GunArch()->m_TurnRate : 0.0f;
     double const step = (double)(rate) * (double)(dt);
     float const stepF = (float)(step);
     // A step past the remaining delta lands exactly on Desired; NaN steps backwards.
@@ -394,7 +394,7 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
     }
 
     // Dispersion. Intermediates stay on the x87 stack where noted; each float cast is a store.
-    float const spread = GunArch()->GetDispersionAngle();
+    float const spread = GunArch()->m_DispersionAngle;
     if (spread > 0.0f)
     {
         Vector& vel = out.velocity;

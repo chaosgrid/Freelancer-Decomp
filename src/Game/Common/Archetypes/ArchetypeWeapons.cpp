@@ -222,33 +222,37 @@ namespace Archetype
         m_HPGunTypesCap = nullptr;
     }
 
-    // Common.dll.c 0x96550 hp_gun_type push. VC6 vector<unsigned> push_back: grow by
-    // doubling (1 if empty/size<2) when full, else append in place. Mirrors
-    // PushShieldHPType for ShieldGenerator::HpShieldTypes* above.
-    void CGunArchetype::PushGunHPType(unsigned value)
+    // Helpers local to this file.
+    namespace
     {
-        if (m_HPGunTypesEnd == m_HPGunTypesCap)
+        // Common.dll.c 0x96550 hp_gun_type push. VC6 vector<unsigned> push_back: grow by
+        // doubling (1 if empty/size<2) when full, else append in place. Mirrors
+        // PushShieldHPType for ShieldGenerator::HpShieldTypes* above.
+        void PushGunHPType(CGunArchetype& weapon, unsigned value)
         {
-            unsigned oldSize = m_HPGunTypesBegin != nullptr
-                                   ? (unsigned)(m_HPGunTypesEnd - m_HPGunTypesBegin)
-                                   : 0;
-            unsigned growth = (m_HPGunTypesBegin == nullptr || oldSize < 2) ? 1 : oldSize;
-            unsigned newCount = oldSize + growth;
-            unsigned* newBuf = static_cast<unsigned*>(malloc(newCount * sizeof(unsigned)));
-            if (m_HPGunTypesBegin != nullptr)
-                memcpy(newBuf, m_HPGunTypesBegin, oldSize * sizeof(unsigned));
-            newBuf[oldSize] = value;
-            free(m_HPGunTypesBegin);
-            m_HPGunTypesBegin = newBuf;
-            m_HPGunTypesEnd = newBuf + oldSize + 1;
-            m_HPGunTypesCap = newBuf + newCount;
+            if (weapon.m_HPGunTypesEnd == weapon.m_HPGunTypesCap)
+            {
+                unsigned oldSize = weapon.m_HPGunTypesBegin != nullptr
+                                       ? (unsigned)(weapon.m_HPGunTypesEnd - weapon.m_HPGunTypesBegin)
+                                       : 0;
+                unsigned growth = (weapon.m_HPGunTypesBegin == nullptr || oldSize < 2) ? 1 : oldSize;
+                unsigned newCount = oldSize + growth;
+                unsigned* newBuf = static_cast<unsigned*>(malloc(newCount * sizeof(unsigned)));
+                if (weapon.m_HPGunTypesBegin != nullptr)
+                    memcpy(newBuf, weapon.m_HPGunTypesBegin, oldSize * sizeof(unsigned));
+                newBuf[oldSize] = value;
+                free(weapon.m_HPGunTypesBegin);
+                weapon.m_HPGunTypesBegin = newBuf;
+                weapon.m_HPGunTypesEnd = newBuf + oldSize + 1;
+                weapon.m_HPGunTypesCap = newBuf + newCount;
+            }
+            else
+            {
+                *weapon.m_HPGunTypesEnd = value;
+                weapon.m_HPGunTypesEnd += 1;
+            }
         }
-        else
-        {
-            *m_HPGunTypesEnd = value;
-            m_HPGunTypesEnd += 1;
-        }
-    }
+    } // namespace
 
     bool CGunArchetype::Read(INIReader& reader)
     {
@@ -308,7 +312,7 @@ namespace Archetype
         {
             unsigned hpType = 0;
             if (TryLookupHPType(reader.GetValueString(index), &hpType))
-                PushGunHPType(hpType);
+                PushGunHPType(*this, hpType);
             index += 1;
         }
         return true;

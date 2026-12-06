@@ -902,7 +902,7 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
             std::memcpy(out, &gunArch->m_MuzzleVelocity, sizeof(float));          // +0x94
             return 0;
         case EQUIP_VAL_AUTO_TURRET:
-            out[0] = (unsigned char)gunArch->IsAutoTurret();   // +0xba byte
+            out[0] = (unsigned char)gunArch->m_AutoTurret;   // +0xba byte
             return 0;
         case EQUIP_VAL_SEEKER:
             out[0] = ammo->m_Seeker != 0 ? 1 : 0;                                // byte

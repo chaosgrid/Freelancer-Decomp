@@ -183,7 +183,7 @@ namespace Archetype
                         (CLauncherArchetype&)*this = (CLauncherArchetype const&)src;
                         CCounterMeasureDropperArchetype& dst = (CCounterMeasureDropperArchetype&)*this;
                         CCounterMeasureDropperArchetype const& leafSrc = (CCounterMeasureDropperArchetype const&)src;
-                        dst.SetAIRangeSq(leafSrc.GetAIRangeSq());
+                        dst.m_AIRangeSq = leafSrc.m_AIRangeSq;
                         break;
                     }
 

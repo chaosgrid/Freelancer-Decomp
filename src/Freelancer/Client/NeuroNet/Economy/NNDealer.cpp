@@ -1644,7 +1644,7 @@ void CNNDealer::SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goo
                 // (+0x98, not IsEmpty, GetEquipmentByName) is a munition (0x1f) with a seeker
                 // (+0x90 != 0).
                 Archetype::CGunArchetype const* const gun = static_cast<Archetype::CGunArchetype const*>(equip);
-                if (gun->IsAutoTurret())
+                if (gun->m_AutoTurret)
                     special = true;
                 else if (!gun->m_ProjectileArchetype.IsEmpty())
                 {

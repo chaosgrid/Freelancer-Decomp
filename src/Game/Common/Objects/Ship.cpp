@@ -388,7 +388,7 @@ ShipGunStats const& CShip::GetGunStats() const
             if (equip->IsFunctioning())
             {
                 Archetype::CGunArchetype const* gunArch = static_cast<Archetype::CGunArchetype const*>(equip->EquipArch());
-                if (playerShip || !gunArch->IsAutoTurret())
+                if (playerShip || !gunArch->m_AutoTurret)
                 {
                     CEGun* const gun = static_cast<CEGun*>(equip);
                     // The munition's Seeker (+0x90) tells missiles from guns.
