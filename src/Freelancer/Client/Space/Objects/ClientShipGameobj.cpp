@@ -60,7 +60,7 @@
 #include "RendComp/RendComp.h"     // IRenderer2 (Guided slot 112's extents / centre)
 #include "Network/ServerConnect.h"      // GetLocalServerInterface (DAT_0067ecd0)
 #include "SoundManager/SoundManager.h"        // ISoundSource
-#include "Space/Cameras/SpaceCamera.h"        // SetDockingCameraTransform / RequestSpaceCameraMode, SpaceCommand, ActivateSubOp
+#include "Space/Cameras/SpaceCamera.h"        // CSpaceApp::SetDockingCameraTransform / CSpaceApp::RequestCameraMode, SpaceCommand, ActivateSubOp
 #include "Space/SceneObjDraw.h" // CClientGameobj::PickLOD (FUN_00539820)
 #include "Space/SpaceApp.h"         // SetPendingLandBase (FUN_00548ef0)
 #include "Space/Environment/StarSphere.h"         // CStarSphere (Solar +0xe4)
@@ -1844,7 +1844,7 @@ void CClientShipGameobj::RequestLand(CClientGameobj* dockGo, unsigned const* bas
         // Unless the docking camera already has the view, it goes to the dock's "HPDockCam"
         // 'A' hardpoint (get_hardpoint returns 0 on success). A failed lookup leaves the camera
         // alone.
-        if (!IsDockingCameraCurrent())
+        if (!CSpaceApp::IsDockingCameraCurrent())
         {
             Transform csys;
             csys.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
@@ -1854,12 +1854,12 @@ void CClientShipGameobj::RequestLand(CClientGameobj* dockGo, unsigned const* bas
             if (dockGo->GetHardpoint(hardpointName, &csys.translation, &csys.rotation) == 0)
             {
                 CloseRearAndTurretViewsForDocking();
-                SetDockingCameraTransform(&csys);
+                CSpaceApp::SetDockingCameraTransform(&csys);
             }
         }
 
         // Always: the docking camera's fade over DAT_005dfb34 seconds.
-        BeginDockingCameraSequence(3.0f);
+        CSpaceApp::BeginDockingCameraSequence(3.0f);
         return;
     }
 
@@ -1914,7 +1914,7 @@ void CClientShipGameobj::SetJumpState(int state)
         if (m_JumpEffect != nullptr)
             m_JumpEffect->StartJumpOut(); // FUN_00503ea0
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
-            RequestSpaceCameraMode("player");
+            CSpaceApp::RequestCameraMode("player");
         // Control exclusion 7 (after a 0 when 7 is already set).
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
         {
@@ -2050,7 +2050,7 @@ void CClientShipGameobj::BeginJumpIn(Vector const* pos, Matrix const* orient)
             return;
         effect->SetJumpInPosition(*pos);
         effect->SetJumpInOrientation(*orient);
-        RaiseActiveSpaceCameraCut();
+        CSpaceApp::RaiseActiveCameraCut();
         return;
     }
 
@@ -2132,11 +2132,11 @@ void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
     CloseRearAndTurretViewsForDocking(); // on both arms
     if (found)
     {
-        SetDockingCameraTransform(&csys);
+        CSpaceApp::SetDockingCameraTransform(&csys);
     }
     else
     {
-        RequestSpaceCameraMode("player");
+        CSpaceApp::RequestCameraMode("player");
     }
 }
 

@@ -271,7 +271,7 @@ void LoadingScreenRegister()
     RegisterLoadingScreen(&g_LoadingScreen);
 }
 
-void LoadingScreenReset()
+void CLoadingScreen::Reset()
 {
     // FUN_00579190.
     g_LoadingScreen.m_ResetTicks = Timing::ReadTicks();
@@ -280,7 +280,7 @@ void LoadingScreenReset()
     g_LoadingScreen.m_ShowBar = 1;
 }
 
-void LoadingScreenShutdown()
+void CLoadingScreen::Shutdown()
 {
     // FUN_005791c0.
     if (g_LoadingScreen.m_Screen != nullptr)
@@ -296,7 +296,7 @@ void LoadingScreenShutdown()
     g_LoadingScreen.m_Disabled = 1;
 }
 
-bool LoadingScreenSetImage(char const* path)
+bool CLoadingScreen::SetImage(char const* path)
 {
     // FUN_00579220 (cdecl).
     if (g_LoadingScreen.m_Screen != nullptr)
@@ -310,7 +310,7 @@ bool LoadingScreenSetImage(char const* path)
     return false;
 }
 
-void LoadingScreenReleaseImage()
+void CLoadingScreen::ReleaseImage()
 {
     // FUN_00579260.
     if (g_LoadingScreen.m_Screen != nullptr)
@@ -320,7 +320,7 @@ void LoadingScreenReleaseImage()
     }
 }
 
-void LoadingScreenSetClear(unsigned char value)
+void CLoadingScreen::SetClear(unsigned char value)
 {
     // FUN_00579280.
     g_LoadingScreen.m_Clear = value;

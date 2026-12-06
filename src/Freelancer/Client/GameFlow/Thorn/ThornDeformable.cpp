@@ -483,7 +483,7 @@ void CThornDeformable::Stop()
         m_Character->m_Layer = 0;
         m_Character->m_RenderMode = 0;
     }
-    m_Character->ResetScriptState(m_Owner->m_OwnScript);
+    m_Character->ResetScriptState(m_Owner->GetOwnScript());
 }
 
 // LAB_00452df0. Hands out the character's +0x1b4 (voice id) and the character itself.

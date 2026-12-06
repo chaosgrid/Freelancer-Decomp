@@ -139,16 +139,6 @@ namespace
         SetClientLocationNoServerNotify(false);
     }
 
-    // Retail inlines this at each page change; `this` is never tested.
-    void ReleaseActivePageInternal(MenuNavState* nav)
-    {
-        if (nav->m_ActivePage != nullptr)
-        {
-            nav->m_ActivePage->Destroy();
-            nav->m_ActivePage = nullptr;
-        }
-    }
-
     // The single-player character page's five chrome statics are members of
     // PageCharacterSelectSingle (DAT_0067ae10, +0xf4..+0x104); EnterState case 18 stores them
     // absolutely (DAT_0067af04..DAT_0067af14), the page's methods read them through `this`.
@@ -196,9 +186,14 @@ namespace
     }
 } // namespace
 
-void MenuEnterStateReleaseActivePage(MenuNavState* nav)
+// Retail inlines this at each page change; `this` is never tested.
+void MenuNavState::ReleaseActivePage()
 {
-    ReleaseActivePageInternal(nav);
+    if (m_ActivePage != nullptr)
+    {
+        m_ActivePage->Destroy();
+        m_ActivePage = nullptr;
+    }
 }
 
 bool MenuNavState::StartSinglePlayer()
@@ -263,7 +258,7 @@ void MenuNavState::EnterState(int state)
         LoadingScreenStart();
         ShutdownServerConnection();
         // The chat window is hidden in multiplayer.
-        ReleaseActivePageInternal(this);
+        ReleaseActivePage();
         SetClientMouseCursorDrawFlag(1);
         if (!SinglePlayer())
             ChatShowMsgWin(false);
@@ -274,7 +269,7 @@ void MenuNavState::EnterState(int state)
             break;
         g_LoginMgr.ResetServerLists();
         g_LoginMgr.CreateGun();
-        ReleaseActivePageInternal(this);
+        ReleaseActivePage();
         if (!serverPage.m_Desc.LoadFromFile(GetFullFilename(g_PageServerSelect)))
         {
             m_CurrentState = MENU_STATE_MAIN_MENU;
@@ -289,14 +284,14 @@ void MenuNavState::EnterState(int state)
     case MENU_STATE_ACCOUNT_SELECT:
     {
         // As case 5, for the account page.
-        ReleaseActivePageInternal(this);
+        ReleaseActivePage();
         SetClientMouseCursorDrawFlag(1);
         if (!SinglePlayer())
             ChatShowMsgWin(false);
         CPageAccountSelect& accountPage = GetPageAccountSelect();
         if (m_ActivePage == &accountPage)
             break;
-        ReleaseActivePageInternal(this);
+        ReleaseActivePage();
         if (!accountPage.m_Desc.LoadFromFile(GetFullFilename(g_PageAccountSelect)))
         {
             m_CurrentState = MENU_STATE_MAIN_MENU;
@@ -321,7 +316,7 @@ void MenuNavState::EnterState(int state)
     {
         // A failed load goes back to state 1.
         PreConnectReset();
-        ReleaseActivePageInternal(this);
+        ReleaseActivePage();
         if (!SinglePlayer())
             ChatShowMsgWin(false);
         CPageCharacterSelect& characterPage = GetPageCharacterSelect();
@@ -336,7 +331,7 @@ void MenuNavState::EnterState(int state)
     }
 
     case MENU_STATE_OPTIONS:
-        ReleaseActivePageInternal(this);
+        ReleaseActivePage();
         GetPageOptions().Create(nullptr, nullptr);
         m_ActivePage = &GetPageOptions();
         break;
@@ -347,7 +342,7 @@ void MenuNavState::EnterState(int state)
 
     case MENU_STATE_CHARACTER_CREATE:
     {
-        ReleaseActivePageInternal(this);
+        ReleaseActivePage();
         CPageCharacterCreate& createPage = GetPageCharacterCreate();
         if (!createPage.Load(GetFullFilename(g_PageCharacterCreate)))
         {
@@ -528,7 +523,7 @@ void MenuNavState::EnterLogin()
 void MenuNavState::EnterGame()
 {
     // EnterState case 12: load the chosen character into the game.
-    LoadingScreenSetClear(1);
+    CLoadingScreen::SetClear(1);
     LoadingScreenStart();
     // With drawScripts (DAT_00614a9c) and no reload of the character, the intro base
     // IntroFocus::Init entered is left.
@@ -565,7 +560,7 @@ void MenuNavState::EnterGame()
 void MenuNavState::EnterSingleCharacterSelect()
 {
     // EnterState case 18: the single-player character page.
-    ReleaseActivePageInternal(this);
+    ReleaseActivePage();
     // The path is computed before the statics are built.
     char const* const pagePath = GetFullFilename(g_PageCharSelectSingle);
     CPageCharacterSelectSingle& singlePage = GetPageCharacterSelectSingle();
@@ -824,7 +819,7 @@ int MenuNavState::Update(float deltaSeconds)
 
     if (BeginClientRenderFrame())
     {
-        LoadingScreenReset();
+        CLoadingScreen::Reset();
         Win3DSetViewport(nullptr, g_IntroCpp, 0x1ac7);
         Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
@@ -849,8 +844,8 @@ int MenuNavState::Update(float deltaSeconds)
         return transitionCode;
 
     LoadingScreenCreateProgressBar();
-    LoadingScreenReleaseImage();
-    LoadingScreenSetClear(0);
+    CLoadingScreen::ReleaseImage();
+    CLoadingScreen::SetClear(0);
     m_LoadingScreenSettled = 1;
 
     return transitionCode;
@@ -964,33 +959,33 @@ namespace
             ShutdownServerConnection();      // FUN_005a8260
             ResetMissionOfferAnswerRetail(); // FUN_004c55b0
             g_LoginMgr.Reset();              // FUN_005a9300
-            m_Nav.m_HasCharacterPick = 0;
-            m_Nav.m_PrevState = MENU_STATE_NONE;
+            m_Nav.SetHasCharacterPick(0);
+            m_Nav.SetPrevState(MENU_STATE_NONE);
 
             // Latch DAT_0067c1fc = request DAT_0067c200, request = 0.
             MenuNavConsumeIntroModeRequest();
             IntroMode const latch = MenuNavGetIntroModeLatch();
             if (latch == INTRO_MODE_CHARACTER_SELECT || latch == INTRO_MODE_RELOAD_CHARACTER)
             {
-                m_Nav.m_CurrentState = MENU_STATE_RETURN_FROM_GAME; // back from the game: EnterState case 19
+                m_Nav.SetCurrentState(MENU_STATE_RETURN_FROM_GAME); // back from the game: EnterState case 19
             }
             else if (latch == INTRO_MODE_SERVER_SELECT)
             {
-                m_Nav.m_CurrentState = MENU_STATE_SERVER_SELECT; // PageServerSelect
+                m_Nav.SetCurrentState(MENU_STATE_SERVER_SELECT); // PageServerSelect
             }
             else
             {
                 // 0 / 1 start at the column; any other latch keeps m_CurrentState. Both start
                 // the single-player session (FUN_005739c0); failure -> state 13 (quit).
                 if (latch == INTRO_MODE_NONE || latch == INTRO_MODE_UNKNOWN_1)
-                    m_Nav.m_CurrentState = MENU_STATE_MAIN_MENU;
+                    m_Nav.SetCurrentState(MENU_STATE_MAIN_MENU);
                 if (!m_Nav.StartSinglePlayer())
-                    m_Nav.m_CurrentState = MENU_STATE_QUIT;
+                    m_Nav.SetCurrentState(MENU_STATE_QUIT);
             }
 
             // Image slot 1 on DAT_0067bf4c; the result is not read.
-            m_Nav.m_ActivePage = nullptr;
-            m_Nav.m_LogoImage.Load(GetIntroConfigState()->logo.text);
+            m_Nav.SetActivePage(nullptr);
+            m_Nav.LoadLogoImage(GetIntroConfigState()->logo.text);
 
             // With drawScripts (DAT_00614a9c) and no reload of the character, the intro base
             // is entered.
@@ -1011,8 +1006,8 @@ namespace
 
             MouseSetCursor("Arrow", true);   // FUN_0041dde0
             SetClientMouseCursorDrawFlag(1); // FUN_0041dda0
-            m_Nav.m_LoadingScreenSettled = 0;
-            m_Nav.m_ScriptTimeRemainder = 0.0f;
+            m_Nav.SetLoadingScreenSettled(0);
+            m_Nav.SetScriptTimeRemainder(0.0f);
             SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);           // FUN_00428030
             SetFadeImmediate(1.0f);          // FUN_00412070
             // FUN_00412050(0, (float)(1.0 / DAT_0061650c)).
@@ -1020,7 +1015,7 @@ namespace
                           static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
             // FUN_004564d0 on DAT_0066d2d0 -- the Gf script manager takes id 0xf.
             g_GFScriptManager.RegisterEvents();
-            m_Nav.m_ScriptTimeRemainder = 0.0f;
+            m_Nav.SetScriptTimeRemainder(0.0f);
             ResetClientLocationController(); // FUN_00439200 on DAT_00668708
             EnterClientLocationBase(baseID); // FUN_0043b290
             NavBarDestroy();                 // FUN_00442130
@@ -1030,7 +1025,7 @@ namespace
         void Destroy() override
         {
             // FUN_00573c00.
-            MenuEnterStateReleaseActivePage(&m_Nav); // +0x228 slot 10, +0x228 = 0
+            m_Nav.ReleaseActivePage(); // +0x228 slot 10, +0x228 = 0
             // TypeSelect::Destroy (FUN_00566ab0) inlined.
             GetTypeSelect().Destroy();
             // PageCharacterSelect's slot 10 (FUN_00567290) inlined on DAT_0067b180.
@@ -1045,7 +1040,7 @@ namespace
             GetPageOptions().Destroy(); // FUN_00591de0 on DAT_0067a7d0
             // FUN_005650d0 inlined on the logo Image -- its BigImage (+0x224) released (slot 2)
             // and cleared.
-            m_Nav.m_LogoImage.Release();
+            m_Nav.ReleaseLogoImage();
         }
 
         int Update(float deltaSeconds) override

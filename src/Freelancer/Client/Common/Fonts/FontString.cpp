@@ -233,17 +233,17 @@ void FontString::InsertChildrenAtEnd(unsigned count, FontStringChildSlot const& 
     m_ChildEnd = oldLast + count;
 }
 
-namespace
-{
-
 // The glyph grid back to the DAT_00616640 pool (textures kept).
-void FreeGlyphList(CFontStringChild* child)
+void CFontStringChild::FreeGlyphList()
 {
-    if (child->m_GlyphHead != nullptr)
+    if (m_GlyphHead != nullptr)
     {
-        FontAtlasFreePages(child->m_GlyphHead);
+        FontAtlasFreePages(m_GlyphHead);
     }
 }
+
+namespace
+{
 
 void ReleaseChildSlot(FontStringChildSlot& slot)
 {
@@ -342,7 +342,7 @@ CFontStringChild::CFontStringChild()
 
 CFontStringChild::~CFontStringChild()
 {
-    FreeGlyphList(this);
+    FreeGlyphList();
     FreeWide(m_Text);
     m_Text = nullptr;
     m_Capacity = 0;
@@ -374,7 +374,7 @@ void CFontStringChild::BindFont(IFont* font)
     {
         return;
     }
-    FreeGlyphList(this);
+    FreeGlyphList();
     m_LayoutGen = 0;
     m_Font = font;
 }
@@ -406,7 +406,7 @@ void CFontStringChild::SetText(wchar_t const* text)
         return;
     }
 
-    FreeGlyphList(this);
+    FreeGlyphList();
 
     if (incoming == nullptr)
     {
@@ -455,7 +455,7 @@ int* CFontStringChild::GetSize(int* outWH)
             // FUN_00413e80 inlined.
             if (measure[0] != m_CachedW || measure[1] != m_CachedH)
             {
-                FreeGlyphList(this);
+                FreeGlyphList();
                 m_CachedW = measure[0];
                 m_CachedH = measure[1];
             }
@@ -1248,7 +1248,7 @@ void NumberFaceCreateGlyph(NumberFace* face)
     CFontStringChild* const glyph = new CFontStringChild();
     face->m_Glyph = glyph;
     glyph->BindFont(face->m_FontKey);
-    AssignWideCount(glyph->m_Text, glyph->m_Capacity, g_NumberGlyphText, NUMBER_GLYPH_TEXT_CAPACITY);
+    glyph->AssignText(g_NumberGlyphText, NUMBER_GLYPH_TEXT_CAPACITY);
     if (glyph->EnsurePages(0) == nullptr)
     {
         glyph->Release();
@@ -1265,9 +1265,9 @@ void NumberFaceBuildTable(NumberFace* face, CFontStringChild* glyph, FontAtlasPa
 {
     IFont* const font = glyph->GetFont();
     wchar_t const* const text = glyph->GetText();
-    std::vector<int> widths(glyph->m_Capacity > 17 ? glyph->m_Capacity : 17, 0);
-    font->GetCharWidths(text, (int)glyph->m_Capacity, widths.data());
-    for (unsigned index = 0; index < 17 && index < glyph->m_Capacity; ++index)
+    std::vector<int> widths(glyph->GetCapacity() > 17 ? glyph->GetCapacity() : 17, 0);
+    font->GetCharWidths(text, (int)glyph->GetCapacity(), widths.data());
+    for (unsigned index = 0; index < 17 && index < glyph->GetCapacity(); ++index)
     {
         face->m_Advance[index] = widths[index];
     }
@@ -1320,44 +1320,44 @@ void NumberFace::Rebuild()
     NumberFaceBuildTable(this, glyph, page);
 }
 
-// Helpers local to this file.
-namespace
-{
-
 // FUN_00418890(Last, 1, &Glyph) -- VC6 vector<char>::insert at the end: with no spare
 // capacity a new buffer of size + max(1, size) (1 for an empty vector), the old bytes copied,
 // the old buffer freed; else in place.
-void NumberGlyphAppend(CNumberStringChild* self, unsigned char glyph)
+void CNumberStringChild::AppendGlyph(unsigned char glyph)
 {
-    unsigned const spare = (unsigned)(self->m_GlyphEnd - self->m_GlyphLast);
+    unsigned const spare = (unsigned)(m_GlyphEnd - m_GlyphLast);
     if (spare < 1)
     {
-        unsigned const size = self->m_GlyphFirst == nullptr
+        unsigned const size = m_GlyphFirst == nullptr
                                   ? 0
-                                  : (unsigned)(self->m_GlyphLast - self->m_GlyphFirst);
+                                  : (unsigned)(m_GlyphLast - m_GlyphFirst);
         unsigned grow = 1;
-        if (self->m_GlyphFirst != nullptr && size > 1)
+        if (m_GlyphFirst != nullptr && size > 1)
         {
             grow = size;
         }
         unsigned const newCapacity = size + grow;
         unsigned char* const newFirst = static_cast<unsigned char*>(::operator new(newCapacity));
         unsigned char* out = newFirst;
-        for (unsigned char* in = self->m_GlyphFirst; in != self->m_GlyphLast; ++in)
+        for (unsigned char* in = m_GlyphFirst; in != m_GlyphLast; ++in)
         {
             *out = *in;
             ++out;
         }
         *out = glyph;
-        ::operator delete(self->m_GlyphFirst);
-        self->m_GlyphFirst = newFirst;
-        self->m_GlyphLast = newFirst + size + 1;
-        self->m_GlyphEnd = newFirst + newCapacity;
+        ::operator delete(m_GlyphFirst);
+        m_GlyphFirst = newFirst;
+        m_GlyphLast = newFirst + size + 1;
+        m_GlyphEnd = newFirst + newCapacity;
         return;
     }
-    *self->m_GlyphLast = glyph;
-    ++self->m_GlyphLast;
+    *m_GlyphLast = glyph;
+    ++m_GlyphLast;
 }
+
+// Helpers local to this file.
+namespace
+{
 
 // ARGB assembled the way LAB_004137a0 does it: alpha given, then bytes 0, 1, 2 of Source from
 // high to low -- the red and blue bytes of a D3DCOLOR trade places.
@@ -1375,6 +1375,11 @@ void HUDWideText::Assign(wchar_t const* source, unsigned len)
 {
     // FUN_00413df0 on a free-standing {Text, Capacity} head (PageCharacterSelectSingle's
     // ShowDetails, and EditControl's copies of the text before each change).
+    AssignWideCount(m_Text, m_Capacity, source, len);
+}
+
+void CFontStringChild::AssignText(wchar_t const* source, unsigned len)
+{
     AssignWideCount(m_Text, m_Capacity, source, len);
 }
 
@@ -1604,7 +1609,7 @@ void CNumberStringChild::Printf(char const* format, ...)
     // bytes before DAT_00616538; vsnprintf of the callers' formats only yields ASCII.
     for (char const* it = buffer; *it != '\0'; ++it)
     {
-        NumberGlyphAppend(this, g_NumberGlyphMap[(unsigned char)(*it)]);
+        AppendGlyph(g_NumberGlyphMap[(unsigned char)(*it)]);
     }
 
     m_LayoutGen = 0;

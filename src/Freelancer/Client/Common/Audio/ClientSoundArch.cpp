@@ -104,6 +104,30 @@ namespace
         bool Redefine(CClientSoundArch* src, bool force);
         // FUN_0042b940.
         bool ParseValue(INIReader& reader);
+        static CClientSoundArch* Register(CClientSoundArch* arch, bool force);
+
+        unsigned GetNicknameID() const { return m_NicknameID; }
+        char* GetFile() const { return m_File; }
+        // The stored range ends (the non-virtual reads of m_RangeMin / m_RangeMax).
+        float GetStoredRangeMin() const { return m_RangeMin; }
+        float GetStoredRangeMax() const { return m_RangeMax; }
+        unsigned GetFlags() const { return m_Flags; }
+        void SetFlags(unsigned flags) { m_Flags = flags; }
+
+        // Both range ends -1.0 (no range), the far end first.
+        void ResetRange()
+        {
+            m_RangeMax = -1.0f;
+            m_RangeMin = -1.0f;
+        }
+
+        // The nickname's id and the text kept beside it (truncated to 63 characters).
+        void SetNickname(char const* nick)
+        {
+            m_NicknameID = CreateID(nick);
+            strncpy(m_Nickname, nick, sizeof(m_Nickname) - 1);
+            m_Nickname[sizeof(m_Nickname) - 1] = '\0';
+        }
 
     private:
         // The field copy of both arms of FUN_0042bc70 (inlined there).
@@ -111,7 +135,8 @@ namespace
         // The `type =` table walk of FUN_0042b940 (inlined there).
         bool ParseType(char const* value);
 
-    public:
+        struct LayoutCheck;
+
         unsigned m_NicknameID;
         char* m_File;
         int m_SmArchID;
@@ -126,14 +151,17 @@ namespace
         char m_Nickname[64];
     };
 
-    static_assert(offsetof(CClientSoundArch, m_NicknameID) == 4, "id @ +4");
-    static_assert(offsetof(CClientSoundArch, m_File) == 8, "file @ +8");
-    static_assert(offsetof(CClientSoundArch, m_SmArchID) == 0xC, "sm @ +0xC");
-    static_assert(offsetof(CClientSoundArch, m_RangeMin) == 0x10, "range @ +0x10");
-    static_assert(offsetof(CClientSoundArch, m_Flags) == 0x18, "flags @ +0x18");
-    static_assert(offsetof(CClientSoundArch, m_LOD) == 0x1C, "lod @ +0x1C");
-    static_assert(offsetof(CClientSoundArch, m_Linked) == 0x24, "linked @ +0x24");
-    static_assert(offsetof(CClientSoundArch, m_UseCount) == 0x2A, "use @ +0x2A");
+    struct CClientSoundArch::LayoutCheck
+    {
+        static_assert(offsetof(CClientSoundArch, m_NicknameID) == 4, "id @ +4");
+        static_assert(offsetof(CClientSoundArch, m_File) == 8, "file @ +8");
+        static_assert(offsetof(CClientSoundArch, m_SmArchID) == 0xC, "sm @ +0xC");
+        static_assert(offsetof(CClientSoundArch, m_RangeMin) == 0x10, "range @ +0x10");
+        static_assert(offsetof(CClientSoundArch, m_Flags) == 0x18, "flags @ +0x18");
+        static_assert(offsetof(CClientSoundArch, m_LOD) == 0x1C, "lod @ +0x1C");
+        static_assert(offsetof(CClientSoundArch, m_Linked) == 0x24, "linked @ +0x24");
+        static_assert(offsetof(CClientSoundArch, m_UseCount) == 0x2A, "use @ +0x2A");
+    };
 
     struct CSoundSource;
 
@@ -2060,7 +2088,7 @@ namespace
     // collision ERROR and nothing is registered (null). Otherwise (a new id, or an empty one)
     // the set's insert FUN_0042c0f0 copies Arch in. Returns the registered SoundArch. The port
     // takes Arch's malloc'd file over on success.
-    CClientSoundArch* RegisterSoundArch(CClientSoundArch* arch, bool force)
+    CClientSoundArch* CClientSoundArch::Register(CClientSoundArch* arch, bool force)
     {
         IDString id;
         id.m_ID = arch->m_NicknameID;
@@ -2557,17 +2585,14 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
 
             // A default SoundArch (FUN_0042b7b0) with both range ends reset to -1.0.
             CClientSoundArch scratch;
-            scratch.m_RangeMax = -1.0f;
-            scratch.m_RangeMin = -1.0f;
+            scratch.ResetRange();
             while (reader.ReadValue())
             {
                 if (reader.IsValue("nickname"))
                 {
                     // The port also keeps the text.
                     char const* const nick = reader.GetValueString();
-                    scratch.m_NicknameID = CreateID(nick);
-                    strncpy(scratch.m_Nickname, nick, sizeof(scratch.m_Nickname) - 1);
-                    scratch.m_Nickname[sizeof(scratch.m_Nickname) - 1] = '\0';
+                    scratch.SetNickname(nick);
                 }
                 else
                 {
@@ -2576,14 +2601,14 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
             }
 
             IDString id;
-            id.m_ID = scratch.m_NicknameID;
+            id.m_ID = scratch.GetNicknameID();
             if (id.IsEmpty())
             {
                 reader.LogLink("Sound has no nickname!");
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: Sound has no nickname.  Skipping. Filename(%s) "
                       "IniFile(%s).",
-                      g_SoundArchCpp, 0x1bb, TextOrEmpty(scratch.m_File),
+                      g_SoundArchCpp, 0x1bb, TextOrEmpty(scratch.GetFile()),
                       fullPath);
             }
             else
@@ -2591,7 +2616,7 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
                 // The attenuation (signed low byte of +0x18) clamped to [-96 (DAT_005ca16c), 0];
                 // an unordered compare keeps the value.
                 double const atten =
-                    (double)(signed char)(scratch.m_Flags & 0xff);
+                    (double)(signed char)(scratch.GetFlags() & 0xff);
                 float clamped;
                 if (atten > 0.0)
                     clamped = 0.0f;
@@ -2604,29 +2629,28 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: sound \"%s\" has attenuation out of valid range "
                           "(0, -96)\n",
-                          g_SoundArchCpp, 0x1c9, TextOrEmpty(scratch.m_File));
+                          g_SoundArchCpp, 0x1c9, TextOrEmpty(scratch.GetFile()));
                 }
                 int const clampedInt = (int)clamped;
-                scratch.m_Flags = (scratch.m_Flags & 0xffffff00) |
-                                ((unsigned)clampedInt & 0xff);
+                scratch.SetFlags((scratch.GetFlags() & 0xffffff00) |
+                                ((unsigned)clampedInt & 0xff));
 
-                if (scratch.m_RangeMin < 0.0f)
+                if (scratch.GetStoredRangeMin() < 0.0f)
                 {
-                    scratch.m_RangeMax = -1.0f;
-                    scratch.m_RangeMin = -1.0f;
+                    scratch.ResetRange();
                 }
                 // No warning when the compare is unordered.
-                else if (!(scratch.m_RangeMin < scratch.m_RangeMax) &&
-                         !_isnan(scratch.m_RangeMin) && !_isnan(scratch.m_RangeMax))
+                else if (!(scratch.GetStoredRangeMin() < scratch.GetStoredRangeMax()) &&
+                         !_isnan(scratch.GetStoredRangeMin()) && !_isnan(scratch.GetStoredRangeMax()))
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Sound archetype '%s' has invalid range.\n",
                           g_SoundArchCpp, 0x1d5, id.GetString());
                 }
-                RegisterSoundArch(&scratch, force);
+                CClientSoundArch::Register(&scratch, force);
             }
-            // The scratch's own malloc'd file, when RegisterSoundArch did not take it over.
-            if (scratch.m_File != nullptr)
-                free(scratch.m_File);
+            // The scratch's own malloc'd file, when CClientSoundArch::Register did not take it over.
+            if (scratch.GetFile() != nullptr)
+                free(scratch.GetFile());
         }
     }
 
@@ -2655,7 +2679,7 @@ void PreloadClientSoundArchesByCategory(unsigned mask)
     for (; it != g_SoundArchs.end(); ++it)
     {
         CClientSoundArch* const arch = it->second;
-        if ((((arch->m_Flags >> 20) & mask) & 0xf) == 0)
+        if ((((arch->GetFlags() >> 20) & mask) & 0xf) == 0)
             continue;
         if (arch->GetSmArchID() == -1)
             arch->Acquire();
@@ -2669,7 +2693,7 @@ void UnloadClientSoundArchesByCategory(unsigned mask)
     for (; it != g_SoundArchs.end(); ++it)
     {
         CClientSoundArch* const arch = it->second;
-        if ((((arch->m_Flags >> 20) & mask) & 0xf) == 0)
+        if ((((arch->GetFlags() >> 20) & mask) & 0xf) == 0)
             continue;
         if (arch->GetSmArchID() == -1)
             arch->Release();
@@ -2690,7 +2714,7 @@ void ShutdownClientSoundArch()
     }
     for (it = g_SoundArchs.begin(); it != g_SoundArchs.end(); ++it)
     {
-        free(it->second->m_File);
+        free(it->second->GetFile());
         delete it->second;
     }
     g_SoundArchs.clear();
@@ -3293,7 +3317,7 @@ float GetClientSoundArchRandomPitch(Archetype::ISound* arch)
 unsigned GetClientSoundArchID(Archetype::ISound* arch)
 {
     // Archetype +0x04, the nickname id. No null test.
-    return static_cast<CClientSoundArch*>(arch)->m_NicknameID;
+    return static_cast<CClientSoundArch*>(arch)->GetNicknameID();
 }
 
 // FUN_0042ac30 — the `sound_level_of_detail` option callback (LAB_005b4bd0): store the new

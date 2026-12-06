@@ -46,6 +46,7 @@
 #include "Common/Graphics/ScreenQuadState.h"
 #include "Interface/Controls/ShipViewControl.h"
 #include "Space/Cameras/SpaceCamera.h"
+#include "Space/SpaceApp.h"
 #include "Space/Letterbox.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"
@@ -353,7 +354,7 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
 void CHUD_Core::Draw()
 {
     // LAB_004d56d0 (this = the WinControl face).
-    if (IsSpaceInitInProgress())
+    if (CSpaceApp::IsInitInProgress())
     {
         return;
     }

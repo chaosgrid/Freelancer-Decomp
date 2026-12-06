@@ -161,6 +161,7 @@ namespace
     // The cursor record FUN_0041df30 allocates (operator new 0x90) and FUN_0041e550 constructs.
     struct MouseCursor
     {
+    private:
         FixedString<32> m_Name;       // +0x00 "nickname" (FUN_00420750)
         TexShape* m_Shape;       // +0x24 resolved by FUN_0041dae0 from ShapeName
         FixedString<24> m_ShapeName;  // +0x28 "shape" (FUN_00417c50, 0x18)
@@ -176,12 +177,19 @@ namespace
         float m_Fps;              // +0x68 "anim" [2]
         FixedString<32> m_AnimName;   // +0x6c "anim" [0] -- a printf format taking the frame
 
+    public:
         // FUN_0041e550 -- the constructor FUN_0041df30 runs on the new record.
         void Construct();
         // FUN_0041dae0 (RET 8) -- frame, shape name and shape from the elapsed time.
         void Animate(ShapeDB* shapeDB, float time);
         // FUN_0041d9c0 (RET 0xc) -- the four corners of the cursor quad at X, Y.
         bool ComputeQuad(float* out, int x, int y) const;
+        static void DrawCursor();
+        static void LoadCursors(char const* path, IFileSystem* baseDir);
+
+        FixedString<32> const& GetName() const { return m_Name; }
+        unsigned GetFrameCount() const { return m_FrameCount; }
+        void SetFrame(unsigned frame) { m_Frame = frame; }
     };
 
     // FUN_0041e550. Fps (+0x68) is not written by retail; operator new leaves it as it finds it.
@@ -753,7 +761,7 @@ namespace
     }
 
     // Tail of FUN_0041f150: animate and draw the cursor in use.
-    void DrawCursor()
+    void MouseCursor::DrawCursor()
     {
         if (g_MouseCursorDrawFlag == 0)
             return;
@@ -848,7 +856,7 @@ namespace
     }
 
     // FUN_0041df30(Path, BaseDir): every [Cursor] section with a nickname becomes a cursor record.
-    void LoadCursors(char const* path, IFileSystem* baseDir)
+    void MouseCursor::LoadCursors(char const* path, IFileSystem* baseDir)
     {
         INIReader reader;
 
@@ -1112,14 +1120,14 @@ void MouseFrameUpdate()
             QueueButtonEvent(MOUSE_WHEEL_BUTTON, g_MouseWheel < 0, false);
     }
 
-    DrawCursor();
+    MouseCursor::DrawCursor();
 }
 
 void MouseInitCursors()
 {
     // FUN_0041e5c0.
     g_MouseShapeDB.Load("mouse.ini", DALib::g_Data); // FUN_00425b30
-    LoadCursors("mouse.ini", DALib::g_Data);         // FUN_0041df30
+    MouseCursor::LoadCursors("mouse.ini", DALib::g_Data);         // FUN_0041df30
     g_CursorsReady = true;
     MouseSetCursor("DEFAULT", false);
 }
@@ -1166,7 +1174,7 @@ void MouseSetCursor(char const* name, bool setDefault)
         return;
     // The cursor already in use is left alone. (A null Name reaches DACOM stricmp
     // here only while a cursor is set; no caller in the PE passes one.)
-    if (g_CurrentCursor != nullptr && _stricmp(g_CurrentCursor->m_Name.data, name) == 0)
+    if (g_CurrentCursor != nullptr && _stricmp(g_CurrentCursor->GetName().data, name) == 0)
         return;
 
     MouseCursor* found = nullptr;
@@ -1178,7 +1186,7 @@ void MouseSetCursor(char const* name, bool setDefault)
         unsigned index = 0;
         for (; index < g_CursorCount; ++index)
         {
-            if (_stricmp(g_Cursors[index]->m_Name.data, wanted) == 0)
+            if (_stricmp(g_Cursors[index]->GetName().data, wanted) == 0)
             {
                 found = g_Cursors[index];
                 break;
@@ -1193,14 +1201,14 @@ void MouseSetCursor(char const* name, bool setDefault)
         return;
     g_CurrentCursor = found;
     // Restart the animation (0 % FrameCount).
-    if (found != nullptr && found->m_FrameCount != 0)
-        found->m_Frame = 0 % found->m_FrameCount;
+    if (found != nullptr && found->GetFrameCount() != 0)
+        found->SetFrame(0 % found->GetFrameCount());
 }
 
 bool MouseIsArrowCursor()
 {
     // FUN_0041ddb0.
-    return g_CurrentCursor != nullptr && _stricmp(g_CurrentCursor->m_Name.data, "Arrow") == 0;
+    return g_CurrentCursor != nullptr && _stricmp(g_CurrentCursor->GetName().data, "Arrow") == 0;
 }
 
 int GetClientMouseWheel()

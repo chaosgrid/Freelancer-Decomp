@@ -128,7 +128,7 @@ GFScript* GFScriptEntry::Create(CRoomRuntime* inRoom, GFScriptSequence* inSeq)
     m_Script = new GFScript();
     m_Script->Init();
     m_Script->SetRoom(inRoom, inSeq);
-    m_Script->m_Frame = m_Frame;
+    m_Script->SetFrame(m_Frame);
     return m_Script;
 }
 
@@ -295,7 +295,7 @@ void GFScriptSequence::StartEntry(int index)
     m_Current = index;
     GFScriptEntry& entry = m_Entries[index];
     entry.Create(m_Room, this);
-    m_Entries[m_Current].m_Script->m_Mirror = &m_Mirror;
+    m_Entries[m_Current].m_Script->SetMirror(&m_Mirror);
 
     unsigned char scriptFade = m_Fade;
     if (m_Location != 0 && NextEntryIndex() >= m_Count)
@@ -312,13 +312,13 @@ void GFScriptSequence::StartEntry(int index)
         HoldGameflowTime();
 
     GFScript* const script = m_Entries[m_Current].m_Script;
-    if (m_PlayerSaved == 0 && script->m_PlayerActor != 0)
+    if (m_PlayerSaved == 0 && script->HasPlayerActor())
     {
         m_PlayerSaved = 1;
-        m_PlayerCsys = script->m_PlayerCsys;
-        m_PlayerFloorHeight = script->m_PlayerFloorHeight;
-        m_PlayerDeformInstance = script->m_PlayerDeformInstance;
-        m_PlayerCharacter = script->m_PlayerCharacter;
+        m_PlayerCsys = script->GetPlayerCsys();
+        m_PlayerFloorHeight = script->GetPlayerFloorHeight();
+        m_PlayerDeformInstance = script->GetPlayerDeformInstance();
+        m_PlayerCharacter = script->GetPlayerCharacter();
     }
 
     // An offer entry. The entries after it are scanned while they are Accept, Decline, info or
@@ -972,10 +972,10 @@ void CGFScriptManager::Update(int ms)
         if (script == nullptr)
             continue;
         int index = 0;
-        for (index = 0; index < script->m_SpawnedCount; ++index)
+        for (index = 0; index < script->GetSpawnedCount(); ++index)
         {
-            if (script->m_Spawned[index] != nullptr)
-                script->m_Spawned[index]->RefreshSound();
+            if (script->GetSpawned()[index] != nullptr)
+                script->GetSpawned()[index]->RefreshSound();
         }
     }
 }
@@ -1010,9 +1010,9 @@ CThornComponent* CGFScriptManager::FindCreatedEntity(int type, char const* entit
         if (script == nullptr)
             continue;
         int index = 0;
-        for (index = 0; index < script->m_SpawnedCount; ++index)
+        for (index = 0; index < script->GetSpawnedCount(); ++index)
         {
-            CThornComponent* const object = script->m_Spawned[index];
+            CThornComponent* const object = script->GetSpawned()[index];
             if (object == nullptr)
                 continue;
             if (object->MatchesEntity(type, entityName))

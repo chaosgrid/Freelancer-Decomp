@@ -158,6 +158,20 @@ struct GFScript
     // FUN_0044e870 (thiscall, RET 8) -- the character a DEFORMABLE entity drives.
     CCharacterObject* ResolveCharacter(ThornEntitySnap const* snap, char const* actor);
 
+    void SetFrame(Csys const& frame) { m_Frame = frame; }
+    void SetMirror(GFMirrorDatabase* mirror) { m_Mirror = mirror; }
+    bool IsPaused() const { return m_Paused != 0; }
+    CThornComponent** GetSpawned() const { return m_Spawned; }
+    int GetSpawnedCount() const { return m_SpawnedCount; }
+    unsigned char GetOwnScript() const { return m_OwnScript; }
+    bool HasPlayerActor() const { return m_PlayerActor != 0; }
+    Csys const& GetPlayerCsys() const { return m_PlayerCsys; }
+    float GetPlayerFloorHeight() const { return m_PlayerFloorHeight; }
+    void* GetPlayerDeformInstance() const { return m_PlayerDeformInstance; }
+    CCharacterObject* GetPlayerCharacter() const { return m_PlayerCharacter; }
+    char* GetScriptFile() const { return m_ScriptFile; }
+
+private:
     Csys m_Frame;                       // +0x00 identity; every Thorn object's base ctor copies it
     CRoomRuntime* m_Room;               // +0x30 the room this script plays in
     GFScriptSequence* m_Sequence;      // +0x34 the sequence that runs it

@@ -55,7 +55,7 @@
 #include "RendComp/RendComp.h"     // IRenderer2 (Guided slot 112's extents / centre)
 #include "Network/ServerConnect.h"      // GetLocalServerInterface (DAT_0067ecd0)
 #include "SoundManager/SoundManager.h"        // ISoundSource
-#include "Space/Cameras/SpaceCamera.h"        // SetDockingCameraTransform / RequestSpaceCameraMode
+#include "Space/Cameras/SpaceCamera.h"        // CSpaceApp::SetDockingCameraTransform / CSpaceApp::RequestCameraMode
 #include "Space/SceneObjDraw.h" // CClientGameobj::PickLOD (FUN_00539820)
 #include "Space/SpaceApp.h"         // SetPendingLandBase (FUN_00548ef0)
 #include "Space/Environment/StarSphere.h"         // CStarSphere (Solar +0xe4)

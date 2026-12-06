@@ -115,6 +115,15 @@ public:
     // slot 1 (+0x04) FUN_0053e180 -- never overridden, never called through a traced site
     virtual CHUDItem* Slot1(void* arg);
 
+    CHUDItemFactory* GetNext() const { return m_Next; }
+    FixedString<32> const& GetSectionName() const { return m_SectionName; }
+
+private:
+    // FUN_004c72b0 -- append to the factory chain's tail.
+    void AddToFactoryList();
+    // FUN_004c72e0 -- unlink from the factory chain (no-op if not present).
+    void RemoveFromFactoryList();
+
     CHUDItemFactory* m_Next;     // +0x04
     FixedString<32> m_SectionName;   // +0x08
 
@@ -184,10 +193,6 @@ public:
 
 // LAB_004c72a0 -- zero the factory-chain head/tail.
 void HUDElementFactoryListInit();
-// FUN_004c72b0 -- append to the factory chain's tail.
-void HUDElementFactoryListAdd(CHUDItemFactory* factory);
-// FUN_004c72e0 -- unlink a factory from the chain (no-op if not present).
-void HUDElementFactoryListRemove(CHUDItemFactory* factory);
 
 // LAB_004c7260 -- zero the active-element list head/tail.
 void HUDElementListInit();

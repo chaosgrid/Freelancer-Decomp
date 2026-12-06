@@ -23,6 +23,7 @@
 #include "Common/ClientMath.h"
 #include "Render/PixelFormat.h"   // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
 #include "Space/Cameras/SpaceCamera.h"
+#include "Space/SpaceApp.h"
 #include "StarSys.h"
 #include "TexturePanels.h"
 #include "Common/Graphics/ShapeDB.h"
@@ -1276,7 +1277,7 @@ void CNebulaEffect::Detail(float detail)
 void NebulaApplyGlobalDetail(float detail)
 {
     // FUN_00509b80 — PerfOptions Nebula callback.
-    RaiseActiveSpaceCameraCut(); // FUN_0054bd50, before the store
+    CSpaceApp::RaiseActiveCameraCut(); // FUN_0054bd50, before the store
     g_NebulaDetail = detail;
     std::list<CNebulaEffect*>& nebulae = StarSysNebulaList();
     for (std::list<CNebulaEffect*>::iterator it = nebulae.begin(); it != nebulae.end(); ++it)

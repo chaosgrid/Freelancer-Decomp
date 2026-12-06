@@ -102,6 +102,34 @@ struct GFScriptSequence
 
     typedef void(__cdecl* StopCallback)(void* a, void* b, unsigned char arg);
 
+    void SetBindMode(int bindMode) { m_BindMode = bindMode; }
+    void SetLoop(unsigned char loop) { m_Loop = loop; }
+    void SetOwnScript(unsigned char ownScript) { m_OwnScript = ownScript; }
+    void SetLetterbox(unsigned char letterbox) { m_Letterbox = letterbox; }
+    void SetFade(unsigned char fade) { m_Fade = fade; }
+    void SetApplySpatial(unsigned char applySpatial) { m_ApplySpatial = applySpatial; }
+    void SetRestoreCamera(unsigned char restoreCamera) { m_RestoreCamera = restoreCamera; }
+    void SetDuckAmbient(unsigned char duckAmbient) { m_DuckAmbient = duckAmbient; }
+    void SetDuckMusic(unsigned char duckMusic) { m_DuckMusic = duckMusic; }
+    void SetSoundsUseFade(unsigned char soundsUseFade) { m_SoundsUseFade = soundsUseFade; }
+    void SetRestorePlayer(unsigned char restorePlayer) { m_RestorePlayer = restorePlayer; }
+    void SetHoldTime(unsigned char holdTime) { m_HoldTime = holdTime; }
+    void SetPriority(int priority) { m_Priority = priority; }
+    void SetPropsToRoom(unsigned char propsToRoom) { m_PropsToRoom = propsToRoom; }
+    void SetSkippable(unsigned char skippable) { m_Skippable = skippable; }
+    void SetTransition(unsigned char transition) { m_Transition = transition; }
+    void SetCallback(StopCallback callback) { m_Callback = callback; }
+    void SetCallbackA(void* callbackA) { m_CallbackA = callbackA; }
+    void SetCallbackB(void* callbackB) { m_CallbackB = callbackB; }
+    void SetRTCID(unsigned rtcID) { m_RTCID = rtcID; }
+    void SetLocation(unsigned location) { m_Location = location; }
+    // {Object, Name} appended to the mirror database (a null Name is "").
+    void AddMirror(CCharacterObject* object, char const* objName) { m_Mirror.Add(object, objName); }
+
+private:
+    // The manager creates, walks and skips its sequences.
+    friend class CGFScriptManager;
+
     int m_BindMode;                  // +0x00 -> GFScript +0x50
     unsigned char m_Loop;           // +0x04 -> GFScript +0x54
     unsigned char m_OwnScript;      // +0x05 1 for a character's own script -> GFScript +0x55

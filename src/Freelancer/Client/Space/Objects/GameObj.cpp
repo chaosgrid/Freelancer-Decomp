@@ -63,7 +63,7 @@
 #include "Shading/Shading.h"          // IMaterialBatcher2::FlushAll
 #include "Network/ServerConnect.h"      // GetLocalServerInterface (DAT_0067ecd0)
 #include "SoundManager/SoundManager.h"        // ISoundSource
-#include "Space/Cameras/SpaceCamera.h"        // SetDockingCameraTransform / RequestSpaceCameraMode
+#include "Space/Cameras/SpaceCamera.h"        // CSpaceApp::SetDockingCameraTransform / CSpaceApp::RequestCameraMode
 #include "Space/SceneObjDraw.h" // GameobjMathEngine, FUN_00533880 / FUN_00533930
 #include "Space/SpaceApp.h"         // SetPendingLandBase (FUN_00548ef0)
 #include "Space/Environment/StarSphere.h"         // CStarSphere (Solar +0xe4)

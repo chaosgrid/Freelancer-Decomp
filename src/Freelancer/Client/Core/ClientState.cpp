@@ -75,7 +75,7 @@ namespace
     IEnvironment* EnterInGameState(IEnvironment* previousState)
     {
         // FUN_00579280(1), FUN_00579290 -- the loading screen.
-        LoadingScreenSetClear(1);
+        CLoadingScreen::SetClear(1);
         LoadingScreenStart();
         DestroyPreviousState(previousState);
         return InitSpaceStateTail();
@@ -97,7 +97,7 @@ namespace
     IEnvironment* EnterBaseState(IEnvironment* previousState)
     {
         // The loading screen (DAT_0067c3b8).
-        LoadingScreenSetClear(1);
+        CLoadingScreen::SetClear(1);
         LoadingScreenStart();
 
         // FUN_0059da10; DAT_0067dcc8.
@@ -126,7 +126,7 @@ namespace
     // The state is MissionBriefing.cpp (vftable 0x005cb094).
     IEnvironment* EnterMissionBriefingState(IEnvironment* previousState)
     {
-        LoadingScreenSetClear(1);
+        CLoadingScreen::SetClear(1);
         LoadingScreenStart();
         DestroyPreviousState(previousState);
         // The briefing's update (LAB_0043d360) draws and presents its own frame, as GF's does.
@@ -142,7 +142,7 @@ namespace
     // paths.
     IEnvironment* EnterLoadGameState(IEnvironment* previousState)
     {
-        LoadingScreenSetClear(1);
+        CLoadingScreen::SetClear(1);
         LoadingScreenStart();
         // On the failure exits below retail returns this same, already destroyed, state --
         // reproduced.

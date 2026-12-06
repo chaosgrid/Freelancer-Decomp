@@ -35,7 +35,8 @@
 #include "Interface/Controls/UIPulse.h"            // g_HUDChromeColorRGBA (DAT_00679bb4)
 #include "Space/PlayerBehavior.h"        // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/PlayerSpawn.h"           // GetPlayerConnectionID (DAT_00673344)
-#include "Space/Cameras/SpaceCamera.h"           // IsSpaceInitInProgress (FUN_0054bd40), AsCamera
+#include "Space/Cameras/SpaceCamera.h"           // AsCamera
+#include "Space/SpaceApp.h"                      // CSpaceApp::IsInitInProgress (FUN_0054bd40)
 #include "Space/Letterbox.h"        // IsLetterboxVisible (FUN_0041a3e0)
 #include "Space/Environment/StarSys.h"               // GetAttitudeClass (FUN_0045a490)
 #include "Interface/Win3D.h"
@@ -751,7 +752,7 @@ void CHUDTarget::DrawViewObject()
 
     // A flashing sub-target of a CEqObj -- its centre of mass, else the object's position --
     // projected through the view camera gets the bracket.
-    if (m_SubTargetFlash.m_SubID == SUBOBJ_ID_NONE)
+    if (m_SubTargetFlash.GetSubID() == SUBOBJ_ID_NONE)
     {
         return;
     }
@@ -761,7 +762,7 @@ void CHUDTarget::DrawViewObject()
     }
     CEqObj* const eqObj = static_cast<CEqObj*>(static_cast<CObject*>(simple));
     Vector where;
-    if (!eqObj->GetSubObjCenterOfMass(m_SubTargetFlash.m_SubID, where))
+    if (!eqObj->GetSubObjCenterOfMass(m_SubTargetFlash.GetSubID(), where))
     {
         where = WatchedObject(m_ViewObject)->GetPosition();
     }
@@ -843,7 +844,7 @@ void CHUDTarget::UpdateLabels()
         m_ShipName->SetProperty(WIN_PROP_HIDE, hide, 0);
         // The flashing sub-target's name, when it has one.
         bool subDone = false;
-        if (m_SubTargetFlash.m_SubID != SUBOBJ_ID_NONE)
+        if (m_SubTargetFlash.GetSubID() != SUBOBJ_ID_NONE)
         {
             GetSubTargetName(subName);
             if (subName[0] != 0)
@@ -891,7 +892,7 @@ void CHUDTarget::UpdateLabels()
                 wcscpy(nameText, pilot.m_Text);
                 havePilot = true;
             }
-            if (m_SubTargetFlash.m_SubID != SUBOBJ_ID_NONE)
+            if (m_SubTargetFlash.GetSubID() != SUBOBJ_ID_NONE)
             {
                 GetSubTargetName(subName);
                 if (subName[0] != 0)
@@ -940,7 +941,7 @@ void CHUDTarget::UpdateLabels()
 void CHUDTarget::OnViewObjectChanged()
 {
     // FUN_004e4690.
-    m_SubTargetFlash.m_SubID = SUBOBJ_ID_NONE;
+    m_SubTargetFlash.SetSubID(SUBOBJ_ID_NONE);
     // NN_Scanner is a Win3D window (NNScanner.h), not a flat MenuUi record.
     CWin3D* const scanner = Win3DFindByName("NN_Scanner");
     if (scanner != nullptr)
@@ -1088,7 +1089,7 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t a, uintptr_t b)
 void CHUDTarget::Draw()
 {
     // FUN_004e1bb0.
-    if (IsSpaceInitInProgress())
+    if (CSpaceApp::IsInitInProgress())
     {
         return;
     }
@@ -1311,7 +1312,7 @@ void CHUDTarget::Update()
     if (playerShip != nullptr && WatchedObject(m_ViewObject) != nullptr)
     {
         unsigned short const sub = playerShip->GetSubTarget();
-        bool const changed = sub != m_SubTargetFlash.m_SubID;
+        bool const changed = sub != m_SubTargetFlash.GetSubID();
         m_SubTargetFlash.Update((float)GetClientFrameTimeCapped(), sub);
         if (m_Expanded != 0 && changed)
         {
@@ -2073,7 +2074,7 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
 {
     // FUN_004e49c0.
     out[0] = 0;
-    if (m_SubTargetFlash.m_SubID == SUBOBJ_ID_NONE)
+    if (m_SubTargetFlash.GetSubID() == SUBOBJ_ID_NONE)
     {
         return;
     }
@@ -2085,7 +2086,7 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
     CEqObj* const eqObj = static_cast<CEqObj*>(object);
     wchar_t name[0x80];
     unsigned length = 0;
-    ArchGroup* const group = eqObj->GetMutableArchGroups().FindByID(m_SubTargetFlash.m_SubID);
+    ArchGroup* const group = eqObj->GetMutableArchGroups().FindByID(m_SubTargetFlash.GetSubID());
     if (group != nullptr)
     {
         length = GetIDsStringWWithRawFallback(
@@ -2094,7 +2095,7 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
     else
     {
         CAttachedEquip* const attached =
-            CAttachedEquip::Cast(eqObj->GetMutableEquipManager().FindByID(m_SubTargetFlash.m_SubID));
+            CAttachedEquip::Cast(eqObj->GetMutableEquipManager().FindByID(m_SubTargetFlash.GetSubID()));
         if (attached == nullptr || !attached->IsConnected())
         {
             return;

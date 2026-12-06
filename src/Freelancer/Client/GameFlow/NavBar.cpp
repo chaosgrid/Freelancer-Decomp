@@ -1817,15 +1817,15 @@ void CNavBar::StartScript(char const* name, unsigned char fade, unsigned char le
     Csys frame;
     frame.SetIdentity();
     sequence->AddScript(name, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
-    sequence->m_BindMode = 0;
-    sequence->m_Letterbox = letterbox != 0 ? 1 : 0;
-    sequence->m_Fade = fade;
-    sequence->m_ApplySpatial = 1;
-    sequence->m_RestoreCamera = 0;
-    sequence->m_Priority = 1;
-    sequence->m_Callback = &CNavBar::ScriptDone;
-    sequence->m_CallbackA = this;
-    sequence->m_CallbackB = nullptr;
+    sequence->SetBindMode(0);
+    sequence->SetLetterbox(letterbox != 0 ? 1 : 0);
+    sequence->SetFade(fade);
+    sequence->SetApplySpatial(1);
+    sequence->SetRestoreCamera(0);
+    sequence->SetPriority(1);
+    sequence->SetCallback(&CNavBar::ScriptDone);
+    sequence->SetCallbackA(this);
+    sequence->SetCallbackB(nullptr);
     sequence->Play();
     SetClientMouseCursorDrawFlag(0);
 }

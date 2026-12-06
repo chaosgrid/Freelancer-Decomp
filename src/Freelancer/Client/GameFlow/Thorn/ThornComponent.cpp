@@ -220,8 +220,8 @@ bool CThornComponent::MatchesEntity(int inType, char const* inName) const
 void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int indexB,
                                               char const* hpB)
 {
-    CThornComponent* entityA = m_Owner->m_Spawned[indexA];
-    CThornComponent* entityB = m_Owner->m_Spawned[indexB];
+    CThornComponent* entityA = m_Owner->GetSpawned()[indexA];
+    CThornComponent* entityB = m_Owner->GetSpawned()[indexB];
     if (entityA == nullptr || entityB == nullptr)
         return;
 
@@ -257,8 +257,8 @@ void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int i
 void CThornComponent::DisconnectEntityHardpoints(int indexA, char const* hpA, int indexB,
                                                  char const* hpB)
 {
-    CThornComponent* entityA = m_Owner->m_Spawned[indexA];
-    CThornComponent* entityB = m_Owner->m_Spawned[indexB];
+    CThornComponent* entityA = m_Owner->GetSpawned()[indexA];
+    CThornComponent* entityB = m_Owner->GetSpawned()[indexB];
     if (entityA == nullptr || entityB == nullptr)
         return;
 

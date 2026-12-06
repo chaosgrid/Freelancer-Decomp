@@ -32,6 +32,7 @@ struct CVoiceProfile;
 // FUN_004311d0 is the default ctor; FUN_00431690 copies +4..+0x13.
 struct CVoiceMsg : Archetype::IVoiceMsg
 {
+private:
     IDString m_ID;            // +0x04 CreateID(msg)
     int m_SmArchID;            // +0x08 ISoundManager archetype, -1 when not created
     CVoiceProfile* m_Owner;    // +0x0C
@@ -39,6 +40,10 @@ struct CVoiceMsg : Archetype::IVoiceMsg
     signed char m_Attenuation; // +0x11 `attenuation =`
     short m_RefCount;          // +0x12
 
+    // The profile's loader fills its messages; the profile names a message by its id.
+    friend struct CVoiceProfile;
+
+public:
     CVoiceMsg();
 
     // slot 0 LAB_0042adc0.
@@ -77,6 +82,7 @@ struct CVoiceMsg : Archetype::IVoiceMsg
 // slot 1 LAB_00431200 calls the owner's slot 1, slot 3 FUN_00431220 its slot 2).
 struct CVoiceProfile : Archetype::IVoice
 {
+private:
     IDString m_ID;                                  // +0x04 CreateID(nickname)
     char* m_Name;                                    // +0x08 StringAlloc(nickname)
     std::map<unsigned int, CVoiceMsg> m_Messages;    // +0x0C
@@ -84,6 +90,7 @@ struct CVoiceProfile : Archetype::IVoice
     std::string m_UTFPath;                           // +0x2C DATA\AUDIO\<nickname>.utf
     std::map<unsigned int, std::string> m_SoundFiles; // +0x3C `file =` per msg
 
+public:
     CVoiceProfile();
 
     // slot 0 LAB_00431410 — ignored while m_UTFPath is set.
@@ -105,10 +112,10 @@ struct CVoiceProfile : Archetype::IVoice
 
     // FUN_004312e0 — resolve DATA\AUDIO\<Name>.utf into m_UTFPath when it exists.
     void ResolveScriptFile();
-};
 
-// FUN_00430b00 — parse one `voices =` file. Returns the number of profiles added.
-int LoadClientVoicesINI(char const* fullPath);
+    // FUN_00430b00 — parse one `voices =` file. Returns the number of profiles added.
+    static int LoadClientVoicesINI(char const* fullPath);
+};
 
 // FUN_00430ab0 — profile by CreateID(nickname), null when unknown.
 CVoiceProfile* LookupClientVoice(unsigned int voiceID);

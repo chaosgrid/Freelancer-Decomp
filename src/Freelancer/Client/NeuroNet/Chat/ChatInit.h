@@ -197,6 +197,13 @@ struct ChatMessageStore
     // snapshots rebuilt.
     void DiscardAll();
 
+    // The two snapshots the chat windows keep pointers to.
+    ChatDisplaySnapshot& GetMutableAll() { return m_All; }
+    ChatDisplaySnapshot& GetMutableRecent() { return m_Recent; }
+    int GetLastClockMs() const { return m_LastClockMs; }
+    int GetMaxAgeMs() const { return m_MaxAgeMs; }
+
+private:
     std::list<ChatMessageEntry*> m_Active;   // +0x00
     std::list<ChatMessageEntry*> m_Free;     // +0x0c
     ChatDisplaySnapshot m_All;               // +0x18

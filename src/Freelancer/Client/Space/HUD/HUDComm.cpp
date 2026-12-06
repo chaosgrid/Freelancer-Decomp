@@ -29,6 +29,7 @@
 #include "Space/PlayerBehavior.h"  // GetPlayerObjRW (FUN_0054baf0)
 #include "Common/Audio/SoundConfig.h"     // the [CFG] comm ducking / dialogue pan values
 #include "Space/Cameras/SpaceCamera.h"     // AsCamera, CSpaceCamera::SetHalfFovX, CSpaceCamera::SetViewportEx
+#include "Space/SpaceApp.h"
 #include "Space/Letterbox.h"  // IsLetterboxVisible (FUN_0041a3e0)
 #include "Common/Audio/Voice.h"   // LookupClientVoice (FUN_00430ab0), CVoiceProfile, CVoiceMsg
 #include "Interface/WinFactory.h"      // WinFactoryCreate (FUN_0059db20)
@@ -1186,7 +1187,7 @@ bool CommChannel::TickVoice(float dt)
     {
         CommLine* const current = &m_Lines[m_Cursor];
         float panValue = 0.0f;
-        if (!GetSpaceScriptCameraLatch() && m_Positional == 1)
+        if (!CSpaceApp::GetScriptCameraLatch() && m_Positional == 1)
         {
             ICamera* const listener = GetClientSoundListenerObject(); // FUN_0040f130
             CSimple const* const speakerSimple = SimpleOfWatchable(m_Speaker.Target());

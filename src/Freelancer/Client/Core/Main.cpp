@@ -38,7 +38,7 @@
 #include "DALib/DALib.h"
 #include "DALib/Net.h"
 #include "Common/Fonts/IDsStrings.h"
-#include "Interface/LoadingScreen.h"   // LoadingScreenShutdown (FUN_005791c0)
+#include "Interface/LoadingScreen.h"   // CLoadingScreen::Shutdown (FUN_005791c0)
 #include "Interface/KeyMap.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "Interface/UISounds.h"
@@ -547,7 +547,7 @@ namespace
         CGunWrapper::Shutdown();
         // FUN_005791c0 -- delete the loading screen's Image (DAT_0067c3bc) and its progress bar
         // tree (DAT_0067c3c0), set DAT_0067c3db.
-        LoadingScreenShutdown();
+        CLoadingScreen::Shutdown();
         Async::Shutdown();
         if (g_Client.currentState != nullptr)
         {

@@ -219,7 +219,7 @@ Genresult DACOM_API CThornSound::GetTransform(Transform* outTransform12)
 Genresult DACOM_API CThornSound::StartSound(void* desc, int timeMs)
 {
     static_cast<ISoundControl*>(this)->StopSound(desc);
-    if (m_Owner->m_Paused != 0)
+    if (m_Owner->IsPaused())
         return GR_OK;
 
     ThornSoundEventDesc const* const event = static_cast<ThornSoundEventDesc const*>(desc);
@@ -400,7 +400,7 @@ void CThornSound::SetSpawnTable(CThornComponent** table, int count)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Speaker name %s for sound %s in script %s does not match any "
               "entity names, sound cannot play",
-              g_ScriptSoundFile, 0x123, m_Speaker, m_Template, m_Owner->m_ScriptFile);
+              g_ScriptSoundFile, 0x123, m_Speaker, m_Template, m_Owner->GetScriptFile());
     }
     ResolveVoice(voiceID, actor);
 }

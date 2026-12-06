@@ -126,7 +126,7 @@ namespace
         else if (reader.IsValue("voices"))
         {
             GetFileSysPath(path, reader.GetValueString(), nullptr);
-            LoadClientVoicesINI(path); // FUN_00430b00
+            CVoiceProfile::LoadClientVoicesINI(path); // FUN_00430b00
         }
         else if (reader.IsValue("effects"))
         {

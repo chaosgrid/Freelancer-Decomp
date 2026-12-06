@@ -74,6 +74,99 @@ struct CSpaceApp : public IEnvironment  // retail: SpaceApp
     void Destroy() override;           // FUN_0054aec0 -- SpaceApp::Destroy
     int Update(float deltaSeconds) override;     // LAB_0054b000 -- SpaceApp::Update
 
+    // The in-flight camera controller. These work on the static instance g_SpaceApp.
+
+    // 0x0054ad25: the in-flight init opens the cockpit ini once and runs all four cockpit camera
+    // loaders over it, in the order m_FirstPerson, m_ThirdPerson, m_Turret, m_RearView. Returns
+    // false when any of them complained (a missing file, or an aspect that is not 4:3).
+    static bool LoadCockpitCameras(const char* cockpitINIPath);
+
+    // FUN_00549e70. ModeName is one of "player", "first_person", "third_person", "turret",
+    // "rearview", "death", "script", "static", "docking"; anything else selects nothing and
+    // returns null, exactly as retail does. Returns the selected camera.
+    static CGameCamera* SwitchCameraMode(const char* modeName, IObjRW* attachTarget);
+
+    // The camera FUN_00549e70 last selected, or null before the first successful switch.
+    static CGameCamera* GetActiveCamera();
+
+    // The camera for one of FUN_00549e70's names (a SpaceCameraMode), null for any other value.
+    static CGameCamera* CameraForSlot(int slot);
+
+    // FUN_0054bd50 (cdecl, no arguments) -- `if (DAT_00679738) DAT_00679738->+0xbc = 1`: the active
+    // camera's m_Cut raised, the same flag a hard cut raises (FUN_00549bc0). Callers: the jump-in
+    // FUN_00543630 (0x0054368f), the asteroid and nebula detail options (0x005267fb, 0x00509b83).
+    static void RaiseActiveCameraCut();
+
+    // DAT_00678ba0 (SpaceApp + 0x08), the "controller exists" byte FUN_0054bcb0 (SpaceSendCommand)
+    // tests first. Writes: 1 by the space init (0x0054ab8e), 0 by the space teardown (0x0054af8d).
+    static bool IsCameraControllerReady();
+
+    // FUN_0054bd40 -- DAT_00678ba3, in-flight controller 0x00678b98 + 0x0b, raised at the
+    // head of the space init (0x0054ab68) and dropped on each of its exits (0x0054abf2, 0x0054ac09,
+    // 0x0054ae8b). The HUD draws test it first (HUD_Core 0x004d56d9, 0x004d8698, HUD_Status
+    // 0x004db2c3, 0x004e1bb3) and skip the frame while the space init is running.
+    static bool IsInitInProgress();
+
+    // FUN_0054bca0: whether the sound listener is the docking camera (.data 0x00679634). Caller:
+    // the Ship's land request (0x00543c11).
+    static bool IsDockingCameraCurrent();
+
+    // FUN_0054bc10 -- the guarded front door to SwitchCameraMode, and what the cameras themselves
+    // call when they want to hand the view back. Retail's guard is the byte at .data 0x00678ba0,
+    // which is SpaceApp + 0x08 (raised by the space init, dropped by the teardown).
+    static void RequestCameraMode(const char* modeName);
+
+    // FUN_0054bb90 -- the ship's docking code hands the docking camera its fixed Csys
+    // (orientation then position), raises its view-dirty byte and, when the controller exists,
+    // switches to "docking". Callers are in Ship (0x00543cbf / 0x00543ec9).
+    static void SetDockingCameraTransform(const Transform* csys);
+
+    // FUN_0054bbd0 -- arm the docking fade countdown (FUN_0051ebd0) on the docking camera;
+    // FDUMPs an ERROR (space.cpp:0x8ad) when that camera is not the active one, then arms it
+    // regardless. Caller: 0x00543cce.
+    static void BeginDockingCameraSequence(float seconds);
+
+    // FUN_0054bb10 -- point the script camera (FUN_0051e3b0) at Object under ScriptName from
+    // Transform (null keeps the stored one), switch to "script" when the controller exists, and
+    // raise the latch below. Caller: the IClient REQUESTSPACESCRIPT handler LAB_0053d9d0
+    // (0x0053d9ff / 0x0053da7f).
+    static void SetupScriptCamera(IObjRW* object, const Transform* transform, const char* scriptName);
+
+    // FUN_0054bc90 -- DAT_00679740 = SpaceApp + 0xba8: set to 1 by FUN_0054bb10, cleared by the
+    // space frame (0x0054b1fa), the teardown (0x0054af2e) and the ctor. Reader: CommChannel::
+    // TickVoice (0x004cbc8b).
+    static bool GetScriptCameraLatch();
+
+    // FUN_00549bc0 (RET 8, returns nothing): deactivate the outgoing camera (slot 0x68) and drop the
+    // sound listener; for a new camera, attach it to the player (slot 0x58), activate it with the
+    // window's client rect or the surface size (slot 0x64), take the fog colour at its position as
+    // its clear colour and clear (FUN_0051b500); make it active and the sound listener
+    // (FUN_0040f140); raise its +0xbc when the view jumps. Passing null deactivates. bForce
+    // reinstalls even when the camera is already the active one.
+    static void InstallCamera(CGameCamera* newCam, bool force);
+
+    // The camera block of the space teardown FUN_0054aec0 (0x0054aef4): FUN_00518410 on the
+    // first-person camera releases its cockpit mesh; the calls on the other three cockpit cameras
+    // are the ICF-folded bare RET 0x00401e90.
+    static void ReleaseCameraParts();
+
+    // FUN_0054b900: the player's ship was destroyed -- arm the death camera (retail +0x60c) from
+    // the listener camera's transform and switch to it. Caller: the IClient DESTROYOBJECT handler.
+    static void ArmDeathCamera();
+
+    // FUN_0054bb50: the static camera's Csys and view-dirty byte, then "static" when the
+    // controller is up. Caller: IClient SET_CAMERA.
+    static void SetStaticCameraTransform(const Transform* csys);
+
+private:
+    // The event face reaches the controller through its own address (offsetof m_Events) and
+    // reads and writes its fields.
+    friend class CSpaceAppEventFace;
+    struct LayoutCheck;
+
+    // The two-way tail of the event face's handler after the rear view closes.
+    void RestoreViewAfterRear();
+
     // Each camera is 4 bytes smaller than in retail (CGameCamera leaves out retail's unused
     // +0x0cc), so from m_ThirdPerson on the members sit lower than retail's; retail offsets in
     // brackets.
@@ -115,32 +208,27 @@ private:
 };
 
 static_assert(sizeof(void*) != 4 || sizeof(CSpaceApp) == 0xb8c, "CSpaceApp is 0xb8c (retail 0xbac)");
-static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Events) == 0x004, "CSpaceApp +0x004");
-static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_CameraReady) == 0x008, "CSpaceApp +0x008");
-static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_InitInProgress) == 0x00b, "CSpaceApp +0x00b");
-static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_FirstPerson) == 0x00c, "CSpaceApp +0x00c");
-static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_ThirdPerson) == 0x1ac, "CSpaceApp +0x1ac");
-static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Turret) == 0x3c0, "CSpaceApp +0x3c0");
-static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_RearView) == 0x4f4, "CSpaceApp +0x4f4");
-static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Death) == 0x5fc, "CSpaceApp +0x5fc");
-static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Script) == 0x74c, "CSpaceApp +0x74c");
-static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Static) == 0x98c, "CSpaceApp +0x98c");
-static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Docking) == 0xa80, "CSpaceApp +0xa80");
-static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_ActiveCamera) == 0xb80, "CSpaceApp +0xb80");
-static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_PlayerPreference) == 0xb84, "CSpaceApp +0xb84");
-static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_ScriptCameraLatch) == 0xb88, "CSpaceApp +0xb88");
-static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_DockingActive) == 0xb8b, "CSpaceApp +0xb8b");
+struct CSpaceApp::LayoutCheck
+{
+    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Events) == 0x004, "CSpaceApp +0x004");
+    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_CameraReady) == 0x008, "CSpaceApp +0x008");
+    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_InitInProgress) == 0x00b, "CSpaceApp +0x00b");
+    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_FirstPerson) == 0x00c, "CSpaceApp +0x00c");
+    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_ThirdPerson) == 0x1ac, "CSpaceApp +0x1ac");
+    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Turret) == 0x3c0, "CSpaceApp +0x3c0");
+    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_RearView) == 0x4f4, "CSpaceApp +0x4f4");
+    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Death) == 0x5fc, "CSpaceApp +0x5fc");
+    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Script) == 0x74c, "CSpaceApp +0x74c");
+    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Static) == 0x98c, "CSpaceApp +0x98c");
+    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Docking) == 0xa80, "CSpaceApp +0xa80");
+    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_ActiveCamera) == 0xb80, "CSpaceApp +0xb80");
+    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_PlayerPreference) == 0xb84, "CSpaceApp +0xb84");
+    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_ScriptCameraLatch) == 0xb88, "CSpaceApp +0xb88");
+    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_DockingActive) == 0xb8b, "CSpaceApp +0xb8b");
+};
 
 // DAT_00678b98 (SpaceApp.cpp).
 extern CSpaceApp g_SpaceApp;
-
-// FUN_0054b900: the player's ship was destroyed -- arm the death camera (retail +0x60c) from the
-// listener camera's transform and switch to it. Caller: the IClient DESTROYOBJECT handler.
-void SpaceAppArmDeathCamera();
-
-// FUN_0054bb50: the static camera's Csys and view-dirty byte, then "static" when the controller
-// is up. Caller: IClient SET_CAMERA.
-void SetStaticCameraTransform(const Transform* csys);
 
 // Retail in-space client state singleton FUN_0054bd30 / DAT_00678b98 -- SpaceApp (SpaceApp.h),
 // an IEnvironment. Its callers (the state machine FUN_005b2a30, InitializeEngine, the

@@ -165,7 +165,7 @@ void CVoiceProfile::ResolveScriptFile()
     m_UTFPath = fullPath;
 }
 
-int LoadClientVoicesINI(char const* fullPath)
+int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
 {
     // FUN_00430b00 — returns how many profiles the file added (DAT_00667e28 delta).
     unsigned int const startCount = (unsigned int)g_VoiceProfiles.size();

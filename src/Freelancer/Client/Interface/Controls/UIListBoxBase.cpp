@@ -185,7 +185,7 @@ void CUIListBoxBase::Draw()
         CFontStringChild* const row = m_Items[index];
         if (row != nullptr)
         {
-            wchar_t const* const text = row->m_Text;
+            wchar_t const* const text = row->GetTextBuffer();
             if (text != nullptr)
             {
                 int textExtent[2] = {0, 0};
@@ -289,7 +289,7 @@ bool CUIListBoxBase::MouseEvent(Win3DMouseEvent const* event)
     wchar_t const* text = nullptr;
     int const selected = m_SelectedIndex;
     if (selected >= 0 && selected < m_ItemCount && selected < 0x100 && m_Items[selected] != nullptr)
-        text = m_Items[selected]->m_Text;
+        text = m_Items[selected]->GetTextBuffer();
 
     unsigned const textArg = (unsigned)reinterpret_cast<uintptr_t>(text);
     if (event->action == WIN3D_MOUSE_PRESS)

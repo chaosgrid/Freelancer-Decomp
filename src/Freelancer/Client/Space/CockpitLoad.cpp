@@ -16,6 +16,7 @@
 #include "DACOM/DACOM.h"
 #include "Space/HUD/HUD.h"
 #include "Space/Cameras/SpaceCamera.h"
+#include "Space/SpaceApp.h"
 
 #include <cstddef>
 #include <stdarg.h>
@@ -82,7 +83,7 @@ bool InitPlayerCockpitSlice()
     }
 
     // The first-person loader (FUN_005173c0) is what loads the cockpit mesh.
-    SpaceCameraLoadCockpit(fullPath);
+    CSpaceApp::LoadCockpitCameras(fullPath);
 
     LoadHUDElementsFromINI(); // FUN_004c73d0
 

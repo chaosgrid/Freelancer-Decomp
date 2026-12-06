@@ -225,18 +225,8 @@ enum SpaceCameraMode
     SPACE_CAMERA_COUNT       = 8
 };
 
-// 0x0054ad25: the in-flight init opens the cockpit ini once and runs all four cockpit camera
-// loaders over it, in the order m_FirstPerson, m_ThirdPerson, Turret, m_RearView. Returns false when
-// any of them complained (a missing file, or an aspect that is not 4:3).
-bool SpaceCameraLoadCockpit(const char* cockpitINIPath);
-
-// FUN_00549e70. ModeName is one of "player", "first_person", "third_person", "turret",
-// "rearview", "death", "script", "static", "docking"; anything else selects nothing and
-// returns null, exactly as retail does. Returns the selected camera.
-CGameCamera* SwitchSpaceCameraMode(const char* modeName, IObjRW* attachTarget);
-
-// The camera FUN_00549e70 last selected, or null before the first successful switch.
-CGameCamera* GetActiveSpaceCamera();
+// The in-flight camera controller's functions (the camera switch, the active camera, the
+// docking and script cameras) are static members of CSpaceApp (SpaceApp.h).
 
 // FUN_0054bc30 / FUN_0054bc40 / FUN_0054bc50 (cdecl) -- the addresses of
 // the first-person (0x00678ba4), third-person (0x00678d48) and turret (0x00678f60) cameras
@@ -244,15 +234,6 @@ CGameCamera* GetActiveSpaceCamera();
 CGameCamera* GetFirstPersonSpaceCamera();
 CGameCamera* GetThirdPersonSpaceCamera();
 CGameCamera* GetTurretSpaceCamera();
-
-// FUN_0054bd50 (cdecl, no arguments) -- `if (DAT_00679738) DAT_00679738->+0xbc = 1`: the active
-// camera's m_Cut raised, the same flag a hard cut raises (FUN_00549bc0). Callers: the jump-in
-// FUN_00543630 (0x0054368f), the asteroid and nebula detail options (0x005267fb, 0x00509b83).
-void RaiseActiveSpaceCameraCut();
-
-// DAT_00678ba0 (SpaceApp + 0x08), the "controller exists" byte FUN_0054bcb0 (SpaceSendCommand)
-// tests first. Writes: 1 by the space init (0x0054ab8e), 0 by the space teardown (0x0054af8d).
-bool IsSpaceCameraControllerReady();
 
 // SpaceCommand::activateSubOp of the activate-item command (FUN_00534460).
 enum ActivateSubOp
@@ -317,51 +298,15 @@ bool SpaceSendSetTarget(unsigned objectID, unsigned subObjectID);
 // sub-operation and postedFlag 1 (written out in retail's FUN_004db930 and FUN_004f5920).
 bool SpaceSendActivateItem(unsigned short equipID, ActivateSubOp subOp);
 
-// FUN_0054bd40 -- DAT_00678ba3, in-flight controller 0x00678b98 + 0x0b, raised at the
-// head of the space init (0x0054ab68) and dropped on each of its exits (0x0054abf2, 0x0054ac09,
-// 0x0054ae8b). The HUD draws test it first (HUD_Core 0x004d56d9, 0x004d8698, HUD_Status
-// 0x004db2c3, 0x004e1bb3) and skip the frame while the space init is running.
-bool IsSpaceInitInProgress();
-
 // FUN_0054bc80: is the camera FUN_0040f130 hands out (the port's GetClientSoundListenerObject)
 // the first-person camera, i.e. .data 0x00678ba4 = in-flight controller 0x00678b98 + 0x0c?
 bool IsFirstPersonCameraCurrent();
-
-// FUN_0054bca0: the same test against the docking camera (.data 0x00679634). Caller: the Ship's
-// land request (0x00543c11).
-bool IsDockingCameraCurrent();
 
 // The tail the script and static cameras run when they take the view and when they give it back
 // (0x0051e615 / 0x0051e6f1 and 0x0051e93f / 0x0051e985): IServer slot 57 SPRequestInvincibility
 // for the player's ship, so it is invincible while the view is cinematic. Does nothing without
 // a player object, which is retail's only guard (the server pointer is not tested).
 void NotifyCinematicView(bool active);
-
-// FUN_0054bc10 -- the guarded front door to the switch above, and what the cameras themselves
-// call when they want to hand the view back. Retail's guard is the byte at .data 0x00678ba0,
-// which is SpaceApp + 0x08 (raised by the space init, dropped by the teardown).
-void RequestSpaceCameraMode(const char* modeName);
-
-// FUN_0054bb90 -- the ship's docking code hands the docking camera its fixed Csys
-// (orientation then position), raises its view-dirty byte and, when the controller exists,
-// switches to "docking". Callers are in Ship (0x00543cbf / 0x00543ec9).
-void SetDockingCameraTransform(const Transform* csys);
-
-// FUN_0054bbd0 -- arm the docking fade countdown (FUN_0051ebd0) on the docking camera;
-// FDUMPs an ERROR (space.cpp:0x8ad) when that camera is not the active one, then arms it
-// regardless. Caller: 0x00543cce.
-void BeginDockingCameraSequence(float seconds);
-
-// FUN_0054bb10 -- point the script camera (FUN_0051e3b0) at Object under ScriptName from
-// Transform (null keeps the stored one), switch to "script" when the controller exists, and
-// raise the latch below. Caller: the IClient REQUESTSPACESCRIPT handler LAB_0053d9d0
-// (0x0053d9ff / 0x0053da7f).
-void SetupSpaceScriptCamera(IObjRW* object, const Transform* transform, const char* scriptName);
-
-// FUN_0054bc90 -- DAT_00679740 = SpaceApp + 0xba8: set to 1 by FUN_0054bb10, cleared by the
-// space frame (0x0054b1fa), the teardown (0x0054af2e) and the ctor. Reader: CommChannel::
-// TickVoice (0x004cbc8b).
-bool GetSpaceScriptCameraLatch();
 
 // .data 0x0061402c = 0.95f, read at exactly one instruction in the whole PE (0x00549deb).
 // It is a cosine: the view direction may rotate by up to ~18.2 degrees across a camera switch
@@ -375,18 +320,5 @@ extern const float SPACE_CAMERA_CUT_COSINE;
 bool SpaceCameraIsHardCut(const float* oldOrientation, const float* newOrientation,
                           bool hadNoPreviousCamera);
 
-// FUN_00549bc0 (RET 8, returns nothing): deactivate the outgoing camera (slot 0x68) and drop the
-// sound listener; for a new camera, attach it to the player (slot 0x58), activate it with the
-// window's client rect or the surface size (slot 0x64), take the fog colour at its position as
-// its clear colour and clear (FUN_0051b500); make it active and the sound listener
-// (FUN_0040f140); raise its +0xbc when the view jumps. Passing null deactivates. bForce
-// reinstalls even when the camera is already the active one.
-void InstallSpaceCamera(CGameCamera* newCam, bool force);
-
-// The camera block of the space teardown FUN_0054aec0 (0x0054aef4): FUN_00518410 on the
-// first-person camera releases its cockpit mesh; the calls on the other three cockpit cameras
-// are the ICF-folded bare RET 0x00401e90.
-void ReleaseSpaceCameraControllerParts();
-
-// DAT_00614028 -- raised by every SwitchSpaceCameraMode call, even the ones that select nothing.
+// DAT_00614028 -- raised by every CSpaceApp::SwitchCameraMode call, even the ones that select nothing.
 extern unsigned char g_SpaceCameraSwitched;

@@ -67,6 +67,7 @@ enum IntroMode : int
 
 struct MenuNavState
 {
+private:
     int m_CurrentState;           // +0x004
     int m_PrevState;              // +0x008
     // +0x00c -- the character the next state works on: case 16 copies the new-game record's
@@ -84,6 +85,7 @@ struct MenuNavState
     // hands the whole milliseconds to the script manager and keeps the remainder here.
     float m_ScriptTimeRemainder;
 
+public:
     // FUN_005739c0 -- the single-player session start: SetMultiPlayer(0), +0x22d = 0, the
     // "SinglePlayer" login, then ConnectToServer && LoginToServer && Reset / list copy /
     // RequestCharacterInfo. False when any step fails.
@@ -94,6 +96,20 @@ struct MenuNavState
 
     // FUN_00573eb0 -- IntroFocus::Update(DeltaSeconds). Returns the client-state code (0 = stay).
     int Update(float deltaSeconds);
+
+    // The active page destroyed and dropped (Destroy on it when there is one).
+    void ReleaseActivePage();
+
+    void SetCurrentState(int currentState) { m_CurrentState = currentState; }
+    void SetPrevState(int prevState) { m_PrevState = prevState; }
+    void SetHasCharacterPick(unsigned char hasCharacterPick) { m_HasCharacterPick = hasCharacterPick; }
+    void SetActivePage(CWin3D* activePage) { m_ActivePage = activePage; }
+    void SetLoadingScreenSettled(unsigned char loadingScreenSettled) { m_LoadingScreenSettled = loadingScreenSettled; }
+    void SetScriptTimeRemainder(float scriptTimeRemainder) { m_ScriptTimeRemainder = scriptTimeRemainder; }
+    // The menu logo loaded from Path into the logo Image.
+    bool LoadLogoImage(char const* path) { return m_LogoImage.Load(path); }
+    // The logo Image's picture released.
+    void ReleaseLogoImage() { m_LogoImage.Release(); }
 
 private:
     // EnterState's long cases (FUN_005743a0 runs them inline).
@@ -114,8 +130,6 @@ bool MenuNavIsServerSelectActive();        // FUN_00564b20 -- DAT_0067c204
 void MenuNavConsumeIntroModeRequest(); // latch = request; request = 0
 
 // The TypeSelect column (EnterState case 1) gets its input from the Win3D manager as in retail.
-
-void MenuEnterStateReleaseActivePage(MenuNavState* nav);
 
 // FUN_00575430 -- the IntroFocus singleton DAT_0067a598.
 IEnvironment* GetIntroFocusState();

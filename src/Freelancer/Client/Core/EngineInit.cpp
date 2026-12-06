@@ -465,7 +465,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     // The loading screen is registered with Common.dll, gets the same picture as its Image,
     // and runs once.
     LoadingScreenRegister();              // FUN_00579180
-    LoadingScreenSetImage(splashPath);    // FUN_00579220
+    CLoadingScreen::SetImage(splashPath);    // FUN_00579220
     LoadingScreenStart();                 // FUN_00579290
 
     // A stack Image shows the picture for two frames, then drops its BigImage. The object
@@ -564,7 +564,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     // Its Delta is a CRT-constructed static that the first stop() starts by itself, and its
     // time base was seeded at CRT init -- nothing to start here.
     TickClientFrameTimer(); // FUN_0042d770
-    LoadingScreenReset(); // FUN_00579190
+    CLoadingScreen::Reset(); // FUN_00579190
 
     return true;
 }

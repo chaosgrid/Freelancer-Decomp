@@ -1086,13 +1086,13 @@ namespace
             Csys frame;
             frame.SetIdentity();
             sequence->AddScript(paths[index], kind, &frame, nullptr);
-            sequence->m_BindMode = 0;
-            sequence->m_Loop = loop;
-            sequence->m_Letterbox = 0;
-            sequence->m_ApplySpatial = 1;
-            sequence->m_RestoreCamera = 0;
-            sequence->m_Priority = 0;
-            sequence->m_SoundsUseFade = flags[index];
+            sequence->SetBindMode(0);
+            sequence->SetLoop(loop);
+            sequence->SetLetterbox(0);
+            sequence->SetApplySpatial(1);
+            sequence->SetRestoreCamera(0);
+            sequence->SetPriority(0);
+            sequence->SetSoundsUseFade(flags[index]);
             sequence->Play();
         }
     }
@@ -1309,13 +1309,13 @@ void CRoomRuntime::StartScenes()
         Csys frame;
         frame.SetIdentity();
         sequence->AddScript(room->GetGoodscartScript(), SCRIPT_ENTRY_PLAIN, &frame, nullptr);
-        sequence->m_PropsToRoom = 1;
-        sequence->m_BindMode = 0;
-        sequence->m_Letterbox = 1;
-        sequence->m_ApplySpatial = 1;
-        sequence->m_RestoreCamera = 1;
-        sequence->m_Priority = 0;
-        sequence->m_Transition = 1;
+        sequence->SetPropsToRoom(1);
+        sequence->SetBindMode(0);
+        sequence->SetLetterbox(1);
+        sequence->SetApplySpatial(1);
+        sequence->SetRestoreCamera(1);
+        sequence->SetPriority(0);
+        sequence->SetTransition(1);
         sequence->Play();
         m_SceneFlags[ROOM_ENTRY_SCRIPT_STARTED] = 1;
     }
@@ -1340,16 +1340,16 @@ void CRoomRuntime::StartScenes()
             frame.m_Pos = {0.0f, 0.0f, 0.0f};
             MatrixSetIdentity(frame.m_Orient);
             sequence->AddScript(startScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
-            sequence->m_Mirror.Add(m_Characters[slot], nullptr);
-            sequence->m_BindMode = 1;
-            sequence->m_Letterbox = 1;
-            sequence->m_ApplySpatial = 1;
-            sequence->m_RestorePlayer = 0;
-            sequence->m_RestoreCamera = 1;
-            sequence->m_Priority = 0;
-            sequence->m_DuckAmbient = 0;
-            sequence->m_DuckMusic = 0;
-            sequence->m_Transition = 1;
+            sequence->AddMirror(m_Characters[slot], nullptr);
+            sequence->SetBindMode(1);
+            sequence->SetLetterbox(1);
+            sequence->SetApplySpatial(1);
+            sequence->SetRestorePlayer(0);
+            sequence->SetRestoreCamera(1);
+            sequence->SetPriority(0);
+            sequence->SetDuckAmbient(0);
+            sequence->SetDuckMusic(0);
+            sequence->SetTransition(1);
             sequence->Play();
         }
         m_SceneFlags[ROOM_ENTRY_SCRIPT_STARTED] = 1;

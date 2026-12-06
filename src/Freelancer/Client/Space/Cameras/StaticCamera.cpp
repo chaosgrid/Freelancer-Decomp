@@ -7,6 +7,7 @@
 #include "StaticCamera.h"
 
 #include "SpaceCamera.h"
+#include "Space/SpaceApp.h"
 #include "Space/Letterbox.h"
 #include "Interface/EventHandler.h" // EUserCmd
 
@@ -55,7 +56,7 @@ int CStaticCamera::HandleCommand74(SpaceCommand* command)
 {
     // No null test on Command.
     if (command->id == USER_CANCEL)
-        RequestSpaceCameraMode("player");
+        CSpaceApp::RequestCameraMode("player");
 
     // Always zero, whether or not the event matched.
     return 0;

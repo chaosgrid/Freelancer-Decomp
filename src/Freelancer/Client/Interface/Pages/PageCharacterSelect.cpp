@@ -12,7 +12,7 @@
 #include "Core/FrameTimer.h"        // GetClientFrameTimeCapped
 #include "Common/Fonts/IDsRdl.h"           // AppendTextAsRdl, LoadIDs, LoadIDsCut, PackTextAttributes, ...
 #include "Interface/Controls/UIPulse.h"      // g_HUDChromeColorRGBA (DAT_00679bb4)
-#include "Interface/LoadingScreen.h"    // LoadingScreenSetClear / LoadingScreenStart (FUN_00579280 / 290)
+#include "Interface/LoadingScreen.h"    // CLoadingScreen::SetClear / LoadingScreenStart (FUN_00579280 / 290)
 #include "Network/LoginMgr.h"         // g_LoginMgr (DAT_0067e7b8)
 #include "Interface/UISounds.h"      // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot (5645c0)
 #include "NeuroNet/Dialogs/NNConfirm.h"        // NNConfirmOpenFormatted (FUN_00488a80)
@@ -1109,7 +1109,7 @@ void CPageCharacterSelect::Update()
     m_LoadRequested = 0;
     if (m_CharacterChosen != 0)
         return;
-    LoadingScreenSetClear(1);
+    CLoadingScreen::SetClear(1);
     LoadingScreenStart();
     unsigned selectedRow = 0;
     if (!m_CharacterTable->GetSelectedRow(&selectedRow))

@@ -385,8 +385,8 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     m_ListRequested = 0;
     m_ListStatus = IGunConnection::STATUS_DISCONNECTED;
-    m_Filter.m_VersionMin = (unsigned)g_Client.packedVersion;
-    m_Filter.m_VersionMax = (unsigned)g_Client.packedVersion;
+    m_Filter.SetVersionMin((unsigned)g_Client.packedVersion);
+    m_Filter.SetVersionMax((unsigned)g_Client.packedVersion);
     m_SelectedServerID = 0xffffffff;
     m_Result = MENU_STATE_NONE;
 

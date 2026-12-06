@@ -56,9 +56,14 @@ namespace
 {
     struct GameobjList
     {
+    private:
         int m_Count;
         CClientGameobj* m_First;
         CClientGameobj* m_Last;
+
+    public:
+        int GetCount() const { return m_Count; }
+        CClientGameobj* GetFirst() const { return m_First; }
 
         // FUN_00542350
         void LinkGameobj(CClientGameobj* go);
@@ -563,7 +568,7 @@ CClientGameobj* ClientObjDB_GetKindHead(int const* kind)
     int const index = *kind;
     if (index < 1 || index > 10)
         return nullptr;
-    return g_ClientObjDB.m_Lists[index].m_First;
+    return g_ClientObjDB.m_Lists[index].GetFirst();
 }
 
 CClientGameobj* ClientObjDB_LargeSolarFirst(size_t* it)
@@ -924,7 +929,7 @@ void ClientObjDB_RebuildSpatial()
         g_ClientObjDB.m_Spatial->Clear();
 
     // The count compares unsigned.
-    unsigned const solarCount = (unsigned)g_ClientObjDB.m_Lists[2].m_Count;
+    unsigned const solarCount = (unsigned)g_ClientObjDB.m_Lists[2].GetCount();
     if (solarCount == 0)
         return;
 

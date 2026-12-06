@@ -861,18 +861,18 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, unsi
 
     // This character in the mirror; the sequence binds the mirror's first.
     sequence->AddScript(scriptName, SCRIPT_ENTRY_PLAIN, &frame, engine);
-    sequence->m_Mirror.Add(this, nullptr);
-    sequence->m_BindMode = 1;
-    sequence->m_OwnScript = 1;
-    sequence->m_Loop = 1;
-    sequence->m_Letterbox = 0;
-    sequence->m_ApplySpatial = spatial;
-    sequence->m_RestoreCamera = 0;
-    sequence->m_HoldTime = 0;
-    sequence->m_Priority = 0;
-    sequence->m_Callback = nullptr;
-    sequence->m_CallbackA = nullptr;
-    sequence->m_CallbackB = nullptr;
+    sequence->AddMirror(this, nullptr);
+    sequence->SetBindMode(1);
+    sequence->SetOwnScript(1);
+    sequence->SetLoop(1);
+    sequence->SetLetterbox(0);
+    sequence->SetApplySpatial(spatial);
+    sequence->SetRestoreCamera(0);
+    sequence->SetHoldTime(0);
+    sequence->SetPriority(0);
+    sequence->SetCallback(nullptr);
+    sequence->SetCallbackA(nullptr);
+    sequence->SetCallbackB(nullptr);
     if (placementName != nullptr)
         sequence->SetName(placementName);
     return sequence;
@@ -1263,7 +1263,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     int bindMode = 0;
     if (behavior->GetBindSingleCharacter() != 0)
     {
-        sequence->m_Mirror.Add(character, nullptr);
+        sequence->AddMirror(character, nullptr);
         bindMode = 1;
     }
     else
@@ -1274,29 +1274,29 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
             char const* const name = behavior->GetStringArray()[index];
             CCharacterObject* const listed =
                 room->FindCharacterByKey(behavior->GetIDArray()[index]);
-            sequence->m_Mirror.Add(listed, name);
+            sequence->AddMirror(listed, name);
         }
     }
 
     // A dealer role's script (trader, ship dealer, equipment dealer) counts as a transition.
-    sequence->m_BindMode = bindMode;
-    sequence->m_Letterbox = 1;
-    sequence->m_ApplySpatial = behavior->GetApplySpatial();
+    sequence->SetBindMode(bindMode);
+    sequence->SetLetterbox(1);
+    sequence->SetApplySpatial(behavior->GetApplySpatial());
     sequence->SetName(placementName);
-    sequence->m_Priority = 0;
-    sequence->m_Callback = callback;
-    sequence->m_CallbackB = nullptr;
-    sequence->m_DuckAmbient = 1;
-    sequence->m_DuckMusic = 1;
-    sequence->m_CallbackA = callbackA;
-    sequence->m_Location = behavior->GetRelocateLocationID();
-    sequence->m_Skippable = behavior->GetGenericScript();
-    sequence->m_RTCID = behavior->GetRTCID();
+    sequence->SetPriority(0);
+    sequence->SetCallback(callback);
+    sequence->SetCallbackB(nullptr);
+    sequence->SetDuckAmbient(1);
+    sequence->SetDuckMusic(1);
+    sequence->SetCallbackA(callbackA);
+    sequence->SetLocation(behavior->GetRelocateLocationID());
+    sequence->SetSkippable(behavior->GetGenericScript());
+    sequence->SetRTCID(behavior->GetRTCID());
     int const role = character->m_Role;
-    sequence->m_Transition = (role == CHARACTER_ROLE_TRADER || role == CHARACTER_ROLE_SHIP_DEALER ||
+    sequence->SetTransition((role == CHARACTER_ROLE_TRADER || role == CHARACTER_ROLE_SHIP_DEALER ||
                              role == CHARACTER_ROLE_EQUIPMENT_DEALER)
                                 ? 1
-                                : 0;
+                                : 0);
     sequence->Play();
 }
 

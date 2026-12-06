@@ -11,7 +11,7 @@
 #include "Common/Fonts/IDsRdl.h"           // AppendTextAsRdl (FUN_0057db50), AppendTextMaybeXMLRdl (FUN_0057e2c0), LoadIDs
 #include "Common/Fonts/IDsStrings.h"       // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "Interface/Controls/UIPulse.h"      // g_HUDChromeColorRGBA (DAT_00679bb4)
-#include "Interface/LoadingScreen.h"    // LoadingScreenSetClear / LoadingScreenStart (FUN_00579280 / 290)
+#include "Interface/LoadingScreen.h"    // CLoadingScreen::SetClear / LoadingScreenStart (FUN_00579280 / 290)
 #include "Network/LoginMgr.h"         // g_LoginMgr (DAT_0067e7b8)
 #include "Interface/UISounds.h"      // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot (5645c0)
 #include "NeuroNet/Dialogs/NNConfirm.h"        // NNConfirmOpenFormatted (FUN_00488a80)
@@ -800,7 +800,7 @@ void CPageCharacterSelectSingle::Update()
     m_LoadRequested = 0;
     if (m_CharacterChosen != 0)
         return;
-    LoadingScreenSetClear(1);
+    CLoadingScreen::SetClear(1);
     LoadingScreenStart();
     CharacterSet::CharacterInfo const* const chosen =
         ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->m_SelectedIndex));

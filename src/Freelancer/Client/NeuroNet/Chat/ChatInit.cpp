@@ -508,8 +508,8 @@ void ChatInit()
     g_ChatMessageStore = new ChatMessageStore(CHAT_MESSAGE_STORE_CAPACITY,
                                                CHAT_MESSAGE_STORE_MAX_COUNT,
                                                CHAT_MESSAGE_STORE_MAX_AGE_MS);
-    g_ChatAllMessages = &g_ChatMessageStore->m_All;
-    g_ChatRecentMessages = &g_ChatMessageStore->m_Recent;
+    g_ChatAllMessages = &g_ChatMessageStore->GetMutableAll();
+    g_ChatRecentMessages = &g_ChatMessageStore->GetMutableRecent();
     g_ChatInputTarget = CHAT_ID_CHANNEL1;
 
     BuildPrefix(g_ChatPrefixNewPlayer, IDS_MP_NEW_PLAYER_COLON, L"DEBUG - New player:");

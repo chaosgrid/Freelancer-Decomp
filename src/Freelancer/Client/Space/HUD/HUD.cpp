@@ -257,13 +257,13 @@ CHUDItemFactory::CHUDItemFactory(char const* name)
     m_SectionName.data[0] = '\0';
     m_Next = nullptr;
     m_SectionName = name;
-    HUDElementFactoryListAdd(this);
+    AddToFactoryList();
 }
 
 CHUDItemFactory::~CHUDItemFactory()
 {
     // LAB_004c8350 (FUN_004c72e0's body inlined).
-    HUDElementFactoryListRemove(this);
+    RemoveFromFactoryList();
 }
 
 CHUDItem* CHUDItemFactory::Create(INIReader& reader)
@@ -291,27 +291,27 @@ void HUDElementFactoryListInit()
     g_HUDFactoryTail = nullptr;
 }
 
-void HUDElementFactoryListAdd(CHUDItemFactory* factory)
+void CHUDItemFactory::AddToFactoryList()
 {
-    // FUN_004c72b0: no null test on the argument.
+    // FUN_004c72b0.
     if (g_HUDFactoryTail != nullptr)
     {
-        g_HUDFactoryTail->m_Next = factory;
-        g_HUDFactoryTail = factory;
+        g_HUDFactoryTail->m_Next = this;
+        g_HUDFactoryTail = this;
         return;
     }
-    g_HUDFactoryHead = factory;
-    g_HUDFactoryTail = factory;
+    g_HUDFactoryHead = this;
+    g_HUDFactoryTail = this;
 }
 
-void HUDElementFactoryListRemove(CHUDItemFactory* factory)
+void CHUDItemFactory::RemoveFromFactoryList()
 {
     // FUN_004c72e0.
     CHUDItemFactory* prev = nullptr;
     CHUDItemFactory* cur = g_HUDFactoryHead;
     if (cur == nullptr)
         return;
-    while (cur != factory)
+    while (cur != this)
     {
         prev = cur;
         cur = cur->m_Next;
@@ -324,7 +324,7 @@ void HUDElementFactoryListRemove(CHUDItemFactory* factory)
         g_HUDFactoryHead = cur->m_Next;
     if (cur == g_HUDFactoryTail)
         g_HUDFactoryTail = prev;
-    factory->m_Next = nullptr;
+    m_Next = nullptr;
 }
 
 void HUDElementListInit()
@@ -466,9 +466,9 @@ void LoadHUDElementsFromINI()
             // that returns an element wins.
             CHUDItem* item = nullptr;
             for (CHUDItemFactory* factory = g_HUDFactoryHead; factory != nullptr;
-                 factory = factory->m_Next)
+                 factory = factory->GetNext())
             {
-                if (!reader.IsHeader(factory->m_SectionName.data))
+                if (!reader.IsHeader(factory->GetSectionName().data))
                     continue;
                 item = factory->Create(reader);
                 if (item != nullptr)

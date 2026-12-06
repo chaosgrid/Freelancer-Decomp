@@ -65,6 +65,20 @@ public:
     // FUN_00578d50 -- build the progress bar once.
     void CreateProgressBar();
 
+    // The functions below work on the static instance.
+    // FUN_00579190.
+    static void Reset();
+    // FUN_005791c0 -- delete the screen and the bar's tree, then disable. Caller: WinMain shutdown.
+    static void Shutdown();
+    // FUN_00579220 (cdecl) -- replace the screen with a new Image and Load(Path) it; false when the
+    // Image could not be allocated. Caller: InitializeEngine.
+    static bool SetImage(char const* path);
+    // FUN_00579260. Caller: IntroFocus.
+    static void ReleaseImage();
+    // FUN_00579280 (cdecl).
+    static void SetClear(unsigned char value);
+
+private:
     // The vptr is +0x00.
     CUIImage* m_Screen;                   // +0x04 DAT_0067c3bc
     CLoadingProgressBar* m_ProgressBar; // +0x08 DAT_0067c3c0
@@ -91,16 +105,5 @@ extern int g_LoadingScreenSkipCount;
 void LoadingScreenCreateProgressBar();
 // FUN_00579180. Caller: InitializeEngine.
 void LoadingScreenRegister();
-// FUN_00579190.
-void LoadingScreenReset();
-// FUN_005791c0 -- delete the screen and the bar's tree, then disable. Caller: WinMain shutdown.
-void LoadingScreenShutdown();
-// FUN_00579220 (cdecl) -- replace the screen with a new Image and Load(Path) it; false when the
-// Image could not be allocated. Caller: InitializeEngine.
-bool LoadingScreenSetImage(char const* path);
-// FUN_00579260. Caller: IntroFocus.
-void LoadingScreenReleaseImage();
-// FUN_00579280 (cdecl).
-void LoadingScreenSetClear(unsigned char value);
 // FUN_00579290.
 void LoadingScreenStart();

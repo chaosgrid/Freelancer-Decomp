@@ -342,7 +342,7 @@ namespace
             PresentClientRenderFrame();                     // FUN_00425140
         }
 
-        LoadingScreenReset(); // FUN_00579190
+        CLoadingScreen::Reset(); // FUN_00579190
 
         SetClientAudioMode(CLIENT_AUDIO_MODE_RTC); // FUN_00428030
         TickClientSoundMixer(GetClientRoomCamera(), (float)dt); // FUN_00428040
@@ -560,7 +560,7 @@ namespace
             EndClientRenderScene();
             PresentClientRenderFrame();
         }
-        LoadingScreenReset(); // FUN_00579190
+        CLoadingScreen::Reset(); // FUN_00579190
         return CLIENT_STATE_STAY;
     }
 

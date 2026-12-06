@@ -97,24 +97,24 @@ namespace
     // at retail +0xba0, the preference at retail +0xba4, the bytes at +0x08 / +0x0b / retail +0xba8. The port's
     // object is g_SpaceApp (SpaceApp.h), built at static init as retail's is.
     bool         g_LastModeWasScript = false;  // FUN_00549e70's local_28
-
-    // The camera for one of FUN_00549e70's names.
-    CGameCamera* CameraForSlot(int slot)
-    {
-        switch (slot)
-        {
-        case SPACE_CAMERA_FIRST_PERSON: return &g_SpaceApp.m_FirstPerson;
-        case SPACE_CAMERA_THIRD_PERSON: return &g_SpaceApp.m_ThirdPerson;
-        case SPACE_CAMERA_TURRET:      return &g_SpaceApp.m_Turret;
-        case SPACE_CAMERA_REARVIEW:    return &g_SpaceApp.m_RearView;
-        case SPACE_CAMERA_SCRIPT:      return &g_SpaceApp.m_Script;
-        case SPACE_CAMERA_STATIC:      return &g_SpaceApp.m_Static;
-        case SPACE_CAMERA_DOCKING:     return &g_SpaceApp.m_Docking;
-        case SPACE_CAMERA_DEATH:       return &g_SpaceApp.m_Death;
-        default:                      return nullptr;
-        }
-    }
 } // namespace
+
+// The camera for one of FUN_00549e70's names.
+CGameCamera* CSpaceApp::CameraForSlot(int slot)
+{
+    switch (slot)
+    {
+    case SPACE_CAMERA_FIRST_PERSON: return &g_SpaceApp.m_FirstPerson;
+    case SPACE_CAMERA_THIRD_PERSON: return &g_SpaceApp.m_ThirdPerson;
+    case SPACE_CAMERA_TURRET:      return &g_SpaceApp.m_Turret;
+    case SPACE_CAMERA_REARVIEW:    return &g_SpaceApp.m_RearView;
+    case SPACE_CAMERA_SCRIPT:      return &g_SpaceApp.m_Script;
+    case SPACE_CAMERA_STATIC:      return &g_SpaceApp.m_Static;
+    case SPACE_CAMERA_DOCKING:     return &g_SpaceApp.m_Docking;
+    case SPACE_CAMERA_DEATH:       return &g_SpaceApp.m_Death;
+    default:                      return nullptr;
+    }
+}
 
 // The X frustum plane and m_XScale, as all six rebuilds inline them. m_XScale is skipped unless
 // TanX > 0.0f (DAT_005c7474; less, equal and unordered skip). TanX is the unrounded tangent
@@ -289,7 +289,7 @@ bool SpaceCameraIsHardCut(const float* oldOrientation, const float* newOrientati
     return hadNoPreviousCamera;
 }
 
-void InstallSpaceCamera(CGameCamera* newCam, bool force)
+void CSpaceApp::InstallCamera(CGameCamera* newCam, bool force)
 {
     // FUN_00549bc0 (thiscall on the in-flight controller g_SpaceApp, RET 8).
     if (g_SpaceApp.m_ActiveCamera == newCam && !force)
@@ -385,7 +385,7 @@ void InstallSpaceCamera(CGameCamera* newCam, bool force)
         g_SpaceApp.m_ActiveCamera->RaiseCut();
 }
 
-bool SpaceCameraLoadCockpit(const char* cockpitINIPath)
+bool CSpaceApp::LoadCockpitCameras(const char* cockpitINIPath)
 {
     // 0x0054ad25: the in-flight init hands the SAME path to all four cockpit cameras, in this
     // order. Retail ignores every return value; the port folds them into its own result,
@@ -398,7 +398,7 @@ bool SpaceCameraLoadCockpit(const char* cockpitINIPath)
     return ok;
 }
 
-CGameCamera* SwitchSpaceCameraMode(const char* modeName, IObjRW* attachTarget)
+CGameCamera* CSpaceApp::SwitchCameraMode(const char* modeName, IObjRW* attachTarget)
 {
     // FUN_00549e70. Retail copies the name into a 0x20-byte stack buffer via FUN_00417c50
     // first, so a name longer than 31 characters is silently truncated before the comparisons;
@@ -501,14 +501,14 @@ CGameCamera* SwitchSpaceCameraMode(const char* modeName, IObjRW* attachTarget)
     if (selected < 0)
         return nullptr;
 
-    CGameCamera* cam = CameraForSlot(selected);
+    CGameCamera* cam = CSpaceApp::CameraForSlot(selected);
 
     // The "script" flag is the force argument.
-    InstallSpaceCamera(cam, g_LastModeWasScript);
+    CSpaceApp::InstallCamera(cam, g_LastModeWasScript);
 
     if (attachTarget != nullptr)
     {
-        // The SELECTED camera's slot 0x58 (attach). Every camera CameraForSlot hands out is a
+        // The SELECTED camera's slot 0x58 (attach). Every camera CSpaceApp::CameraForSlot hands out is a
         // GameCamera. Retail discards the result.
         cam->Attach(attachTarget);
     }
@@ -516,26 +516,26 @@ CGameCamera* SwitchSpaceCameraMode(const char* modeName, IObjRW* attachTarget)
     return cam;
 }
 
-void ReleaseSpaceCameraControllerParts()
+void CSpaceApp::ReleaseCameraParts()
 {
     // 0x0054aef4: FUN_00518410 on controller + 0x00c.
     g_SpaceApp.m_FirstPerson.ReleaseMesh();
     // Retail's calls on + 0x1b0, + 0x3c8 and + 0x500 are the ICF-folded bare RET 0x00401e90.
 }
 
-CGameCamera* GetActiveSpaceCamera()
+CGameCamera* CSpaceApp::GetActiveCamera()
 {
     return g_SpaceApp.m_ActiveCamera;
 }
 
-void RaiseActiveSpaceCameraCut()
+void CSpaceApp::RaiseActiveCameraCut()
 {
     // FUN_0054bd50.
     if (g_SpaceApp.m_ActiveCamera != nullptr)
         g_SpaceApp.m_ActiveCamera->RaiseCut();
 }
 
-bool IsSpaceCameraControllerReady()
+bool CSpaceApp::IsCameraControllerReady()
 {
     // DAT_00678ba0 = SpaceApp + 0x08 (read at 0x0054bcb0); written only by the space init
     // (0x0054ab8e) and teardown (0x0054af8d), both in SpaceApp.cpp.
@@ -545,11 +545,11 @@ bool IsSpaceCameraControllerReady()
 bool SpaceSendCommand(SpaceCommand* command)
 {
     // FUN_0054bcb0. DAT_00678ba0 is the "controller exists" byte.
-    if (!IsSpaceCameraControllerReady())
+    if (!CSpaceApp::IsCameraControllerReady())
         return false;
 
     // DAT_00679738 is re-read before every use, as retail does.
-    CGameCamera* camera = GetActiveSpaceCamera();
+    CGameCamera* camera = CSpaceApp::GetActiveCamera();
     if (camera != nullptr)
     {
         // Slot 0x70; the result is ignored, but a record whose id it cleared to 0 is consumed.
@@ -558,11 +558,11 @@ bool SpaceSendCommand(SpaceCommand* command)
             return true;
 
         // Slot 0x74; non-zero consumes the record.
-        camera = GetActiveSpaceCamera();
+        camera = CSpaceApp::GetActiveCamera();
         if (camera->HandleCommand74(command) != 0)
             return true;
 
-        camera = GetActiveSpaceCamera();
+        camera = CSpaceApp::GetActiveCamera();
     }
 
     // Ids up to 0xe stop here, unconsumed.
@@ -605,7 +605,7 @@ bool SpaceSendActivateItem(unsigned short equipID, ActivateSubOp subOp)
     return SpaceSendCommand(&command);
 }
 
-bool IsSpaceInitInProgress()
+bool CSpaceApp::IsInitInProgress()
 {
     // FUN_0054bd40: DAT_00678ba3 (SpaceApp + 0x0b), written only by the space init.
     return g_SpaceApp.m_InitInProgress != 0;
@@ -614,19 +614,19 @@ bool IsSpaceInitInProgress()
 CGameCamera* GetFirstPersonSpaceCamera()
 {
     // FUN_0054bc30: 0x00678ba4.
-    return CameraForSlot(SPACE_CAMERA_FIRST_PERSON);
+    return CSpaceApp::CameraForSlot(SPACE_CAMERA_FIRST_PERSON);
 }
 
 CGameCamera* GetThirdPersonSpaceCamera()
 {
     // FUN_0054bc40: 0x00678d48.
-    return CameraForSlot(SPACE_CAMERA_THIRD_PERSON);
+    return CSpaceApp::CameraForSlot(SPACE_CAMERA_THIRD_PERSON);
 }
 
 CGameCamera* GetTurretSpaceCamera()
 {
     // FUN_0054bc50: 0x00678f60.
-    return CameraForSlot(SPACE_CAMERA_TURRET);
+    return CSpaceApp::CameraForSlot(SPACE_CAMERA_TURRET);
 }
 
 bool IsFirstPersonCameraCurrent()
@@ -634,10 +634,10 @@ bool IsFirstPersonCameraCurrent()
     // FUN_0054bc80: whether the sound listener (FUN_0040f130, DAT_006164dc) is the
     // first-person camera (0x00678ba4). No null test, as in retail.
     return GetClientSoundListenerObject() ==
-           static_cast<ICamera*>(CameraForSlot(SPACE_CAMERA_FIRST_PERSON));
+           static_cast<ICamera*>(CSpaceApp::CameraForSlot(SPACE_CAMERA_FIRST_PERSON));
 }
 
-bool IsDockingCameraCurrent()
+bool CSpaceApp::IsDockingCameraCurrent()
 {
     // FUN_0054bca0: the same against the docking camera (0x00679634). No null test, as in
     // retail.
@@ -659,7 +659,7 @@ void NotifyCinematicView(bool active)
         ->SPRequestInvincibility(shipID, active, INVINCIBILITY_CAMERA, connection);
 }
 
-void SetDockingCameraTransform(const Transform* csys)
+void CSpaceApp::SetDockingCameraTransform(const Transform* csys)
 {
     // FUN_0054bb90 (cdecl). The docking camera's Csys and view-dirty byte are written BEFORE
     // the guard, so they land even when no controller exists.
@@ -670,10 +670,10 @@ void SetDockingCameraTransform(const Transform* csys)
 
     // DAT_00678ba0, the "controller exists" byte.
     if (g_SpaceApp.m_CameraReady)
-        SwitchSpaceCameraMode("docking", nullptr);
+        CSpaceApp::SwitchCameraMode("docking", nullptr);
 }
 
-void BeginDockingCameraSequence(float seconds)
+void CSpaceApp::BeginDockingCameraSequence(float seconds)
 {
     // FUN_0054bbd0 (cdecl). The active camera must be the docking camera, or retail complains
     // -- and arms it anyway.
@@ -687,32 +687,32 @@ void BeginDockingCameraSequence(float seconds)
     g_SpaceApp.m_Docking.BeginSequence(seconds);
 }
 
-void SetupSpaceScriptCamera(IObjRW* object, const Transform* transform, const char* scriptName)
+void CSpaceApp::SetupScriptCamera(IObjRW* object, const Transform* transform, const char* scriptName)
 {
     // FUN_0054bb10 (cdecl). FUN_0051e3b0 with the arguments reordered, before the guard like
     // FUN_0054bb90.
     g_SpaceApp.m_Script.Setup(scriptName, object, transform);
 
     if (g_SpaceApp.m_CameraReady)
-        SwitchSpaceCameraMode("script", nullptr);
+        CSpaceApp::SwitchCameraMode("script", nullptr);
 
     // Raised on both paths. DAT_00679740 (retail SpaceApp + 0xba8) is dropped by the frame at
     // 0x0054b1fa and the teardown at 0x0054af2e.
     g_SpaceApp.m_ScriptCameraLatch = 1;
 }
 
-bool GetSpaceScriptCameraLatch()
+bool CSpaceApp::GetScriptCameraLatch()
 {
     // FUN_0054bc90.
     return g_SpaceApp.m_ScriptCameraLatch != 0;
 }
 
-void RequestSpaceCameraMode(const char* modeName)
+void CSpaceApp::RequestCameraMode(const char* modeName)
 {
     // FUN_0054bc10.
     if (!g_SpaceApp.m_CameraReady)
         return;
-    SwitchSpaceCameraMode(modeName, nullptr);
+    CSpaceApp::SwitchCameraMode(modeName, nullptr);
 }
 
 Genresult DACOM_API CSpaceCamera::QueryInterface(char const* iid, void** out)

@@ -54,8 +54,8 @@
 #include "PlayerSpawn.h"             // IsPlayerShipID, player ids, waypoints
 #include "RPC/IClientArgs.h"         // the slot argument structs shared with Server / rpclocal, MineExplosion
 #include "Server/CreateInfo.h"        // CEqObjCreateInfo (slots 46 / 47)
-#include "Space/Cameras/SpaceCamera.h"             // SetupSpaceScriptCamera / RequestSpaceCameraMode
-#include "SpaceApp.h"                // SpaceAppArmDeathCamera / SetStaticCameraTransform
+#include "Space/Cameras/SpaceCamera.h"             // CSpaceApp::SetupScriptCamera / CSpaceApp::RequestCameraMode
+#include "SpaceApp.h"                // CSpaceApp::ArmDeathCamera / CSpaceApp::SetStaticCameraTransform
 #include "Space/Environment/StarSys.h"                 // StarSysSetMusicOverride / StarSysClearMusicOverride
 #include "Space/Effects/TradeLaneRingRuntime.h"             // the trade-lane receivers (slots 6, 7, 56)
 #include "X86Math/X86Math.h"                  // CI3DMathEngine
@@ -1007,7 +1007,7 @@ void IClientImpl::SendServerDestroyObject(unsigned int /*ClientId*/, const Serve
         {
             ReqPlayerHullStatusRetail(0.0f);
         }
-        SpaceAppArmDeathCamera();
+        CSpaceApp::ArmDeathCamera();
     }
     else
     {
@@ -1261,7 +1261,7 @@ void IClientImpl::SendServerRequestSpaceScript(unsigned int /*ClientId*/, const 
     // Mode 1: the script camera (FUN_0054bb10) keeps the transform it has.
     if (info.cameraMode == REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM)
     {
-        SetupSpaceScriptCamera(object, nullptr, info.name);
+        CSpaceApp::SetupScriptCamera(object, nullptr, info.name);
         return;
     }
 
@@ -1275,7 +1275,7 @@ void IClientImpl::SendServerRequestSpaceScript(unsigned int /*ClientId*/, const 
     BitCopy(transform.translation.x, info.posXBits);
     BitCopy(transform.translation.y, info.posYBits);
     BitCopy(transform.translation.z, info.posZBits);
-    SetupSpaceScriptCamera(object, &transform, info.name);
+    CSpaceApp::SetupScriptCamera(object, &transform, info.name);
 }
 
 // LAB_0053bdd0 -- ch2 DAMAGEOBJECT. The gameobj takes the damage (slot 102); for the player's
@@ -1579,13 +1579,13 @@ void IClientImpl::SendServerSetCamera(const unsigned int& /*ClientId*/, const Pa
     csys.translation.x = info.position.x;
     csys.translation.y = info.position.y;
     csys.translation.z = info.position.z;
-    SetStaticCameraTransform(&csys);
+    CSpaceApp::SetStaticCameraTransform(&csys);
 }
 
 // LAB_0053e170 -- ch2 REVERT_CAMERA.
 void IClientImpl::SendServerRevertCamera(const unsigned int& /*ClientId*/)
 {
-    RequestSpaceCameraMode("player");
+    CSpaceApp::RequestCameraMode("player");
 }
 
 // ---------------------------------------------------------------------------------------------

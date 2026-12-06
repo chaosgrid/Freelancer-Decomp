@@ -117,6 +117,16 @@ public:
     // arguments are the left / right trim of the string box.
     void Paint(void* origin, float drawCtx, float drawArg) override;
 
+    // The text buffer as stored (the non-virtual read of m_Text).
+    wchar_t* GetTextBuffer() const { return m_Text; }
+    unsigned GetCapacity() const { return m_Capacity; }
+    // FUN_00413df0 on the text and capacity. Defined in FontString.cpp.
+    void AssignText(wchar_t const* source, unsigned len);
+
+private:
+    // Defined in FontString.cpp.
+    void FreeGlyphList();
+
     wchar_t* m_Text;     // +0x04
     unsigned m_Capacity; // +0x08
     IFont* m_Font;       // +0x0c
@@ -128,6 +138,7 @@ public:
     unsigned m_Color;    // +0x24  shadow colour, 0xff080808
     unsigned char m_Shadow; // +0x28 draw the shadow quad
 
+public:
     unsigned char Rasterize(unsigned char skipSizeCheck);
 
     // Defined in FontString.cpp.
@@ -177,7 +188,11 @@ public:
     // through the DAT_00616538 map; m_LayoutGen = 0.
     virtual void Printf(char const* format, ...);
 
-    unsigned char m_Alloc04;      // +0x04 the vector's allocator byte (ctor copies a stack byte)
+private:
+    // Defined in FontString.cpp.
+    void AppendGlyph(unsigned char glyph);
+
+    unsigned char m_Alloc04;    // +0x04 the vector's allocator byte (ctor copies a stack byte)
     unsigned char* m_GlyphFirst;  // +0x08 vector<char> begin
     unsigned char* m_GlyphLast;   // +0x0c end
     unsigned char* m_GlyphEnd;    // +0x10 capacity end

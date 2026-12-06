@@ -177,21 +177,21 @@ void CServerFilterDialog::ReadControls()
         return;
     int state = 0;
     m_Rows[0].m_Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-    m_Target->m_FilterPing = (unsigned char)(state == 0);
+    m_Target->SetFilterPing((unsigned char)(state == 0));
     m_Rows[1].m_Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-    m_Target->m_FilterKnown = (unsigned char)(state == 0);
+    m_Target->SetFilterKnown((unsigned char)(state == 0));
     m_Rows[2].m_Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-    m_Target->m_FilterVersion = (unsigned char)(state == 0);
+    m_Target->SetFilterVersion((unsigned char)(state == 0));
     m_Rows[3].m_Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-    m_Target->m_FilterPassword = (unsigned char)(state == 0);
+    m_Target->SetFilterPassword((unsigned char)(state == 0));
     m_Rows[4].m_Check->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-    m_Target->m_FilterLan = (unsigned char)(state == 0);
+    m_Target->SetFilterLan((unsigned char)(state == 0));
 
     // The ping box's first 15 characters into the maximum; the minimum back to 0.
     wchar_t text[0x10];
     m_Rows[0].m_Data->GetText(text, 0x10);
-    m_Target->m_PingMax = (unsigned)MsvcrtWtoi(text);
-    m_Target->m_PingMin = 0;
+    m_Target->SetPingMax((unsigned)MsvcrtWtoi(text));
+    m_Target->SetPingMin(0);
 }
 
 void CServerFilterDialog::WriteControls()
@@ -199,14 +199,14 @@ void CServerFilterDialog::WriteControls()
     // FUN_005630f0. Property 0x30 with the enable byte (the toggle turns a zero into state 1).
     if (m_Target == nullptr)
         return;
-    m_Rows[0].m_Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->m_FilterPing, 0);
-    m_Rows[1].m_Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->m_FilterKnown, 0);
-    m_Rows[2].m_Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->m_FilterVersion, 0);
-    m_Rows[3].m_Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->m_FilterPassword, 0);
-    m_Rows[4].m_Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->m_FilterLan, 0);
+    m_Rows[0].m_Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->GetFilterPing(), 0);
+    m_Rows[1].m_Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->GetFilterKnown(), 0);
+    m_Rows[2].m_Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->GetFilterVersion(), 0);
+    m_Rows[3].m_Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->GetFilterPassword(), 0);
+    m_Rows[4].m_Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->GetFilterLan(), 0);
 
     wchar_t text[0x10];
-    _ultow(m_Target->m_PingMax, text, 10);
+    _ultow(m_Target->GetPingMax(), text, 10);
     m_Rows[0].m_Data->SetText(text, nullptr);
 }
 

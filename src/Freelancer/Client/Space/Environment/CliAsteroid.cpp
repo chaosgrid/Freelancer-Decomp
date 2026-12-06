@@ -30,6 +30,7 @@
 #include "Shading/Shading.h"
 #include "Render/Slots.h"      // Render::PipelineState
 #include "Space/Cameras/SpaceCamera.h"
+#include "Space/SpaceApp.h"
 #include "Space/SceneObjDraw.h"
 #include "StarSys.h"
 #include "Common/Graphics/OpenGL.h"
@@ -892,7 +893,7 @@ CI3DMathEngine* CliAsteroidMathEngine()
 void CliAsteroidApplyGlobalDetail(float detail)
 {
     AsteroidDetailScalar() = detail;
-    RaiseActiveSpaceCameraCut(); // the camera's +0xbc flag re-scatters the billboards
+    CSpaceApp::RaiseActiveCameraCut(); // the camera's +0xbc flag re-scatters the billboards
     for (std::list<CliAsteroid*>::iterator it = Registry().begin(); it != Registry().end(); ++it)
         (*it)->ApplyDetail(detail);
 }

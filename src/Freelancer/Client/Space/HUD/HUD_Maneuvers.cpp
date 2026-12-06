@@ -33,6 +33,7 @@
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
 #include "Space/Cameras/SpaceCamera.h"
+#include "Space/SpaceApp.h"
 #include "Space/Letterbox.h"
 #include "Interface/Win3D.h"
 #include "Interface/Win3DEngineSubmit.h"
@@ -580,7 +581,7 @@ void CHUD_Maneuvers::Update()
 void CHUD_Maneuvers::Draw()
 {
     // LAB_004d8690 (this = the WinControl face).
-    if (IsSpaceInitInProgress())
+    if (CSpaceApp::IsInitInProgress())
         return;
 
     // Without the auto-hide option (Applied <= 0.999, or NaN) the bar is drawn as it is.

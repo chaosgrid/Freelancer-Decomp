@@ -25,6 +25,23 @@ public:
     // version ranges compare unsigned.
     virtual bool Match(ServerInfo const& server) const;
 
+    unsigned char GetFilterPing() const { return m_FilterPing; }
+    void SetFilterPing(unsigned char filterPing) { m_FilterPing = filterPing; }
+    unsigned char GetFilterKnown() const { return m_FilterKnown; }
+    void SetFilterKnown(unsigned char filterKnown) { m_FilterKnown = filterKnown; }
+    unsigned char GetFilterVersion() const { return m_FilterVersion; }
+    void SetFilterVersion(unsigned char filterVersion) { m_FilterVersion = filterVersion; }
+    unsigned char GetFilterPassword() const { return m_FilterPassword; }
+    void SetFilterPassword(unsigned char filterPassword) { m_FilterPassword = filterPassword; }
+    unsigned char GetFilterLan() const { return m_FilterLan; }
+    void SetFilterLan(unsigned char filterLan) { m_FilterLan = filterLan; }
+    void SetPingMin(unsigned pingMin) { m_PingMin = pingMin; }
+    unsigned GetPingMax() const { return m_PingMax; }
+    void SetPingMax(unsigned pingMax) { m_PingMax = pingMax; }
+    void SetVersionMin(unsigned versionMin) { m_VersionMin = versionMin; }
+    void SetVersionMax(unsigned versionMax) { m_VersionMax = versionMax; }
+
+private:
     unsigned char m_FilterPing;      // +0x04
     unsigned char m_FilterKnown;     // +0x05
     unsigned char m_FilterVersion;   // +0x06

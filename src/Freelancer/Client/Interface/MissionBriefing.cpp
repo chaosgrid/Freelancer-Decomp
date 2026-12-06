@@ -13,7 +13,7 @@
 #include "Core/RenderMgr.h"   // the frame bracket
 #include "GameFlow/GF.h"               // DAT_00668780 / DAT_00668781 / DAT_00668784
 #include "Common/Mouse.h"          // MouseSetCursor, SetClientMouseCursorDrawFlag
-#include "LoadingScreen.h"         // LoadingScreenReset
+#include "LoadingScreen.h"         // CLoadingScreen::Reset
 #include "Common/Audio/ClientSoundArch.h"        // TickClientSoundMixer, SetClientBackgroundMusic
 #include "UISounds.h"           // IsAnyUISoundPlaying
 #include "NeuroNet/NNModal.h"               // NNSystemInit / NNSystemShutdown
@@ -53,6 +53,10 @@ namespace
         void Destroy() override;
         int Update(float deltaSeconds) override;
 
+    private:
+        // The exit both Destroy and Update take (inlined in retail).
+        void LeaveBriefing();
+
         // Its static initializer LAB_0043d120 only stamps the vptr; the rest is .bss zero until
         // slot 8 runs.
         unsigned char m_FirstFramePending = 0; // +0x04
@@ -76,12 +80,12 @@ namespace
     }
 
     // The exit both Destroy and Update take (inlined in retail).
-    void LeaveBriefing(CMissionBriefing* state)
+    void CMissionBriefing::LeaveBriefing()
     {
-        state->m_Idle = 1;
-        state->m_FirstFramePending = 1;
+        m_Idle = 1;
+        m_FirstFramePending = 1;
         g_MissionBriefingContinue = 0;
-        state->m_ParentWindow->HideAndDeactivate();
+        m_ParentWindow->HideAndDeactivate();
         SetPlayerBaseIDRetail(0);
         NNSystemShutdown();
     }
@@ -215,7 +219,7 @@ namespace
         // Only while the briefing is up (first frame done) and the window exists.
         if (state->m_FirstFramePending != 0 || state->m_ParentWindow == nullptr)
             return;
-        LeaveBriefing(state);
+        state->LeaveBriefing();
         StoryStarReset();
         // The window's first child, the CNNNavMap, gets the close message 0xef02.
         CWin3D* const navMap = state->m_ParentWindow->GetChildHead();
@@ -286,13 +290,13 @@ namespace
 
         if (g_MissionBriefingContinue == 0)
         {
-            LoadingScreenReset();
+            CLoadingScreen::Reset();
             SetClientMouseCursorDrawFlag(1);
             return CLIENT_STATE_STAY;
         }
 
         // The nav map asked to continue.
-        LeaveBriefing(state);
+        state->LeaveBriefing();
         StoryStarReset();
         return CLIENT_STATE_SPACE;
     }
